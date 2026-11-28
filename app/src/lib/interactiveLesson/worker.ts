@@ -6,7 +6,7 @@ import { loadLessonSource } from './generate';
 import { produceLessonV3 } from './generateV3';
 import { HAND_WRITTEN_TOPIC_IDS } from './registry';
 import type { LessonDefinitionV3 } from './typesV3';
-import { voiceLesson } from './voice';
+import { LESSON_VOICE_PROFILE, voiceLesson } from './voice';
 import { expireTag } from '@/app/src/lib/cacheInvalidation';
 import { revalidateTopicPage } from '@/app/src/lib/topicPageRevalidation';
 import { interactiveLessonTag } from './hydrate';
@@ -62,7 +62,7 @@ export async function runInteractiveVoiceStep(
     try {
       const r = await voiceLesson(supabase, topicId, { deadlineAt });
       if (r.done) {
-        await update(supabase, topicId, { voice_done: true });
+        await update(supabase, topicId, { voice_done: true, voice_profile: LESSON_VOICE_PROFILE });
         expireTag(interactiveLessonTag(topicId));
         await revalidateTopicPage(supabase, topicId).catch(() => {});
       }
@@ -205,6 +205,7 @@ async function runLessonGeneration(
       model: out.model,
       runs: 0,
       voice_done: false,
+      voice_profile: null,
       last_message: summary,
     });
 

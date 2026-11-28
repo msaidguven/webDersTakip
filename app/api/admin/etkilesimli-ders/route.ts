@@ -129,7 +129,8 @@ export async function POST(request: Request) {
 
   const body = (await request.json().catch(() => null)) as { action?: string; topicId?: unknown } | null;
   const topicId = Number(body?.topicId);
-  if (body?.action !== 'regenerate_v31' || !Number.isInteger(topicId) || topicId <= 0) {
+  const validAction = body?.action === 'regenerate_v32' || body?.action === 'regenerate_v31';
+  if (!validAction || !Number.isInteger(topicId) || topicId <= 0) {
     return NextResponse.json({ error: 'Geçersiz istek' }, { status: 400 });
   }
   if (HAND_WRITTEN_TOPIC_IDS.includes(topicId)) {
@@ -144,7 +145,7 @@ export async function POST(request: Request) {
       lesson: null,
       runs: 0,
       voice_done: false,
-      last_message: 'Admin tarafından v3.1 ile yeniden üretim sırasına alındı',
+      last_message: 'Admin tarafından v3.2 ile yeniden üretim sırasına alındı',
       updated_at: new Date().toISOString(),
     })
     .eq('topic_id', topicId);

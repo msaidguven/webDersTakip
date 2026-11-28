@@ -12,6 +12,7 @@ import { lessonLines, ttsText, voiceAudioPath, voiceKey, voiceManifestPath, VOIC
 type Supabase = SupabaseClient<any, any, any>;
 
 export const LESSON_VOICE = 'tr-TR-EmelNeural';
+export const LESSON_VOICE_PROFILE = 'emel-plain';
 // Ücretsiz Azure katmanı dakikada ~20 istek.
 const REQUEST_GAP_MS = 3200;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -21,8 +22,8 @@ async function synthesize(text: string): Promise<Uint8Array> {
   const key = process.env.AZURE_SPEECH_KEY;
   const region = process.env.AZURE_SPEECH_REGION;
   if (!key || !region) throw new Error('AZURE_SPEECH_KEY / AZURE_SPEECH_REGION tanımlı değil');
-  // Neşeli, biraz ince ve hızlı ses: çocuklara yönelik robot karakteri (prototipte onaylanan ayar).
-  const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="tr-TR"><voice name="${LESSON_VOICE}"><mstts:silence type="Leading-exact" value="0ms"/><mstts:silence type="Tailing-exact" value="150ms"/><mstts:express-as style="cheerful"><prosody pitch="+12%" rate="+6%">${esc(text)}</prosody></mstts:express-as></voice></speak>`;
+  // Yalın doğal EmelNeural sesi (2026-11-29): ek iç SSML etiketi yok → 0 ekstra kota yükü ve kulağı yormayan doğal tonlama.
+  const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="tr-TR"><voice name="${LESSON_VOICE}">${esc(text)}</voice></speak>`;
   for (let attempt = 0; attempt < 4; attempt++) {
     const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
       method: 'POST',
@@ -61,7 +62,7 @@ export async function voiceLesson(supabase: Supabase, topicId: number, opts: { d
   }
   const { error } = await supabase.storage
     .from(VOICE_BUCKET)
-    .upload(voiceManifestPath(topicId), JSON.stringify({ voice: LESSON_VOICE, keys: lines.map(voiceKey) }), { contentType: 'application/json', cacheControl: '60', upsert: true });
+    .upload(voiceManifestPath(topicId), JSON.stringify({ voice: LESSON_VOICE, profile: LESSON_VOICE_PROFILE, keys: lines.map(voiceKey) }), { contentType: 'application/json', cacheControl: '60', upsert: true });
   if (error) throw new Error(`Ses listesi yazılamadı: ${error.message}`);
   return { lines: lines.length, made, done: true };
 }
