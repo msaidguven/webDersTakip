@@ -28,15 +28,16 @@ export interface QuestionWorkerProfile extends GeminiWorkerProfile {
 }
 
 export const QUESTION_WORKER_PROFILES: Record<QuestionWorkerId, QuestionWorkerProfile> = {
-  // GEMINI_API_KEY (öğrenci sohbeti) toplu işte yedek OLMAZ (2026-10-04 kotası tükenmişti; 2026-10-12
-  // otomatik partiyle kaldırıldı) — 429'da worker bu turu atlar, sonraki saatte dener.
+  // 2026-11-29 (geçici hızlandırma): yazılı puanlama (GEMINI_API_KEY_YAZILI) ve öğrenci sohbeti
+  // (GEMINI_API_KEY) düşük trafik nedeniyle geçici olarak Soru AI 1'e yedek eklendi — 82 sorusuz konu
+  // ve soru havuzu bitince geri alınacak. Key sırası: önce QUESTIONS, dolunca YAZILI, sonra GEMINI_API_KEY.
   primary: {
     id: 'primary',
     label: 'Soru AI 1',
     model: 'gemini-3.6-flash',
     fallbackModels: ['gemini-3.8-flash', 'gemini-3.5-flash'],
     cronMinute: 37,
-    apiKeyEnvs: ['GEMINI_API_KEY_QUESTIONS'],
+    apiKeyEnvs: ['GEMINI_API_KEY_QUESTIONS', 'GEMINI_API_KEY_YAZILI', 'GEMINI_API_KEY'],
   },
   secondary: {
     id: 'secondary',
