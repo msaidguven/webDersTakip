@@ -86,7 +86,10 @@ async function hydrateLessonV3(
   lesson: LessonDefinitionV3,
 ): Promise<{ lesson: HydratedLessonV3 } | { error: string; status: number }> {
   const qIds = lesson.sections.flatMap((sec) => sec.checkQuestionIds);
-  const [questions, topicRes, highlightsRes] = await Promise.all([
+  const sectionIds = Array.from(
+    new Set(lesson.sections.map((sec) => sec.sectionId).filter((id) => Number.isFinite(id) && id > 0)),
+  );
+  const [questions, topicRes, highlightsRes, sectionMediaRes] = await Promise.all([
     getQuestionsByIds(qIds),
     supabase.from('topics').select('title').eq('id', lesson.topicId).single(),
     supabase
@@ -94,9 +97,21 @@ async function hydrateLessonV3(
       .select('icon, title, description, topic_contents!inner(topic_id, is_published)')
       .eq('topic_contents.topic_id', lesson.topicId)
       .eq('topic_contents.is_published', true),
+    sectionIds.length
+      ? supabase.from('topic_content_sections').select('id, image_url, image_alt').in('id', sectionIds)
+      : Promise.resolve({ data: [], error: null }),
   ]);
   const failed = topicRes.error ?? highlightsRes.error;
   if (failed) return { error: failed.message, status: 500 };
+
+  const sectionMediaById = new Map<number, { imageUrl: string | null; imageAlt: string | null }>();
+  if (!sectionMediaRes.error && sectionMediaRes.data) {
+    for (const row of sectionMediaRes.data as { id: number; image_url: string | null; image_alt: string | null }[]) {
+      const url = typeof row.image_url === 'string' && row.image_url.trim() ? row.image_url.trim() : null;
+      const alt = typeof row.image_alt === 'string' && row.image_alt.trim() ? row.image_alt.trim() : null;
+      sectionMediaById.set(row.id, { imageUrl: url, imageAlt: alt });
+    }
+  }
 
   const terms: Record<string, LessonTerm> = {};
   for (const h of (highlightsRes.data ?? []) as { icon: string | null; title: string; description: string }[]) {
@@ -130,6 +145,7 @@ async function hydrateLessonV3(
           }
         : sec.game;
 
+    const media = sectionMediaById.get(sec.sectionId);
     return {
       sectionId: sec.sectionId,
       tabLabel: sec.tabLabel,
@@ -138,6 +154,8 @@ async function hydrateLessonV3(
       beats: sec.beats,
       game,
       checkQuestions,
+      imageUrl: media?.imageUrl ?? null,
+      imageAlt: media?.imageAlt ?? null,
     };
   });
 

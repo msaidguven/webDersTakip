@@ -26,6 +26,7 @@ import {
   XCircle,
   ZoomIn,
 } from 'lucide-react';
+import MathText from '@/app/src/components/MathText';
 import { trackContentEvent } from '@/app/src/lib/contentUsage';
 import {
   GUIDE,
@@ -61,6 +62,7 @@ import { MiniGameHost, type MiniGameFeedback, type MiniGameResult } from './game
 import { PoolCheckStage } from './PoolCheckStage';
 import { DigestiveScene } from './scenes/DigestiveScene';
 import { GenericVisualScene } from './scenes/GenericVisualScene';
+import { StepFocusStage } from './scenes/StepFocusStage';
 import { VoiceControls, type VoiceStatus } from './VoiceControls';
 import { WorldMapView } from './WorldMapView';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
@@ -68,17 +70,125 @@ import s from './v3.module.css';
 
 type ScreenMode = 'map' | 'play';
 
+type ZoomedModalKind = null | 'visual' | 'section-image';
+
+type TeachPlayScreen =
+  | { kind: 'teach-intro'; key: string; beat: V3TeachBeat; beatIndex: number; text: string }
+  | {
+      kind: 'teach-step';
+      key: string;
+      beat: V3TeachBeat;
+      beatIndex: number;
+      stepIdx: number;
+      stepTotal: number;
+      text: string;
+    }
+  | { kind: 'teach-legacy'; key: string; beat: V3TeachBeat; beatIndex: number; text: string; introText?: string }
+  | { kind: 'teach-summary'; key: string; beat: V3TeachBeat; beatIndex: number; introText?: string }
+  | { kind: 'teach-lab-rule'; key: string; beat: V3TeachBeat; beatIndex: number; introText: string }
+  | { kind: 'teach-lab-play'; key: string; beat: V3TeachBeat; beatIndex: number };
+
 type PlayScreen =
-  | { kind: 'teach'; key: string; beat: V3TeachBeat; beatIndex: number }
+  | TeachPlayScreen
   | { kind: 'quick'; key: string; beat: V3TeachBeat }
   | { kind: 'game'; key: string; game: V3MiniGameConfig }
   | { kind: 'check'; key: string; question: HydratedV3Question; checkIndex: number; checkTotal: number }
   | { kind: 'done'; key: string };
 
-function buildSectionScreens(sec: HydratedV3Section): PlayScreen[] {
+function isTeachScreen(scr: PlayScreen | undefined): scr is TeachPlayScreen {
+  if (!scr) return false;
+  return (
+    scr.kind === 'teach-intro' ||
+    scr.kind === 'teach-step' ||
+    scr.kind === 'teach-legacy' ||
+    scr.kind === 'teach-summary' ||
+    scr.kind === 'teach-lab-rule' ||
+    scr.kind === 'teach-lab-play'
+  );
+}
+
+function buildSectionScreens(sec: HydratedV3Section, sectionIdx: number, topicTitle: string): PlayScreen[] {
   const list: PlayScreen[] = [];
   sec.beats.forEach((beat, beatIndex) => {
-    list.push({ kind: 'teach', key: `teach-${beat.id}`, beat, beatIndex });
+    const introText =
+      beatIndex === 0
+        ? sectionIdx === 0
+          ? GUIDE.v3FirstSectionIntro(topicTitle, beat.title)
+          : GUIDE.v3SectionIntro(beat.title)
+        : GUIDE.v3BeatIntro(beat.title);
+
+    const steps = v3BeatNarrationSteps(beat);
+    const trimmedFact = beat.fact.trim();
+    const trimmedNarration = beat.narration?.trim() ?? '';
+
+    if (steps.length >= 2) {
+      list.push({
+        kind: 'teach-intro',
+        key: `teach-intro-${beat.id}`,
+        beat,
+        beatIndex,
+        text: introText,
+      });
+      steps.forEach((stepText, stepIdx) => {
+        list.push({
+          kind: 'teach-step',
+          key: `teach-step-${beat.id}-${stepIdx}`,
+          beat,
+          beatIndex,
+          stepIdx,
+          stepTotal: steps.length,
+          text: stepText,
+        });
+      });
+      if (trimmedFact) {
+        list.push({
+          kind: 'teach-summary',
+          key: `teach-summary-${beat.id}`,
+          beat,
+          beatIndex,
+        });
+      }
+    } else if (isInteractiveBeatVisual(beat.visual)) {
+      list.push({
+        kind: 'teach-lab-rule',
+        key: `teach-lab-rule-${beat.id}`,
+        beat,
+        beatIndex,
+        introText,
+      });
+      list.push({
+        kind: 'teach-lab-play',
+        key: `teach-lab-play-${beat.id}`,
+        beat,
+        beatIndex,
+      });
+    } else if (trimmedNarration && trimmedNarration !== trimmedFact) {
+      list.push({
+        kind: 'teach-legacy',
+        key: `teach-legacy-${beat.id}`,
+        beat,
+        beatIndex,
+        introText,
+        text: trimmedNarration,
+      });
+      if (trimmedFact) {
+        list.push({
+          kind: 'teach-summary',
+          key: `teach-summary-${beat.id}`,
+          beat,
+          beatIndex,
+        });
+      }
+    } else {
+      list.push({
+        kind: 'teach-summary',
+        key: `teach-summary-${beat.id}`,
+        beat,
+        beatIndex,
+        introText,
+      });
+    }
+
     if (beat.quickCheck) {
       list.push({ kind: 'quick', key: `quick-${beat.id}`, beat });
     }
@@ -109,20 +219,69 @@ function pickInitialSectionIdx(lesson: HydratedLessonV3, prog: SavedV3Progress):
   return Math.min(prog.lastSectionIdx, maxIdx);
 }
 
+// Tek sabit sahne (sol adım çizelgesi + sağ tek odak paneli) için kısa adım başlıkları.
+// Yalnızca görsel maddeleri ile sesli anlatım parçaları birebir eşleşiyorsa döner; aksi hâlde null.
+function getPairedStageLabels(beat: V3TeachBeat): string[] | null {
+  const visual = beat.visual;
+  if (!visual || isInteractiveBeatVisual(visual)) return null;
+  let labels: string[] = [];
+  if (visual.kind === 'steps') labels = visual.items;
+  else if (visual.kind === 'highlight') labels = visual.bullets;
+  else if (visual.kind === 'cards') labels = visual.items.map((c) => c.title);
+  else return null;
+  const cleaned = labels.map((l) => l.trim());
+  const steps = v3BeatNarrationSteps(beat);
+  if (steps.length < 2 || cleaned.length !== steps.length || cleaned.some((l) => !l)) return null;
+  return cleaned;
+}
+
+function getVisualStepLabel(visual: V3TeachBeat['visual'] | undefined, stepIdx: number): string | null {
+  if (!visual) return null;
+  if (visual.kind === 'compare') {
+    if (stepIdx === 0 && visual.left?.title) return `A • ${visual.left.title}`;
+    if (stepIdx === 1 && visual.right?.title) return `B • ${visual.right.title}`;
+  }
+  if (visual.kind === 'cards') {
+    const item = visual.items[stepIdx];
+    if (item?.title) return item.title;
+  }
+  if (visual.kind === 'equation') {
+    if (stepIdx === 0) return 'Bileşenler';
+    if (stepIdx === 1) return visual.result || 'Sonuç';
+  }
+  if (visual.kind === 'highlight' && visual.badge) {
+    return visual.badge;
+  }
+  return null;
+}
+
 function voiceUrl(text: string): string {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${voiceAudioPath(voiceKey(text))}`;
 }
 
+const VOICE_RATES = [1, 1.25, 1.5] as const;
+const VOICE_RATE_STORAGE_KEY = 'v3_voice_rate';
+
+function getScreenPhaseLabel(scr: PlayScreen | undefined): string {
+  if (!scr) return 'Anlatım';
+  if (scr.kind === 'teach-lab-play') return 'Etkinlik';
+  if (scr.kind === 'quick') return 'Hızlı Kontrol';
+  if (scr.kind === 'game') return 'Oyun';
+  if (scr.kind === 'check') return 'Test';
+  if (scr.kind === 'done') return 'Tamamlandı';
+  return 'Anlatım';
+}
+
 function renderFactText(text: string) {
-  if (!text.includes('**')) return text;
+  if (!text.includes('**')) return <MathText text={text} />;
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, i) =>
     part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
       <mark key={i} className={s.teachFactMark}>
-        {part.slice(2, -2)}
+        <MathText text={part.slice(2, -2)} />
       </mark>
     ) : (
-      part
+      <MathText key={i} text={part} />
     ),
   );
 }
@@ -155,36 +314,54 @@ export default function PlayerV3({
   const [lastVoicedText, setLastVoicedText] = useState<string | null>(null);
   const [gamePromptText, setGamePromptText] = useState<string | null>(null);
   const [atomMood, setAtomMood] = useState<RobotMood>('normal');
-  const [zoomedVisual, setZoomedVisual] = useState(false);
-  const [activeNarrationStage, setActiveNarrationStage] = useState<number | null>(null);
-  const [revealedStageCount, setRevealedStageCount] = useState<number | undefined>(undefined);
-  const [summaryRevealed, setSummaryRevealed] = useState(true);
-  const [labStageRevealed, setLabStageRevealed] = useState(true);
-  const [labCtaRevealed, setLabCtaRevealed] = useState(true);
+  const [zoomedModal, setZoomedModal] = useState<ZoomedModalKind>(null);
+  const [nextReady, setNextReady] = useState(false);
+  const [navDir, setNavDir] = useState<'forward' | 'backward'>('forward');
+  const [showLabHint, setShowLabHint] = useState(false);
+  const [summaryActiveStage, setSummaryActiveStage] = useState<number | null>(null);
+  const [voiceRate, setVoiceRate] = useState<number>(() => {
+    if (typeof window === 'undefined') return 1;
+    try {
+      const saved = Number(window.localStorage.getItem(VOICE_RATE_STORAGE_KEY));
+      return VOICE_RATES.includes(saved as (typeof VOICE_RATES)[number]) ? saved : 1;
+    } catch {
+      return 1;
+    }
+  });
   const talking = voiceStatus === 'playing';
 
   const soundOnRef = useRef(soundOn);
   const voicedRef = useRef(voiced);
-  // Akıllı Niyet Takibi: Bölüm açıldığında ilk ekran sessiz başlar; kullanıcı "Dinle"ye
-  // bastığı anda oturum sesli moda geçer ve sonraki sayfalarda otomatik okumaya devam eder.
+  const voiceStatusRef = useRef(voiceStatus);
+  const screenIdxRef = useRef(screenIdx);
+  // Akıllı Niyet Takibi: Bölüm açıldığında ilk ekran sessiz başlar; kullanıcı "Başla"ya
+  // bastığı anda oturum sesli moda geçer ve sonraki adımlara elle geçildiğinde sesli okumaya devam eder.
   const autoVoiceRef = useRef(false);
-  useEffect(() => {
-    soundOnRef.current = soundOn;
-    voicedRef.current = voiced;
-  });
 
   const activeSection = lesson.sections[sectionIdx];
   const screens = useMemo(
-    () => (activeSection ? buildSectionScreens(activeSection) : []),
-    [activeSection],
+    () => (activeSection ? buildSectionScreens(activeSection, sectionIdx, lesson.topicTitle) : []),
+    [activeSection, lesson.topicTitle, sectionIdx],
   );
+
+  useEffect(() => {
+    soundOnRef.current = soundOn;
+    voicedRef.current = voiced;
+    voiceStatusRef.current = voiceStatus;
+    screenIdxRef.current = screenIdx;
+  });
+
+  useEffect(() => {
+    lessonSound().setVoiceRate(voiceRate);
+  }, [voiceRate]);
+
   const sectionTotals = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const sec of lesson.sections) {
-      map[String(sec.sectionId)] = Math.max(1, buildSectionScreens(sec).length - 1);
-    }
+    lesson.sections.forEach((sec, idx) => {
+      map[String(sec.sectionId)] = Math.max(1, buildSectionScreens(sec, idx, lesson.topicTitle).length - 1);
+    });
     return map;
-  }, [lesson.sections]);
+  }, [lesson.sections, lesson.topicTitle]);
   const activeScreen = screens[screenIdx];
   const playableCount = Math.max(1, screens.length - 1); // done hariç
   const solvedGateSet = useMemo(() => new Set(progress.solvedGates), [progress.solvedGates]);
@@ -248,8 +425,11 @@ export default function PlayerV3({
     const sound = lessonSound();
     const onVis = () => {
       if (document.hidden) {
+        if (voiceStatusRef.current === 'playing' && sound.pauseVoice()) {
+          autoVoiceRef.current = false;
+          setVoiceStatus('paused');
+        }
         sound.suspend();
-        setVoiceStatus('idle');
       } else {
         sound.resume();
       }
@@ -265,13 +445,22 @@ export default function PlayerV3({
     };
   }, [lesson.topicId]);
 
+  const cycleVoiceRate = useCallback(() => {
+    setVoiceRate((prev) => {
+      const idx = VOICE_RATES.indexOf(prev as (typeof VOICE_RATES)[number]);
+      const next = VOICE_RATES[(idx + 1) % VOICE_RATES.length];
+      try {
+        window.localStorage.setItem(VOICE_RATE_STORAGE_KEY, String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
   const stopSpeech = useCallback(() => {
     lessonSound().hush();
     setVoiceStatus('idle');
-    setActiveNarrationStage(null);
-    setRevealedStageCount(undefined);
-    setSummaryRevealed(true);
-    setLabCtaRevealed(true);
+    setNextReady(false);
+    setSummaryActiveStage(null);
   }, []);
 
   const pauseSpeech = useCallback(() => {
@@ -290,7 +479,7 @@ export default function PlayerV3({
 
   const returnToMap = useCallback(() => {
     stopSpeech();
-    setZoomedVisual(false);
+    setZoomedModal(null);
     setMode('map');
   }, [stopSpeech]);
 
@@ -303,8 +492,8 @@ export default function PlayerV3({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (zoomedVisual) {
-          setZoomedVisual(false);
+        if (zoomedModal) {
+          setZoomedModal(null);
           return;
         }
         if (!document.fullscreenElement) {
@@ -318,24 +507,31 @@ export default function PlayerV3({
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [mode, onClose, returnToMap, stopSpeech, zoomedVisual]);
+  }, [mode, onClose, returnToMap, stopSpeech, zoomedModal]);
 
-  const speakLine = useCallback((text: string, force = false) => {
-    const key = voiceKey(text);
-    if (!voicedRef.current.has(key)) return;
-    setLastVoicedText(text);
-    if (!force && (!soundOnRef.current || !autoVoiceRef.current)) return;
-    if (force) {
-      autoVoiceRef.current = true;
-      if (!soundOnRef.current) {
-        setSoundOn(true);
-        soundOnRef.current = true;
+  const speakLine = useCallback(
+    (text: string, force = false, onDone?: () => void) => {
+      const key = voiceKey(text);
+      if (!voicedRef.current.has(key)) return;
+      setLastVoicedText(text);
+      if (!force && (!soundOnRef.current || !autoVoiceRef.current)) return;
+      if (force) {
+        autoVoiceRef.current = true;
+        if (!soundOnRef.current) {
+          setSoundOn(true);
+          soundOnRef.current = true;
+        }
       }
-    }
-    lessonSound().unlock();
-    setVoiceStatus('playing');
-    void lessonSound().speak([{ url: voiceUrl(text), text: ttsText(text) }], () => setVoiceStatus('idle'));
-  }, []);
+      setNextReady(false);
+      lessonSound().unlock();
+      setVoiceStatus('playing');
+      void lessonSound().speak([{ url: voiceUrl(text), text: ttsText(text) }], () => {
+        setVoiceStatus('idle');
+        onDone?.();
+      });
+    },
+    [],
+  );
 
   const handleGameSpeak = useCallback(
     (text: string, force = false) => {
@@ -354,177 +550,6 @@ export default function PlayerV3({
     return null;
   }, []);
 
-  // Parçalı öğretmen anlatımı (`beat.narrationSteps`) varsa ve tüm parçaların sesi üretilmişse döndürür.
-  const resolveBeatNarrationSteps = useCallback((beat: V3TeachBeat, set: Set<string>): string[] | null => {
-    const steps = v3BeatNarrationSteps(beat);
-    if (steps.length < 2) return null;
-    return steps.every((line) => set.has(voiceKey(line))) ? steps : null;
-  }, []);
-
-  // Öğretim ekranı için sesli giriş cümlesi (varsa ve sesi üretilmişse):
-  // 1. Bölüm 1. Adım → ders açılış girişi (lesson.guide.intro)
-  // 2.+ Bölüm 1. Adım → bölüm başlığı girişi ("Merhaba! Bu bölümde ... öğreneceğiz.")
-  // Bölüm içi sonraki öğretim adımı → kısa konu geçişi ("Şimdi ... konusuna bakalım.")
-  const resolveBeatIntroLine = useCallback(
-    (targetSectionIdx: number, beatIndex: number, beat: V3TeachBeat, set: Set<string>): string | null => {
-      const sec = lesson.sections[targetSectionIdx];
-      if (!sec) return null;
-      let candidate: string | null = null;
-      if (beatIndex === 0) {
-        candidate =
-          targetSectionIdx === 0
-            ? GUIDE.v3FirstSectionIntro(lesson.topicTitle, beat.title)
-            : GUIDE.v3SectionIntro(beat.title);
-      } else {
-        candidate = GUIDE.v3BeatIntro(beat.title);
-      }
-      return candidate && set.has(voiceKey(candidate)) ? candidate : null;
-    },
-    [lesson.sections, lesson.topicTitle],
-  );
-
-  const speakBeatSteps = useCallback(
-    (
-      steps: string[],
-      force = false,
-      opts?: { singleIndex?: number; introLine?: string | null; summaryLine?: string | null },
-    ) => {
-      if (!steps.length) return;
-      const singleIndex = opts?.singleIndex;
-      if (singleIndex !== undefined) {
-        const line = steps[singleIndex];
-        if (!line || !voicedRef.current.has(voiceKey(line))) return;
-        setLastVoicedText(line);
-        autoVoiceRef.current = true;
-        if (!soundOnRef.current) {
-          setSoundOn(true);
-          soundOnRef.current = true;
-        }
-        lessonSound().unlock();
-        setVoiceStatus('playing');
-        setActiveNarrationStage(singleIndex);
-        setRevealedStageCount((prev) => (prev === undefined ? undefined : Math.max(prev, singleIndex + 1)));
-        void lessonSound().speak(
-          [{ url: voiceUrl(line), text: ttsText(line) }],
-          () => {
-            setVoiceStatus('idle');
-            setActiveNarrationStage(null);
-          },
-        );
-        return;
-      }
-
-      if (!steps.every((line) => voicedRef.current.has(voiceKey(line)))) return;
-      setLastVoicedText(steps[0]);
-      if (!force && (!soundOnRef.current || !autoVoiceRef.current)) {
-        // Sessiz açılışta hiçbir kartı gizleme; öğrenci özgürce okuyabilsin.
-        setActiveNarrationStage(null);
-        setRevealedStageCount(undefined);
-        setSummaryRevealed(true);
-        return;
-      }
-      if (force) {
-        autoVoiceRef.current = true;
-        if (!soundOnRef.current) {
-          setSoundOn(true);
-          soundOnRef.current = true;
-        }
-      }
-
-      const introLine =
-        opts?.introLine && voicedRef.current.has(voiceKey(opts.introLine)) ? opts.introLine : null;
-      const summaryLine =
-        opts?.summaryLine && voicedRef.current.has(voiceKey(opts.summaryLine)) ? opts.summaryLine : null;
-
-      type QueueEntry = { kind: 'intro' | 'step' | 'summary'; stageIdx?: number; text: string };
-      const queue: QueueEntry[] = [];
-      if (introLine) queue.push({ kind: 'intro', text: introLine });
-      steps.forEach((line, idx) => queue.push({ kind: 'step', stageIdx: idx, text: line }));
-      if (summaryLine) queue.push({ kind: 'summary', text: summaryLine });
-
-      lessonSound().unlock();
-      setVoiceStatus('playing');
-      setActiveNarrationStage(introLine ? null : 0);
-      setRevealedStageCount(introLine ? 0 : 1);
-      setSummaryRevealed(false);
-
-      void lessonSound().speak(
-        queue.map((q) => ({ url: voiceUrl(q.text), text: ttsText(q.text) })),
-        () => {
-          setVoiceStatus('idle');
-          setActiveNarrationStage(null);
-          setRevealedStageCount(undefined);
-          setSummaryRevealed(true);
-        },
-        {
-          gapMs: 420,
-          onItemStart: (qIdx) => {
-            const entry = queue[qIdx];
-            if (!entry) return;
-            if (entry.kind === 'intro') {
-              setActiveNarrationStage(null);
-              setRevealedStageCount(0);
-              setSummaryRevealed(false);
-            } else if (entry.kind === 'step' && entry.stageIdx !== undefined) {
-              setActiveNarrationStage(entry.stageIdx);
-              setRevealedStageCount((prev) => Math.max(prev ?? 1, entry.stageIdx! + 1));
-            } else if (entry.kind === 'summary') {
-              setActiveNarrationStage(null);
-              setRevealedStageCount(undefined);
-              setSummaryRevealed(true);
-            }
-          },
-        },
-      );
-    },
-    [],
-  );
-
-  const speakQueue = useCallback(
-    (
-      lines: string[],
-      force = false,
-      opts?: { hideLabCta?: boolean; revealLabCtaAtIndex?: number },
-    ) => {
-      const ready = lines.filter((line) => voicedRef.current.has(voiceKey(line)));
-      if (!ready.length) {
-        if (opts?.hideLabCta) setLabCtaRevealed(true);
-        return;
-      }
-      setLastVoicedText(ready[ready.length - 1]);
-      if (!force && (!soundOnRef.current || !autoVoiceRef.current)) {
-        if (opts?.hideLabCta) setLabCtaRevealed(true);
-        return;
-      }
-      if (force) {
-        autoVoiceRef.current = true;
-        if (!soundOnRef.current) {
-          setSoundOn(true);
-          soundOnRef.current = true;
-        }
-      }
-      if (opts?.hideLabCta) setLabCtaRevealed(false);
-      lessonSound().unlock();
-      setVoiceStatus('playing');
-      void lessonSound().speak(
-        ready.map((line) => ({ url: voiceUrl(line), text: ttsText(line) })),
-        () => {
-          setVoiceStatus('idle');
-          if (opts?.hideLabCta) setLabCtaRevealed(true);
-        },
-        {
-          gapMs: 360,
-          onItemStart: (idx) => {
-            if (opts?.revealLabCtaAtIndex !== undefined && idx >= opts.revealLabCtaAtIndex) {
-              setLabCtaRevealed(true);
-            }
-          },
-        },
-      );
-    },
-    [],
-  );
-
   const resolveLabRuleLine = useCallback(
     (beat: V3TeachBeat, set: Set<string>): string | null => {
       const factLine = beat.fact.trim();
@@ -534,45 +559,96 @@ export default function PlayerV3({
     [resolveBeatVoice],
   );
 
-  const speakLabRule = useCallback(
-    (introLine: string | null, ruleLine: string, force = false) => {
-      const base = [...(introLine ? [introLine] : []), ruleLine];
-      const hasCta = voicedRef.current.has(voiceKey(GUIDE.v3LabExamplesCta));
-      const queue = hasCta ? [...base, GUIDE.v3LabExamplesCta] : base;
-      speakQueue(queue, force, {
-        hideLabCta: true,
-        revealLabCtaAtIndex: hasCta ? base.length : undefined,
-      });
+  const resolveScreenVoiceLines = useCallback(
+    (scr: PlayScreen | undefined, targetSectionIdx: number, set: Set<string>): string[] => {
+      if (!scr) return [];
+      const pick = (lines: (string | null | undefined)[]) =>
+        lines.filter((line): line is string => Boolean(line && set.has(voiceKey(line))));
+
+      if (scr.kind === 'teach-intro') {
+        return pick([scr.text]);
+      }
+      if (scr.kind === 'teach-step') {
+        return pick([scr.text]);
+      }
+      if (scr.kind === 'teach-legacy') {
+        const chosen = resolveBeatVoice(scr.beat, set);
+        return pick([scr.introText, chosen]);
+      }
+      if (scr.kind === 'teach-summary') {
+        const factLine = scr.beat.fact.trim();
+        const mainLine = factLine && set.has(voiceKey(factLine)) ? factLine : resolveBeatVoice(scr.beat, set);
+        return pick([scr.introText, mainLine]);
+      }
+      if (scr.kind === 'teach-lab-rule') {
+        const ruleLine = resolveLabRuleLine(scr.beat, set);
+        return pick([scr.introText, ruleLine, GUIDE.v3LabExamplesCta]);
+      }
+      if (scr.kind === 'teach-lab-play') {
+        return pick([GUIDE.v3LabTryNow]);
+      }
+      if (scr.kind === 'quick' && scr.beat.quickCheck) {
+        return pick([scr.beat.quickCheck.prompt]);
+      }
+      if (scr.kind === 'game') {
+        const candidate = gamePromptText ?? scr.game.rounds[0]?.definition ?? scr.game.intro;
+        return pick([candidate]);
+      }
+      if (scr.kind === 'check') {
+        return pick([scr.question.question_text]);
+      }
+      if (scr.kind === 'done') {
+        const doneLine =
+          targetSectionIdx === lesson.sections.length - 1
+            ? (lesson.guide?.finish ?? GUIDE.finish)
+            : GUIDE.v3SectionDone;
+        return pick([doneLine]);
+      }
+      return [];
     },
-    [speakQueue],
+    [gamePromptText, lesson.guide?.finish, lesson.sections.length, resolveBeatVoice, resolveLabRuleLine],
   );
 
-  const handleOpenLabExamples = useCallback(() => {
-    setLabStageRevealed(true);
-    setLabCtaRevealed(true);
-    lessonSound().unlock();
-    if (soundOnRef.current) lessonSound().sfx('tap');
-    if (soundOnRef.current && autoVoiceRef.current && voicedRef.current.has(voiceKey(GUIDE.v3LabTryNow))) {
-      speakLine(GUIDE.v3LabTryNow);
-    }
-  }, [speakLine]);
+  const speakQueue = useCallback(
+    (lines: string[], force = false, onDone?: () => void) => {
+      const ready = lines.filter((line) => voicedRef.current.has(voiceKey(line)));
+      if (!ready.length) return;
+      setLastVoicedText(ready[ready.length - 1]);
+      if (!force && (!soundOnRef.current || !autoVoiceRef.current)) return;
+      if (force) {
+        autoVoiceRef.current = true;
+        if (!soundOnRef.current) {
+          setSoundOn(true);
+          soundOnRef.current = true;
+        }
+      }
+      setNextReady(false);
+      lessonSound().unlock();
+      setVoiceStatus('playing');
+      void lessonSound().speak(
+        ready.map((line) => ({ url: voiceUrl(line), text: ttsText(line) })),
+        () => {
+          setVoiceStatus('idle');
+          onDone?.();
+        },
+        { gapMs: 360 },
+      );
+    },
+    [],
+  );
 
   const triggerScreenAudio = useCallback(
-    (scr: PlayScreen | undefined, targetSectionIdx: number) => {
+    (scr: PlayScreen | undefined, targetSectionIdx: number, _targetScreenIdx: number, force = false) => {
       if (!scr) return;
       setLastVoicedText(null);
-      setActiveNarrationStage(null);
-      setRevealedStageCount(undefined);
-      setSummaryRevealed(true);
-      setLabCtaRevealed(true);
+      setNextReady(false);
       if (scr.kind !== 'game') setGamePromptText(null);
 
-      if (scr.kind === 'teach') {
+      if (isTeachScreen(scr)) {
         setAtomMood('normal');
-        const isLab = isInteractiveBeatVisual(scr.beat.visual);
-        // Laboratuvar ekranına yeniden girildiğinde bileşen 1. örnekten başladığı için
-        // eski "Keşfedildi" durumunu sıfırla; kural okunup öğrenci hazır olunca örneklere geçsin.
-        if (isLab) {
+        if (scr.kind === 'teach-lab-play') {
+          // Laboratuvar ekranına yeniden girildiğinde bileşen 1. örnekten başladığı için
+          // eski "Keşfedildi" durumunu sıfırla.
           setCompletedLabKeys((prev) => {
             if (!prev.has(scr.key)) return prev;
             const next = new Set(prev);
@@ -580,54 +656,39 @@ export default function PlayerV3({
             return next;
           });
         }
-        setLabStageRevealed(!isLab);
-        const introLine = resolveBeatIntroLine(targetSectionIdx, scr.beatIndex, scr.beat, voicedRef.current);
-        const stepLines = resolveBeatNarrationSteps(scr.beat, voicedRef.current);
-        if (stepLines) {
-          const summaryLine = scr.beat.fact.trim() || null;
-          speakBeatSteps(stepLines, false, { introLine, summaryLine });
-        } else if (isLab) {
-          const ruleLine = resolveLabRuleLine(scr.beat, voicedRef.current);
-          if (ruleLine) speakLabRule(introLine, ruleLine, false);
-        } else {
-          const chosen = resolveBeatVoice(scr.beat, voicedRef.current);
-          if (chosen) speakQueue([...(introLine ? [introLine] : []), chosen]);
+        const lines = resolveScreenVoiceLines(scr, targetSectionIdx, voicedRef.current);
+        if (lines.length) {
+          speakQueue(lines, force, () => {
+            if (scr.kind !== 'teach-lab-play') setNextReady(true);
+          });
         }
       } else if (scr.kind === 'quick') {
-        setLabStageRevealed(true);
         setAtomMood('think');
-        if (scr.beat.quickCheck) speakLine(scr.beat.quickCheck.prompt);
+        if (scr.beat.quickCheck) speakLine(scr.beat.quickCheck.prompt, force);
       } else if (scr.kind === 'game') {
-        setLabStageRevealed(true);
         setAtomMood('wow');
         if (scr.game.kind === 'kavram_avi' && !scr.game.rounds[0]?.definition) {
           setGamePromptText(scr.game.intro);
-          speakLine(scr.game.intro);
+          speakLine(scr.game.intro, force);
         }
       } else if (scr.kind === 'check') {
-        setLabStageRevealed(true);
         setAtomMood('think');
-        speakLine(scr.question.question_text);
+        speakLine(scr.question.question_text, force);
       } else if (scr.kind === 'done') {
-        setLabStageRevealed(true);
         setAtomMood('celebrate');
-        if (soundOnRef.current) lessonSound().sfx('win');
+        if (!force && soundOnRef.current) lessonSound().sfx('win');
         speakLine(
           targetSectionIdx === lesson.sections.length - 1
             ? (lesson.guide?.finish ?? GUIDE.finish)
             : GUIDE.v3SectionDone,
+          force,
         );
       }
     },
     [
       lesson.guide?.finish,
       lesson.sections.length,
-      resolveBeatIntroLine,
-      resolveBeatNarrationSteps,
-      resolveBeatVoice,
-      resolveLabRuleLine,
-      speakBeatSteps,
-      speakLabRule,
+      resolveScreenVoiceLines,
       speakLine,
       speakQueue,
     ],
@@ -661,13 +722,12 @@ export default function PlayerV3({
     [speakLine],
   );
 
-  const isInteractiveTeachLab =
-    activeScreen?.kind === 'teach' && isInteractiveBeatVisual(activeScreen.beat.visual);
+  const isActiveLabPlay = activeScreen?.kind === 'teach-lab-play';
   const isActiveLabDone =
-    isInteractiveTeachLab && activeScreen ? completedLabKeys.has(activeScreen.key) : false;
+    isActiveLabPlay && activeScreen ? completedLabKeys.has(activeScreen.key) : false;
 
   const handleActiveLabComplete = useCallback(() => {
-    if (activeScreen?.kind === 'teach') {
+    if (activeScreen?.kind === 'teach-lab-play') {
       handleLabComplete(activeScreen.key);
     }
   }, [activeScreen, handleLabComplete]);
@@ -725,7 +785,7 @@ export default function PlayerV3({
     setSolvedCheckIds(new Set());
     setCompletedLabKeys(new Set());
     setLastGameResult(null);
-    setZoomedVisual(false);
+    setZoomedModal(null);
     setAtomMood('normal');
     setMode('map');
   }, [commitProgress, stopSpeech]);
@@ -738,7 +798,7 @@ export default function PlayerV3({
       lessonSound().unlock();
       if (soundOnRef.current) lessonSound().sfx('unlock');
 
-      const targetScreens = buildSectionScreens(target);
+      const targetScreens = buildSectionScreens(target, idx, lesson.topicTitle);
       const targetPlayable = Math.max(1, targetScreens.length - 1);
       const curProg = progressRef.current;
       const isAlreadyDone = curProg.completedSections.includes(target.sectionId);
@@ -746,11 +806,14 @@ export default function PlayerV3({
       const startIdx = !isAlreadyDone && savedStep > 0 ? Math.min(savedStep, targetPlayable - 1) : 0;
 
       setSectionIdx(idx);
+      setNavDir('forward');
       setMode('play');
       setScreenIdx(startIdx);
+      screenIdxRef.current = startIdx;
       setQuickWrongIdx(null);
       setLastGameResult(null);
-      setZoomedVisual(false);
+      setZoomedModal(null);
+      setShowLabHint(false);
 
       commitProgress((old) => ({
         ...old,
@@ -758,21 +821,24 @@ export default function PlayerV3({
         updatedAt: new Date().toISOString(),
       }));
 
-      triggerScreenAudio(targetScreens[startIdx], idx);
+      triggerScreenAudio(targetScreens[startIdx], idx, startIdx);
     },
-    [commitProgress, lesson.sections, stopSpeech, triggerScreenAudio],
+    [commitProgress, lesson.sections, lesson.topicTitle, stopSpeech, triggerScreenAudio],
   );
 
   const goToScreen = useCallback(
-    (targetIdx: number) => {
+    (targetIdx: number, forceVoice = false) => {
       const clamped = Math.max(0, Math.min(targetIdx, screens.length - 1));
       const scr = screens[clamped];
       if (!scr) return;
       stopSpeech();
       lessonSound().unlock();
+      setNavDir(clamped < screenIdxRef.current ? 'backward' : 'forward');
       setScreenIdx(clamped);
+      screenIdxRef.current = clamped;
       setQuickWrongIdx(null);
-      setZoomedVisual(false);
+      setZoomedModal(null);
+      setShowLabHint(false);
 
       if (activeSection && scr.kind !== 'done') {
         const secKey = String(activeSection.sectionId);
@@ -793,7 +859,7 @@ export default function PlayerV3({
         lessonSound().sfx(scr.kind === 'game' ? 'unlock' : 'tap');
       }
 
-      triggerScreenAudio(scr, sectionIdx);
+      triggerScreenAudio(scr, sectionIdx, clamped, forceVoice);
     },
     [activeSection, commitProgress, markSectionCompleted, screens, sectionIdx, stopSpeech, triggerScreenAudio],
   );
@@ -853,7 +919,7 @@ export default function PlayerV3({
 
   // Mobilde sistem Geri tuşu: önce açık bölüm içindeyse haritaya döner, büyütülmüş görsel varsa önce onu kapatır.
   useDismissOnBack(mode === 'play', returnToMap);
-  useDismissOnBack(zoomedVisual && mode === 'play', () => setZoomedVisual(false));
+  useDismissOnBack(Boolean(zoomedModal) && mode === 'play', () => setZoomedModal(null));
 
   const toggleSound = () => {
     const next = !soundOn;
@@ -885,61 +951,166 @@ export default function PlayerV3({
     }
   };
 
-  const activeBeatSteps = useMemo(() => {
-    if (activeScreen?.kind !== 'teach') return null;
-    return resolveBeatNarrationSteps(activeScreen.beat, voiced);
-  }, [activeScreen, resolveBeatNarrationSteps, voiced]);
+  const activeScreenVoiceLines = useMemo(
+    () => resolveScreenVoiceLines(activeScreen, sectionIdx, voiced),
+    [activeScreen, resolveScreenVoiceLines, sectionIdx, voiced],
+  );
 
-  const activeScreenVoiceText = useMemo(() => {
-    if (!activeScreen) return null;
-    if (activeScreen.kind === 'teach') {
-      if (activeBeatSteps?.length) return activeBeatSteps[0];
-      return resolveBeatVoice(activeScreen.beat, voiced);
-    }
-    if (activeScreen.kind === 'quick' && activeScreen.beat.quickCheck) {
-      const p = activeScreen.beat.quickCheck.prompt;
-      return voiced.has(voiceKey(p)) ? p : null;
-    }
-    if (activeScreen.kind === 'game') {
-      const candidate = gamePromptText ?? activeScreen.game.rounds[0]?.definition ?? activeScreen.game.intro;
-      return candidate && voiced.has(voiceKey(candidate)) ? candidate : null;
-    }
-    if (activeScreen.kind === 'check') {
-      const q = activeScreen.question.question_text;
-      return voiced.has(voiceKey(q)) ? q : null;
-    }
-    if (activeScreen.kind === 'done') {
-      const doneLine =
-        sectionIdx === lesson.sections.length - 1
-          ? (lesson.guide?.finish ?? GUIDE.finish)
-          : GUIDE.v3SectionDone;
-      return voiced.has(voiceKey(doneLine)) ? doneLine : null;
-    }
-    return null;
-  }, [
-    activeBeatSteps,
-    activeScreen,
-    gamePromptText,
-    lesson.guide?.finish,
-    lesson.sections.length,
-    resolveBeatVoice,
-    sectionIdx,
-    voiced,
-  ]);
-
-  const replayTargetText = activeScreenVoiceText ?? lastVoicedText;
-  const showBottomVoiceDock = Boolean(replayTargetText) || Boolean(activeBeatSteps?.length) || voiceStatus !== 'idle';
+  const showBottomVoiceDock =
+    activeScreenVoiceLines.length > 0 || Boolean(lastVoicedText) || voiceStatus !== 'idle';
 
   const isNextDisabled =
     (activeScreen?.kind === 'quick' && !solvedGateSet.has(activeScreen.beat.id)) ||
     (activeScreen?.kind === 'check' && !solvedCheckIds.has(activeScreen.question.id));
 
+  // Sıradaki ekranın ses dosyasını arka planda önceden indir: geçişte sıfır gecikme.
+  useEffect(() => {
+    if (mode !== 'play') return;
+    const nextScr = screens[screenIdx + 1];
+    if (!nextScr) return;
+    const nextLines = resolveScreenVoiceLines(nextScr, sectionIdx, voiced);
+    if (nextLines.length) {
+      lessonSound().preload(nextLines.map((line) => voiceUrl(line)));
+    }
+  }, [mode, resolveScreenVoiceLines, screenIdx, screens, sectionIdx, voiced]);
+
+  // Masaüstü klavye kısayolları: ← Geri, → İleri, Boşluk Durdur/Başlat.
+  useEffect(() => {
+    if (mode !== 'play' || zoomedModal) return;
+    const onPlayKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'ArrowRight') {
+        if (activeScreen?.kind === 'game' || isNextDisabled) return;
+        e.preventDefault();
+        if (activeScreen?.kind === 'done') {
+          if (sectionIdx + 1 < lesson.sections.length) openSection(sectionIdx + 1);
+          else returnToMap();
+        } else {
+          goToScreen(screenIdx + 1);
+        }
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        if (screenIdx > 0) goToScreen(screenIdx - 1);
+        else returnToMap();
+      } else if (e.code === 'Space' && tag !== 'BUTTON') {
+        if (!showBottomVoiceDock) return;
+        e.preventDefault();
+        if (voiceStatus === 'playing') {
+          pauseSpeech();
+        } else if (voiceStatus === 'paused') {
+          resumeSpeech();
+        } else if (activeScreen) {
+          triggerScreenAudio(activeScreen, sectionIdx, screenIdx, true);
+        } else if (lastVoicedText) {
+          speakLine(lastVoicedText, true);
+        }
+      }
+    };
+    document.addEventListener('keydown', onPlayKey);
+    return () => document.removeEventListener('keydown', onPlayKey);
+  }, [
+    activeScreen,
+    goToScreen,
+    isNextDisabled,
+    lastVoicedText,
+    lesson.sections.length,
+    mode,
+    openSection,
+    pauseSpeech,
+    resumeSpeech,
+    returnToMap,
+    screenIdx,
+    sectionIdx,
+    showBottomVoiceDock,
+    speakLine,
+    triggerScreenAudio,
+    voiceStatus,
+    zoomedModal,
+  ]);
+
   const doneCount = progress.completedSections.length;
-  const currentStepDisplay = activeScreen?.kind === 'done' ? playableCount : Math.min(screenIdx + 1, playableCount);
+  const activePhaseLabel = getScreenPhaseLabel(activeScreen);
   const stepProgressPct =
     activeScreen?.kind === 'done'
       ? 100
       : Math.min(100, Math.max(10, Math.round(((screenIdx + 1) / playableCount) * 100)));
+
+  const sectionImageUrl = activeSection?.imageUrl ?? null;
+  const activeTeachScreen = isTeachScreen(activeScreen) ? activeScreen : null;
+  const sectionImageAlt =
+    activeSection?.imageAlt || activeSection?.title || activeTeachScreen?.beat.title || '';
+  const isSingleFocusSpeechScreen =
+    activeTeachScreen?.kind === 'teach-intro' ||
+    activeTeachScreen?.kind === 'teach-step' ||
+    activeTeachScreen?.kind === 'teach-lab-rule';
+  // Bölüm görseli yalnızca bölüm açılışında (beatIndex === 0) ve 2 aşamalı laboratuvar kuralında
+  // tam sahne olarak görünür; alt anlatım adımlarında aynı görseli tekrarlayıp ekranı dondurmaz.
+  const showSectionHeroImage =
+    Boolean(sectionImageUrl) &&
+    lesson.sceneId !== 'digestive-system' &&
+    ((activeTeachScreen?.kind === 'teach-intro' && activeTeachScreen.beatIndex === 0) ||
+      activeTeachScreen?.kind === 'teach-lab-rule');
+  const showSectionImageChip =
+    Boolean(sectionImageUrl) && lesson.sceneId !== 'digestive-system' && !showSectionHeroImage;
+  const activeStepConceptLabel =
+    activeTeachScreen?.kind === 'teach-step'
+      ? getVisualStepLabel(activeTeachScreen.beat.visual, activeTeachScreen.stepIdx)
+      : null;
+
+  // Tek sabit sahne: görsel maddeleri ile anlatım parçaları eşleşen konularda giriş → adımlar → özet
+  // aynı sahnede akar (React key sabit → sayfa kayması yok). Bölüm açılış görseli olan giriş ayrı fazdır.
+  const pairedLabels = activeTeachScreen && lesson.sceneId !== 'digestive-system'
+    ? getPairedStageLabels(activeTeachScreen.beat)
+    : null;
+  const pairedMode: 'intro' | 'step' | 'summary' | null =
+    pairedLabels && activeTeachScreen
+      ? activeTeachScreen.kind === 'teach-intro' && !showSectionHeroImage
+        ? 'intro'
+        : activeTeachScreen.kind === 'teach-step'
+          ? 'step'
+          : activeTeachScreen.kind === 'teach-summary'
+            ? 'summary'
+            : null
+      : null;
+  const pairedSteps = pairedMode && activeTeachScreen ? v3BeatNarrationSteps(activeTeachScreen.beat) : [];
+  const pairedIntroText = (() => {
+    if (pairedMode !== 'intro' || activeTeachScreen?.kind !== 'teach-intro') return '';
+    const norm = (t: string) => t.trim().toLocaleLowerCase('tr-TR').replace(/[.!?:…]+$/, '');
+    return norm(activeTeachScreen.text) === norm(activeTeachScreen.beat.title) ? '' : activeTeachScreen.text;
+  })();
+  const stageKey =
+    pairedMode && activeTeachScreen ? `paired-${activeTeachScreen.beat.id}` : (activeScreen?.key ?? 'empty');
+
+  const handleSelectPairedStage = useCallback(
+    (idx: number) => {
+      if (!activeTeachScreen) return;
+      if (activeTeachScreen.kind === 'teach-step') {
+        if (idx === activeTeachScreen.stepIdx) {
+          triggerScreenAudio(activeTeachScreen, sectionIdx, screenIdx, true);
+        } else if (idx >= 0 && idx < activeTeachScreen.stepTotal) {
+          goToScreen(screenIdx - activeTeachScreen.stepIdx + idx, true);
+        }
+        return;
+      }
+      if (activeTeachScreen.kind === 'teach-summary') {
+        const targetLine = v3BeatNarrationSteps(activeTeachScreen.beat)[idx];
+        if (!targetLine) return;
+        lessonSound().hush();
+        setVoiceStatus('idle');
+        setNextReady(false);
+        setSummaryActiveStage(idx);
+        if (voicedRef.current.has(voiceKey(targetLine))) speakLine(targetLine, true);
+      }
+    },
+    [activeTeachScreen, goToScreen, screenIdx, sectionIdx, speakLine, triggerScreenAudio],
+  );
+
+  const handleBackToPairedSummary = useCallback(() => {
+    lessonSound().hush();
+    setVoiceStatus('idle');
+    setSummaryActiveStage(null);
+  }, []);
 
   return (
     <div
@@ -980,7 +1151,7 @@ export default function PlayerV3({
           {mode === 'play' && (
             <span
               className={s.gameProgressPill}
-              title={`Bölüm ${sectionIdx + 1}/${lesson.sections.length} • Adım ${currentStepDisplay}/${playableCount}`}
+              title={`Bölüm ${sectionIdx + 1}/${lesson.sections.length} • ${activePhaseLabel}`}
             >
               <span className={s.gameProgressPart}>
                 <span className={s.gameProgressLabel}>Bölüm</span>{' '}
@@ -990,10 +1161,7 @@ export default function PlayerV3({
               </span>
               <span className={s.gameProgressSep} aria-hidden="true" />
               <span className={s.gameProgressStep}>
-                <span className={s.gameProgressLabel}>Adım</span>{' '}
-                <strong>
-                  {currentStepDisplay}/{playableCount}
-                </strong>
+                <strong>{activePhaseLabel}</strong>
               </span>
             </span>
           )}
@@ -1081,105 +1249,295 @@ export default function PlayerV3({
               <div className={s.worldCloud} style={{ left: '72%', top: 54 }} />
             </div>
 
-            <div className={s.gamePlayInner}>
-              {/* 1) ANLATIM EKRANI (Ses sırasıyla birebir aynı: 1. Başlık → 2. Görsel Şema → 3. Tam Genişlik Atom Özeti) */}
-              {activeScreen?.kind === 'teach' && (
+            {/* Masaüstü Sol Üst: Sabit Atom Rehberi */}
+            {activeTeachScreen && (
+              <div className={s.stageAtomAnchor} data-talking={talking ? 'true' : 'false'} aria-hidden="true">
+                <RobotGuide
+                  mood={activeTeachScreen.kind === 'teach-lab-play' && isActiveLabDone ? 'celebrate' : atomMood}
+                  talking={talking}
+                />
+              </div>
+            )}
+
+            {/* Masaüstü Sağ Üst: Sabit Bölüm Görseli Önizleme Kartı */}
+            {activeTeachScreen && showSectionImageChip && sectionImageUrl && (
+              <button
+                type="button"
+                onClick={() => setZoomedModal('section-image')}
+                className={s.stageImagePreviewBtn}
+                title="Bölüm görselini büyüt"
+                aria-label={`${activeSection.title} bölüm görselini büyüt`}
+              >
+                <span className={s.stageImagePreviewThumbWrap}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={sectionImageUrl} alt="" className={s.stageImagePreviewImg} />
+                  <span className={s.stageImagePreviewLens} aria-hidden="true">
+                    <ZoomIn className="h-3.5 w-3.5" />
+                  </span>
+                </span>
+                <span className={s.stageImagePreviewLabel}>Bölüm Görseli</span>
+              </button>
+            )}
+
+            <div
+              key={stageKey}
+              className={`${s.gamePlayInner} ${navDir === 'backward' ? s.slideEnterBack : s.slideEnterForward}`}
+            >
+              {/* 1) ANLATIM EKRANI (Sesli ve sessiz herkes için birebir aynı deterministik adımlar) */}
+              {activeTeachScreen && (
                 <div
-                  key={activeScreen.key}
                   className={s.gameBeatStack}
                   data-accent={activeSection.accent}
                 >
-                  <div className="text-center">
-                    <span className={s.gameKickerPill}>
-                      <span className={s.gameKickerDot} aria-hidden="true" />
-                      <span>
-                        {activeSection.tabLabel} • {activeScreen.beat.kicker}
+                  <div className="flex flex-col items-center text-center">
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <span className={s.gameKickerPill}>
+                        <span className={s.gameKickerDot} aria-hidden="true" />
+                        <span>
+                          {activeSection.tabLabel} • {activeTeachScreen.beat.kicker}
+                        </span>
                       </span>
-                    </span>
-                    <h2 className={s.gameBeatHeading}>{activeScreen.beat.title}</h2>
+                      {showSectionImageChip && sectionImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setZoomedModal('section-image')}
+                          className={`${s.sectionImageChip} lg:hidden`}
+                          title="Bölüm görselini büyüt"
+                          aria-label={`${activeSection.title} bölüm görselini büyüt`}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={sectionImageUrl}
+                            alt=""
+                            className={s.sectionImageChipThumb}
+                          />
+                          <span>Bölüm Görseli</span>
+                          <ZoomIn className="h-3.5 w-3.5 shrink-0 opacity-80" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                    <h2 className={s.gameBeatHeading}>{activeTeachScreen.beat.title}</h2>
                   </div>
 
-                  {lesson.sceneId === 'digestive-system' && activeScreen.beat.focus ? (
+                  {showSectionHeroImage && sectionImageUrl ? (
                     <div
-                      className={`${s.gameVisualFrame} ${s.gameVisualClickable}`}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setZoomedVisual(true)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setZoomedVisual(true);
-                        }
-                      }}
-                      title="Görseli büyütmek için tıkla"
-                      aria-label={`${activeScreen.beat.title} görselini büyüt`}
-                    >
-                      <span className={s.visualZoomHint} aria-hidden="true">
-                        <ZoomIn className="h-4 w-4" />
-                        <span>Büyüt</span>
-                      </span>
-                      <DigestiveScene focus={activeScreen.beat.focus} />
-                    </div>
-                  ) : (activeBeatSteps && revealedStageCount === 0) || (isInteractiveTeachLab && !labStageRevealed) ? null : (
-                    <div
-                      className={`${s.gameVisualFrame} ${isInteractiveTeachLab ? s.stageRevealItem : ''}`}
-                      data-discovered={isActiveLabDone ? 'true' : 'false'}
-                    >
-                      <GenericVisualScene
-                        visual={activeScreen.beat.visual}
-                        title={activeScreen.beat.title}
-                        accent={activeSection.accent}
-                        soundOn={soundOn}
-                        onLabComplete={isInteractiveTeachLab ? handleActiveLabComplete : undefined}
-                        activeStage={activeBeatSteps ? activeNarrationStage : null}
-                        revealedCount={activeBeatSteps ? revealedStageCount : undefined}
-                        onSelectStage={
-                          activeBeatSteps
-                            ? (idx) => speakBeatSteps(activeBeatSteps, true, { singleIndex: idx })
-                            : undefined
-                        }
-                      />
-                    </div>
-                  )}
-
-                  {summaryRevealed && (!isInteractiveTeachLab || !labStageRevealed || isActiveLabDone) && (
-                    <div
-                      className={`${s.teachBottomSummary} ${activeBeatSteps || isActiveLabDone ? s.stageRevealItem : ''}`}
+                      className={s.sectionHeroStageCard}
                       data-talking={talking ? 'true' : 'false'}
-                      data-discovered={isActiveLabDone ? 'true' : 'false'}
+                      data-mode={activeTeachScreen.kind === 'teach-intro' ? 'caption' : 'summary'}
                     >
-                      <div className={s.teachBottomAvatar}>
-                        <RobotGuide mood={isActiveLabDone ? 'celebrate' : atomMood} talking={talking} />
-                      </div>
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        {isActiveLabDone ? (
-                          <span className={`${s.labDiscoveredPill} self-start`}>
-                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span>Keşfedildi</span>
-                          </span>
-                        ) : (
-                          <span className={`${s.teachSummaryBadge} self-start`}>
-                            <Lightbulb className="h-3 w-3 shrink-0 text-amber-600" aria-hidden="true" />
-                            <span>Aklında Kalsın</span>
-                          </span>
-                        )}
-                        <p className={s.teachBottomText}>{renderFactText(activeScreen.beat.fact)}</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {isInteractiveTeachLab && !labStageRevealed && labCtaRevealed && (
-                    <div className="flex justify-center pt-1">
-                      <button
-                        type="button"
-                        onClick={handleOpenLabExamples}
-                        className={`${s.arcadeBtnGreen} ${s.stageRevealItem}`}
+                      <div
+                        className={s.sectionHeroMedia}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setZoomedModal('section-image')}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setZoomedModal('section-image');
+                          }
+                        }}
+                        title="Görseli büyütmek için tıkla"
+                        aria-label={`${activeSection.title} bölüm görselini büyüt`}
                       >
-                        <Sparkles className="h-4 w-4" aria-hidden="true" />
-                        <span>Şimdi Örneklere Bakalım</span>
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </button>
+                        <span className={s.heroZoomPill} aria-hidden="true">
+                          <ZoomIn className="h-3.5 w-3.5" />
+                          <span>Büyüt</span>
+                        </span>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={sectionImageUrl}
+                          alt={sectionImageAlt}
+                          className={s.sectionHeroImg}
+                        />
+                      </div>
+
+                      <div className={s.sectionHeroContent}>
+                        {activeTeachScreen.kind === 'teach-lab-rule' && (
+                          <div className={s.sectionHeroMetaRow}>
+                            <span className={s.teachSummaryBadge}>
+                              <Lightbulb className="h-3 w-3 shrink-0 text-amber-600" aria-hidden="true" />
+                              <span>Aklında Kalsın</span>
+                            </span>
+                          </div>
+                        )}
+
+                        {activeTeachScreen.kind === 'teach-intro' ? (
+                          <p className={`${s.sectionHeroText} ${s.teachCaptionText}`}>
+                            <MathText text={activeTeachScreen.text} />
+                          </p>
+                        ) : (
+                          <p className={s.sectionHeroText}>{renderFactText(activeTeachScreen.beat.fact)}</p>
+                        )}
+
+                        {activeTeachScreen.kind === 'teach-lab-rule' && (
+                          <div className={s.sectionHeroActions}>
+                            <button
+                              type="button"
+                              onClick={() => goToScreen(screenIdx + 1)}
+                              className={`${s.arcadeBtnGreen} ${s.stageRevealItem}`}
+                            >
+                              <Sparkles className="h-4 w-4" aria-hidden="true" />
+                              <span>Şimdi Örneklere Bakalım</span>
+                              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
+                  ) : pairedMode && pairedLabels ? (
+                    <>
+                      <StepFocusStage
+                        labels={pairedLabels}
+                        stepTexts={pairedSteps}
+                        mode={pairedMode}
+                        activeIdx={activeTeachScreen.kind === 'teach-step' ? activeTeachScreen.stepIdx : -1}
+                        summaryFocusIdx={pairedMode === 'summary' ? summaryActiveStage : null}
+                        introText={pairedIntroText}
+                        summaryNode={renderFactText(activeTeachScreen.beat.fact)}
+                        talking={talking}
+                        onSelect={pairedMode === 'intro' ? undefined : handleSelectPairedStage}
+                        onBackToSummary={handleBackToPairedSummary}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      {/* Okunan metin ("Aklında Kalsın" / anlatım) HER ZAMAN üstte, görsel şema altında:
+                          göz tarama sırası ile sesli okuma sırası %100 aynı olur. */}
+                      {activeTeachScreen.kind !== 'teach-lab-play' && (
+                        <div
+                          className={`${s.teachBottomSummary} ${isSingleFocusSpeechScreen ? s.teachSpeechSpotlight : ''}`}
+                          data-talking={talking ? 'true' : 'false'}
+                          data-mode={
+                            activeTeachScreen.kind === 'teach-intro' ||
+                            activeTeachScreen.kind === 'teach-step' ||
+                            activeTeachScreen.kind === 'teach-legacy'
+                              ? 'caption'
+                              : 'summary'
+                          }
+                          data-discovered="false"
+                        >
+                          {!isSingleFocusSpeechScreen && (
+                            <div className={`${s.teachBottomAvatar} lg:hidden`}>
+                              <RobotGuide mood={atomMood} talking={talking} />
+                            </div>
+                          )}
+                          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                            {activeTeachScreen.kind === 'teach-intro' ||
+                            activeTeachScreen.kind === 'teach-step' ||
+                            activeTeachScreen.kind === 'teach-legacy' ? (
+                              <>
+                                {(activeStepConceptLabel || activeTeachScreen.kind === 'teach-step') && (
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    {activeStepConceptLabel && (
+                                      <span className={s.teachConceptPill}>
+                                        {talking && (
+                                          <span
+                                            className={s.teachCaptionDot}
+                                            data-talking="true"
+                                            aria-hidden="true"
+                                          />
+                                        )}
+                                        <span>{activeStepConceptLabel}</span>
+                                      </span>
+                                    )}
+                                    {activeTeachScreen.kind === 'teach-step' && (
+                                      <span className={s.teachStepCount}>
+                                        {activeTeachScreen.stepIdx + 1} / {activeTeachScreen.stepTotal}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                                <p className={`${s.teachBottomText} ${s.teachCaptionText}`}>
+                                  <MathText text={activeTeachScreen.text} />
+                                </p>
+                              </>
+                            ) : (
+                              <>
+                                <span className={`${s.teachSummaryBadge} self-start`}>
+                                  <Lightbulb className="h-3 w-3 shrink-0 text-amber-600" aria-hidden="true" />
+                                  <span>Aklında Kalsın</span>
+                                </span>
+                                <p className={s.teachBottomText}>{renderFactText(activeTeachScreen.beat.fact)}</p>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {!isSingleFocusSpeechScreen &&
+                        (lesson.sceneId === 'digestive-system' && activeTeachScreen.beat.focus ? (
+                          <div
+                            className={`${s.gameVisualFrame} ${s.gameVisualClickable}`}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => setZoomedModal('visual')}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setZoomedModal('visual');
+                              }
+                            }}
+                            title="Görseli büyütmek için tıkla"
+                            aria-label={`${activeTeachScreen.beat.title} görselini büyüt`}
+                          >
+                            <span className={s.visualZoomHint} aria-hidden="true">
+                              <ZoomIn className="h-4 w-4" />
+                              <span>Büyüt</span>
+                            </span>
+                            <DigestiveScene focus={activeTeachScreen.beat.focus} />
+                          </div>
+                        ) : (
+                          <div
+                            className={s.gameVisualFrame}
+                            data-discovered={isActiveLabDone ? 'true' : 'false'}
+                          >
+                            <GenericVisualScene
+                              visual={activeTeachScreen.beat.visual}
+                              title={activeTeachScreen.beat.title}
+                              accent={activeSection.accent}
+                              soundOn={soundOn}
+                              onLabComplete={
+                                activeTeachScreen.kind === 'teach-lab-play' ? handleActiveLabComplete : undefined
+                              }
+                              activeStage={null}
+                              revealedCount={undefined}
+                            />
+                          </div>
+                        ))}
+
+                      {activeTeachScreen.kind === 'teach-lab-play' && !isActiveLabDone && activeTeachScreen.beat.fact.trim() && (
+                        <div className="flex w-full max-w-[var(--stage-max)] flex-col items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setShowLabHint((v) => !v)}
+                            className={s.labHintToggleBtn}
+                            aria-expanded={showLabHint}
+                          >
+                            <Lightbulb className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+                            <span>{showLabHint ? 'Kuralı Gizle' : 'Kuralı Hatırla'}</span>
+                          </button>
+                          {showLabHint && (
+                            <div className={s.labHintBanner}>
+                              {renderFactText(activeTeachScreen.beat.fact)}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {activeTeachScreen.kind === 'teach-lab-rule' && (
+                        <div className="flex justify-center pt-1">
+                          <button
+                            type="button"
+                            onClick={() => goToScreen(screenIdx + 1)}
+                            className={s.arcadeBtnGreen}
+                          >
+                            <Sparkles className="h-4 w-4" aria-hidden="true" />
+                            <span>Şimdi Örneklere Bakalım</span>
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               )}
@@ -1205,7 +1563,9 @@ export default function PlayerV3({
                           Hızlı Kontrol • {activeScreen.beat.title}
                         </span>
                       </div>
-                      <div className={s.gameQuestionText}>{activeScreen.beat.quickCheck.prompt}</div>
+                      <div className={s.gameQuestionText}>
+                        <MathText text={activeScreen.beat.quickCheck.prompt} />
+                      </div>
                     </div>
                   </div>
 
@@ -1225,7 +1585,9 @@ export default function PlayerV3({
                           }`}
                         >
                           <span className={s.gameChoiceBadge}>{idx === 0 ? 'A' : 'B'}</span>
-                          <span className={s.gameChoiceText}>{opt}</span>
+                          <span className={s.gameChoiceText}>
+                            <MathText text={opt} />
+                          </span>
                           {isOk && (
                             <span
                               className="ml-auto inline-flex shrink-0 items-center gap-1 font-extrabold text-emerald-700"
@@ -1250,7 +1612,9 @@ export default function PlayerV3({
                   {!solvedGateSet.has(activeScreen.beat.id) && quickWrongIdx !== null && (
                     <div className={s.gameRetryPanel}>
                       <Lightbulb className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-                      <span>{activeScreen.beat.quickCheck.retryFeedback}</span>
+                      <span>
+                        <MathText text={activeScreen.beat.quickCheck.retryFeedback} />
+                      </span>
                     </div>
                   )}
 
@@ -1262,7 +1626,7 @@ export default function PlayerV3({
                         <Sparkles className="h-4 w-4 text-amber-500" aria-hidden="true" />
                       </div>
                       <p className="m-0 font-semibold text-emerald-950">
-                        {activeScreen.beat.quickCheck.okFeedback}
+                        <MathText text={activeScreen.beat.quickCheck.okFeedback} />
                       </p>
                     </div>
                   )}
@@ -1315,6 +1679,19 @@ export default function PlayerV3({
                       ? lesson.guide?.finish ?? GUIDE.finish
                       : 'Harika iş çıkardın! Sıradaki bölüme geçebilir veya Keşif Haritasına dönebilirsin.'}
                   </p>
+                  {activeSection.beats.length > 0 && (
+                    <div className={s.doneRecapBox}>
+                      <span className={s.doneRecapTitle}>Bu Bölümde Öğrendiklerin</span>
+                      <ul className={s.doneRecapList}>
+                        {activeSection.beats.map((b) => (
+                          <li key={b.id} className={s.doneRecapItem}>
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                            <span>{b.title}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   {lastGameResult && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-extrabold text-amber-900">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1367,33 +1744,19 @@ export default function PlayerV3({
                   status={voiceStatus}
                   onPause={pauseSpeech}
                   onResume={resumeSpeech}
+                  rate={voiceRate}
+                  onCycleRate={cycleVoiceRate}
                   onReplay={() => {
-                    if (activeScreen?.kind === 'teach') {
-                      const introLine = resolveBeatIntroLine(
-                        sectionIdx,
-                        activeScreen.beatIndex,
-                        activeScreen.beat,
-                        voicedRef.current,
-                      );
-                      if (activeBeatSteps?.length) {
-                        const summaryLine = activeScreen.beat.fact.trim() || null;
-                        speakBeatSteps(activeBeatSteps, true, { introLine, summaryLine });
-                      } else if (isInteractiveBeatVisual(activeScreen.beat.visual)) {
-                        const ruleLine = resolveLabRuleLine(activeScreen.beat, voicedRef.current);
-                        if (ruleLine) speakLabRule(introLine, ruleLine, true);
-                      } else if (replayTargetText) {
-                        speakQueue([...(introLine ? [introLine] : []), replayTargetText], true);
-                      }
-                    } else if (replayTargetText) {
-                      speakLine(replayTargetText, true);
+                    if (activeScreen) {
+                      triggerScreenAudio(activeScreen, sectionIdx, screenIdx, true);
+                    } else if (lastVoicedText) {
+                      speakLine(lastVoicedText, true);
                     }
                   }}
-                  replayLabel="Sesli Dinle"
+                  replayLabel="Başla"
                 />
               ) : (
-                <span className={s.bottomStepIndicator}>
-                  Adım {currentStepDisplay} / {playableCount}
-                </span>
+                <span className={s.bottomStepIndicator}>{activePhaseLabel}</span>
               )}
             </div>
 
@@ -1405,6 +1768,7 @@ export default function PlayerV3({
                 disabled={isNextDisabled}
                 onClick={handleNext}
                 className={s.arcadeBtnGreen}
+                data-ready={nextReady && !isNextDisabled ? 'true' : 'false'}
               >
                 <span>
                   {activeScreen?.kind === 'done'
@@ -1421,20 +1785,22 @@ export default function PlayerV3({
       )}
 
       {/* ==================== GÖRSEL BÜYÜTME (LIGHTBOX) MODALI ==================== */}
-      {zoomedVisual && mode === 'play' && activeScreen?.kind === 'teach' && (
+      {zoomedModal && mode === 'play' && activeTeachScreen && (
         <div
           className={s.visualLightboxBackdrop}
           role="dialog"
           aria-modal="true"
-          aria-label={`${activeScreen.beat.title} — Büyütülmüş Görsel`}
-          onClick={() => setZoomedVisual(false)}
+          aria-label={`${zoomedModal === 'section-image' ? activeSection.title : activeTeachScreen.beat.title} — Büyütülmüş Görsel`}
+          onClick={() => setZoomedModal(null)}
         >
           <div className={s.visualLightboxCard} onClick={(e) => e.stopPropagation()}>
             <div className={s.visualLightboxHeader}>
-              <h3 className={s.visualLightboxTitle}>{activeScreen.beat.title}</h3>
+              <h3 className={s.visualLightboxTitle}>
+                {zoomedModal === 'section-image' ? activeSection.title : activeTeachScreen.beat.title}
+              </h3>
               <button
                 type="button"
-                onClick={() => setZoomedVisual(false)}
+                onClick={() => setZoomedModal(null)}
                 className={s.visualLightboxClose}
                 aria-label="Büyütülmüş görseli kapat"
                 title="Kapat (Esc)"
@@ -1444,15 +1810,22 @@ export default function PlayerV3({
             </div>
             <div
               className={s.visualLightboxBody}
-              onClick={() => setZoomedVisual(false)}
+              onClick={() => setZoomedModal(null)}
               title="Kapatmak için tıkla"
             >
-              {lesson.sceneId === 'digestive-system' && activeScreen.beat.focus ? (
-                <DigestiveScene focus={activeScreen.beat.focus} />
+              {zoomedModal === 'section-image' && activeSection?.imageUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={activeSection.imageUrl}
+                  alt={activeSection.imageAlt || activeSection.title}
+                  className={s.lightboxSectionImg}
+                />
+              ) : lesson.sceneId === 'digestive-system' && activeTeachScreen.beat.focus ? (
+                <DigestiveScene focus={activeTeachScreen.beat.focus} />
               ) : (
                 <GenericVisualScene
-                  visual={activeScreen.beat.visual}
-                  title={activeScreen.beat.title}
+                  visual={activeTeachScreen.beat.visual}
+                  title={activeTeachScreen.beat.title}
                   accent={activeSection.accent}
                 />
               )}

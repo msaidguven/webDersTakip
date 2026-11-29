@@ -965,10 +965,14 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week }: D
                             <h3 className={s.sheetTitle}>{sec.heading}</h3>
                             {renderSectionAdmin(sec)}
                           </div>
-                          <div className={hasMedia ? s.sheetGrid : undefined}>
-                            {sec.recapCard ? <RecapCardView card={sec.recapCard} /> : <p className={s.pending}>İçerik hazırlanıyor.</p>}
-                            {hasMedia && <div>{media}</div>}
-                          </div>
+                          {sec.recapCard ? (
+                            <RecapCardView card={sec.recapCard} media={hasMedia ? media : undefined} />
+                          ) : (
+                            <div className={hasMedia ? s.sheetGrid : undefined}>
+                              <p className={s.pending}>İçerik hazırlanıyor.</p>
+                              {hasMedia && <div>{media}</div>}
+                            </div>
+                          )}
                         </article>
                       );
                     })}

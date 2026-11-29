@@ -27,12 +27,10 @@ export function speechText(text: string): string {
 }
 
 // Seslendiriciye giden metin (ekran ve ses anahtarı speechText'te kalır):
-// - speech.ts (toSpeech) ile semboller (&, →, |, =, +, *, üsler, birimler, formüller, binlik/ondalık sayılar,
-//   büyük harfli kısaltmalar) Türkçe doğal okunuşa çevrilir.
-// - Şapkalı harfler düz harfe çevrilir — Azure Türkçe sesi "mekâna", "Kâbe" gibi kelimeleri yanlış okuyor.
+// Tüm normalizasyon tek kaynak olan speech.ts (toSpeech) üzerinden yapılır (LaTeX, Romen rakamları,
+// birimler, kimya formülleri, kısaltmalar, yabancı telaffuzlar, şapkalı harfler).
 export function ttsText(text: string): string {
-  const flat: Record<string, string> = { â: 'a', Â: 'A', î: 'i', Î: 'İ', û: 'u', Û: 'U', ķ: 'k' };
-  return toSpeech(speechText(text)).replace(/[âÂîÎûÛķ]/g, (c) => flat[c]);
+  return toSpeech(speechText(text));
 }
 
 // Senkron, ortamdan bağımsız (tarayıcı + Node) 64 bit FNV-1a özeti; ses dosyasının adı. Seslendiriciye giden

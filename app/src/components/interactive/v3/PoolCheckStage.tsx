@@ -137,9 +137,9 @@ export function PoolCheckStage({
             <Sparkles className="h-4 w-4 text-amber-500" aria-hidden="true" />
           </div>
           {question.solution_text && (
-            <p className="m-0 font-semibold leading-relaxed text-emerald-950">
-              {question.solution_text}
-            </p>
+            <div className="m-0 font-semibold leading-relaxed text-emerald-950">
+              <MathText text={question.solution_text} />
+            </div>
           )}
         </div>
       )}

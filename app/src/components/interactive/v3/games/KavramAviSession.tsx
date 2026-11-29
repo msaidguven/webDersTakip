@@ -92,54 +92,60 @@ function KavramRoundPlay({
   }, [oyun.yanlis, onMistake, onFeedback]);
 
   return (
-    <>
-      {round.definition && (
-        <div className={s.kavramDefCard}>
-          <span className="mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider text-sky-700">
-            Tanımı Oku ve Kavramı Bul ({roundIndex + 1}/{totalRounds})
-          </span>
-          “{round.definition}”
-        </div>
-      )}
-
-      <KavramKutulari kelimeler={oyun.kelimeler} aktif={oyun.aktif} ipucu={oyun.ipucu} />
-
-      {oyun.tamamlandi ? (
-        <div className={s.kavramSolvedCard}>
-          <div className="flex items-center gap-2 text-emerald-700">
-            <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-            <span className="text-lg font-extrabold tracking-wide">{round.word}</span>
+    <div className={s.kavramSplitBody}>
+      <div className={s.kavramLeftCol}>
+        {round.definition && (
+          <div className={s.kavramDefCard}>
+            <span className="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-sky-700">
+              Tanımı Oku ve Kavramı Bul ({roundIndex + 1}/{totalRounds})
+            </span>
+            “{round.definition}”
           </div>
-          <p className="m-0 text-sm font-semibold leading-relaxed text-emerald-900">{round.praise}</p>
-          <button type="button" onClick={onNext} className={s.primaryBtn} style={{ width: '100%', maxWidth: 320 }}>
-            {roundIndex + 1 < totalRounds ? (
-              <>
-                Sıradaki Kavram ({roundIndex + 2}/{totalRounds})
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </>
-            ) : (
-              <>
-                Kavram Avı’nı Tamamla
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-              </>
-            )}
-          </button>
+        )}
+
+        <KavramKutulari kelimeler={oyun.kelimeler} aktif={oyun.aktif} ipucu={oyun.ipucu} />
+
+        {oyun.tamamlandi && (
+          <div className={s.kavramSolvedCard}>
+            <div className="flex items-center gap-2 text-emerald-700">
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              <span className="text-base font-extrabold tracking-wide">{round.word}</span>
+            </div>
+            <p className="m-0 text-sm font-semibold leading-relaxed text-emerald-900">{round.praise}</p>
+            <button type="button" onClick={onNext} className={s.primaryBtn} style={{ width: '100%', maxWidth: 300 }}>
+              {roundIndex + 1 < totalRounds ? (
+                <>
+                  Sıradaki Kavram ({roundIndex + 2}/{totalRounds})
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </>
+              ) : (
+                <>
+                  Kavram Avı’nı Tamamla
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                </>
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {!oyun.tamamlandi && (
+        <div className={s.kavramRightCol}>
+          <HarfCemberi
+            harfler={oyun.harfler}
+            secim={oyun.secim}
+            secilenKelime={oyun.secilenKelime}
+            yanlis={oyun.yanlis}
+            ipucuBitti={oyun.ipucuBitti}
+            onHarfSec={oyun.harfSec}
+            onGonder={oyun.gonder}
+            onTemizle={oyun.temizle}
+            onKaristir={oyun.karistir}
+            onIpucu={oyun.ipucuAc}
+          />
         </div>
-      ) : (
-        <HarfCemberi
-          harfler={oyun.harfler}
-          secim={oyun.secim}
-          secilenKelime={oyun.secilenKelime}
-          yanlis={oyun.yanlis}
-          ipucuBitti={oyun.ipucuBitti}
-          onHarfSec={oyun.harfSec}
-          onGonder={oyun.gonder}
-          onTemizle={oyun.temizle}
-          onKaristir={oyun.karistir}
-          onIpucu={oyun.ipucuAc}
-        />
       )}
-    </>
+    </div>
   );
 }
 

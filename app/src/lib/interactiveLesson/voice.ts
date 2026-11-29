@@ -13,17 +13,21 @@ type Supabase = SupabaseClient<any, any, any>;
 
 export const LESSON_VOICE = 'tr-TR-EmelNeural';
 export const LESSON_VOICE_PROFILE = 'emel-plain';
+export const PITCH_VOICE_PROFILE = 'emel-pitch12-rate6';
 // Ücretsiz Azure katmanı dakikada ~20 istek.
 const REQUEST_GAP_MS = 3200;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 
-async function synthesize(text: string): Promise<Uint8Array> {
+async function synthesize(text: string, profile: string = LESSON_VOICE_PROFILE): Promise<Uint8Array> {
   const key = process.env.AZURE_SPEECH_KEY;
   const region = process.env.AZURE_SPEECH_REGION;
   if (!key || !region) throw new Error('AZURE_SPEECH_KEY / AZURE_SPEECH_REGION tanımlı değil');
-  // Yalın doğal EmelNeural sesi (2026-11-29): ek iç SSML etiketi yok → 0 ekstra kota yükü ve kulağı yormayan doğal tonlama.
-  const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="tr-TR"><voice name="${LESSON_VOICE}">${esc(text)}</voice></speak>`;
+  // Eski ince-hızlı derslerin eksik cümlelerini kendi profiliyle tamamla; yeni derslerde yalın EmelNeural kullan.
+  const ssml =
+    profile === PITCH_VOICE_PROFILE
+      ? `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="tr-TR"><voice name="${LESSON_VOICE}"><mstts:silence type="Leading-exact" value="0ms"/><mstts:silence type="Tailing-exact" value="150ms"/><mstts:express-as style="cheerful"><prosody pitch="+12%" rate="+6%">${esc(text)}</prosody></mstts:express-as></voice></speak>`
+      : `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="tr-TR"><voice name="${LESSON_VOICE}">${esc(text)}</voice></speak>`;
   for (let attempt = 0; attempt < 4; attempt++) {
     const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
       method: 'POST',
@@ -41,20 +45,36 @@ async function synthesize(text: string): Promise<Uint8Array> {
   throw new Error(`Azure ses üretemedi: ${text.slice(0, 60)}`);
 }
 
-export type VoiceResult = { lines: number; made: number; done: boolean };
+export type VoiceResult = { lines: number; made: number; done: boolean; profile: string };
 
-export async function voiceLesson(supabase: Supabase, topicId: number, opts: { deadlineAt?: number; redo?: RegExp | null } = {}): Promise<VoiceResult> {
+export async function voiceLesson(
+  supabase: Supabase,
+  topicId: number,
+  opts: { deadlineAt?: number; redo?: RegExp | null; profile?: string | null } = {},
+): Promise<VoiceResult> {
   const result = await hydrateLesson(topicId, { includeUnvoiced: true });
   if ('error' in result) throw new Error(result.error);
+  let activeProfile = opts.profile?.trim() || '';
+  if (!activeProfile) {
+    const { data: meta } = await supabase
+      .from('interactive_lessons')
+      .select('voice_profile')
+      .eq('topic_id', topicId)
+      .maybeSingle();
+    activeProfile = ((meta as { voice_profile?: string | null } | null)?.voice_profile ?? '').trim();
+  }
+  const resolvedProfile = activeProfile === PITCH_VOICE_PROFILE ? PITCH_VOICE_PROFILE : LESSON_VOICE_PROFILE;
   const lines = lessonLines(result.lesson);
   const publicUrl = (path: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${path}`;
   let made = 0;
   for (const text of lines) {
     // Bir sentez + yükleme + bekleme ~6 sn; süre yetmeyecekse dur (Vercel 300 sn sınırı).
-    if (opts.deadlineAt && Date.now() > opts.deadlineAt - 10_000) return { lines: lines.length, made, done: false };
+    if (opts.deadlineAt && Date.now() > opts.deadlineAt - 10_000) {
+      return { lines: lines.length, made, done: false, profile: resolvedProfile };
+    }
     const key = voiceKey(text);
     if (!opts.redo?.test(text) && (await fetch(publicUrl(voiceAudioPath(key)), { method: 'HEAD' })).ok) continue;
-    const mp3 = await synthesize(ttsText(text));
+    const mp3 = await synthesize(ttsText(text), resolvedProfile);
     const { error } = await supabase.storage.from(VOICE_BUCKET).upload(voiceAudioPath(key), mp3, { contentType: 'audio/mpeg', cacheControl: '31536000', upsert: true });
     if (error) throw new Error(`Ses yüklenemedi: ${error.message}`);
     made++;
@@ -62,7 +82,7 @@ export async function voiceLesson(supabase: Supabase, topicId: number, opts: { d
   }
   const { error } = await supabase.storage
     .from(VOICE_BUCKET)
-    .upload(voiceManifestPath(topicId), JSON.stringify({ voice: LESSON_VOICE, profile: LESSON_VOICE_PROFILE, keys: lines.map(voiceKey) }), { contentType: 'application/json', cacheControl: '60', upsert: true });
+    .upload(voiceManifestPath(topicId), JSON.stringify({ voice: LESSON_VOICE, profile: resolvedProfile, keys: lines.map(voiceKey) }), { contentType: 'application/json', cacheControl: '60', upsert: true });
   if (error) throw new Error(`Ses listesi yazılamadı: ${error.message}`);
-  return { lines: lines.length, made, done: true };
+  return { lines: lines.length, made, done: true, profile: resolvedProfile };
 }

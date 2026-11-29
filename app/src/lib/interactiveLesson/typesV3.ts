@@ -275,6 +275,8 @@ export type HydratedV3Question = MultipleChoiceQuestion | BlankQuestion;
 
 export type HydratedV3Section = Omit<V3Section, 'checkQuestionIds'> & {
   checkQuestions: HydratedV3Question[];
+  imageUrl?: string | null;
+  imageAlt?: string | null;
 };
 
 export type HydratedLessonV3 = Omit<LessonDefinitionV3, 'sections'> & {

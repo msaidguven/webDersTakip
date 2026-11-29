@@ -6,7 +6,7 @@ import { loadLessonSource } from './generate';
 import { produceLessonV3 } from './generateV3';
 import { HAND_WRITTEN_TOPIC_IDS } from './registry';
 import type { LessonDefinitionV3 } from './typesV3';
-import { LESSON_VOICE_PROFILE, voiceLesson } from './voice';
+import { voiceLesson } from './voice';
 import { expireTag } from '@/app/src/lib/cacheInvalidation';
 import { revalidateTopicPage } from '@/app/src/lib/topicPageRevalidation';
 import { interactiveLessonTag } from './hydrate';
@@ -50,19 +50,20 @@ export async function runInteractiveVoiceStep(
 ): Promise<(BatchStepResult & { failed?: boolean }) | null> {
   const { data: pendingVoice } = await supabase
     .from('interactive_lessons')
-    .select('topic_id')
+    .select('topic_id, voice_profile')
     .eq('status', 'ready')
     .eq('voice_done', false)
     .order('updated_at')
     .limit(1)
     .maybeSingle();
   if (pendingVoice && process.env.AZURE_SPEECH_KEY) {
-    const topicId = (pendingVoice as { topic_id: number }).topic_id;
+    const row = pendingVoice as { topic_id: number; voice_profile?: string | null };
+    const topicId = row.topic_id;
     const label = `Etkileşimli ders · Konu ${topicId} (robot sesi)`;
     try {
-      const r = await voiceLesson(supabase, topicId, { deadlineAt });
+      const r = await voiceLesson(supabase, topicId, { deadlineAt, profile: row.voice_profile });
       if (r.done) {
-        await update(supabase, topicId, { voice_done: true, voice_profile: LESSON_VOICE_PROFILE });
+        await update(supabase, topicId, { voice_done: true, voice_profile: r.profile });
         expireTag(interactiveLessonTag(topicId));
         await revalidateTopicPage(supabase, topicId).catch(() => {});
       }

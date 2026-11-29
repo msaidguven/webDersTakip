@@ -313,8 +313,8 @@ export function GenericVisualScene({
   }
 
   if (visual.kind === 'steps') {
-    const horizontalOnDesktop = visual.items.length <= 4;
     const visibleSteps = revealedCount === undefined ? visual.items.length : Math.min(revealedCount, visual.items.length);
+    const horizontalOnDesktop = visual.items.length <= 4;
     return (
       <div
         ref={containerRef}

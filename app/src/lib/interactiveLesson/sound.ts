@@ -26,6 +26,7 @@ class LessonSound {
   private currentBuf: AudioBuffer | null = null;
   private voiceStartedAt = 0;
   private voiceOffset = 0;
+  private voiceRate = 1;
   private voicePaused = false;
   private voiceActive = false;
   private speakingSpeechSynthesis = false;
@@ -177,6 +178,22 @@ class LessonSound {
     if (this.ctx) urls.forEach((u) => void this.load(u));
   }
 
+  /** Konuşma hızını ayarlar (1, 1.25, 1.5); çalan ses varsa anlık günceller. */
+  setVoiceRate(rate: number) {
+    const clamped = Math.max(0.75, Math.min(2, rate));
+    if (this.current && this.ctx && this.currentBuf && !this.voicePaused) {
+      const elapsed = Math.max(0, (this.ctx.currentTime - this.voiceStartedAt) * this.voiceRate);
+      this.voiceOffset = Math.min(this.voiceOffset + elapsed, Math.max(0, this.currentBuf.duration - 0.05));
+      this.voiceStartedAt = this.ctx.currentTime;
+      this.current.playbackRate.value = clamped;
+    }
+    this.voiceRate = clamped;
+  }
+
+  getVoiceRate(): number {
+    return this.voiceRate;
+  }
+
   // Seslendirilmemiş cümle (ör. sonradan düzeltilen soru) için yedek: cihazın Türkçe sesi, varsa.
   private turkishVoice(): SpeechSynthesisVoice | null {
     if (typeof speechSynthesis === 'undefined') return null;
@@ -191,7 +208,7 @@ class LessonSound {
       const u = new SpeechSynthesisUtterance(text);
       u.voice = voice;
       u.lang = voice.lang;
-      u.rate = 1.03;
+      u.rate = this.voiceRate;
       u.pitch = 1.25;
       this.speakingSpeechSynthesis = true;
       u.onend = u.onerror = () => {
@@ -213,6 +230,7 @@ class LessonSound {
         }
         const src = ctx.createBufferSource();
         src.buffer = buf;
+        src.playbackRate.value = this.voiceRate;
         src.connect(this.voice);
         this.current = src;
         this.currentBuf = buf;
@@ -331,7 +349,7 @@ class LessonSound {
     }
     const c = this.current;
     if (c && this.ctx && this.currentBuf) {
-      const elapsed = Math.max(0, this.ctx.currentTime - this.voiceStartedAt);
+      const elapsed = Math.max(0, (this.ctx.currentTime - this.voiceStartedAt) * this.voiceRate);
       this.voiceOffset = Math.min(this.voiceOffset + elapsed, Math.max(0, this.currentBuf.duration - 0.05));
       this.current = null;
       c.onended = null;
