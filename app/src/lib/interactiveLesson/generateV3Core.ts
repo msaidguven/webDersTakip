@@ -719,7 +719,8 @@ export function parseGeneratedLessonV3(
 
           return [
             {
-              id: str(b.id) || `s${sIdx + 1}-b${bIdx + 1}`,
+              // Bölüm ve adım indeksinden deterministik benzersiz kimlik üret (AI'ın bölüm içi tekrar ettiği id'lere güvenme)
+              id: `s${sIdx + 1}-b${bIdx + 1}`,
               kicker: str(b.kicker) || `${bIdx + 1}. Bilgi`,
               title,
               fact,
@@ -782,6 +783,27 @@ export function parseGeneratedLessonV3(
 
   const missing = src.sections.filter((sec) => !sections.some((s) => s.sectionId === sec.id));
   if (missing.length) errors.push(`Eksik bölüm(ler): ${missing.map((m) => m.id).join(', ')}`);
+
+  // Ders genelinde beat.id ve narrationSteps tekrarlarını engelle
+  const seenIds = new Set<string>();
+  const seenSteps = new Map<string, string>();
+  sections.forEach((sec, sIdx) => {
+    sec.beats.forEach((beat, bIdx) => {
+      if (seenIds.has(beat.id)) {
+        errors.push(`Bölüm ${sIdx + 1}, adım ${bIdx + 1}: tekrarlayan beat id (${beat.id})`);
+      }
+      seenIds.add(beat.id);
+      if (beat.narrationSteps?.length) {
+        const sig = JSON.stringify(beat.narrationSteps);
+        const prev = seenSteps.get(sig);
+        if (prev) {
+          errors.push(`Bölüm ${sIdx + 1}, adım ${bIdx + 1} (${beat.id}): narrationSteps içeriği ${prev} ile birebir aynı`);
+        } else {
+          seenSteps.set(sig, beat.id);
+        }
+      }
+    });
+  });
 
   return {
     lesson: {
