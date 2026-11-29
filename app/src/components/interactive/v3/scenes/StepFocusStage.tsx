@@ -1,9 +1,9 @@
 'use client';
 
-// Tek Sabit Sahne — Sol Adım Çizelgesi + Sağ Tek Odak Paneli.
-// Aynı konunun giriş → 1/2/3. adım → "Aklında Kalsın" ekranları bu tek bileşen içinde akar: sahne yeniden
-// monte edilmez (sayfa kayması yok), yalnızca soldaki vurgu ilerler ve sağ paneldeki tek metin yerinde
-// yumuşakça değişir. Mayer: ekranda aynı anda tek açıklama; soldaki kısa başlıklar yalnızca yol haritasıdır.
+// Tek Sabit Sahne — Sol Adım Sekmeleri + Sağ Tek Odak Paneli.
+// Aynı konunun giriş → 1/2/3. adım → "Aklında Kalsın" ekranları bu tek bileşen içinde sekme mantığıyla akar:
+// sahne yeniden monte edilmez ve geçiş animasyonu çalışmaz; soldaki sekmelerden herhangi birine tıklayarak
+// ileri veya geri doğrudan geçilebilir. Mayer: ekranda aynı anda tek açıklama; soldaki kısa başlıklar yol haritasıdır.
 import type { ReactNode } from 'react';
 import { ArrowLeft, Check, Lightbulb } from 'lucide-react';
 import MathText from '@/app/src/components/MathText';
@@ -51,11 +51,13 @@ export function StepFocusStage({
     return 'upcoming';
   };
 
-  // İlk geçişte sıra korunur: henüz anlatılmamış adıma atlanmaz; özet anında hepsi seçilebilir.
-  const isSelectable = (i: number) =>
-    Boolean(onSelect) && (mode === 'summary' || (mode === 'step' && i <= activeIdx));
-
-  const panelKey = mode === 'step' ? `step-${activeIdx}` : mode === 'summary' ? `sum-${summaryFocusIdx ?? 'x'}` : 'intro';
+  // Sekme mantığı: kullanıcı soldaki adımlardan herhangi birine tıklayarak ileri veya geri geçebilir.
+  const isSelectable = () => Boolean(onSelect);
+  const stepTitle = (i: number) => {
+    if (mode === 'summary' || i === activeIdx) return 'Bu adımı tekrar dinle';
+    if (mode === 'step' && i < activeIdx) return 'Bu adıma dön';
+    return 'Bu adıma geç';
+  };
   const showStepText = focusIdx !== null && focusIdx >= 0 && focusIdx < total;
 
   return (
@@ -64,7 +66,7 @@ export function StepFocusStage({
       <ol className={s.stepFocusRail} aria-label="Adımlar">
         {labels.map((label, i) => {
           const state = rowState(i);
-          const selectable = isSelectable(i);
+          const selectable = isSelectable();
           const content = (
             <>
               <span className={s.stepFocusDot} aria-hidden="true">
@@ -82,7 +84,7 @@ export function StepFocusStage({
                   className={s.stepFocusRowBtn}
                   onClick={() => onSelect?.(i)}
                   aria-current={state === 'active' ? 'step' : undefined}
-                  title={mode === 'summary' ? 'Bu adımı tekrar dinle' : 'Bu adıma dön'}
+                  title={stepTitle(i)}
                 >
                   {content}
                 </button>
@@ -98,7 +100,7 @@ export function StepFocusStage({
 
       {/* Sağ: Tek Odak Paneli */}
       <div className={s.stepFocusPanel} data-mode={showStepText ? 'step' : mode} data-talking={talking ? 'true' : 'false'}>
-        <div key={panelKey} className={s.stepFocusPanelInner}>
+        <div className={s.stepFocusPanelInner}>
           {showStepText && focusIdx !== null ? (
             <>
               <div className={s.stepFocusPanelHead}>

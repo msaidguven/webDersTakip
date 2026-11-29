@@ -1085,6 +1085,13 @@ export default function PlayerV3({
   const handleSelectPairedStage = useCallback(
     (idx: number) => {
       if (!activeTeachScreen) return;
+      if (activeTeachScreen.kind === 'teach-intro') {
+        const stepTotal = v3BeatNarrationSteps(activeTeachScreen.beat).length;
+        if (idx >= 0 && idx < stepTotal) {
+          goToScreen(screenIdx + 1 + idx, true);
+        }
+        return;
+      }
       if (activeTeachScreen.kind === 'teach-step') {
         if (idx === activeTeachScreen.stepIdx) {
           triggerScreenAudio(activeTeachScreen, sectionIdx, screenIdx, true);
@@ -1395,7 +1402,7 @@ export default function PlayerV3({
                         introText={pairedIntroText}
                         summaryNode={renderFactText(activeTeachScreen.beat.fact)}
                         talking={talking}
-                        onSelect={pairedMode === 'intro' ? undefined : handleSelectPairedStage}
+                        onSelect={handleSelectPairedStage}
                         onBackToSummary={handleBackToPairedSummary}
                       />
                     </>
@@ -1710,7 +1717,7 @@ export default function PlayerV3({
                     <button
                       type="button"
                       onClick={returnToMap}
-                      className={s.arcadeBtnBlue}
+                      className={s.arcadeBtnLight}
                     >
                       <Home className="h-4 w-4" aria-hidden="true" />
                       Keşif Haritası

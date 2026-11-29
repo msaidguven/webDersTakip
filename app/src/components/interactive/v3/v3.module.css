@@ -2378,7 +2378,8 @@
 }
 
 .arcadeBtnBlue,
-.arcadeBtnGreen {
+.arcadeBtnGreen,
+.arcadeBtnLight {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2392,6 +2393,19 @@
   cursor: pointer;
   border: none;
   transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.15s ease;
+}
+
+.arcadeBtnLight {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  color: #1e293b;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.arcadeBtnLight:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
 }
 
 .arcadeBtnBlue {
@@ -2421,17 +2435,20 @@
 }
 
 .arcadeBtnBlue:hover:not(:disabled),
-.arcadeBtnGreen:hover:not(:disabled) {
+.arcadeBtnGreen:hover:not(:disabled),
+.arcadeBtnLight:hover:not(:disabled) {
   transform: translateY(-1px);
 }
 
 .arcadeBtnBlue:active:not(:disabled),
-.arcadeBtnGreen:active:not(:disabled) {
+.arcadeBtnGreen:active:not(:disabled),
+.arcadeBtnLight:active:not(:disabled) {
   transform: scale(0.97);
 }
 
 .arcadeBtnBlue:disabled,
-.arcadeBtnGreen:disabled {
+.arcadeBtnGreen:disabled,
+.arcadeBtnLight:disabled {
   opacity: 0.42;
   cursor: not-allowed;
   transform: none;
@@ -2679,7 +2696,8 @@
   }
 
   .arcadeBtnBlue,
-  .arcadeBtnGreen {
+  .arcadeBtnGreen,
+  .arcadeBtnLight {
     height: 38px;
     padding: 0 14px;
     gap: 5px;
@@ -2844,7 +2862,6 @@
   border-radius: 2px;
   background: #e2e8f0;
   pointer-events: none;
-  transition: background 0.3s ease;
 }
 
 .stepFocusRow[data-state='done']::after {
@@ -2865,11 +2882,6 @@
   text-align: left;
   font: inherit;
   color: inherit;
-  transition:
-    background 0.25s ease,
-    border-color 0.25s ease,
-    box-shadow 0.25s ease,
-    opacity 0.25s ease;
 }
 
 button.stepFocusRowBtn {
@@ -2897,11 +2909,6 @@ button.stepFocusRowBtn:focus-visible {
   color: var(--beat-accent-text);
   background: #ffffff;
   border: 2px solid var(--beat-accent-border);
-  transition:
-    background 0.3s ease,
-    color 0.3s ease,
-    border-color 0.3s ease,
-    box-shadow 0.3s ease;
 }
 
 .stepFocusLabel {
@@ -2915,7 +2922,6 @@ button.stepFocusRowBtn:focus-visible {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  transition: color 0.25s ease;
 }
 
 .stepFocusWave {
@@ -2969,10 +2975,6 @@ button.stepFocusRowBtn:focus-visible {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.99) 0%, rgba(240, 249, 255, 0.95) 100%);
   border: 1.5px solid rgba(56, 189, 248, 0.4);
   box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff;
-  transition:
-    border-color 0.3s ease,
-    box-shadow 0.3s ease,
-    background 0.3s ease;
 }
 
 .stepFocusPanel::before {
@@ -2984,7 +2986,6 @@ button.stepFocusRowBtn:focus-visible {
   width: 5px;
   border-radius: 999px;
   background: linear-gradient(180deg, var(--beat-accent) 0%, var(--beat-accent-deep) 100%);
-  transition: background 0.3s ease;
 }
 
 .stepFocusPanel[data-talking='true'] {
@@ -3006,18 +3007,6 @@ button.stepFocusRowBtn:focus-visible {
   display: flex;
   flex-direction: column;
   gap: clamp(8px, 0.9vw, 14px);
-  animation: stepFocusTextIn 260ms ease-out both;
-}
-
-@keyframes stepFocusTextIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .stepFocusPanelHead {
@@ -3148,7 +3137,6 @@ button.stepFocusRowBtn:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stepFocusPanelInner,
   .stepFocusWave,
   .arcadeBtnGreen[data-ready='true'] {
     animation: none !important;
