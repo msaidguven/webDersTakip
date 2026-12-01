@@ -18,7 +18,3 @@
    - **Metin Duvarı & Gereksiz Tekrar (Mayer):** Aynı anlamlı bilgi ekranda iki ayrı yerde tekrarlanmamalı, birden fazla uzun açıklama aynı anda alt alta yığılmamalı; aktif adım tek odakta ferah okunmalı.
    - **Ekran Sığma & Dikey/Yatay Denge:** 1280×720 masaüstü ve mobil ekranlarda içerik ferah nefes almalı, gereksiz dikey taşma veya sarsıcı yükseklik sıçraması olmamalı.
    - **İlk 2 Saniye Testi:** "Kullanıcı tarayıcıyı yenilediğinde ilk 2 saniyede bunu profesyonel bir eğitim uygulaması gibi mi yoksa kaba/sıkışık bir tablo gibi mi görür?" — kaba duracak hiçbir tasarımı uygulama.
-
-## Aktif Takip Notu
-- **2026-12-01 / 02 kontrolü:** `interactive_lessons` tablosunda `topic_id IN (945, 947, 950, 962, 967, 970)` olan 6 dersin `voice_done = true` ve `voice_profile = 'emel-pitch12-rate6'` olarak tamamlanıp tamamlanmadığını kontrol et (tamamlandıysa bu takip notunu kaldır).
-- **Eksik narrationSteps hatırlatması:** `interactive_lessons` tablosunda eski üretimden kalma 3 derste (`570` `s1-b2`, `726` `s1-b1` ve `819` numaralı dersteki 12 adım) `narrationSteps` alanı baştan beri boş (`mevcut=0`); kullanıcıya hatırlat ve istenirse tamamla (`npx tsx scripts/audit-interactive-lessons.ts` ile doğrula).

@@ -100,7 +100,33 @@ export default async function YaziliIndexPage() {
         </div>
 
         {/* Açıklama listelerin altında (soru bankası sayfalarıyla aynı düzen): telefonda sınıf listesine ulaşmak için kaydırmak gerekmesin. */}
-        <SoruBankasiAbout text="Sınıfa ve yazılıya göre 1. ve 2. dönem yazılı soruları. Sorular MEB'in konu-soru dağılım tablolarındaki konulara göre hazırlandı; her sorunun cevabı var." />
+        <SoruBankasiAbout text="Sınıfa ve yazılıya göre 1. ve 2. dönem yazılı soruları. Sorular MEB'in konu-soru dağılım tablolarındaki konulara göre hazırlandı; her sorunun cevabı var.">
+          <p className="mt-3 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
+            Yazılıya hazırlanırken önce eksik olduğunuz konuların anlatımlarını gözden geçirip ardından açık uçlu
+            örnek soruları kâğıda yazarak çözmeniz gerçek sınav performansınızı artırır. Öğretmenler, ilgili yazılı
+            sayfasındaki soru havuzundan seçim yaparak kendi sınav kâğıtlarını PDF veya Word biçiminde oluşturabilir.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link
+              href="/soru-bankasi"
+              className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+            >
+              Soru Bankası
+            </Link>
+            <Link
+              href="/yillik-plan"
+              className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+            >
+              Haftalık Yıllık Plan
+            </Link>
+            <Link
+              href="/takdir-tesekkur-hesaplama"
+              className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+            >
+              Takdir / Teşekkür Hesaplama
+            </Link>
+          </div>
+        </SoruBankasiAbout>
         <OfficialSourceNotice
           sources={['odsgm', 'tymm']}
           description="Bu sayfadaki yazılı soruları, MEB tarafından yayımlanan ortak yazılı konu-soru dağılım tabloları referans alınarak hazırlanmıştır."

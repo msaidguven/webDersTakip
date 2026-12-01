@@ -77,9 +77,45 @@ function buildBreadcrumbJsonLd(data: NonNullable<Awaited<ReturnType<typeof getTo
       { '@type': 'ListItem', position: 1, name: 'Ana Sayfa', item: SITE_URL },
       { '@type': 'ListItem', position: 2, name: data.gradeName, item: `${SITE_URL}/${data.gradeSlug}` },
       { '@type': 'ListItem', position: 3, name: data.lessonName, item: `${SITE_URL}/${data.gradeSlug}/${data.lessonSlug}` },
-      { '@type': 'ListItem', position: 4, name: data.unitName, item: `${SITE_URL}/${data.gradeSlug}/${data.lessonSlug}#${data.unitSlug}` },
+      { '@type': 'ListItem', position: 4, name: data.unitName, item: `${SITE_URL}/${data.gradeSlug}/${data.lessonSlug}/${data.unitSlug}` },
       { '@type': 'ListItem', position: 5, name: data.topicTitle, item: `${SITE_URL}${topicPath}` },
     ],
+  };
+}
+
+function buildLearningResourceJsonLd(data: NonNullable<Awaited<ReturnType<typeof getTopicPageData>>>) {
+  const topicPath = buildTopicPath(data);
+  const canonicalUrl = `${SITE_URL}${topicPath}`;
+  const activeContent = data.contents.find((c) => c.slug === data.topicSlug);
+  const firstSectionHtml = activeContent?.sections.find((s) => s.html)?.html || null;
+  const bodyText = firstSectionHtml
+    ? stripHtml(firstSectionHtml, 120)
+    : activeContent?.content
+      ? stripHtml(activeContent.content, 120)
+      : null;
+  const teaches = data.outcomes
+    .map((o) => o.description?.trim())
+    .filter((d): d is string => Boolean(d))
+    .slice(0, 8);
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': ['LearningResource', 'Article'],
+    name: `${data.topicTitle} Konu Anlatımı — ${data.gradeName} ${data.lessonName}`,
+    headline: `${data.topicTitle} Konu Anlatımı — ${data.gradeName} ${data.lessonName}`,
+    description: buildMetaDescription(data, bodyText),
+    url: canonicalUrl,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+    inLanguage: 'tr-TR',
+    isAccessibleForFree: true,
+    learningResourceType: 'Konu Anlatımı',
+    educationalLevel: data.gradeName,
+    about: { '@type': 'Thing', name: `${data.lessonName} — ${data.unitName}` },
+    ...(teaches.length ? { teaches } : {}),
+    ...(activeContent?.heroImageUrl ? { image: activeContent.heroImageUrl } : {}),
+    ...(activeContent?.createdAt ? { datePublished: activeContent.createdAt, dateModified: activeContent.createdAt } : {}),
+    author: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'Ders Takip' },
+    publisher: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'Ders Takip' },
   };
 }
 
@@ -422,6 +458,13 @@ export default async function TopicPage({ params }: PageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(buildBreadcrumbJsonLd(data)).replace(/</g, '\\u003c'),
+        }}
+      />
+      <script
+        id="structured-data-learning-resource"
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(buildLearningResourceJsonLd(data)).replace(/</g, '\\u003c'),
         }}
       />
       <ReadingProgressBar />

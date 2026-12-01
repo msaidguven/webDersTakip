@@ -30,6 +30,7 @@ const GRADE_SEGMENT = /^\d+-sinif$/;
 
 const LEGAL_INFO_ROUTES = new Set([
   '/gizlilik-politikasi',
+  '/kullanim-sartlari',
   '/hakkimizda',
   '/iletisim',
   '/farkli-konular',
@@ -42,7 +43,6 @@ const FOOTER_EXCLUDED_ROUTES = new Set([
   '/sifre-yenile',
   '/hesap-silme',
   '/banned',
-  '/kavram-avi',
   '/ders/alt-baslik-test',
 ]);
 
@@ -56,15 +56,21 @@ export function MainLayout({ children }: MainLayoutProps) {
   const displayName = useDisplayName();
   const pathname = usePathname();
   const gradeSlug = useMyGradeSlug();
-  const [streak, setStreak] = React.useState<number | null>(null);
+  const [streakState, setStreakState] = React.useState<{ userId: string; value: number } | null>(null);
 
   React.useEffect(() => {
-    if (!user?.id) {
-      setStreak(null);
-      return;
-    }
-    getCurrentStreak(supabase, user.id).then(setStreak);
+    const userId = user?.id;
+    if (!userId) return;
+    let active = true;
+    getCurrentStreak(supabase, userId).then((value) => {
+      if (active) setStreakState({ userId, value });
+    });
+    return () => {
+      active = false;
+    };
   }, [user?.id, supabase]);
+
+  const streak = user?.id && streakState?.userId === user.id ? streakState.value : null;
 
   // Konu okuma sayfası (DersClient) kendi header'ını göstermiyor; global nav burada kalıyor.
   // Admin paneli ise hâlâ kendi sabit header/footer çerçevesini yönetir.
@@ -88,22 +94,29 @@ export function MainLayout({ children }: MainLayoutProps) {
   const isFooterExcludedRoute = pathname != null && FOOTER_EXCLUDED_ROUTES.has(pathname);
   const hideHeader = pathname?.endsWith('/icerik') || isAdminRoute;
   // LegalFooter:
-  // - Admin, konu okuma, kişisel uygulama, auth/sistem ve oyun sayfalarında herkese gizli.
+  // - Admin, kişisel uygulama ve auth/sistem sayfalarında herkese gizli.
   // - Giriş yapmış kullanıcılarda yasal/bilgi sayfaları dışında gizli (uygulama deneyimi).
-  // - Misafir ve arama motorları için herkese açık SEO/içerik sayfalarında görünür kalır.
+  // - Misafir ve arama motorları için konu anlatımları dâhil tüm herkese açık SEO/içerik
+  //   sayfalarında görünür kalır (AdSense ve yasal şeffaflık gereği).
   const hideFooter =
     hideHeader ||
-    isDersRoute ||
     isPersonalAppRoute ||
     isFooterExcludedRoute ||
     (isAuthenticated && !isLegalInfoRoute);
   // Mobil alt sekme çubuğu: yalnızca header gizli veya konu okuma sayfasındayken gizlenir
   // (/ilerlemem'de footer gizli olsa da alt sekme çubuğu görünmeye devam eder).
   const showTabBar = !hideHeader && !isDersRoute;
+  // Konu okuma sayfasında mobilde kendi sabit .readerBar alt çubuğu olduğu için footer ve son
+  // içerik bu çubuğun arkasında kalmasın diye aynı alt boşluk uygulanır.
+  const bottomInsetClass = showTabBar
+    ? 'pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:pb-0'
+    : isDersRoute
+      ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0'
+      : '';
   const navItems = buildNavItems({ pathname: pathname ?? '/', isAuthenticated, isTeacher, gradeSlug });
 
   return (
-    <div className={`min-h-screen bg-default ${showTabBar ? 'pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:pb-0' : ''}`}>
+    <div className={`min-h-screen bg-default ${bottomInsetClass}`}>
       {/* Header — her zaman sabit, scroll yönüne göre gizlenmez */}
       {!hideHeader && (
       <nav

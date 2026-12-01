@@ -4,8 +4,10 @@ import { SITE_URL } from '@/app/src/lib/site';
 import { getQuestionCountsByTopicId } from '@/app/src/lib/questionCounts';
 import { getYaziliIndex, gradeHubs, YAZILI_INDEX_PATH } from '@/app/src/lib/yazili/publicData';
 
-// 7 gün (2026-10-04, Vercel CPU): içerik artık haftalık yayınlanıyor; pazartesi 03:00 TR yenilemesi
-// (scheduledCacheRefresh.ts, revalidatePath layout) sitemap'i de tazeler.
+// 1 saat ISR önbellek (2026-11-23).
+// NOT: `<lastmod>` bilerek eklenmiyor — topic_contents / questions tabloları sayfa bazında
+// gerçek bir `updated_at` tutmadığı için her saatlik yenilemede `new Date()` basmak Google'ın
+// sitemap tarihlerini güvenilmez sayıp yok saymasına yol açar.
 export const revalidate = 3600;
 
 type GradeRow = { id: number; slug: string | null };
@@ -19,16 +21,16 @@ const excludedSitemapUrls = new Set([
 ]);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
   const entries: MetadataRoute.Sitemap = [
-    { url: SITE_URL, lastModified: now, changeFrequency: 'daily', priority: 1 },
-    { url: `${SITE_URL}/hakkimizda`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
-    { url: `${SITE_URL}/iletisim`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
-    { url: `${SITE_URL}/gizlilik-politikasi`, lastModified: now, changeFrequency: 'yearly', priority: 0.2 },
-    { url: `${SITE_URL}/ders-takip-cizelgesi`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${SITE_URL}/takdir-tesekkur-hesaplama`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${SITE_URL}/kavram-avi`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${SITE_URL}/yillik-plan`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
+    { url: SITE_URL, changeFrequency: 'daily', priority: 1 },
+    { url: `${SITE_URL}/hakkimizda`, changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${SITE_URL}/iletisim`, changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${SITE_URL}/gizlilik-politikasi`, changeFrequency: 'yearly', priority: 0.2 },
+    { url: `${SITE_URL}/kullanim-sartlari`, changeFrequency: 'yearly', priority: 0.2 },
+    { url: `${SITE_URL}/ders-takip-cizelgesi`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${SITE_URL}/takdir-tesekkur-hesaplama`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${SITE_URL}/kavram-avi`, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${SITE_URL}/yillik-plan`, changeFrequency: 'weekly', priority: 0.7 },
   ];
 
   try {
@@ -112,7 +114,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const publishedLessonGradeKeys = new Set(lessonGrades.map((lg) => `${lg.lesson_id}:${lg.grade_id}`));
 
     for (const g of grades) {
-      if (g.slug) entries.push({ url: `${SITE_URL}/${g.slug}`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 });
+      if (g.slug) entries.push({ url: `${SITE_URL}/${g.slug}`, changeFrequency: 'weekly', priority: 0.9 });
     }
 
     for (const lg of lessonGrades) {
@@ -121,7 +123,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (gradeSlug && lessonSlug) {
         entries.push({
           url: `${SITE_URL}/${gradeSlug}/${lessonSlug}`,
-          lastModified: now,
           changeFrequency: 'weekly',
           priority: 0.85,
         });
@@ -169,10 +170,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lessonGradeKeysWithQuestions.add(`${u.lesson_id}:${u.grade_id}`);
     }
 
+    if (gradeIdsWithQuestions.size > 0) {
+      entries.push({ url: `${SITE_URL}/soru-bankasi`, changeFrequency: 'weekly', priority: 0.75 });
+    }
+
     for (const gradeId of gradeIdsWithQuestions) {
       const gradeSlug = gradeSlugById.get(gradeId);
       if (gradeSlug) {
-        entries.push({ url: `${SITE_URL}/soru-bankasi/${gradeSlug}`, lastModified: now, changeFrequency: 'weekly', priority: 0.6 });
+        entries.push({ url: `${SITE_URL}/soru-bankasi/${gradeSlug}`, changeFrequency: 'weekly', priority: 0.6 });
       }
     }
 
@@ -181,7 +186,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const lessonSlug = lessonSlugById.get(Number(lessonIdStr));
       const gradeSlug = gradeSlugById.get(Number(gradeIdStr));
       if (lessonSlug && gradeSlug) {
-        entries.push({ url: `${SITE_URL}/soru-bankasi/${gradeSlug}/${lessonSlug}`, lastModified: now, changeFrequency: 'weekly', priority: 0.6 });
+        entries.push({ url: `${SITE_URL}/soru-bankasi/${gradeSlug}/${lessonSlug}`, changeFrequency: 'weekly', priority: 0.6 });
       }
     }
 
@@ -189,7 +194,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (!unitIdsWithQuestions.has(unitId) || !isWinningUnit(unitId)) continue;
       entries.push({
         url: `${SITE_URL}/soru-bankasi/${unitPath.gradeSlug}/${unitPath.lessonSlug}/${unitPath.unitSlug}`,
-        lastModified: now,
         changeFrequency: 'weekly',
         priority: 0.65,
       });
@@ -230,7 +234,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (!publishedTopicIds.has(t.id)) continue;
         entries.push({
           url: `${SITE_URL}/${path}`,
-          lastModified: now,
           changeFrequency: 'weekly',
           priority: 0.7,
         });
@@ -249,7 +252,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           if (!publishedTopicIds.has(t.id)) continue;
           entries.push({
             url: `${SITE_URL}/${path}`,
-            lastModified: now,
             changeFrequency: 'weekly',
             priority: 0.7,
           });
@@ -265,7 +267,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (!unitIdsWithPublishedTopics.has(unitId) || !isWinningUnit(unitId)) continue;
       entries.push({
         url: `${SITE_URL}/${unitPath.gradeSlug}/${unitPath.lessonSlug}/${unitPath.unitSlug}`,
-        lastModified: now,
         changeFrequency: 'weekly',
         priority: 0.8,
       });
@@ -279,7 +280,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (!topicIdsWithQuestions.has(topicId)) continue;
       entries.push({
         url: `${SITE_URL}/soru-bankasi/${topicPath}`,
-        lastModified: now,
         changeFrequency: 'weekly',
         priority: 0.75,
       });
@@ -291,11 +291,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Yazılı soruları: yalnız yayında ve sorusu olan yazılılar (getYaziliIndex zaten bunları döner).
   try {
     const yazili = await getYaziliIndex();
-    if (yazili.length) entries.push({ url: `${SITE_URL}${YAZILI_INDEX_PATH}`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 });
+    if (yazili.length) entries.push({ url: `${SITE_URL}${YAZILI_INDEX_PATH}`, changeFrequency: 'weekly', priority: 0.8 });
     for (const g of yazili) {
       for (const h of gradeHubs(g)) {
-        entries.push({ url: `${SITE_URL}${h.path}`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 });
-        for (const l of h.lessons) entries.push({ url: `${SITE_URL}${l.exam.path}`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 });
+        entries.push({ url: `${SITE_URL}${h.path}`, changeFrequency: 'weekly', priority: 0.8 });
+        for (const l of h.lessons) entries.push({ url: `${SITE_URL}${l.exam.path}`, changeFrequency: 'weekly', priority: 0.8 });
       }
     }
   } catch (error) {

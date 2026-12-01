@@ -36,9 +36,10 @@ interface GradePageClientProps {
   initialGrade?: Grade | null;
   initialLessons?: Lesson[];
   gradeLinks?: GradeLink[];
+  children?: React.ReactNode;
 }
 
-export default function GradePageClient({ gradeSlug, initialGrade = null, initialLessons = [], gradeLinks = [] }: GradePageClientProps) {
+export default function GradePageClient({ gradeSlug, initialGrade = null, initialLessons = [], gradeLinks = [], children }: GradePageClientProps) {
   const router = useRouter();
   const [grade, setGrade] = useState<Grade | null>(initialGrade);
   const [lessons, setLessons] = useState<Lesson[]>(initialLessons);
@@ -147,6 +148,7 @@ export default function GradePageClient({ gradeSlug, initialGrade = null, initia
         onSelect={() => {}}
         onBack={() => router.push('/')}
       />
+      {children}
     </div>
   );
 }

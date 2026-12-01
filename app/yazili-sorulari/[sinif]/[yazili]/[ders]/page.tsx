@@ -156,6 +156,29 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
             ).replace(/</g, '\\u003c'),
           }}
         />
+        <script
+          id="structured-data-yazili-resource"
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': ['LearningResource', 'Quiz'],
+              name: title,
+              description: intro,
+              url: `${SITE_URL}${exam.path}`,
+              mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}${exam.path}` },
+              inLanguage: 'tr-TR',
+              isAccessibleForFree: true,
+              learningResourceType: 'Yazılı Soruları',
+              educationalLevel: data.gradeName,
+              about: { '@type': 'Thing', name: `${data.gradeName} ${data.lessonName} ${exam.label}` },
+              ...(topicNames.length ? { teaches: topicNames } : {}),
+              numberOfQuestions: exam.questionCount,
+              author: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'Ders Takip' },
+              publisher: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'Ders Takip' },
+            }).replace(/</g, '\\u003c'),
+          }}
+        />
 
         <SoruBankasiHeader
           crumbs={[
@@ -248,7 +271,30 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
             {/* Tanıtım metni (SEO) en altta: kullanıcı akışını bölmez, arama motoru okur. */}
             <section aria-labelledby="yazili-hakkinda" className={`p-5 sm:p-6 ${r.panel}`}>
               <h2 id="yazili-hakkinda" className="text-base font-bold text-default">Bu yazılı hakkında</h2>
-              <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">{intro}</p>
+              <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">{intro}</p>
+              <p className="mt-2.5 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+                Açık uçlu yazılı sorularını çözmeden önce eksik kaldığınız başlıkları dersin konu anlatımlarından
+                tekrar edebilir, ardından cevap anahtarıyla kendi yanıtlarınızı karşılaştırabilirsiniz. Soru veya
+                çözümde hata fark ederseniz{' '}
+                <Link href="/iletisim" className={`font-semibold underline underline-offset-2 ${r.accent}`}>
+                  iletişim sayfamızdan
+                </Link>{' '}
+                bildirebilirsiniz.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  href={`/${sinif}/${ders}`}
+                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                >
+                  {data.gradeName} {data.lessonName} Konu Anlatımları
+                </Link>
+                <Link
+                  href={`/soru-bankasi/${sinif}/${ders}`}
+                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                >
+                  {data.lessonName} Soru Bankası
+                </Link>
+              </div>
             </section>
 
             <OfficialSourceNotice

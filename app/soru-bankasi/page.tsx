@@ -3,6 +3,7 @@
 // iniliyor. Anasayfadaki "Soru Bankası" kısayolları artık doğrudan bir sınıfa değil buraya
 // linkleniyor (kullanıcının 2026-09-06 isteği).
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { GradeMetalCard } from '@/app/src/components/GradeMetalCard';
 import { SITE_URL } from '@/app/src/lib/site';
 import { getSoruBankasiGradesIndexData, buildSoruBankasiIndexPath, buildSoruBankasiGradePath, buildSoruBankasiBreadcrumbJsonLd } from '@/app/src/lib/soruBankasiPageData';
@@ -85,7 +86,33 @@ export default async function SoruBankasiIndexPage() {
             )}
           </section>
 
-          <SoruBankasiAbout text={`${gradeRange || 'Tüm sınıflar'} için ünite ve konulara ayrılmış, cevap anahtarlı ve açıklamalı sorular. Sınıfını seç; dersler, üniteler ve konular üzerinden istediğin soruya ulaş ya da kendini kısa testlerle dene.`} />
+          <SoruBankasiAbout text={`${gradeRange || 'Tüm sınıflar'} için ünite ve konulara ayrılmış, cevap anahtarlı ve açıklamalı sorular. Sınıfını seç; dersler, üniteler ve konular üzerinden istediğin soruya ulaş ya da kendini kısa testlerle dene.`}>
+            <p className="mt-3 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
+              Ders Takip soru bankasında çoktan seçmeli, boşluk doldurma, doğru/yanlış ve eşleştirme türlerinde binlerce
+              kazanım odaklı soru yer alır. Soruları üye olmadan cevap anahtarı ve açıklamalarıyla inceleyebilir,
+              ücretsiz üyelikle yanlış yaptığınız soruları aralıklı tekrar sisteminde takip edebilirsiniz.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link
+                href="/yazili-sorulari"
+                className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+              >
+                Yazılı Soruları
+              </Link>
+              <Link
+                href="/yillik-plan"
+                className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+              >
+                Haftalık Yıllık Plan
+              </Link>
+              <Link
+                href="/ders-takip-cizelgesi"
+                className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+              >
+                Ders Takip Çizelgesi
+              </Link>
+            </div>
+          </SoruBankasiAbout>
         </SoruBankasiStudentGuard>
       </div>
     </div>

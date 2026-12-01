@@ -10,3 +10,6 @@ export function buildSoruBankasiLessonPath(gradeSlug: string, lessonSlug: string
 export function buildSoruBankasiUnitPath(gradeSlug: string, lessonSlug: string, unitSlug: string) {
   return `/soru-bankasi/${gradeSlug}/${lessonSlug}/${unitSlug}`;
 }
+export function buildSoruBankasiTopicPath(gradeSlug: string, lessonSlug: string, unitSlug: string, topicSlug: string) {
+  return `/soru-bankasi/${gradeSlug}/${lessonSlug}/${unitSlug}/${topicSlug}`;
+}

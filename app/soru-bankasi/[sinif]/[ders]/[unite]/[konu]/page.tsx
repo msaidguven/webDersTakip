@@ -80,6 +80,29 @@ function buildBreadcrumbJsonLd(data: TopicTestPageData, sinif: string, ders: str
   ]);
 }
 
+function buildQuestionBankResourceJsonLd(data: TopicTestPageData, questions: QuizQuestion[], intro: string) {
+  const canonicalUrl = `${SITE_URL}${buildQuestionBankPath(data)}`;
+  return {
+    '@context': 'https://schema.org',
+    '@type': ['LearningResource', 'Quiz'],
+    name: `${data.topicTitle} — ${data.gradeName} ${data.lessonName} Soru Bankası`,
+    description: intro,
+    url: canonicalUrl,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+    inLanguage: 'tr-TR',
+    isAccessibleForFree: true,
+    learningResourceType: 'Soru Bankası',
+    educationalLevel: data.gradeName,
+    about: { '@type': 'Thing', name: `${data.lessonName} — ${data.unitTitle} — ${data.topicTitle}` },
+    ...(data.learningOutcome ? { teaches: [data.learningOutcome] } : {}),
+    ...(data.heroImageUrl ? { image: data.heroImageUrl } : {}),
+    interactivityType: 'mixed',
+    numberOfQuestions: questions.length,
+    author: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'Ders Takip' },
+    publisher: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'Ders Takip' },
+  };
+}
+
 export default async function QuestionBankPage({ params }: PageProps) {
   const { sinif, ders, unite, konu } = await params;
   const data = await getTopicPageBaseData(sinif, ders, unite, konu);
@@ -116,6 +139,13 @@ export default async function QuestionBankPage({ params }: PageProps) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify(buildBreadcrumbJsonLd(data, sinif, ders, unite)).replace(/</g, '\\u003c'),
+          }}
+        />
+        <script
+          id="structured-data-question-bank-resource"
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(buildQuestionBankResourceJsonLd(data, questions, intro)).replace(/</g, '\\u003c'),
           }}
         />
         {/* Cevap/açıklama blokları JS ile CSS collapse (.cevap-aciklama / .cevap-marker, bkz.
@@ -205,17 +235,19 @@ export default async function QuestionBankPage({ params }: PageProps) {
               <SoruBankasiNavList
                 id="unitenin-konulari"
                 title={`${unitData.unitTitle} konuları`}
-                items={unitData.topics.map((t) => ({
-                  key: t.id,
-                  href: `${unitPath}/${t.slug}`,
-                  label: t.title,
-                  eyebrow: `${t.number}. konu`,
-                  meta: `${t.questionCount} soru`,
-                  imageUrl: t.heroImageUrl,
-                  lessonName: data.lessonName,
-                  current: t.id === data.topicId,
-                  isPage: true,
-                }))}
+                items={unitData.topics
+                  .filter((t) => t.questionCount > 0)
+                  .map((t) => ({
+                    key: t.id,
+                    href: `${unitPath}/${t.slug}`,
+                    label: t.title,
+                    eyebrow: `${t.number}. konu`,
+                    meta: `${t.questionCount} soru`,
+                    imageUrl: t.heroImageUrl,
+                    lessonName: data.lessonName,
+                    current: t.id === data.topicId,
+                    isPage: true,
+                  }))}
               />
               <SoruBankasiNavList
                 id="dersin-uniteleri"
@@ -254,7 +286,36 @@ export default async function QuestionBankPage({ params }: PageProps) {
           )}
         </div>
 
-        <SoruBankasiAbout text={intro} />
+        <SoruBankasiAbout text={intro}>
+          <p className="mt-3 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
+            Sorular MEB / TYMM {data.gradeName} {data.lessonName} öğretim programı kazanımlarına uygun olarak{' '}
+            <Link href="/hakkimizda" className={`font-semibold underline underline-offset-2 ${r.accent}`}>
+              Ders Takip içerik ekibi
+            </Link>{' '}
+            tarafından hazırlanmıştır. Bir soruda yazım veya cevap hatası fark ederseniz soru üzerindeki bildirim
+            düğmesinden ya da{' '}
+            <Link href="/iletisim" className={`font-semibold underline underline-offset-2 ${r.accent}`}>
+              iletişim sayfamızdan
+            </Link>{' '}
+            bildirebilirsiniz.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {data.hasPublishedContent && (
+              <Link
+                href={buildTopicPath(data)}
+                className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+              >
+                {data.topicTitle} Konu Anlatımı
+              </Link>
+            )}
+            <Link
+              href="/yazili-sorulari"
+              className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+            >
+              Yazılı Soruları
+            </Link>
+          </div>
+        </SoruBankasiAbout>
       </div>
     </div>
   );
@@ -356,10 +417,11 @@ function EmptyTopicQuestionBank({
   unite: string;
 }) {
   const unitPath = buildSoruBankasiUnitPath(sinif, ders, unite);
-  const otherTopics = (unitData?.topics ?? []).filter((t) => t.id !== data.topicId);
+  const otherTopics = (unitData?.topics ?? []).filter((t) => t.id !== data.topicId && t.questionCount > 0);
+  const hasUnitHub = Boolean(unitData?.hasQuestions);
   // Ünitede hiç soru yoksa ünite hub'ı da boş/404 — o zaman dersin soru bankasına yönlendir.
-  const fallbackHref = otherTopics.length > 0 ? unitPath : buildSoruBankasiLessonPath(sinif, ders);
-  const fallbackLabel = otherTopics.length > 0 ? `${data.unitTitle} soru bankası` : `Tüm ${data.lessonName} soru bankaları`;
+  const fallbackHref = hasUnitHub ? unitPath : buildSoruBankasiLessonPath(sinif, ders);
+  const fallbackLabel = hasUnitHub ? `${data.unitTitle} soru bankası` : `Tüm ${data.lessonName} soru bankaları`;
 
   return (
     <div className="mx-auto max-w-2xl px-3 py-4 sm:px-4 sm:py-12">
@@ -374,7 +436,11 @@ function EmptyTopicQuestionBank({
           </li>
           <li aria-hidden className="opacity-50">/</li>
           <li className="min-w-0">
-            <Link href={unitPath} className={`transition-colors ${r.hoverAccent}`}>{data.unitTitle}</Link>
+            {hasUnitHub ? (
+              <Link href={unitPath} className={`transition-colors ${r.hoverAccent}`}>{data.unitTitle}</Link>
+            ) : (
+              <span>{data.unitTitle}</span>
+            )}
           </li>
         </ol>
       </nav>

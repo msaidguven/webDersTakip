@@ -146,6 +146,16 @@ export const structuredData = {
       name: "Ders Takip",
       alternateName: ["DersTakip", "derstakip.net"],
       url: `${SITE_URL}/`,
+      description:
+        "Ortaokul ve lise öğrencileri için MEB ve Türkiye Yüzyılı Maarif Modeli müfredatına uygun ücretsiz konu anlatımı, soru bankası ve yazılı hazırlık platformu.",
+      email: "info@derstakip.net",
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        email: "info@derstakip.net",
+        url: `${SITE_URL}/iletisim`,
+        availableLanguage: "Turkish",
+      },
       logo: {
         "@type": "ImageObject",
         url: `${SITE_URL}/icons/icon-512.png`,

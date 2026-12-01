@@ -46,7 +46,7 @@ import { useAuth } from '@/app/src/context/AuthContext';
 import { lessonSound } from '@/app/src/lib/interactiveLesson/sound';
 import { useIsAdmin } from '@/app/src/hooks/useIsAdmin';
 import { outcomeLetterAt } from '@/app/src/lib/outcomeCodes';
-import { buildSoruBankasiUnitPath } from '@/app/src/lib/soruBankasiPaths';
+import { buildSoruBankasiTopicPath, buildSoruBankasiUnitPath } from '@/app/src/lib/soruBankasiPaths';
 import TopicSwitcher from './TopicSwitcher';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
 import s from './DersClientV1.module.css';
@@ -83,7 +83,9 @@ const InteractiveLessonPlayer = dynamic(() => import('@/app/src/components/inter
 const GuestTopicTest = dynamic(() => import('@/app/src/components/questionPlayer/GuestTopicTest'), { ssr: false });
 
 // Başlık yazı tipi Onest (2026-10-23): Space Grotesk'te uzun Türkçe başlıklar zor okunuyordu.
-const displayFont = Onest({ subsets: ['latin', 'latin-ext'], weight: ['500', '600', '700', '800'], variable: '--font-v1-display', display: 'swap' });
+// Variable font (weight belirtilmeden) kullanılır: hem 500–800 tek dosyada gelir hem Google Fonts
+// v11'in statik weight URL'lerindeki `&` parametresinin Next 16 Turbopack derlemesini kırmasını önler.
+const displayFont = Onest({ subsets: ['latin', 'latin-ext'], variable: '--font-v1-display', display: 'swap' });
 const bodyFont = Inter({ subsets: ['latin', 'latin-ext'], weight: ['400', '500', '600', '700'], variable: '--font-v1-body', display: 'swap' });
 const monoFont = JetBrains_Mono({ subsets: ['latin', 'latin-ext'], weight: ['500', '600'], variable: '--font-v1-mono', display: 'swap' });
 
@@ -337,6 +339,10 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week }: D
     unitId: unit ? Number(unit.id) : null,
   });
   const hasTest = !!topic?.slug && topicTest.status?.poolSize !== 0;
+  const topicQuestionsHref =
+    hasTest && gradeSlug && lessonSlug && unitSlug && topic?.slug
+      ? buildSoruBankasiTopicPath(gradeSlug, lessonSlug, unitSlug, topic.slug)
+      : null;
   const testSize = topicTest.status?.testSize ?? null;
   // Misafir testi soru bankasındakiyle aynı (sıradaki 10 soru, bkz. GuestTopicTest).
   const [guestTestOpen, setGuestTestOpen] = useState(false);
@@ -619,7 +625,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week }: D
         <span className={s.toolText}><b>{t.label}</b><small>{t.hint}</small></span>
       </>
     );
-    if (t.href && t.external) return <a key={t.key} href={t.href} className={s.tool}>{body}</a>;
+    if (t.href && t.external) return <a key={t.key} href={t.href} rel="nofollow" className={s.tool}>{body}</a>;
     if (t.href) return <Link key={t.key} href={t.href} className={s.tool}>{body}</Link>;
     return <button key={t.key} type="button" className={s.tool} onClick={t.onClick} disabled={t.disabled}>{body}</button>;
   };
@@ -1150,10 +1156,35 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week }: D
               </div>
             )}
 
-            {(sections.length > 0 || Boolean(topic.content)) && formatContentDate(topic.createdAt) && (
-              <p className={s.contentDate}>
-                Bu içerik <time dateTime={topic.createdAt!}>{formatContentDate(topic.createdAt)}</time> tarihinde hazırlandı.
-              </p>
+            {(sections.length > 0 || Boolean(topic.content)) && (
+              <aside className={s.editorialBox} aria-label="İçerik künyesi ve müfredat kaynağı">
+                <div className={s.editorialRow}>
+                  <span>
+                    <strong>Kaynak ve Doğrulama:</strong> MEB / TYMM {gradeName} {lessonName} öğretim programı referans
+                    alınarak{' '}
+                    <Link href="/hakkimizda" className={s.editorialLink}>
+                      Ders Takip içerik ekibi
+                    </Link>{' '}
+                    tarafından hazırlanmıştır.
+                  </span>
+                </div>
+                <div className={s.editorialMeta}>
+                  {formatContentDate(topic.createdAt) && (
+                    <span>
+                      Yayın tarihi:{' '}
+                      <time dateTime={topic.createdAt!}>{formatContentDate(topic.createdAt)}</time>
+                    </span>
+                  )}
+                  {topicQuestionsHref && (
+                    <Link href={topicQuestionsHref} className={s.editorialLink}>
+                      {topic.title} soru bankası →
+                    </Link>
+                  )}
+                  <Link href="/iletisim" className={s.editorialLink}>
+                    Yazım veya bilgi hatası bildir →
+                  </Link>
+                </div>
+              </aside>
             )}
           </main>
 
@@ -1365,7 +1396,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week }: D
                           const cls = cx(s.toolsPopItem, tool.featured && s.toolsPopItemFeatured);
                           if (tool.href) {
                             return tool.external ? (
-                              <a key={tool.key} href={tool.href} target="_blank" rel="noopener noreferrer" role="menuitem" onClick={() => setToolsOpen(false)} className={cls}>{row}</a>
+                              <a key={tool.key} href={tool.href} target="_blank" rel="noopener noreferrer nofollow" role="menuitem" onClick={() => setToolsOpen(false)} className={cls}>{row}</a>
                             ) : (
                               <Link key={tool.key} href={tool.href} role="menuitem" onClick={() => setToolsOpen(false)} className={cls}>{row}</Link>
                             );
@@ -1402,7 +1433,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week }: D
                           );
                           if (tool.href) {
                             return tool.external ? (
-                              <a key={tool.key} href={tool.href} target="_blank" rel="noopener noreferrer" role="menuitem" onClick={() => setToolsOpen(false)} className={s.toolsUtilBtn}>{inner}</a>
+                              <a key={tool.key} href={tool.href} target="_blank" rel="noopener noreferrer nofollow" role="menuitem" onClick={() => setToolsOpen(false)} className={s.toolsUtilBtn}>{inner}</a>
                             ) : (
                               <Link key={tool.key} href={tool.href} role="menuitem" onClick={() => setToolsOpen(false)} className={s.toolsUtilBtn}>{inner}</Link>
                             );

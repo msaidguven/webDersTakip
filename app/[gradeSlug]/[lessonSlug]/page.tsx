@@ -3,6 +3,8 @@
 // app/[gradeSlug]/[lessonSlug]/icerik/page.tsx dosyasına taşındı.
 
 import { cache } from 'react';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { createAnonClient } from '@/utils/supabase/server-anon';
 import { parseGradeSegment, getCurrentCurriculumWeek } from '@/app/src/lib/routeParsing';
@@ -10,6 +12,8 @@ import { getGradeIcon } from '@/app/src/lib/homeMapping';
 import { getCurriculumCalendar } from '@/app/src/lib/curriculumCalendar';
 import { getQuestionCountsByTopicId } from '@/app/src/lib/questionCounts';
 import { fetchTopicWeekSpans, type WeekRange } from '@/app/src/lib/kazanimPlan';
+import { SoruBankasiAbout, joinTr } from '@/app/src/components/SoruBankasiHeader';
+import r from '@/app/src/components/robotic/robotic.module.css';
 import MufredatOverviewClient, { Unit } from '../../ders/Mufredatoverviewclient';
 
 // Bu sayfa taslak/admin önizlemesi göstermiyor (o iş /ders?... + admin paneli üzerinden
@@ -294,16 +298,20 @@ export default async function LessonOverviewPage({ params }: PageProps) {
   const data = await getMufredatOverviewData(gradeSlug, lessonSlug);
 
   if (!data) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-slate-500">Ders bulunamadı.</p>
-      </div>
-    );
+    notFound();
   }
 
   // ?hafta= artık burada değil, client'ta (useSearchParams ile) okunuyor — bkz. dosya
   // başındaki not. Burada sadece o parametre YOKSA kullanılacak varsayılanı hesaplıyoruz.
   const hafta = getCurrentCurriculumWeek(data.totalWeeks, data.termStartDate, data.breaks);
+  const totalTopics = data.units.reduce((sum, u) => sum + (u.topics?.length ?? 0), 0);
+  const totalQuestions = data.units.reduce((sum, u) => sum + (u.questionCount ?? 0), 0);
+  const unitListText = joinTr(data.units.map((u) => u.title));
+  const aboutText = data.units.length
+    ? `${data.gradeName} ${data.lessonName} müfredatı ${data.units.length} ünite ve ${totalTopics} konudan oluşur: ${unitListText}. ` +
+      `Her konunun Türkiye Yüzyılı Maarif Modeli (TYMM) kazanımlarına uyumlu konu anlatımını okuyabilir` +
+      `${totalQuestions > 0 ? ` ve ${totalQuestions.toLocaleString('tr-TR')} açıklamalı soruyla bilginizi pekiştirebilirsiniz.` : '.'}`
+    : undefined;
 
   return (
     <MufredatOverviewClient
@@ -319,7 +327,39 @@ export default async function LessonOverviewPage({ params }: PageProps) {
       totalWeeks={data.totalWeeks}
       gradeLessons={data.gradeLessons}
       allGrades={data.allGrades}
-    />
+    >
+      {aboutText && (
+        <SoruBankasiAbout text={aboutText}>
+          <p className="mt-3 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
+            Üniteler okul takvimindeki işleniş haftalarına göre sıralanmıştır. Bir konuya başlamadan önce ilgili
+            haftanın kazanımlarını gözden geçirmeniz, ardından alt başlıkları okuyup konu testini çözmeniz kalıcı
+            öğrenmeyi hızlandırır.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {totalQuestions > 0 && data.gradeSlug && data.lessonSlug && (
+              <Link
+                href={`/soru-bankasi/${data.gradeSlug}/${data.lessonSlug}`}
+                className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+              >
+                {data.lessonName} Soru Bankası
+              </Link>
+            )}
+            <Link
+              href="/yazili-sorulari"
+              className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+            >
+              Yazılı Soruları
+            </Link>
+            <Link
+              href="/yillik-plan"
+              className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+            >
+              Haftalık Yıllık Plan
+            </Link>
+          </div>
+        </SoruBankasiAbout>
+      )}
+    </MufredatOverviewClient>
   );
 }
 

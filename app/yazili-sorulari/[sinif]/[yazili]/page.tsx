@@ -82,11 +82,31 @@ export default async function YaziliHubPage({ params }: { params: Promise<Params
 
             <section aria-labelledby="yazili-hakkinda" className={`p-5 sm:p-6 ${r.panel}`}>
               <h2 id="yazili-hakkinda" className="text-base font-bold text-default">Bu yazılı hakkında</h2>
-              <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
                 {name.toLocaleLowerCase('tr')} için {joinTr(hub.lessons.map((l) => l.name))} derslerinden {total} açık uçlu soru.
                 Her sorunun cevabı var; sorular 2026-2027 MEB ortak yazılı konu-soru dağılım tablolarındaki konulara göre hazırlandı.
                 Ders seç, soruları konu ve zorluğa göre süz ya da yapay zekâ puanlı yazılı provası çöz.
               </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  href={`/${sinif}`}
+                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                >
+                  {data.gradeName} Konu Anlatımları
+                </Link>
+                <Link
+                  href={`/soru-bankasi/${sinif}`}
+                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                >
+                  {data.gradeName} Soru Bankası
+                </Link>
+                <Link
+                  href="/yillik-plan"
+                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                >
+                  Yıllık Plan
+                </Link>
+              </div>
             </section>
 
             <OfficialSourceNotice

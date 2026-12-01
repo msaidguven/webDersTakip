@@ -132,7 +132,31 @@ export default async function SoruBankasiLessonPage({ params }: { params: Promis
           </aside>
         </div>
 
-        <SoruBankasiAbout text={intro} />
+        <SoruBankasiAbout text={intro}>
+          {answerableUnits.length > 0 && (
+            <>
+              <p className="mt-3 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
+                Tüm {data.gradeName} {data.lessonName} soruları MEB müfredat kazanımlarına uygun olarak hazırlanmıştır.
+                Zorlandığınız sorularda çözüm açıklamasını okuyabilir, tek tıkla ilgili konu anlatımına geçerek
+                eksiğinizi pekiştirebilirsiniz.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  href={`/${data.gradeSlug}/${data.lessonSlug}`}
+                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                >
+                  {data.lessonName} Konu Anlatımları
+                </Link>
+                <Link
+                  href="/yazili-sorulari"
+                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                >
+                  Yazılı Soruları
+                </Link>
+              </div>
+            </>
+          )}
+        </SoruBankasiAbout>
       </div>
     </div>
   );

@@ -120,7 +120,37 @@ export default async function SoruBankasiGradePage({ params }: { params: Promise
           )}
         </section>
 
-        <SoruBankasiAbout text={intro} />
+        <SoruBankasiAbout text={intro}>
+          {data.lessons.length > 0 && (
+            <>
+              <p className="mt-3 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
+                Her test sorusu MEB öğretim programındaki kazanımlara göre konu ve ünitelere ayrılmıştır. Soruları
+                çözerken anında doğru cevabı ve çözüm açıklamasını görebilir, zorlandığınız konularda doğrudan ilgili
+                konu anlatımına dönüp eksiğinizi kapatabilirsiniz.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  href={`/${data.gradeSlug}`}
+                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                >
+                  {data.gradeName} Konu Anlatımları
+                </Link>
+                <Link
+                  href="/yazili-sorulari"
+                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                >
+                  Yazılı Soruları
+                </Link>
+                <Link
+                  href="/yillik-plan"
+                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                >
+                  Haftalık Yıllık Plan
+                </Link>
+              </div>
+            </>
+          )}
+        </SoruBankasiAbout>
       </div>
     </div>
   );

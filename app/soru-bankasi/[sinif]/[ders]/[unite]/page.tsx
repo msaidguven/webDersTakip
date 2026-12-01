@@ -184,7 +184,30 @@ export default async function SoruBankasiUnitPage({ params }: { params: Promise<
           </aside>
         </div>
 
-        <SoruBankasiAbout text={totalQuestions > 0 ? buildUnitIntro(data, totalQuestions) : undefined} />
+        <SoruBankasiAbout text={totalQuestions > 0 ? buildUnitIntro(data, totalQuestions) : undefined}>
+          {totalQuestions > 0 && (
+            <>
+              <p className="mt-3 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
+                Ünite testine başlamadan önce eksik hissettiğiniz konuların anlatımlarını gözden geçirmeniz başarı
+                oranınızı artırır. Her sorunun altında doğru cevap ve öğretici çözüm açıklaması yer alır.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  href={`/${data.gradeSlug}/${data.lessonSlug}/${data.unitSlug}`}
+                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                >
+                  {data.unitTitle} Konu Anlatımları
+                </Link>
+                <Link
+                  href={lessonPath}
+                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                >
+                  Tüm {data.lessonName} Üniteleri
+                </Link>
+              </div>
+            </>
+          )}
+        </SoruBankasiAbout>
       </div>
     </div>
   );

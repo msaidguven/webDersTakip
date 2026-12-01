@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { createAnonClient } from '@/utils/supabase/server-anon';
@@ -7,6 +8,7 @@ import { getQuestionCountsByLessonGrade } from '@/app/src/lib/questionCounts';
 import { getGradeColor, getGradeDescription, getGradeIcon } from '../src/lib/homeMapping';
 import { Grade, Lesson } from '../src/models/homeTypes';
 import type { GradeLink } from '../src/components/home/LessonSelector';
+import r from '../src/components/robotic/robotic.module.css';
 import GradePageClient from './GradePageClient';
 
 // Bu sayfa taslak/admin önizlemesi göstermiyor (o iş /ders?... + admin paneli üzerinden
@@ -146,11 +148,90 @@ const getActiveGradeLinks = cache(async function getActiveGradeLinks(): Promise<
   return ((data as { order_no: number; slug: string | null }[] | null) || []).map((g) => ({ level: g.order_no, slug: g.slug || `${g.order_no}-sinif` }));
 });
 
+const GRADE_STUDY_FOCUS: Record<number, string> = {
+  5: '5. sınıf, ilkokuldan ortaokula geçiş yılıdır ve tüm ortaokul derslerinin temel kavramları bu dönemde atılır. Konuları işlendiği hafta kısa özetlerle tekrar etmek ve her konu sonunda pekiştirme testi çözmek, sonraki sınıflarda oluşabilecek bilgi boşluklarını en baştan önler.',
+  6: '6. sınıfta derslerdeki kavram sayısı artar ve öğrencilerin neden-sonuç ilişkisi kurması, tablo/grafik okuması ve problem çözme hızını geliştirmesi beklenir. Ünite bazlı düzenli konu tekrarı ve cevap anahtarlı sorularla pratik yapmak yazılı başarısını doğrudan yükseltir.',
+  7: '7. sınıf, ortaokul müfredatının derinleştiği ve bir sonraki yıl yapılacak sınavlara güçlü bir zemin oluşturduğu kritik bir basamaktır. Kazanım sırasına göre ilerlemek, yanlış yapılan soruları açıklamasından inceleyerek öğrenmek kalıcı başarı sağlar.',
+  8: '8. sınıf, ortaokul kazanımlarının bütünleştirildiği ve LGS hazırlığının yoğunlaştığı yıldır. Konu anlatımıyla temel bilgiyi sağlamlaştırıp yeni nesil ve kazanım odaklı sorularla düzenli tekrar yapmak önem taşır.',
+  9: '9. sınıf, lise eğitimine ve Türkiye Yüzyılı Maarif Modeli (TYMM) öğretim programına geçiş yılıdır. Derslerin kavramsal derinliği arttığı için konuları yazılı haftasına bırakmadan haftalık planla düzenli takip etmek büyük avantaj sağlar.',
+};
+
+function joinTurkish(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} ve ${items[items.length - 1]}`;
+}
+
 export default async function GradePage({ params }: { params: Promise<Params> }) {
   const { gradeSlug } = await params;
   const [{ grade, lessons }, gradeLinks] = await Promise.all([getGradePageData(gradeSlug), getActiveGradeLinks()]);
   if (!grade) notFound();
-  return <GradePageClient gradeSlug={gradeSlug} initialGrade={grade} initialLessons={lessons} gradeLinks={gradeLinks} />;
+
+  const totalUnits = lessons.reduce((sum, l) => sum + (l.unitCount || 0), 0);
+  const totalQuestions = lessons.reduce((sum, l) => sum + (l.questionCount || 0), 0);
+  const lessonNamesText = joinTurkish(lessons.map((l) => l.name));
+  const focusNote =
+    GRADE_STUDY_FOCUS[grade.level] ??
+    `${grade.name} derslerinde düzenli haftalık tekrar, kazanım odaklı konu anlatımları ve açıklamalı soru çözümüyle okul başarısını kalıcı hâle getirebilirsiniz.`;
+
+  return (
+    <GradePageClient gradeSlug={gradeSlug} initialGrade={grade} initialLessons={lessons} gradeLinks={gradeLinks}>
+      {lessons.length > 0 && (
+        <div className="mx-auto mt-8 max-w-6xl px-4 sm:mt-10 sm:px-6 2xl:max-w-[1440px]">
+          <section aria-labelledby="sinif-rehberi" className={`rounded-[22px] p-5 sm:p-7 ${r.panel}`}>
+            <p className={r.label}>{grade.name} müfredat ve çalışma rehberi</p>
+            <h2 id="sinif-rehberi" className={`mt-1 text-lg font-bold text-default sm:text-xl ${r.display}`}>
+              {grade.name} Konu Anlatımları ve Soru Bankası Nasıl Kullanılır?
+            </h2>
+            <p className="mt-2.5 max-w-[78ch] text-sm leading-relaxed text-muted-foreground">
+              {grade.name} sayfasında güncel MEB öğretim programına göre hazırlanmış{' '}
+              <strong>{lessonNamesText}</strong> dersleri yer alır. Toplam{' '}
+              <strong>{totalUnits} ünite</strong> ve{' '}
+              <strong>{totalQuestions.toLocaleString('tr-TR')} açıklamalı soru</strong> ile okulda işlenen konuları
+              aynı hafta tekrar edebilir, ünite ve yazılı öncesi eksiklerinizi görebilirsiniz.
+            </p>
+            <p className="mt-2.5 max-w-[78ch] text-sm leading-relaxed text-muted-foreground">{focusNote}</p>
+
+            <div className={`mt-5 grid grid-cols-1 gap-3 border-t pt-5 sm:grid-cols-3 ${r.divider}`}>
+              <div className={`rounded-2xl p-4 ${r.item}`}>
+                <h3 className="text-sm font-bold text-default">Ücretsiz ve Üyeliksiz Erişim</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Tüm {grade.name} konu anlatımlarını ve cevap anahtarlı soru bankasını üye olmadan inceleyebilir,
+                  ücretsiz hesapla ilerlemenizi kaydedebilirsiniz.
+                </p>
+              </div>
+              <div className={`rounded-2xl p-4 ${r.item}`}>
+                <h3 className="text-sm font-bold text-default">Haftalık Müfredat Uyumu</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Ünite ve konular resmî öğretim programlarına göre sıralanır. Hangi hafta hangi konuda olduğunuzu{' '}
+                  <Link href="/yillik-plan" className={`font-semibold underline underline-offset-2 ${r.accent}`}>
+                    yıllık plan
+                  </Link>{' '}
+                  sayfasından takip edebilirsiniz.
+                </p>
+              </div>
+              <div className={`rounded-2xl p-4 ${r.item}`}>
+                <h3 className="text-sm font-bold text-default">Soru Bankası ve Yazılılar</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Konu anlatımından hemen sonra{' '}
+                  <Link
+                    href={`/soru-bankasi/${grade.slug}`}
+                    className={`font-semibold underline underline-offset-2 ${r.accent}`}
+                  >
+                    {grade.name} soru bankası
+                  </Link>{' '}
+                  ve{' '}
+                  <Link href="/yazili-sorulari" className={`font-semibold underline underline-offset-2 ${r.accent}`}>
+                    yazılı soruları
+                  </Link>{' '}
+                  ile bilginizi test edebilirsiniz.
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+    </GradePageClient>
+  );
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {

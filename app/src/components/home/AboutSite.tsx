@@ -26,16 +26,42 @@ export function AboutSite({ gradeLevels, stats }: { gradeLevels: number[]; stats
           senin için takip eder. Yeni sınıflar ve dersler her hafta ekleniyor.
         </p>
         <p className="leading-relaxed text-muted-foreground">
-          Soru çözüm çizelgeni kağıda yazmak ya da yazdırmak istersen{' '}
-          <Link href="/ders-takip-cizelgesi" className="font-semibold text-indigo-700 underline dark:text-indigo-300">
-            ders takip çizelgesine
+          Sınav dönemlerinde MEB konu-soru dağılımına uygun{' '}
+          <Link href="/yazili-sorulari" className="font-semibold text-indigo-700 underline dark:text-indigo-300">
+            yazılı soruları
           </Link>{' '}
-          göz at. Karnende takdir mi teşekkür mü alacağını önceden görmek istersen{' '}
+          ile prova yapabilir, hangi hafta hangi konuda olduğunu{' '}
+          <Link href="/yillik-plan" className="font-semibold text-indigo-700 underline dark:text-indigo-300">
+            haftalık yıllık plan
+          </Link>{' '}
+          sayfasından görebilirsin. Soru çözüm çizelgeni kağıda yazmak istersen{' '}
+          <Link href="/ders-takip-cizelgesi" className="font-semibold text-indigo-700 underline dark:text-indigo-300">
+            ders takip çizelgesi
+          </Link>
+          , dönem ortalamanı hesaplamak istersen{' '}
           <Link href="/takdir-tesekkur-hesaplama" className="font-semibold text-indigo-700 underline dark:text-indigo-300">
             takdir/teşekkür hesaplama
           </Link>{' '}
-          aracını dene.
+          aracı da elinin altında. İçeriklerimizin nasıl hazırlandığını{' '}
+          <Link href="/hakkimizda" className="font-semibold text-indigo-700 underline dark:text-indigo-300">
+            hakkımızda
+          </Link>{' '}
+          sayfasında inceleyebilirsin.
         </p>
+        <dl className="grid grid-cols-1 gap-3 border-t border-default/60 pt-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-bold text-default">Ders Takip ücretsiz mi?</dt>
+            <dd className="mt-0.5 leading-relaxed text-muted-foreground">
+              Evet. Tüm konu anlatımları, cevap anahtarlı soru bankası ve yazılı soruları ücretsizdir.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-bold text-default">Üye olmadan çalışabilir miyim?</dt>
+            <dd className="mt-0.5 leading-relaxed text-muted-foreground">
+              Konu anlatımlarını ve soruları üye olmadan inceleyebilir, ücretsiz hesapla ilerlemeni kaydedebilirsin.
+            </dd>
+          </div>
+        </dl>
       </div>
       <div className="flex flex-col gap-3 rounded-[20px] border border-indigo-100 bg-indigo-50 p-6 dark:border-indigo-500/20 dark:bg-indigo-500/10">
         <h3 className="text-lg font-bold text-default">Çözdüğün her soru kaydedilsin</h3>

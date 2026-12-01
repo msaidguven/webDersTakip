@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 const LEGAL_LINKS: { href: string; label: string; external?: boolean }[] = [
   { href: '/gizlilik-politikasi', label: 'Gizlilik Politikası' },
+  { href: '/kullanim-sartlari', label: 'Kullanım Şartları' },
   { href: '/hakkimizda', label: 'Hakkımızda' },
   { href: '/iletisim', label: 'İletişim' },
   { href: '/farkli-konular', label: 'Farklı Konular' },

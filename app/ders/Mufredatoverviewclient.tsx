@@ -78,6 +78,7 @@ interface MufredatOverviewClientProps {
   totalWeeks?: number;
   gradeLessons?: GradeLessonOption[];
   allGrades?: GradeOption[];
+  children?: React.ReactNode;
 }
 
 // Görünüm: "robotik kontrol paneli" teması (2026-10-20, anasayfa/İlerlemem ile aynı; bkz. robotic).
@@ -116,6 +117,7 @@ export default function MufredatOverviewClient({
   currentWeek,
   gradeLessons = [],
   allGrades = [],
+  children,
 }: MufredatOverviewClientProps) {
   const router = useRouter();
   // useSearchParams() burada DEĞİL, SearchParamsSync (Suspense'e alınmış küçük bir alt
@@ -507,6 +509,7 @@ export default function MufredatOverviewClient({
             </div>
           </aside>
         </div>
+        {children}
       </div>
 
       {/* Mobil Sınıf / Ders Seçici BottomSheet */}

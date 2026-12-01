@@ -1,0 +1,65 @@
+'use client';
+
+import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
+
+// Reklam betiğinin (adsbygoogle.js) YÜKLENMEYECEĞİ rota önekleri:
+// Google AdSense'in "yayıncı içeriği olmayan ekranlarda reklam" (auth, sistem, yönetim,
+// kişisel profil/ilerleme, yasal metinler, oyun) politikasına uyum için bu sayfalarda
+// betik hiç enjekte edilmez. Site sahipliği doğrulaması root layout <head>'deki
+// <meta name="google-adsense-account"> ve /ads.txt ile korunur.
+const ADSENSE_EXCLUDED_PREFIXES = [
+  '/admin',
+  '/auth',
+  '/banned',
+  '/dashboard',
+  '/ders',
+  '/gizlilik-politikasi',
+  '/hakkimizda',
+  '/hesap-silme',
+  '/ilerlemem',
+  '/iletisim',
+  '/kavram-avi',
+  '/kullanim-sartlari',
+  '/login',
+  '/ogretmen',
+  '/profil',
+  '/progress',
+  '/register',
+  '/sifre-yenile',
+  '/sifremi-unuttum',
+  '/sinif',
+  '/sirali-test',
+  '/tekrar',
+  '/uye',
+];
+
+export function isAdSenseAllowedPath(pathname: string | null): boolean {
+  if (!pathname) return false;
+  if (pathname.endsWith('/icerik')) return false;
+  return !ADSENSE_EXCLUDED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+export function AdSenseLoader({ clientId }: { clientId: string }) {
+  const pathname = usePathname();
+  const allowed = isAdSenseAllowedPath(pathname);
+
+  useEffect(() => {
+    if (!allowed || !clientId) return;
+    if (document.querySelector('[data-no-ads="true"]')) return;
+    const robotsMeta = document.querySelector('meta[name="robots"]')?.getAttribute('content') ?? '';
+    if (robotsMeta.toLowerCase().includes('noindex')) return;
+    if (document.querySelector('script[data-adsense-loader="true"]')) return;
+
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(clientId)}`;
+    script.crossOrigin = 'anonymous';
+    script.dataset.adsenseLoader = 'true';
+    document.head.appendChild(script);
+  }, [allowed, clientId]);
+
+  return null;
+}

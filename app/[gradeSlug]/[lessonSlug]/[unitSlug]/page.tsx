@@ -11,7 +11,7 @@ import { ArrowRight, ChevronRight, ListChecks } from 'lucide-react';
 import { SITE_URL } from '@/app/src/lib/site';
 import { getUnitOverviewData } from '@/app/src/lib/unitOverviewPageData';
 import { getSoruBankasiLessonData, getSoruBankasiUnitData, buildSoruBankasiUnitPath } from '@/app/src/lib/soruBankasiPageData';
-import { SoruBankasiHeader, SoruBankasiMobileBar, joinTr, pageInnerCls, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
+import { SoruBankasiAbout, SoruBankasiHeader, SoruBankasiMobileBar, joinTr, pageInnerCls, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
 import { SoruBankasiNavList } from '@/app/src/components/SoruBankasiNavList';
 import { SubjectIcon } from '@/app/src/components/home/SubjectIcon';
 import { subjectStyle } from '@/app/src/lib/subjectStyle';
@@ -213,6 +213,38 @@ export default async function UnitOverviewPage({ params }: { params: Promise<Par
             />
           </aside>
         </div>
+
+        <SoruBankasiAbout
+          text={`${data.gradeName} ${data.lessonName} dersinin ${data.unitTitle} ünitesi için hazırlanan konu anlatımları güncel MEB öğretim programındaki kazanım sırasına göre düzenlenmiştir.`}
+        >
+          <p className="mt-3 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
+            Her konuyu sırayla okuduktan sonra konu sonundaki kavrama testini çözmeniz ve ünite bitiminde
+            {unitQuestionCount > 0 ? ` ${unitQuestionCount.toLocaleString('tr-TR')} soruluk ünite soru bankasıyla genel tekrar yapmanız` : ' özet notları gözden geçirmeniz'}{' '}
+            yazılı ve sınav hazırlığında en verimli çalışma yöntemidir.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link
+              href={lessonPath}
+              className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+            >
+              Tüm {data.lessonName} Üniteleri
+            </Link>
+            {unitQuestionCount > 0 && (
+              <Link
+                href={buildSoruBankasiUnitPath(data.gradeSlug, data.lessonSlug, data.unitSlug)}
+                className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+              >
+                {data.unitTitle} Soru Bankası
+              </Link>
+            )}
+            <Link
+              href="/yillik-plan"
+              className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+            >
+              Yıllık Plan
+            </Link>
+          </div>
+        </SoruBankasiAbout>
       </div>
     </div>
   );

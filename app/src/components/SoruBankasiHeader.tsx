@@ -117,12 +117,13 @@ export function SoruBankasiHeader({
 // Sayfa açıklaması (2026-10-31): soru bankası sayfalarında uzun giriş metni başlıktan alınıp listelerin altına
 // kondu — mobilde sınıf/ders/ünite/konu listesine ulaşmak için ekran ekran kaydırmak gerekiyordu. Metin aynı
 // sayfada kaldığı için arama motoru açısından fark yok.
-export function SoruBankasiAbout({ text }: { text?: string }) {
-  if (!text) return null;
+export function SoruBankasiAbout({ text, children }: { text?: string; children?: React.ReactNode }) {
+  if (!text && !children) return null;
   return (
     <section aria-labelledby="sayfa-hakkinda" className={`mt-12 p-5 sm:p-6 ${r.panel}`}>
       <h2 id="sayfa-hakkinda" className={r.label}>Bu sayfa hakkında</h2>
-      <p className="mt-2 max-w-[72ch] leading-relaxed text-muted-foreground">{text}</p>
+      {text && <p className="mt-2 max-w-[72ch] leading-relaxed text-muted-foreground">{text}</p>}
+      {children}
     </section>
   );
 }

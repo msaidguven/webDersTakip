@@ -3,10 +3,12 @@ import Link from 'next/link';
 import { StaticPageLayout } from '@/app/src/components/StaticPageLayout';
 
 const canonicalPath = '/hakkimizda';
+const CONTACT_EMAIL = 'info@derstakip.net';
 
 export const metadata: Metadata = {
   title: 'Hakkımızda',
-  description: 'Ders Takip nedir, ne sunar? Ortaokul ve lise öğrencileri için MEB müfredatına uygun konu anlatımı, soru bankası ve test platformu hakkında bilgi alın.',
+  description:
+    'Ders Takip nedir, içerikler nasıl hazırlanır ve doğrulanır? MEB müfredatına uygun konu anlatımı, soru bankası ve yazılı hazırlık platformu hakkında bilgi alın.',
   alternates: { canonical: canonicalPath },
   openGraph: { title: 'Hakkımızda | Ders Takip', url: canonicalPath },
 };
@@ -15,24 +17,71 @@ export default function AboutPage() {
   return (
     <StaticPageLayout title="Hakkımızda">
       <p>
-        Ders Takip, ortaokul ve lise öğrencileri (5-12. sınıf) için hazırlanan, MEB müfredatına uygun bir online
-        konu anlatımı, soru bankası ve test platformudur. Sınıflar kademeli olarak ekleniyor. Amacımız, öğrencilerin haftalık müfredat akışını takip ederek düzenli çalışmasını
-        kolaylaştırmak.
+        Ders Takip, ortaokul ve lise öğrencileri için hazırlanan, güncel MEB ve Türkiye Yüzyılı Maarif Modeli (TYMM)
+        müfredatına uygun, ücretsiz ve bağımsız bir online konu anlatımı, soru bankası ve yazılı hazırlık platformudur.
+        Şu anda 5, 6, 7 ve 9. sınıflarda aktif olarak yayın yapılmakta olup diğer sınıf düzeyleri de kademeli olarak
+        eklenmektedir.
+      </p>
+      <p>
+        Amacımız; öğrencilerin &ldquo;Bu hafta okulda hangi konudayız, nereden çalışmalıyım?&rdquo; karmaşasını
+        ortadan kaldırarak haftalık müfredat akışını, anlaşılır ders notlarını ve açıklamalı pekiştirme sorularını tek
+        bir sade ortamda buluşturmaktır.
       </p>
 
-      <h2>Neler sunuyoruz?</h2>
+      <h2>Platformda neler sunuyoruz?</h2>
       <ul>
-        <li>Sınıf ve derse göre haftalık müfredat akışı, ünite ve konu bazlı içerik</li>
-        <li>Kazanımlara dayalı konu anlatımları</li>
-        <li>Çoktan seçmeli, boşluk doldurma ve eşleştirme türünde interaktif testler</li>
-        <li>Konu ve ünite bazlı ilerleme takibi</li>
+        <li>
+          <strong>Haftalık müfredat ve yıllık plan takibi:</strong> Sınıf ve derse göre hangi hafta hangi ünite ve
+          kazanımın işlendiğini gösteren güncel <Link href="/yillik-plan">yıllık plan</Link> ve ünite akışı.
+        </li>
+        <li>
+          <strong>Kazanım odaklı konu anlatımları:</strong> Uzun ve yorucu metinler yerine alt başlıklara ayrılmış,
+          temel kavramları öne çıkaran, örnekli ve özetli konu anlatımları.
+        </li>
+        <li>
+          <strong>Cevap anahtarlı ve açıklamalı soru bankası:</strong> Her konu için çözümlü ve açıklamalı çoktan
+          seçmeli, boşluk doldurma, eşleştirme ve doğru/yanlış soruları.
+        </li>
+        <li>
+          <strong>Yazılıya hazırlık ve çalışma araçları:</strong> MEB yazılı konu-soru dağılım senaryolarına uyumlu
+          örnek <Link href="/yazili-sorulari">yazılı soruları</Link>,{' '}
+          <Link href="/takdir-tesekkur-hesaplama">takdir/teşekkür hesaplama</Link> ve{' '}
+          <Link href="/ders-takip-cizelgesi">ders takip çizelgesi</Link>.
+        </li>
+        <li>
+          <strong>Kişisel ilerleme takibi:</strong> Ücretsiz üyelikle çözülen soruları, konu başarı durumunu ve
+          eksik kalınan kazanımları tek ekrandan takip etme imkânı.
+        </li>
       </ul>
 
-      <h2>Kimler için?</h2>
+      <h2>İçerik hazırlama ve doğrulama sürecimiz</h2>
       <p>
-        Haftalık müfredatını takip etmek isteyen öğrenciler, çalışmalarını konu/kazanım bazında planlamak
-        isteyen veliler ve öğrenciler için ek kaynak arayan öğretmenler platformumuzu kullanabilir.
+        Ders Takip&apos;te yayımlanan her ünite, konu ve soru seti doğrudan resmî öğretim programlarındaki kazanım ve
+        öğrenme çıktıları temel alınarak planlanır. İçerikler öğrencinin yaş düzeyine uygun sade bir dil, kavram
+        tutarlılığı ve pedagojik sıralama gözetilerek düzenlenir.
       </p>
+      <p>
+        Yayın sonrasında da içeriklerimiz statik bırakılmaz: öğrenciler, veliler ve öğretmenler herhangi bir sorudaki
+        veya konu anlatımındaki yazım, bilgi ya da cevap anahtarı hatasını doğrudan sayfa üzerinden veya{' '}
+        <Link href="/iletisim">iletişim formu</Link> aracılığıyla bildirebilir. Gelen tüm bildirimler incelenerek
+        ilgili içerikler güncellenir.
+      </p>
+
+      <h2>Kimler için?</h2>
+      <ul>
+        <li>
+          <strong>Öğrenciler:</strong> Okulda işlenen konuyu aynı hafta tekrar etmek, konu eksiğini kapatmak ve
+          yazılılara hazırlanmak isteyen ortaokul/lise öğrencileri.
+        </li>
+        <li>
+          <strong>Veliler:</strong> Çocuğunun hangi hafta hangi kazanımda olduğunu görmek ve düzenli çalışma alışkanlığı
+          kazandırmak isteyen aileler.
+        </li>
+        <li>
+          <strong>Öğretmenler:</strong> Sınıf içi tekrar, akıllı tahta kullanımı ve kazanım bazlı örnek soru/yazılı
+          hazırlığı için ek kaynak arayan branş öğretmenleri.
+        </li>
+      </ul>
 
       <h2>Resmi Kaynaklar ve Sorumluluk Reddi</h2>
       <p>
@@ -70,9 +119,13 @@ export default function AboutPage() {
         </li>
       </ul>
 
-      <h2>İletişim</h2>
+      <h2>İletişim ve Yasal Bilgiler</h2>
       <p>
-        Sorularınız, görüş ve önerileriniz için <Link href="/iletisim">iletişim sayfamızdan</Link> bize ulaşabilirsiniz.
+        Sorularınız, içerik önerileriniz veya hata bildirimleriniz için{' '}
+        <Link href="/iletisim">iletişim sayfamızdan</Link> ya da doğrudan{' '}
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> e-posta adresinden bize ulaşabilirsiniz. Veri işleme
+        ve kullanım esaslarımızı <Link href="/gizlilik-politikasi">Gizlilik Politikası</Link> ve{' '}
+        <Link href="/kullanim-sartlari">Kullanım Şartları</Link> sayfalarında inceleyebilirsiniz.
       </p>
     </StaticPageLayout>
   );
