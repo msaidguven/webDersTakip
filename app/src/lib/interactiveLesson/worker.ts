@@ -10,10 +10,11 @@ import { voiceLesson } from './voice';
 import { expireTag } from '@/app/src/lib/cacheInvalidation';
 import { revalidateTopicPage } from '@/app/src/lib/topicPageRevalidation';
 import { interactiveLessonTag } from './hydrate';
+import { addV33SvgVisuals } from './svgVisuals';
 
 // Etkileşimli ders worker adımı (v3 Atom Keşif Dünyası — Tek-Bilgi + Kavram Avı + Havuz Soruları).
 // Her çalışmada TEK iş:
-//   1) dersi hazır ama Atom sesleri eksik konu varsa sesleri üretir (süre bitince kalanı sonraki çalışmaya),
+//   1) dersi hazır ama Atom sesleri eksik konu varsa Azure seslerini üretir (süre bitince kalanı sonraki çalışmaya),
 //   2) yoksa sıradaki konunun v3 dersini üretir (her alt konu tek başına veya topluca üretilip doğrulanır).
 // Mevcut yayındaki v1 derslere dokunmaz; bundan sonra üretilen tüm yeni dersler otomatik v3 olur.
 
@@ -78,7 +79,7 @@ export async function runInteractiveVoiceStep(
   return null;
 }
 
-// Tek seferlik öncelikli konu (2026-11-28): 6. Sınıf Bilişim · İnternette İleri Düzey Arama (v3.2 pilot doğrulaması).
+// Tek seferlik öncelikli konu (2026-12-02): 6. Sınıf Bilişim · İnternette İleri Düzey Arama (v3.3 referans şablonu).
 // Konunun aktif test soru havuzu (>=4 soru) hazırsa sıranın başına alınır; tamamlanınca
 // (status = 'ready' veya 3 deneme) bir daha tetiklenmez, ardından 11. haftadan geriye normal akış devam eder.
 const ONE_TIME_PRIORITY_TOPIC_ID = 578;
@@ -188,17 +189,23 @@ async function runLessonGeneration(
     const sections = [...(partial?.sections ?? []), ...out.lesson.sections].sort(
       (a, b) => (order.get(a.sectionId) ?? 0) - (order.get(b.sectionId) ?? 0),
     );
+    const visualLesson = await addV33SvgVisuals(
+      supabase,
+      { ...out.lesson, topicId, sections },
+      profile,
+      { deadlineAt },
+    );
     const stored: StoredLessonV3 = {
       version: 3,
-      schemaVersion: '3.2',
+      schemaVersion: '3.3',
       courseLabel: out.lesson.courseLabel,
       sceneId: 'generic',
       guide: partial?.guide ?? out.lesson.guide,
-      sections,
+      sections: visualLesson.sections,
     };
     const finished = sections.length >= source.sections.length;
     const totalBeats = sections.reduce((sum, sec) => sum + sec.beats.length, 0);
-    const summary = `v3.2: ${sections.length}/${source.sections.length} bölüm, ${totalBeats} sahne`;
+    const summary = `v3.3: ${sections.length}/${source.sections.length} bölüm, ${totalBeats} sahne`;
 
     await update(supabase, topicId, {
       status: finished ? 'ready' : 'partial',

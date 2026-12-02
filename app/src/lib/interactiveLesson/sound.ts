@@ -36,33 +36,38 @@ class LessonSound {
 
   private init(): AudioContext | null {
     if (this.ctx) return this.ctx;
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return null;
-    const ctx = new AC();
-    this.music = ctx.createGain();
-    this.music.gain.value = 0;
-    this.fx = ctx.createGain();
-    this.fx.connect(ctx.destination);
-    this.voice = ctx.createGain();
-    this.voice.connect(ctx.destination);
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 2200;
-    const delay = ctx.createDelay();
-    delay.delayTime.value = EIGHTH * 3;
-    const feedback = ctx.createGain();
-    feedback.gain.value = 0.28;
-    const wet = ctx.createGain();
-    wet.gain.value = 0.3;
-    this.music.connect(lp);
-    lp.connect(ctx.destination);
-    lp.connect(delay);
-    delay.connect(feedback);
-    feedback.connect(delay);
-    delay.connect(wet);
-    wet.connect(ctx.destination);
-    this.ctx = ctx;
-    return ctx;
+    if (typeof window === 'undefined') return null;
+    try {
+      const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return null;
+      const ctx = new AC();
+      this.music = ctx.createGain();
+      this.music.gain.value = 0;
+      this.fx = ctx.createGain();
+      this.fx.connect(ctx.destination);
+      this.voice = ctx.createGain();
+      this.voice.connect(ctx.destination);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 2200;
+      const delay = ctx.createDelay();
+      delay.delayTime.value = EIGHTH * 3;
+      const feedback = ctx.createGain();
+      feedback.gain.value = 0.28;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.3;
+      this.music.connect(lp);
+      lp.connect(ctx.destination);
+      lp.connect(delay);
+      delay.connect(feedback);
+      feedback.connect(delay);
+      delay.connect(wet);
+      wet.connect(ctx.destination);
+      this.ctx = ctx;
+      return ctx;
+    } catch {
+      return null;
+    }
   }
 
   private tone(f: number, t: number, dur: number, type: OscillatorType, vol: number, dest: AudioNode, attack = 0.02) {
@@ -97,7 +102,9 @@ class LessonSound {
 
   /** Kullanıcı dokunuşunun içinden çağrılmalı (ses bağlamını açar). */
   unlock() {
-    void this.init()?.resume();
+    try {
+      void this.init()?.resume()?.catch(() => {});
+    } catch {}
   }
 
   /** Ses bağlamı bir dokunuşla açıldı mı (ör. konu sayfasındaki "Etkileşimli derse başla" tıklaması). */

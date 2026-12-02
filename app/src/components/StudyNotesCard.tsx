@@ -336,8 +336,8 @@ function FormattedNoteBody({
   );
 }
 
-// Profil akışı içinde doğrudan soru çözme bileşeni (SRS uyumlu + klasik örnek cevap destekli).
-function InlineQuestionBody({
+// Profil akışı ve Soru Defterim içinde doğrudan soru çözme bileşeni (SRS uyumlu + klasik örnek cevap destekli).
+export function InlineQuestionBody({
   question,
   fallbackExcerpt,
   displayHeading,

@@ -14,13 +14,14 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { useSWRConfig } from 'swr';
-import { ArrowRight, Trophy, CalendarDays } from 'lucide-react';
+import { ArrowRight, BookMarked, Trophy, CalendarDays } from 'lucide-react';
 import { useAuth } from '../src/context/AuthContext';
 import { useProfileRole } from '../src/hooks/useIsAdmin';
 import { useMyProfileBasics } from '../src/hooks/useMyGradeSlug';
 import { onQuizModalClosed } from '../src/lib/panelRefreshBridge';
 import { AuthPrompt } from '../src/components/AuthPrompt';
 import { WeeklyChart } from '../src/components/progress/WeeklyChart';
+import { WeeklyStudyPlanCard } from '../src/components/progress/WeeklyStudyPlanCard';
 import { LessonList } from '../src/components/progress/LessonList';
 import { Badges } from '../src/components/progress/Badges';
 import { DailyGoalPicker } from '../src/components/progress/DailyGoalPicker';
@@ -30,9 +31,10 @@ import r from '../src/components/robotic/robotic.module.css';
 // Görünüm: "robotik kontrol paneli" teması (2026-10-19, ders raporu/anasayfa ile aynı; bkz. robotic).
 
 // Test penceresi (bu rotadaki @modal) kapanınca tazelenecek bölüm verileri.
-const PROGRESS_KEYS = new Set(['progress-daily-activity', 'topic-mastery', 'review-due', 'monthly-activity']);
+const PROGRESS_KEYS = new Set(['progress-daily-activity', 'topic-mastery', 'topic-content-progress', 'review-due', 'monthly-activity']);
 
 const SHORTCUTS = [
+  { href: '/ilerlemem/defterim', label: 'Soru Defterim', hint: 'Yapamadıkların ve favori soruların', Icon: BookMarked },
   { href: '/ilerlemem/siralama', label: 'Haftalık sıralama', hint: 'Bu hafta kim önde?', Icon: Trophy },
   { href: '/ders-takip-cizelgesi', label: 'Ders takip çizelgesi', hint: 'Ay ay doğru ve yanlışların', Icon: CalendarDays },
 ];
@@ -92,6 +94,8 @@ export default function IlerlememPage() {
           </section>
         ) : (
           <>
+            <WeeklyStudyPlanCard />
+
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
               <WeeklyChart />
               <div id="derslerim" className="scroll-mt-24">
@@ -101,7 +105,7 @@ export default function IlerlememPage() {
 
             <Badges />
 
-            <nav aria-label="Diğer sayfalar" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <nav aria-label="Diğer sayfalar" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {SHORTCUTS.map(({ href, label, hint, Icon }) => (
                 <Link
                   key={href}

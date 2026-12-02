@@ -223,6 +223,9 @@ export default async function QuestionBankPage({ params }: PageProps) {
                 lessonId={data.lessonId}
                 unitId={data.unitId}
                 commentCounts={commentCounts}
+                topicTitle={data.topicTitle}
+                gradeName={data.gradeName}
+                lessonName={data.lessonName}
               />
             </SoruBankasiBrowseSection>
           </div>

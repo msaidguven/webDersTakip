@@ -1,17 +1,82 @@
 'use client';
 
-// Motor 1: Canlı Filtre / Kural Laboratuvarı (filter_sandbox).
-// Tek bakışta anlaşılır, kaydırmasız (viewport-fit) tasarım:
-// Üstte tek satır görev + canlı sayaç → Ortada aç/kapa (toggle) filtre anahtarları → Altta kompakt 2×2 öğe kartları.
+// Motor 1: Sade Arama Motoru Simülasyonu (filter_sandbox).
+// Ortaokul öğrencisi için bilişsel yükü sıfırlanmış, yalın arama motoru deneyimi:
+// 1) Operatör çipleri tek tip nötr görünümdedir; sürükle-bırak veya dokunma ile arama çubuğuna taşınır.
+// 2) Sonuçlar fazladan çerçeve, sekme veya metin kalabalığı olmadan yalnızca "Mavi Başlık + Dosya Türü + Yeşil Adres"
+//    olarak klasik ve tertemiz arama motoru satırları halinde listelenir.
 import { useMemo, useRef, useState } from 'react';
-import { Check, CheckCircle2, RotateCcw, Search, Sparkles, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import {
+  CheckCircle2,
+  GripVertical,
+  Lightbulb,
+  RotateCcw,
+  Search,
+  X,
+} from 'lucide-react';
 import { lessonSound } from '@/app/src/lib/interactiveLesson/sound';
-import type { V3FilterSandboxVisual } from '@/app/src/lib/interactiveLesson/typesV3';
-import { ACCENT_PALETTES, ITEM_JEWELS, type AccentKey } from './labTheme';
+import type {
+  V3FilterSandboxFilter,
+  V3FilterSandboxVisual,
+} from '@/app/src/lib/interactiveLesson/typesV3';
+import type { AccentKey } from './labTheme';
 
-export function FilterSandboxLab({
+type DragState = {
+  filterId: string;
+  label: string;
+  source: 'pool' | 'search';
+  pointerId: number;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  moved: boolean;
+  overDropZone: boolean;
+};
+
+function shuffleFilters(
+  filters: V3FilterSandboxFilter[],
+  goalIds: string[],
+): V3FilterSandboxFilter[] {
+  if (filters.length <= 1) return filters;
+  const goalSet = new Set(goalIds);
+  const copy = [...filters];
+  const hasDistractor = copy.some((f) => !goalSet.has(f.id));
+
+  const allGoalsAtFront = (arr: V3FilterSandboxFilter[]) =>
+    hasDistractor &&
+    goalSet.size > 0 &&
+    goalSet.size < arr.length &&
+    arr.slice(0, goalSet.size).every((f) => goalSet.has(f.id));
+
+  for (let attempt = 0; attempt < 6; attempt++) {
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    if (!allGoalsAtFront(copy)) break;
+  }
+
+  if (allGoalsAtFront(copy) && copy.length >= 3) {
+    const lastIdx = copy.length - 1;
+    [copy[1], copy[lastIdx]] = [copy[lastIdx], copy[1]];
+  }
+  return copy;
+}
+
+export function FilterSandboxLab(props: {
+  visual: V3FilterSandboxVisual;
+  accent?: AccentKey;
+  soundOn?: boolean;
+  onComplete?: () => void;
+}) {
+  const visualKey = `${props.visual.task}::${props.visual.filters.map((f) => f.id).join(',')}`;
+  return <FilterSandboxLabInner key={visualKey} {...props} />;
+}
+
+function FilterSandboxLabInner({
   visual,
-  accent = 'sky',
   soundOn = true,
   onComplete,
 }: {
@@ -20,48 +85,189 @@ export function FilterSandboxLab({
   soundOn?: boolean;
   onComplete?: () => void;
 }) {
-  const palette = ACCENT_PALETTES[accent];
-  const jewels = ITEM_JEWELS[accent];
-  const [activeIds, setActiveIds] = useState<string[]>([]);
+  const [orderedFilters] = useState<V3FilterSandboxFilter[]>(() =>
+    shuffleFilters(visual.filters, visual.goalFilterIds),
+  );
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [searchedIds, setSearchedIds] = useState<string[] | null>(null);
+  const [drag, setDrag] = useState<DragState | null>(null);
+
+  const searchBarRef = useRef<HTMLDivElement | null>(null);
   const completedRef = useRef(false);
 
-  const activeSet = useMemo(() => new Set(activeIds), [activeIds]);
+  const filterMap = useMemo(() => {
+    const map = new Map<string, V3FilterSandboxFilter>();
+    for (const f of visual.filters) map.set(f.id, f);
+    return map;
+  }, [visual.filters]);
+
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const goalSet = useMemo(() => new Set(visual.goalFilterIds), [visual.goalFilterIds]);
 
-  const isGoalReached =
-    goalSet.size > 0 &&
-    activeSet.size === goalSet.size &&
-    visual.goalFilterIds.every((id) => activeSet.has(id));
-
-  const matchingCount = useMemo(
-    () =>
-      visual.items.filter((item) =>
-        activeIds.every((fid) => item.matches.includes(fid)),
-      ).length,
-    [activeIds, visual.items],
-  );
-
   const activeFilters = useMemo(
-    () => visual.filters.filter((f) => activeSet.has(f.id)),
-    [activeSet, visual.filters],
+    () =>
+      selectedIds
+        .map((id) => filterMap.get(id))
+        .filter((f): f is V3FilterSandboxFilter => Boolean(f)),
+    [filterMap, selectedIds],
   );
 
-  const showQueryBar = Boolean(
-    visual.baseQuery || visual.filters.some((f) => Boolean(f.queryToken)),
+  const availableFilters = useMemo(
+    () => orderedFilters.filter((f) => !selectedSet.has(f.id)),
+    [orderedFilters, selectedSet],
   );
 
-  const toggleFilter = (id: string) => {
+  const isDirty = useMemo(() => {
+    if (searchedIds === null) return false;
+    if (searchedIds.length !== selectedIds.length) return true;
+    const a = new Set(searchedIds);
+    return selectedIds.some((id) => !a.has(id));
+  }, [searchedIds, selectedIds]);
+
+  const matchingItems = useMemo(() => {
+    if (searchedIds === null) return [];
+    return visual.items.filter((item) => searchedIds.every((fid) => item.matches.includes(fid)));
+  }, [searchedIds, visual.items]);
+
+  const isGoalReached = useMemo(() => {
+    if (searchedIds === null || goalSet.size === 0) return false;
+    const searchedSet = new Set(searchedIds);
+    return (
+      searchedSet.size === goalSet.size &&
+      visual.goalFilterIds.every((gid) => searchedSet.has(gid))
+    );
+  }, [goalSet.size, searchedIds, visual.goalFilterIds]);
+
+  const addFilter = (id: string) => {
     lessonSound().unlock();
-    const next = activeSet.has(id)
-      ? activeIds.filter((x) => x !== id)
-      : [...activeIds, id];
-    setActiveIds(next);
+    if (soundOn) lessonSound().sfx('tap');
+    setSelectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  };
 
-    const nextSet = new Set(next);
+  const removeFilter = (id: string) => {
+    lessonSound().unlock();
+    if (soundOn) lessonSound().sfx('tap');
+    setSelectedIds((prev) => prev.filter((x) => x !== id));
+  };
+
+  const isPointNearSearchBar = (clientX: number, clientY: number) => {
+    const rect = searchBarRef.current?.getBoundingClientRect();
+    if (!rect) return false;
+    const padX = 18;
+    const padY = 22;
+    return (
+      clientX >= rect.left - padX &&
+      clientX <= rect.right + padX &&
+      clientY >= rect.top - padY &&
+      clientY <= rect.bottom + padY
+    );
+  };
+
+  const isPointOutsideSearchBar = (clientX: number, clientY: number) => {
+    const rect = searchBarRef.current?.getBoundingClientRect();
+    if (!rect) return false;
+    const margin = 12;
+    return (
+      clientX < rect.left - margin ||
+      clientX > rect.right + margin ||
+      clientY < rect.top - margin ||
+      clientY > rect.bottom + margin
+    );
+  };
+
+  const isDropOverSearch =
+    drag !== null && drag.moved && drag.source === 'pool' && drag.overDropZone;
+
+  const isDropOverPool =
+    drag !== null && drag.moved && drag.source === 'search' && drag.overDropZone;
+
+  const startChipPointer = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    filter: V3FilterSandboxFilter,
+    source: 'pool' | 'search',
+  ) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag({
+      filterId: filter.id,
+      label: source === 'search' ? filter.queryToken || filter.label : filter.label,
+      source,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      x: e.clientX,
+      y: e.clientY,
+      moved: false,
+      overDropZone: false,
+    });
+  };
+
+  const moveChipPointer = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const overSearch = isPointNearSearchBar(e.clientX, e.clientY);
+    const outsideSearch = isPointOutsideSearchBar(e.clientX, e.clientY);
+    setDrag((prev) => {
+      if (!prev || prev.pointerId !== e.pointerId) return prev;
+      const dist = Math.hypot(e.clientX - prev.startX, e.clientY - prev.startY);
+      const moved = prev.moved || dist > 7;
+      const overDropZone =
+        moved && (prev.source === 'pool' ? overSearch : outsideSearch);
+      return {
+        ...prev,
+        x: e.clientX,
+        y: e.clientY,
+        moved,
+        overDropZone,
+      };
+    });
+  };
+
+  const endChipPointer = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+    const wasDrag = drag.moved || dist > 7;
+
+    if (!wasDrag) {
+      if (drag.source === 'pool') addFilter(drag.filterId);
+      else removeFilter(drag.filterId);
+    } else if (drag.source === 'pool') {
+      if (isPointNearSearchBar(e.clientX, e.clientY)) {
+        addFilter(drag.filterId);
+      }
+    } else if (drag.source === 'search') {
+      if (isPointOutsideSearchBar(e.clientX, e.clientY)) {
+        removeFilter(drag.filterId);
+      }
+    }
+
+    setDrag(null);
+  };
+
+  const cancelChipPointer = () => {
+    setDrag(null);
+  };
+
+  const handleChipKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    filterId: string,
+    source: 'pool' | 'search',
+  ) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (source === 'pool') addFilter(filterId);
+      else removeFilter(filterId);
+    }
+  };
+
+  const runSearch = () => {
+    lessonSound().unlock();
+    const snapshot = [...selectedIds];
+    setSearchedIds(snapshot);
+
+    const snapSet = new Set(snapshot);
     const reached =
       goalSet.size > 0 &&
-      nextSet.size === goalSet.size &&
-      visual.goalFilterIds.every((gid) => nextSet.has(gid));
+      snapSet.size === goalSet.size &&
+      visual.goalFilterIds.every((gid) => snapSet.has(gid));
 
     if (reached) {
       if (!completedRef.current) {
@@ -76,214 +282,252 @@ export function FilterSandboxLab({
     }
   };
 
-  const resetFilters = () => {
-    if (!activeIds.length) return;
+  const resetAll = () => {
     lessonSound().unlock();
     if (soundOn) lessonSound().sfx('tap');
-    setActiveIds([]);
+    setSelectedIds([]);
+    setSearchedIds(null);
   };
 
-  const gridClass =
-    visual.items.length === 3
-      ? 'grid-cols-1 sm:grid-cols-3'
-      : 'grid-cols-1 sm:grid-cols-2';
+  const retryHint = useMemo(() => {
+    if (searchedIds === null || isGoalReached) return null;
+    if (matchingItems.length === 0) {
+      return 'Hiç sonuç bulunamadı. Çakışan operatörü çıkarıp tekrar Ara.';
+    }
+    if (searchedIds.length === 0) {
+      return `${matchingItems.length} sonuç çıktı. Aradığın belgeyi süzmek için operatör ekleyip tekrar Ara.`;
+    }
+    const hasWrongFilter = searchedIds.some((id) => !goalSet.has(id));
+    if (hasWrongFilter) {
+      return 'Görevle uyuşmayan bir operatör var. Fazla operatörü çıkarıp tekrar Ara.';
+    }
+    return `${matchingItems.length} sonuç kaldı. Tek belgeye inmek için bir operatör daha ekleyip tekrar Ara.`;
+  }, [goalSet, isGoalReached, matchingItems.length, searchedIds]);
+
+  const solvedClean = isGoalReached && !isDirty;
 
   return (
-    <div className="flex w-full flex-col gap-2.5 px-1 py-0.5 sm:gap-3 sm:px-2">
-      {/* Tek Satır Net Görev + Kompakt Sayaç */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p
-          className="m-0 font-extrabold leading-snug"
-          style={{ fontSize: 'var(--fs-label)', color: palette.titleText }}
-        >
-          {visual.task}
-        </p>
-        <span
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 font-extrabold transition-colors ${
-            isGoalReached
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-              : 'border-slate-200 bg-slate-50 text-slate-600'
-          }`}
-          style={{ fontSize: 'var(--fs-sm)' }}
-        >
-          {isGoalReached && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />}
-          <span>
-            {matchingCount}/{visual.items.length} kaldı
-          </span>
-        </span>
-      </div>
-
-      {/* Canlı Sorgu Çubuğu (yalnızca arama/operatör konularında görünür) */}
-      {showQueryBar && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-900 px-3 py-2 text-slate-100">
-          <Search className="h-3.5 w-3.5 shrink-0 text-sky-400" aria-hidden="true" />
-          <div
-            className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 font-mono font-bold"
-            style={{ fontSize: 'var(--fs-sm)' }}
-          >
-            {visual.baseQuery && <span className="text-white">{visual.baseQuery}</span>}
-            {activeFilters.map((f) => (
-              <span
-                key={f.id}
-                className="rounded-md bg-sky-500/25 px-1.5 py-0.5 text-sky-200 ring-1 ring-sky-400/50"
-              >
-                {f.queryToken || f.label}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Aç/Kapa Filtre Çubuğu (Gerçek toggle anahtarı hissi — 1 saniyede anlaşılır) */}
-      <div
-        className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border px-3 py-2"
-        style={{ background: palette.headerBg, borderColor: palette.headerBorder }}
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-3 px-1 py-1 sm:px-2">
+      {/* 1) Görev Başlığı */}
+      <p
+        className="m-0 text-center font-bold leading-snug text-slate-800"
+        style={{ fontSize: 'var(--fs-label)' }}
       >
-        <span
-          className="font-extrabold text-slate-500"
-          style={{ fontSize: 'var(--fs-sm)' }}
-        >
-          Filtre seç:
-        </span>
+        {visual.task}
+      </p>
 
-        {visual.filters.map((filter, idx) => {
-          const active = activeSet.has(filter.id);
-          const jewel = jewels[idx % jewels.length];
-          return (
-            <button
-              key={filter.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => toggleFilter(filter.id)}
-              className={`inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border-2 px-3.5 py-1 font-extrabold transition-all duration-150 active:scale-[0.98] ${
-                active
-                  ? 'border-transparent text-white shadow-sm'
-                  : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
-              }`}
-              style={
-                active
-                  ? { background: jewel.badge, fontSize: 'var(--fs-sm)' }
-                  : { fontSize: 'var(--fs-sm)' }
-              }
-            >
-              {/* Mini Toggle Anahtarı */}
-              <span
-                aria-hidden="true"
-                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                  active ? 'bg-white/30' : 'bg-slate-200'
+      {/* 2) Arama Çubuğu (Sürükle-Bırak Alanı) */}
+      <div
+        ref={searchBarRef}
+        className={`flex min-h-[50px] flex-wrap items-center gap-2 rounded-2xl border bg-white py-1.5 pl-3.5 pr-1.5 transition-all sm:rounded-full ${
+          isDropOverSearch
+            ? 'border-sky-500 bg-sky-50/40 ring-2 ring-sky-100'
+            : solvedClean
+              ? 'border-emerald-400 ring-2 ring-emerald-100'
+              : 'border-slate-300 shadow-2xs'
+        }`}
+      >
+        <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+
+        <div
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5"
+          style={{ fontSize: 'var(--fs-label)' }}
+        >
+          {visual.baseQuery && (
+            <span className="font-semibold text-slate-900">{visual.baseQuery}</span>
+          )}
+
+          {activeFilters.map((f) => {
+            const isBeingDragged =
+              drag?.moved && drag.source === 'search' && drag.filterId === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onPointerDown={(e) => startChipPointer(e, f, 'search')}
+                onPointerMove={moveChipPointer}
+                onPointerUp={endChipPointer}
+                onPointerCancel={cancelChipPointer}
+                onKeyDown={(e) => handleChipKeyDown(e, f.id, 'search')}
+                title="Çıkarmak için dokun veya aşağı sürükle"
+                className={`inline-flex touch-none select-none cursor-grab items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-xs font-semibold transition active:cursor-grabbing sm:text-sm ${
+                  isBeingDragged ? 'scale-95 opacity-30' : ''
+                } ${
+                  solvedClean
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                    : 'border-sky-200 bg-sky-50 text-sky-900 hover:bg-sky-100'
                 }`}
               >
-                <span
-                  className={`inline-block h-3 w-3 rounded-full bg-white shadow transition-transform ${
-                    active ? 'translate-x-3.5' : 'translate-x-0.5'
-                  }`}
-                />
-              </span>
-              <span>{filter.label}</span>
-            </button>
-          );
-        })}
+                <span>{f.queryToken || f.label}</span>
+                <X className="h-3 w-3 opacity-60" aria-hidden="true" />
+              </button>
+            );
+          })}
 
-        {activeIds.length > 0 && (
+          {activeFilters.length === 0 && (
+            <span
+              className={`text-xs transition-colors sm:text-sm ${
+                isDropOverSearch ? 'font-semibold text-sky-600' : 'text-slate-400'
+              }`}
+            >
+              {isDropOverSearch ? 'Buraya bırak' : 'Operatörü buraya sürükle veya dokun'}
+            </span>
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1">
+          {(selectedIds.length > 0 || searchedIds !== null) && (
+            <button
+              type="button"
+              onClick={resetAll}
+              title="Aramayı sıfırla"
+              aria-label="Aramayı sıfırla"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
-            onClick={resetFilters}
-            title="Filtreleri temizle"
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
-            aria-label="Filtreleri sıfırla"
+            onClick={runSearch}
+            className={`inline-flex h-9 cursor-pointer items-center rounded-full px-4 text-sm font-semibold text-white transition active:scale-95 ${
+              solvedClean
+                ? 'bg-emerald-600 hover:bg-emerald-700'
+                : 'bg-[#1a73e8] hover:bg-[#1557b0]'
+            }`}
           >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            Ara
           </button>
+        </div>
+      </div>
+
+      {/* 3) Tek Tip Nötr Operatör Havuzu */}
+      <div
+        className={`flex min-h-[36px] flex-wrap items-center justify-center gap-2 rounded-xl px-2 py-0.5 transition-colors ${
+          isDropOverPool ? 'bg-slate-100 ring-1 ring-slate-300' : ''
+        }`}
+      >
+        {availableFilters.length > 0 ? (
+          availableFilters.map((filter) => {
+            const isBeingDragged =
+              drag?.moved && drag.source === 'pool' && drag.filterId === filter.id;
+            return (
+              <button
+                key={filter.id}
+                type="button"
+                onPointerDown={(e) => startChipPointer(e, filter, 'pool')}
+                onPointerMove={moveChipPointer}
+                onPointerUp={endChipPointer}
+                onPointerCancel={cancelChipPointer}
+                onKeyDown={(e) => handleChipKeyDown(e, filter.id, 'pool')}
+                className={`inline-flex min-h-[36px] touch-none select-none cursor-grab items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1 font-mono font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:text-slate-900 active:cursor-grabbing ${
+                  isBeingDragged ? 'scale-95 opacity-30' : ''
+                }`}
+                style={{ fontSize: 'var(--fs-sm)' }}
+              >
+                <GripVertical className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                <span>{filter.label}</span>
+              </button>
+            );
+          })
+        ) : (
+          <span className="text-xs text-slate-400">
+            {isDropOverPool
+              ? 'Çıkarmak için bırak'
+              : 'Çıkarmak için operatöre dokun veya aşağı sürükle'}
+          </span>
         )}
       </div>
 
-      {/* Kompakt Öğe Kartları (Yalnızca Başlık + Kısa Özellik, Sıfır Taşma) */}
-      <div className={`grid w-full gap-2 ${gridClass}`}>
-        {visual.items.map((item) => {
-          const matchesAll = activeIds.every((fid) => item.matches.includes(fid));
-          const isHighlighted = matchesAll && activeIds.length > 0;
-          return (
+      {/* 4) Yalın Arama Motoru Sonuçları (Mavi Başlık + Yeşil Adres) */}
+      {searchedIds !== null && (
+        <div className="flex flex-col gap-2.5 border-t border-slate-200/80 pt-3">
+          {isDirty && (
+            <p className="m-0 text-center text-xs font-semibold text-[#1a73e8]">
+              Operatörler değişti — güncel sonuçlar için <strong>Ara</strong>&apos;ya bas.
+            </p>
+          )}
+
+          {matchingItems.length > 0 && (
             <div
-              key={item.id}
-              className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all duration-200 ${
-                !matchesAll
-                  ? 'border-slate-200 bg-slate-100/80 opacity-40'
-                  : isGoalReached
-                    ? 'border-emerald-300 bg-emerald-50/75 shadow-sm'
-                    : isHighlighted
-                      ? 'border-sky-300 bg-sky-50/50 shadow-sm'
-                      : 'border-slate-200 bg-white'
+              className={`flex flex-col divide-y divide-slate-100 rounded-xl bg-white px-4 py-1 transition-opacity ${
+                isDirty ? 'opacity-45' : 'opacity-100'
               }`}
             >
-              <span
-                aria-hidden="true"
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-black transition-colors ${
-                  !matchesAll
-                    ? 'bg-slate-200 text-slate-500'
-                    : isGoalReached
-                      ? 'bg-emerald-500 text-white'
-                      : isHighlighted
-                        ? 'bg-sky-500 text-white'
-                        : 'bg-slate-100 text-slate-400'
-                }`}
-              >
-                {!matchesAll ? (
-                  <X className="h-3.5 w-3.5" />
-                ) : (
-                  <Check className="h-3.5 w-3.5" />
-                )}
-              </span>
+              {matchingItems.map((item) => {
+                const fileTag =
+                  item.badge && item.badge.trim().toUpperCase() !== 'WEB'
+                    ? item.badge.trim().toUpperCase()
+                    : null;
 
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span
-                  className={`truncate font-extrabold leading-tight ${
-                    matchesAll ? 'text-slate-900' : 'text-slate-500 line-through'
-                  }`}
-                  style={{ fontSize: 'var(--fs-label)' }}
-                >
-                  {item.title}
-                </span>
-                {item.meta && (
-                  <span
-                    className="truncate font-semibold text-slate-500"
-                    style={{ fontSize: 'var(--fs-sm)' }}
-                  >
-                    {item.meta}
-                  </span>
-                )}
-              </div>
+                return (
+                  <div key={item.id} className="flex flex-col gap-0.5 py-2.5 text-left">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="truncate font-semibold leading-snug text-[#1a0dab]"
+                        style={{ fontSize: 'var(--fs-label)' }}
+                      >
+                        {item.title}
+                      </span>
+                      {fileTag && (
+                        <span className="shrink-0 rounded border border-slate-200 bg-slate-100 px-1.5 py-px font-mono text-[10px] font-bold text-slate-600">
+                          {fileTag}
+                        </span>
+                      )}
+                    </div>
 
-              {item.badge && matchesAll && (
-                <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-extrabold text-slate-600">
-                  {item.badge}
-                </span>
+                    {item.meta && (
+                      <span
+                        className="truncate font-mono text-[#188038]"
+                        style={{ fontSize: 'var(--fs-sm)' }}
+                      >
+                        {item.meta}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {!isDirty && (solvedClean || retryHint) && (
+            <div
+              className={`flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-center ${
+                solvedClean
+                  ? 'bg-emerald-50 font-semibold text-emerald-900'
+                  : 'bg-slate-100/80 font-medium text-slate-700'
+              }`}
+              style={{ fontSize: 'var(--fs-sm)' }}
+            >
+              {solvedClean ? (
+                <>
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                  <span>{visual.successNote}</span>
+                </>
+              ) : (
+                <>
+                  <Lightbulb className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
+                  <span>{retryHint}</span>
+                </>
               )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Canlı Dönüt (Yalnızca gerektiğinde açılır) */}
-      {(isGoalReached || matchingCount === 0) && (
-        <div aria-live="polite">
-          {isGoalReached ? (
-            <div
-              className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 font-bold text-emerald-900"
-              style={{ fontSize: 'var(--fs-sm)' }}
-            >
-              <Sparkles className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-              <span>{visual.successNote}</span>
-            </div>
-          ) : (
-            <div
-              className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 font-bold text-amber-900"
-              style={{ fontSize: 'var(--fs-sm)' }}
-            >
-              <span>Hepsi elendi! Bir filtreyi kapatıp tekrar dene.</span>
             </div>
           )}
         </div>
       )}
+
+      {/* 5) Sürükleme Hayalet Çipi */}
+      {typeof document !== 'undefined' &&
+        drag?.moved &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed z-[9999] -translate-x-1/2 -translate-y-1/2 rounded-full border border-sky-400 bg-white px-3.5 py-1.5 font-mono text-xs font-bold text-slate-900 shadow-lg ring-2 ring-sky-100 sm:text-sm"
+            style={{ left: drag.x, top: drag.y }}
+          >
+            {drag.label}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

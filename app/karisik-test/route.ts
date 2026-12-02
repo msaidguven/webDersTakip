@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@/utils/supabase/server-public';
+import { publicUrl } from '@/app/src/lib/site';
 
 type UnitRow = {
   id: number;
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
   const week = Number(request.nextUrl.searchParams.get('week'));
 
   if (!Number.isFinite(lessonId) || !Number.isFinite(week)) {
-    return NextResponse.redirect(new URL('/', request.url), 302);
+    return NextResponse.redirect(publicUrl('/', request), 302);
   }
 
   const supabase = createServerClient();
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
   });
 
   if (!unit?.slug) {
-    return NextResponse.redirect(new URL('/', request.url), 302);
+    return NextResponse.redirect(publicUrl('/', request), 302);
   }
 
   const [{ data: gradeData }, { data: lessonData }] = await Promise.all([
@@ -51,9 +52,9 @@ export async function GET(request: NextRequest) {
   const lesson = lessonData as LessonRow | null;
 
   if (!grade?.slug || !lesson?.slug) {
-    return NextResponse.redirect(new URL('/', request.url), 302);
+    return NextResponse.redirect(publicUrl('/', request), 302);
   }
 
-  const destination = new URL(`/soru-bankasi/${grade.slug}/${lesson.slug}/${unit.slug}`, request.url);
+  const destination = publicUrl(`/soru-bankasi/${grade.slug}/${lesson.slug}/${unit.slug}`, request);
   return NextResponse.redirect(destination, 301);
 }

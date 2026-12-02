@@ -472,19 +472,33 @@ export default function ProfilClient() {
       )}
 
       {!isTeacher && (
-        <StudyNotesCard
-          items={savedItems}
-          isOwner
-          author={{
-            displayName: displayTitle,
-            avatarUrl,
-            initials: initial,
-          }}
-          title="Ders Notlarım ve Kaydettiklerim"
-          headingId="profil-ders-notlari"
-          onDelete={handleDeleteSavedItem}
-          onTogglePublic={handleToggleSavedPublic}
-        />
+        <div className="flex flex-col gap-3">
+          <div className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 ${r.panel}`}>
+            <div>
+              <p className="text-sm font-bold text-default">Sınav Öncesi Soru Defterim</p>
+              <p className="text-xs text-muted-foreground">Yanlış yaptığın ve yıldızladığın sorulardan tek tıkla tekrar testi başlat.</p>
+            </div>
+            <Link
+              href="/ilerlemem/defterim"
+              className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-white ${r.btnNeon} ${r.btnText}`}
+            >
+              Defterime git →
+            </Link>
+          </div>
+          <StudyNotesCard
+            items={savedItems}
+            isOwner
+            author={{
+              displayName: displayTitle,
+              avatarUrl,
+              initials: initial,
+            }}
+            title="Ders Notlarım ve Kaydettiklerim"
+            headingId="profil-ders-notlari"
+            onDelete={handleDeleteSavedItem}
+            onTogglePublic={handleToggleSavedPublic}
+          />
+        </div>
       )}
 
       <MyCommentsCard comments={comments} />

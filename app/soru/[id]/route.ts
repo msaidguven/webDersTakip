@@ -15,6 +15,7 @@
 // kullanılıyor.
 import { NextResponse, type NextRequest } from 'next/server';
 import { getPublicQuestionContext } from '@/app/src/lib/publicQuestion';
+import { publicUrl } from '@/app/src/lib/site';
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -29,5 +30,5 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   const target = `/soru-bankasi/${context.gradeSlug}/${context.lessonSlug}/${context.unitSlug}/${context.topicSlug}?soru=${questionId}`;
-  return NextResponse.redirect(new URL(target, request.url), 308);
+  return NextResponse.redirect(publicUrl(target, request), 308);
 }

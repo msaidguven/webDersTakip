@@ -245,7 +245,7 @@ async function main() {
 
   const storedLesson = {
     version: 3,
-    schemaVersion: '3.1' as const,
+    schemaVersion: '3.3' as const,
     courseLabel: finalLesson.courseLabel,
     sceneId: finalLesson.sceneId,
     guide: finalLesson.guide,
@@ -260,7 +260,7 @@ async function main() {
       model: usedModel,
       runs: 0,
       lesson: storedLesson,
-      last_message: `v3.1 AI üretimi: ${finalLesson.sections.length} bölüm`,
+      last_message: `v3.3 AI üretimi: ${finalLesson.sections.length} bölüm`,
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'topic_id' },

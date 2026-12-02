@@ -73,6 +73,7 @@ type ScreenMode = 'map' | 'play';
 type ZoomedModalKind = null | 'visual' | 'section-image';
 
 type TeachPlayScreen =
+  | { kind: 'teach-scene'; key: string; beat: V3TeachBeat; beatIndex: number; introText?: string }
   | { kind: 'teach-intro'; key: string; beat: V3TeachBeat; beatIndex: number; text: string }
   | {
       kind: 'teach-step';
@@ -86,7 +87,7 @@ type TeachPlayScreen =
   | { kind: 'teach-legacy'; key: string; beat: V3TeachBeat; beatIndex: number; text: string; introText?: string }
   | { kind: 'teach-summary'; key: string; beat: V3TeachBeat; beatIndex: number; introText?: string }
   | { kind: 'teach-lab-rule'; key: string; beat: V3TeachBeat; beatIndex: number; introText: string }
-  | { kind: 'teach-lab-play'; key: string; beat: V3TeachBeat; beatIndex: number };
+  | { kind: 'teach-lab-play'; key: string; beat: V3TeachBeat; beatIndex: number; directLab?: boolean; introText?: string };
 
 type PlayScreen =
   | TeachPlayScreen
@@ -98,6 +99,7 @@ type PlayScreen =
 function isTeachScreen(scr: PlayScreen | undefined): scr is TeachPlayScreen {
   if (!scr) return false;
   return (
+    scr.kind === 'teach-scene' ||
     scr.kind === 'teach-intro' ||
     scr.kind === 'teach-step' ||
     scr.kind === 'teach-legacy' ||
@@ -107,9 +109,48 @@ function isTeachScreen(scr: PlayScreen | undefined): scr is TeachPlayScreen {
   );
 }
 
-function buildSectionScreens(sec: HydratedV3Section, sectionIdx: number, topicTitle: string): PlayScreen[] {
+function buildSectionScreens(
+  sec: HydratedV3Section,
+  sectionIdx: number,
+  topicTitle: string,
+  directFlow = false,
+): PlayScreen[] {
   const list: PlayScreen[] = [];
+  const useDirect = directFlow || sec.beats.some((b) => Boolean(b.imageUrl));
+
   sec.beats.forEach((beat, beatIndex) => {
+    if (useDirect) {
+      const directIntro =
+        beatIndex === 0
+          ? sectionIdx === 0
+            ? GUIDE.v3FirstSectionIntro(topicTitle, beat.title)
+            : GUIDE.v3DirectSectionIntro(sec.title, beat.title)
+          : GUIDE.v3BeatIntro(beat.title);
+
+      if (isInteractiveBeatVisual(beat.visual)) {
+        list.push({
+          kind: 'teach-lab-play',
+          key: `teach-lab-play-${beat.id}`,
+          beat,
+          beatIndex,
+          directLab: true,
+          introText: directIntro,
+        });
+      } else {
+        list.push({
+          kind: 'teach-scene',
+          key: `teach-scene-${beat.id}`,
+          beat,
+          beatIndex,
+          introText: directIntro,
+        });
+      }
+      if (beat.quickCheck) {
+        list.push({ kind: 'quick', key: `quick-${beat.id}`, beat });
+      }
+      return;
+    }
+
     const introText =
       beatIndex === 0
         ? sectionIdx === 0
@@ -118,7 +159,7 @@ function buildSectionScreens(sec: HydratedV3Section, sectionIdx: number, topicTi
         : GUIDE.v3BeatIntro(beat.title);
 
     const steps = v3BeatNarrationSteps(beat);
-    const trimmedFact = beat.fact.trim();
+    const trimmedFact = (beat.fact ?? '').trim();
     const trimmedNarration = beat.narration?.trim() ?? '';
 
     if (steps.length >= 2) {
@@ -225,11 +266,11 @@ function getPairedStageLabels(beat: V3TeachBeat): string[] | null {
   const visual = beat.visual;
   if (!visual || isInteractiveBeatVisual(visual)) return null;
   let labels: string[] = [];
-  if (visual.kind === 'steps') labels = visual.items;
-  else if (visual.kind === 'highlight') labels = visual.bullets;
-  else if (visual.kind === 'cards') labels = visual.items.map((c) => c.title);
+  if (visual.kind === 'steps' && Array.isArray(visual.items)) labels = visual.items;
+  else if (visual.kind === 'highlight' && Array.isArray(visual.bullets)) labels = visual.bullets;
+  else if (visual.kind === 'cards' && Array.isArray(visual.items)) labels = visual.items.map((c) => c?.title ?? '');
   else return null;
-  const cleaned = labels.map((l) => l.trim());
+  const cleaned = labels.map((l) => (typeof l === 'string' ? l.trim() : ''));
   const steps = v3BeatNarrationSteps(beat);
   if (steps.length < 2 || cleaned.length !== steps.length || cleaned.some((l) => !l)) return null;
   return cleaned;
@@ -241,7 +282,7 @@ function getVisualStepLabel(visual: V3TeachBeat['visual'] | undefined, stepIdx: 
     if (stepIdx === 0 && visual.left?.title) return `A • ${visual.left.title}`;
     if (stepIdx === 1 && visual.right?.title) return `B • ${visual.right.title}`;
   }
-  if (visual.kind === 'cards') {
+  if (visual.kind === 'cards' && Array.isArray(visual.items)) {
     const item = visual.items[stepIdx];
     if (item?.title) return item.title;
   }
@@ -255,8 +296,9 @@ function getVisualStepLabel(visual: V3TeachBeat['visual'] | undefined, stepIdx: 
   return null;
 }
 
-function voiceUrl(text: string): string {
-  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${voiceAudioPath(voiceKey(text))}`;
+function voiceUrl(text: string, profile?: string | null): string {
+  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${voiceAudioPath(voiceKey(text))}`;
+  return profile ? `${base}?p=${encodeURIComponent(profile)}` : base;
 }
 
 const VOICE_RATES = [1, 1.25, 1.5] as const;
@@ -312,6 +354,7 @@ export default function PlayerV3({
   const [voiced, setVoiced] = useState<Set<string>>(() => new Set());
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>('idle');
   const [lastVoicedText, setLastVoicedText] = useState<string | null>(null);
+  const [activeSpokenText, setActiveSpokenText] = useState<string | null>(null);
   const [gamePromptText, setGamePromptText] = useState<string | null>(null);
   const [atomMood, setAtomMood] = useState<RobotMood>('normal');
   const [zoomedModal, setZoomedModal] = useState<ZoomedModalKind>(null);
@@ -332,16 +375,18 @@ export default function PlayerV3({
 
   const soundOnRef = useRef(soundOn);
   const voicedRef = useRef(voiced);
+  const voiceProfileRef = useRef<string | null>(null);
   const voiceStatusRef = useRef(voiceStatus);
   const screenIdxRef = useRef(screenIdx);
   // Akıllı Niyet Takibi: Bölüm açıldığında ilk ekran sessiz başlar; kullanıcı "Başla"ya
   // bastığı anda oturum sesli moda geçer ve sonraki adımlara elle geçildiğinde sesli okumaya devam eder.
   const autoVoiceRef = useRef(false);
 
+  const isDirectFlow = lesson.schemaVersion === '3.3';
   const activeSection = lesson.sections[sectionIdx];
   const screens = useMemo(
-    () => (activeSection ? buildSectionScreens(activeSection, sectionIdx, lesson.topicTitle) : []),
-    [activeSection, lesson.topicTitle, sectionIdx],
+    () => (activeSection ? buildSectionScreens(activeSection, sectionIdx, lesson.topicTitle, isDirectFlow) : []),
+    [activeSection, isDirectFlow, lesson.topicTitle, sectionIdx],
   );
 
   useEffect(() => {
@@ -358,10 +403,13 @@ export default function PlayerV3({
   const sectionTotals = useMemo(() => {
     const map: Record<string, number> = {};
     lesson.sections.forEach((sec, idx) => {
-      map[String(sec.sectionId)] = Math.max(1, buildSectionScreens(sec, idx, lesson.topicTitle).length - 1);
+      map[String(sec.sectionId)] = Math.max(
+        1,
+        buildSectionScreens(sec, idx, lesson.topicTitle, isDirectFlow).length - 1,
+      );
     });
     return map;
-  }, [lesson.sections, lesson.topicTitle]);
+  }, [isDirectFlow, lesson.sections, lesson.topicTitle]);
   const activeScreen = screens[screenIdx];
   const playableCount = Math.max(1, screens.length - 1); // done hariç
   const solvedGateSet = useMemo(() => new Set(progress.solvedGates), [progress.solvedGates]);
@@ -417,7 +465,8 @@ export default function PlayerV3({
       { signal: controller.signal, cache: 'no-store' },
     )
       .then((r) => (r.ok ? r.json() : null))
-      .then((m: { keys?: string[] } | null) => {
+      .then((m: { keys?: string[]; profile?: string } | null) => {
+        if (m?.profile) voiceProfileRef.current = m.profile;
         if (m?.keys?.length) setVoiced(new Set(m.keys));
       })
       .catch(() => {});
@@ -459,6 +508,7 @@ export default function PlayerV3({
   const stopSpeech = useCallback(() => {
     lessonSound().hush();
     setVoiceStatus('idle');
+    setActiveSpokenText(null);
     setNextReady(false);
     setSummaryActiveStage(null);
   }, []);
@@ -525,8 +575,10 @@ export default function PlayerV3({
       setNextReady(false);
       lessonSound().unlock();
       setVoiceStatus('playing');
-      void lessonSound().speak([{ url: voiceUrl(text), text: ttsText(text) }], () => {
+      setActiveSpokenText(text);
+      void lessonSound().speak([{ url: voiceUrl(text, voiceProfileRef.current), text: ttsText(text) }], () => {
         setVoiceStatus('idle');
+        setActiveSpokenText(null);
         onDone?.();
       });
     },
@@ -565,6 +617,10 @@ export default function PlayerV3({
       const pick = (lines: (string | null | undefined)[]) =>
         lines.filter((line): line is string => Boolean(line && set.has(voiceKey(line))));
 
+      if (scr.kind === 'teach-scene') {
+        const chosen = resolveBeatVoice(scr.beat, set);
+        return pick([scr.introText, chosen]);
+      }
       if (scr.kind === 'teach-intro') {
         return pick([scr.text]);
       }
@@ -585,6 +641,10 @@ export default function PlayerV3({
         return pick([scr.introText, ruleLine, GUIDE.v3LabExamplesCta]);
       }
       if (scr.kind === 'teach-lab-play') {
+        if (scr.directLab) {
+          const chosen = resolveBeatVoice(scr.beat, set);
+          return pick([scr.introText, chosen ?? GUIDE.v3LabTryNow]);
+        }
         return pick([GUIDE.v3LabTryNow]);
       }
       if (scr.kind === 'quick' && scr.beat.quickCheck) {
@@ -625,13 +685,20 @@ export default function PlayerV3({
       setNextReady(false);
       lessonSound().unlock();
       setVoiceStatus('playing');
+      setActiveSpokenText(ready[0] ?? null);
       void lessonSound().speak(
-        ready.map((line) => ({ url: voiceUrl(line), text: ttsText(line) })),
+        ready.map((line) => ({ url: voiceUrl(line, voiceProfileRef.current), text: ttsText(line) })),
         () => {
           setVoiceStatus('idle');
+          setActiveSpokenText(null);
           onDone?.();
         },
-        { gapMs: 360 },
+        {
+          gapMs: 360,
+          onItemStart: (idx) => {
+            setActiveSpokenText(ready[idx] ?? null);
+          },
+        },
       );
     },
     [],
@@ -798,7 +865,7 @@ export default function PlayerV3({
       lessonSound().unlock();
       if (soundOnRef.current) lessonSound().sfx('unlock');
 
-      const targetScreens = buildSectionScreens(target, idx, lesson.topicTitle);
+      const targetScreens = buildSectionScreens(target, idx, lesson.topicTitle, isDirectFlow);
       const targetPlayable = Math.max(1, targetScreens.length - 1);
       const curProg = progressRef.current;
       const isAlreadyDone = curProg.completedSections.includes(target.sectionId);
@@ -823,7 +890,7 @@ export default function PlayerV3({
 
       triggerScreenAudio(targetScreens[startIdx], idx, startIdx);
     },
-    [commitProgress, lesson.sections, lesson.topicTitle, stopSpeech, triggerScreenAudio],
+    [commitProgress, isDirectFlow, lesson.sections, lesson.topicTitle, stopSpeech, triggerScreenAudio],
   );
 
   const goToScreen = useCallback(
@@ -970,7 +1037,7 @@ export default function PlayerV3({
     if (!nextScr) return;
     const nextLines = resolveScreenVoiceLines(nextScr, sectionIdx, voiced);
     if (nextLines.length) {
-      lessonSound().preload(nextLines.map((line) => voiceUrl(line)));
+      lessonSound().preload(nextLines.map((line) => voiceUrl(line, voiceProfileRef.current)));
     }
   }, [mode, resolveScreenVoiceLines, screenIdx, screens, sectionIdx, voiced]);
 
@@ -1038,25 +1105,61 @@ export default function PlayerV3({
 
   const sectionImageUrl = activeSection?.imageUrl ?? null;
   const activeTeachScreen = isTeachScreen(activeScreen) ? activeScreen : null;
+  const beatImageUrl = activeTeachScreen?.beat.imageUrl?.trim() || null;
+  const heroStageImageUrl =
+    activeTeachScreen?.kind === 'teach-scene'
+      ? beatImageUrl || sectionImageUrl
+      : sectionImageUrl;
   const sectionImageAlt =
-    activeSection?.imageAlt || activeSection?.title || activeTeachScreen?.beat.title || '';
+    activeTeachScreen?.beat.imageAlt ||
+    activeSection?.imageAlt ||
+    activeTeachScreen?.beat.title ||
+    activeSection?.title ||
+    '';
   const isSingleFocusSpeechScreen =
     activeTeachScreen?.kind === 'teach-intro' ||
     activeTeachScreen?.kind === 'teach-step' ||
     activeTeachScreen?.kind === 'teach-lab-rule';
-  // Bölüm görseli yalnızca bölüm açılışında (beatIndex === 0) ve 2 aşamalı laboratuvar kuralında
-  // tam sahne olarak görünür; alt anlatım adımlarında aynı görseli tekrarlayıp ekranı dondurmaz.
+  const isDirectTeachScreen =
+    activeTeachScreen?.kind === 'teach-scene' ||
+    (activeTeachScreen?.kind === 'teach-lab-play' && Boolean(activeTeachScreen.directLab));
+  // Resimli v3.3 anlatım adımlarında (teach-scene) doğrudan 2 sütunlu bütünleşik resimli sahne açılır;
+  // eski derslerde ise yalnızca bölüm açılışında ve 2 aşamalı laboratuvar kuralında görünür.
   const showSectionHeroImage =
+    activeTeachScreen?.kind === 'teach-scene'
+      ? Boolean(heroStageImageUrl)
+      : !isDirectTeachScreen &&
+        Boolean(sectionImageUrl) &&
+        lesson.sceneId !== 'digestive-system' &&
+        ((activeTeachScreen?.kind === 'teach-intro' && activeTeachScreen.beatIndex === 0) ||
+          activeTeachScreen?.kind === 'teach-lab-rule');
+  const showSectionImageChip =
+    !isDirectTeachScreen &&
     Boolean(sectionImageUrl) &&
     lesson.sceneId !== 'digestive-system' &&
-    ((activeTeachScreen?.kind === 'teach-intro' && activeTeachScreen.beatIndex === 0) ||
-      activeTeachScreen?.kind === 'teach-lab-rule');
-  const showSectionImageChip =
-    Boolean(sectionImageUrl) && lesson.sceneId !== 'digestive-system' && !showSectionHeroImage;
+    !showSectionHeroImage;
   const activeStepConceptLabel =
     activeTeachScreen?.kind === 'teach-step'
       ? getVisualStepLabel(activeTeachScreen.beat.visual, activeTeachScreen.stepIdx)
       : null;
+
+  // Görsel + metin kartında cümle geçişi sırasında zıplama olmaması için yoğunluk
+  // aktif ses satırından değil, adımın sabit ana metninden hesaplanır.
+  const heroPrimaryText = activeTeachScreen
+    ? activeTeachScreen.kind === 'teach-intro'
+      ? activeTeachScreen.text
+      : activeTeachScreen.beat.fact
+    : '';
+  const heroEffectiveLen =
+    heroPrimaryText.trim().length + (activeTeachScreen?.kind === 'teach-lab-rule' ? 65 : 0);
+  const heroTextDensity: 'short' | 'medium' | 'compact' | 'long' =
+    heroEffectiveLen <= 140
+      ? 'short'
+      : heroEffectiveLen <= 255
+        ? 'medium'
+        : heroEffectiveLen <= 340
+          ? 'compact'
+          : 'long';
 
   // Tek sabit sahne: görsel maddeleri ile anlatım parçaları eşleşen konularda giriş → adımlar → özet
   // aynı sahnede akar (React key sabit → sayfa kayması yok). Bölüm açılış görseli olan giriş ayrı fazdır.
@@ -1296,7 +1399,7 @@ export default function PlayerV3({
                   className={s.gameBeatStack}
                   data-accent={activeSection.accent}
                 >
-                  <div className="flex flex-col items-center text-center">
+                  <div className={s.gameBeatHeader}>
                     <div className="flex flex-wrap items-center justify-center gap-2">
                       <span className={s.gameKickerPill}>
                         <span className={s.gameKickerDot} aria-hidden="true" />
@@ -1326,11 +1429,16 @@ export default function PlayerV3({
                     <h2 className={s.gameBeatHeading}>{activeTeachScreen.beat.title}</h2>
                   </div>
 
-                  {showSectionHeroImage && sectionImageUrl ? (
+                  {showSectionHeroImage && heroStageImageUrl ? (
                     <div
                       className={s.sectionHeroStageCard}
                       data-talking={talking ? 'true' : 'false'}
-                      data-mode={activeTeachScreen.kind === 'teach-intro' ? 'caption' : 'summary'}
+                      data-text-density={heroTextDensity}
+                      data-mode={
+                        activeTeachScreen.kind === 'teach-intro' || activeTeachScreen.kind === 'teach-scene'
+                          ? 'caption'
+                          : 'summary'
+                      }
                     >
                       <div
                         className={s.sectionHeroMedia}
@@ -1344,7 +1452,7 @@ export default function PlayerV3({
                           }
                         }}
                         title="Görseli büyütmek için tıkla"
-                        aria-label={`${activeSection.title} bölüm görselini büyüt`}
+                        aria-label={`${activeTeachScreen.beat.title} görselini büyüt`}
                       >
                         <span className={s.heroZoomPill} aria-hidden="true">
                           <ZoomIn className="h-3.5 w-3.5" />
@@ -1352,7 +1460,7 @@ export default function PlayerV3({
                         </span>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={sectionImageUrl}
+                          src={heroStageImageUrl}
                           alt={sectionImageAlt}
                           className={s.sectionHeroImg}
                         />
@@ -1372,6 +1480,30 @@ export default function PlayerV3({
                           <p className={`${s.sectionHeroText} ${s.teachCaptionText}`}>
                             <MathText text={activeTeachScreen.text} />
                           </p>
+                        ) : activeTeachScreen.kind === 'teach-scene' ? (
+                          (() => {
+                            const norm = (t: string) =>
+                              t.trim().toLocaleLowerCase('tr-TR').replace(/[.!?:…]+$/, '');
+                            const spoken = activeSpokenText?.trim() || '';
+                            const isIntroLine =
+                              Boolean(spoken) &&
+                              Boolean(activeTeachScreen.introText) &&
+                              norm(spoken) === norm(activeTeachScreen.introText ?? '') &&
+                              norm(spoken) !== norm(activeTeachScreen.beat.title);
+                            const shownText = isIntroLine ? spoken : activeTeachScreen.beat.fact;
+                            return (
+                              <p className={`${s.sectionHeroText} flex items-start gap-2.5`}>
+                                {talking && (
+                                  <span
+                                    className={`${s.teachCaptionDot} mt-2.5 shrink-0`}
+                                    data-talking="true"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                <span>{renderFactText(shownText)}</span>
+                              </p>
+                            );
+                          })()
                         ) : (
                           <p className={s.sectionHeroText}>{renderFactText(activeTeachScreen.beat.fact)}</p>
                         )}
@@ -1408,8 +1540,9 @@ export default function PlayerV3({
                     </>
                   ) : (
                     <>
-                      {/* Okunan metin ("Aklında Kalsın" / anlatım) HER ZAMAN üstte, görsel şema altında:
-                          göz tarama sırası ile sesli okuma sırası %100 aynı olur. */}
+                      {/* Okunan metin HER ZAMAN üstte, görsel sahne altında.
+                          Uygulama (teach-lab-play) ekranlarında görev zaten lab'ın içinde tek odakta yazıldığı için
+                          üstte ikinci bir kutuyla aynı görevi tekrarlamıyoruz (Mayer Tekrar İlkesi). */}
                       {activeTeachScreen.kind !== 'teach-lab-play' && (
                         <div
                           className={`${s.teachBottomSummary} ${isSingleFocusSpeechScreen ? s.teachSpeechSpotlight : ''}`}
@@ -1417,7 +1550,8 @@ export default function PlayerV3({
                           data-mode={
                             activeTeachScreen.kind === 'teach-intro' ||
                             activeTeachScreen.kind === 'teach-step' ||
-                            activeTeachScreen.kind === 'teach-legacy'
+                            activeTeachScreen.kind === 'teach-legacy' ||
+                            activeTeachScreen.kind === 'teach-scene'
                               ? 'caption'
                               : 'summary'
                           }
@@ -1458,6 +1592,33 @@ export default function PlayerV3({
                                   <MathText text={activeTeachScreen.text} />
                                 </p>
                               </>
+                            ) : activeTeachScreen.kind === 'teach-scene' ? (
+                              (() => {
+                                const norm = (t: string) =>
+                                  t.trim().toLocaleLowerCase('tr-TR').replace(/[.!?:…]+$/, '');
+                                const spoken = activeSpokenText?.trim() || '';
+                                const isJustTitle =
+                                  Boolean(spoken) && norm(spoken) === norm(activeTeachScreen.beat.title);
+                                const shownText =
+                                  spoken && !isJustTitle
+                                    ? spoken
+                                    : activeTeachScreen.beat.narration?.trim() ||
+                                      activeTeachScreen.beat.fact;
+                                return (
+                                  <p className={`${s.teachBottomText} ${s.teachCaptionText} flex items-start gap-2`}>
+                                    {talking && (
+                                      <span
+                                        className={`${s.teachCaptionDot} mt-2 shrink-0`}
+                                        data-talking="true"
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                    <span>
+                                      <MathText text={shownText} />
+                                    </span>
+                                  </p>
+                                );
+                              })()
                             ) : (
                               <>
                                 <span className={`${s.teachSummaryBadge} self-start`}>
@@ -1797,13 +1958,13 @@ export default function PlayerV3({
           className={s.visualLightboxBackdrop}
           role="dialog"
           aria-modal="true"
-          aria-label={`${zoomedModal === 'section-image' ? activeSection.title : activeTeachScreen.beat.title} — Büyütülmüş Görsel`}
+          aria-label={`${zoomedModal === 'section-image' && !beatImageUrl ? activeSection.title : activeTeachScreen.beat.title} — Büyütülmüş Görsel`}
           onClick={() => setZoomedModal(null)}
         >
           <div className={s.visualLightboxCard} onClick={(e) => e.stopPropagation()}>
             <div className={s.visualLightboxHeader}>
               <h3 className={s.visualLightboxTitle}>
-                {zoomedModal === 'section-image' ? activeSection.title : activeTeachScreen.beat.title}
+                {zoomedModal === 'section-image' && !beatImageUrl ? activeSection.title : activeTeachScreen.beat.title}
               </h3>
               <button
                 type="button"
@@ -1820,11 +1981,11 @@ export default function PlayerV3({
               onClick={() => setZoomedModal(null)}
               title="Kapatmak için tıkla"
             >
-              {zoomedModal === 'section-image' && activeSection?.imageUrl ? (
+              {zoomedModal === 'section-image' && (beatImageUrl || activeSection?.imageUrl) ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
-                  src={activeSection.imageUrl}
-                  alt={activeSection.imageAlt || activeSection.title}
+                  src={(beatImageUrl || activeSection?.imageUrl)!}
+                  alt={sectionImageAlt}
                   className={s.lightboxSectionImg}
                 />
               ) : lesson.sceneId === 'digestive-system' && activeTeachScreen.beat.focus ? (

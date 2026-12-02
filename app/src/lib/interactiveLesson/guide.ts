@@ -86,10 +86,29 @@ export const GUIDE = {
   v3LabExamplesCta: 'Şimdi örneklere bakalım!',
   v3LabTryNow: 'Şimdi sen dene!',
   v3LabHint: 'Yukarıdaki çiplere dokunup dene.',
-  v3FirstSectionIntro: (topicTitle: string, beatTitle: string) =>
-    `Merhaba! Bugün ${topicTitle} konusunu işleyeceğiz. İlk olarak ${beatTitle} ile başlayalım.`,
-  v3SectionIntro: (beatTitle: string) => `Merhaba! Bu bölümde ${beatTitle} ile başlıyoruz.`,
-  v3BeatIntro: (beatTitle: string) => `${beatTitle.trim().replace(/[.!?:…]+$/, '')}.`,
+  v3FirstSectionIntro: (topicTitle: string, beatTitle: string) => {
+    const clean = beatTitle.trim();
+    return clean.endsWith('?')
+      ? `Merhaba! Bugün ${topicTitle} konusunu işleyeceğiz. İlk olarak şu soruya bakalım: ${clean}`
+      : `Merhaba! Bugün ${topicTitle} konusunu işleyeceğiz. İlk olarak ${clean} ile başlayalım.`;
+  },
+  v3SectionIntro: (beatTitle: string) => {
+    const clean = beatTitle.trim();
+    return clean.endsWith('?')
+      ? `Merhaba! Bu bölümde ilk olarak şu soruya bakalım: ${clean}`
+      : `Merhaba! Bu bölümde ${clean} ile başlıyoruz.`;
+  },
+  v3DirectSectionIntro: (sectionTitle: string, beatTitle: string) => {
+    const clean = beatTitle.trim();
+    return clean.endsWith('?')
+      ? `Şimdi ${sectionTitle} bölümüne geçiyoruz. İlk olarak şu soruya bakalım: ${clean}`
+      : `Şimdi ${sectionTitle} bölümüne geçiyoruz. İlk olarak ${clean} ile başlayalım.`;
+  },
+  v3BeatIntro: (beatTitle: string) => {
+    const clean = beatTitle.trim();
+    if (!clean) return '';
+    return /[.!?…]$/.test(clean) ? clean : `${clean}.`;
+  },
 };
 
 export const praiseAt = (seed: number) => GUIDE.praise[Math.abs(seed) % GUIDE.praise.length];
@@ -350,6 +369,7 @@ export function v3BeatVoiceCandidates(
 // Dersin seslendirilecek bütün cümleleri (üretim betiği). v1, v2 ve v3 derslerini destekler.
 export function lessonLines(lesson: HydratedLesson | HydratedLessonV2 | HydratedLessonV3): string[] {
   if (isHydratedV3(lesson)) {
+    const isDirectV33 = lesson.schemaVersion === '3.3';
     const out: string[] = [
       ...GUIDE.praise,
       GUIDE.v3PoolWrong,
@@ -358,7 +378,7 @@ export function lessonLines(lesson: HydratedLesson | HydratedLessonV2 | Hydrated
       GUIDE.v3KavramWrong,
       GUIDE.v3KavramNextWord,
       GUIDE.v3LabDone,
-      GUIDE.v3LabExamplesCta,
+      ...(isDirectV33 ? [] : [GUIDE.v3LabExamplesCta]),
       GUIDE.v3LabTryNow,
       lesson.guide?.intro ?? GUIDE.intro(lesson.topicTitle),
       lesson.guide?.finish ?? GUIDE.finish,
@@ -366,12 +386,13 @@ export function lessonLines(lesson: HydratedLesson | HydratedLessonV2 | Hydrated
     lesson.sections.forEach((sec, secIdx) => {
       const firstTitle = sec.beats[0]?.title ?? sec.title;
       if (secIdx === 0) out.push(GUIDE.v3FirstSectionIntro(lesson.topicTitle, firstTitle));
+      else if (isDirectV33) out.push(GUIDE.v3DirectSectionIntro(sec.title, firstTitle));
       else out.push(GUIDE.v3SectionIntro(firstTitle));
       sec.beats.forEach((beat, beatIdx) => {
         if (beatIdx > 0 && beat.title.trim()) {
           out.push(GUIDE.v3BeatIntro(beat.title));
         }
-        const steps = v3BeatNarrationSteps(beat);
+        const steps = isDirectV33 ? [] : v3BeatNarrationSteps(beat);
         if (steps.length) {
           out.push(...steps);
         } else {

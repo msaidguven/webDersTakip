@@ -21,28 +21,81 @@ export type V3FilterSandboxItem = {
   title: string;
   /** İkincil satır (örn. URL: "meb.gov.tr/fen/gunes.pdf" veya kısa açıklama) */
   meta?: string;
-  /** Köşe rozeti (örn. "PDF", "DOC", "WEB", "Çift") */
+  /** Köşe rozeti (örn. "PDF", "DOCX", "PPTX", "WEB", "Çift") */
   badge?: string;
   /** Kartın kısa gövde özeti (1 satır) */
   snippet?: string;
-  /** Bu kartın HANGİ filtre ID'lerine uyduğu */
+  /** Arama operatörü görevlerinde alan adı (örn. "meb.gov.tr"); verilmezse meta URL'den çıkarılır */
+  domain?: string;
+  /** Arama operatörü görevlerinde dosya türü (örn. "pdf", "pptx", "docx", "web"); verilmezse badge/meta'dan çıkarılır */
+  fileType?: string;
+  /** Operatör dışı (örn. matematik) konularda bu kartın HANGİ filtre ID'lerine uyduğu */
   matches: string[];
+};
+
+export type V3FilterSandboxTask = {
+  id: string;
+  /** Tek satırlık görev yönergesi */
+  task: string;
+  /** Arama çubuğunda sabit görünen temel sorgu */
+  baseQuery?: string;
+  /** Yanlış site: operatörü seçildiğinde düşündürücü dönütte kullanılacak hedef kurum/site tanımı (cevabı ele vermez) */
+  targetSiteLabel?: string;
+  /** Yanlış filetype: operatörü seçildiğinde düşündürücü dönütte kullanılacak hedef biçim tanımı (örn. "PDF belgesi") */
+  targetFormatLabel?: string;
+  /** Bu görevdeki operatör çipleri (doğrular + çeldiriciler) */
+  filters: V3FilterSandboxFilter[];
+  /** Başlangıçta listelenen sahte arama sonuçları (örn. 6 sonuç) */
+  items: V3FilterSandboxItem[];
+  /** Görevin tamamlanması için aktif olması gereken filtre ID'leri */
+  goalFilterIds: string[];
+  /** Görev tamamlandığında gösterilecek 1 cümlelik başarı dönütü */
+  successNote: string;
+};
+
+export type V3FilterSandboxTaskResult = {
+  taskId: string;
+  taskIndex: number;
+  attempts: number;
+  hintUsed: boolean;
+  durationMs: number;
+  durationSeconds: number;
+  stars: 1 | 2 | 3;
+};
+
+export type V3FilterSandboxActivityResults = {
+  tasks: V3FilterSandboxTaskResult[];
+  totalStars: number;
+  maxStars: number;
+  totalAttempts: number;
+  totalHintsUsed: number;
+  totalDurationMs: number;
+  completedAt: string;
 };
 
 export type V3FilterSandboxVisual = {
   kind: 'filter_sandbox';
-  /** Tek satırlık görev (örn. "Sadece MEB sitesindeki Güneş Sistemi PDF dosyasını bul.") */
+  /** Tek satırlık görev (çoklu görev modunda 1. görevin metni / seslendirme yedeği olarak korunur) */
   task: string;
   /** Arama çubuğu veya kural başlığında sabit görünen temel ifade (örn. "güneş sistemi") */
   baseQuery?: string;
-  /** Dokunmatik aç/kapa çipleri (1–3 adet) */
+  /** Dokunmatik aç/kapa çipleri (tekli görev modu için) */
   filters: V3FilterSandboxFilter[];
-  /** Canlı filtrelenecek 3–4 adet mini örnek kart */
+  /** Canlı filtrelenecek örnek kartlar (tekli görev modu için) */
   items: V3FilterSandboxItem[];
   /** Görevin tamamlanması için açık olması gereken filtre ID'leri */
   goalFilterIds: string[];
   /** Hedef kombinasyon açılınca çıkacak 1 cümlelik öğretici dönüt */
   successNote: string;
+  /** Çoklu görev modu (örn. 3 aşamalı arama operatörü laboratuvarı) */
+  tasks?: V3FilterSandboxTask[];
+  /** Etkinlik sonu mini özet başlığı/notu (opsiyonel özelleştirme) */
+  summaryTakeaway?: string;
+  /** Etkinlik sonu "gerçek aramada dene" transfer görevi (opsiyonel) */
+  realWorldChallenge?: {
+    prompt: string;
+    exampleQuery: string;
+  };
 };
 
 export type V3TokenBuilderVisual = {
@@ -211,6 +264,9 @@ export type V3TeachBeat = {
   narrationSteps?: string[];
   /** Özel SVG sahneli konularda (örn. Sindirim Sistemi) canlı odak kimliği. */
   focus?: DigestiveFocusId;
+  /** Anlatım adımına özel ders kitabı illüstrasyonu / görsel URL'si. */
+  imageUrl?: string;
+  imageAlt?: string;
   /** Genel konularda (AI üretimi dahil) bilgiyi görselleştiren yapısal kart/şema. */
   visual?: V3BeatVisual;
   /** İsteğe bağlı tek küçük etkileşim (tahmin / hızlı doğrulama). */
@@ -259,8 +315,8 @@ export type V3Section = {
 
 export type LessonDefinitionV3 = {
   version: 3;
-  /** v3.1: mikro-laboratuvarlı; v3.2: ses-senkronlu parçalı öğretmen anlatımı + 2 aşamalı laboratuvar. */
-  schemaVersion?: '3.1' | '3.2';
+  /** v3.1: mikro-laboratuvarlı; v3.2: parçalı anlatım; v3.3: doğrudan canlı görsel sahneler (sıfır boş geçiş). */
+  schemaVersion?: '3.1' | '3.2' | '3.3';
   topicId: number;
   courseLabel: string;
   sceneId: V3SceneId;

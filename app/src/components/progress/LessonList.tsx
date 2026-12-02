@@ -4,8 +4,9 @@
 // çözülen soru ve çubuk; dokununca /ilerlemem/[ders] raporu açılır (ünite grafiği, konular). İsabet en az
 // MASTERY_RULES.minSolvedToJudge soruda gösterilir.
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, BookOpen } from 'lucide-react';
 import { useTopicMastery } from '@/app/src/hooks/useTopicMastery';
+import { useTopicContentProgress } from '@/app/src/hooks/useTopicContentProgress';
 import { accuracyTone, lessonHref, totalsOf } from '@/app/src/lib/lessonReports';
 import { MASTERY_RULES } from '@/app/src/lib/topicMastery';
 import { SubjectIcon } from '@/app/src/components/home/SubjectIcon';
@@ -68,6 +69,7 @@ const CARD = `group flex flex-col gap-3 rounded-2xl p-4 ${r.panel}`;
 
 export function LessonList() {
   const { data: mastery, error, isLoading } = useTopicMastery();
+  const { data: contentMap } = useTopicContentProgress();
 
   return (
     <section aria-labelledby="ders-raporlari" className="flex flex-col gap-3">
@@ -106,6 +108,13 @@ export function LessonList() {
                 </li>
               );
             }
+            const allTopics = l.units.flatMap((u) => u.topics);
+            const totalTopics = allTopics.length;
+            const studiedTopics = allTopics.filter((tp) => {
+              const cp = contentMap?.[tp.id];
+              return Boolean(cp?.isCompleted || cp?.lastViewedAt || tp.solved > 0);
+            }).length;
+            const readCompletedTopics = allTopics.filter((tp) => Boolean(contentMap?.[tp.id]?.isCompleted)).length;
             return (
               <li key={l.id}>
                 <Link href={lessonHref(l.slug)} className={`${CARD} ${r.itemHover} transition-transform hover:-translate-y-0.5`}>
@@ -139,6 +148,33 @@ export function LessonList() {
                     <span className="h-full bg-emerald-500" style={{ width: `${(t.correct / t.total) * 100}%` }} />
                     <span className="h-full bg-rose-500" style={{ width: `${((t.solved - t.correct) / t.total) * 100}%` }} />
                   </span>
+                  {/* Ünite & konu okuma özeti */}
+                  {totalTopics > 0 && (
+                    <div className="flex items-center justify-between gap-2 border-t border-[var(--edge)] pt-2 text-[11px] text-muted-foreground">
+                      <span className="inline-flex items-center gap-1 font-medium">
+                        <BookOpen className="h-3 w-3 opacity-75" aria-hidden="true" />
+                        {studiedTopics}/{totalTopics} konu
+                        {readCompletedTopics > 0 ? ` · ${readCompletedTopics} okundu` : ''}
+                      </span>
+                      {l.units.length > 0 && (
+                        <span className="inline-flex items-center gap-1" title={`${l.units.length} ünite durumu`}>
+                          {l.units.slice(0, 8).map((u) => {
+                            const hasWeak = u.topics.some((tp) => tp.state === 'weak');
+                            const allDone = u.topics.length > 0 && u.topics.every((tp) => tp.state === 'learned' || Boolean(contentMap?.[tp.id]?.isCompleted));
+                            const anyTouched = u.topics.some((tp) => tp.solved > 0 || Boolean(contentMap?.[tp.id]?.lastViewedAt));
+                            const dotCls = hasWeak
+                              ? 'bg-rose-500'
+                              : allDone
+                                ? 'bg-emerald-500'
+                                : anyTouched
+                                  ? 'bg-cyan-500'
+                                  : 'bg-zinc-300 dark:bg-white/15';
+                            return <i key={u.key} className={`h-1.5 w-3 rounded-full ${dotCls}`} aria-hidden="true" />;
+                          })}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </Link>
               </li>
             );

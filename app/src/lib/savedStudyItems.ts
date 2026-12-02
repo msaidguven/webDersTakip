@@ -253,3 +253,71 @@ export async function fetchMySavedRefs(
     savedQuestionIds: new Set((row?.saved_question_ids ?? []).map(Number)),
   };
 }
+
+export interface WrongQuestionItem {
+  questionId: number;
+  topicId: number | null;
+  lessonId: number | null;
+  gradeName: string | null;
+  lessonName: string | null;
+  unitTitle: string | null;
+  topicTitle: string | null;
+  href: string;
+  wrongAttempts: number;
+  correctAttempts: number;
+  totalAttempts: number;
+  lastAnswerCorrect: boolean;
+  lastAnswerAt: string | null;
+  nextReviewAt: string | null;
+  isSaved: boolean;
+  question: SavedQuestionPayload | null;
+}
+
+type WrongQuestionRow = {
+  question_id: number | string;
+  topic_id: number | string | null;
+  lesson_id: number | string | null;
+  grade_name: string | null;
+  lesson_name: string | null;
+  unit_title: string | null;
+  topic_title: string | null;
+  href: string;
+  wrong_attempts: number;
+  correct_attempts: number;
+  total_attempts: number;
+  last_answer_correct: boolean;
+  last_answer_at: string | null;
+  next_review_at: string | null;
+  is_saved: boolean;
+  question_payload?: RawQuestionPayload | null;
+};
+
+export async function fetchMyWrongQuestions(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: SupabaseClient<any, any, any>,
+  opts: { gradeId?: number | null; limit?: number } = {}
+): Promise<WrongQuestionItem[]> {
+  const { data, error } = await supabase.rpc('get_my_wrong_questions', {
+    p_grade_id: opts.gradeId ?? null,
+    p_limit: opts.limit ?? 60,
+  });
+  if (error) return [];
+  return ((data as WrongQuestionRow[] | null) ?? []).map((r) => ({
+    questionId: Number(r.question_id),
+    topicId: r.topic_id != null ? Number(r.topic_id) : null,
+    lessonId: r.lesson_id != null ? Number(r.lesson_id) : null,
+    gradeName: r.grade_name,
+    lessonName: r.lesson_name,
+    unitTitle: r.unit_title,
+    topicTitle: r.topic_title,
+    href: r.href,
+    wrongAttempts: Number(r.wrong_attempts ?? 0),
+    correctAttempts: Number(r.correct_attempts ?? 0),
+    totalAttempts: Number(r.total_attempts ?? 0),
+    lastAnswerCorrect: Boolean(r.last_answer_correct),
+    lastAnswerAt: r.last_answer_at ?? null,
+    nextReviewAt: r.next_review_at ?? null,
+    isSaved: Boolean(r.is_saved),
+    question: mapQuestionPayload(r.question_payload),
+  }));
+}

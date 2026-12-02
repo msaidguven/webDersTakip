@@ -164,6 +164,7 @@ async function hydrateLessonV3(
   return {
     lesson: {
       version: 3,
+      schemaVersion: lesson.schemaVersion,
       topicId: lesson.topicId,
       courseLabel: lesson.courseLabel,
       sceneId: lesson.sceneId,

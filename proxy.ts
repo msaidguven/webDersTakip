@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import type { NextRequest } from 'next/server';
+import { publicUrl } from '@/app/src/lib/site';
 
 // Eski site sürümünde konu adresleri "fb-5-4-3-..." gibi kod önekiyle başlıyordu
 // (ör. fb-5-4-3-tam-golgenin-olusumu). Artık slug'lar sadece açıklayıcı kısmı
@@ -133,7 +134,7 @@ export async function proxy(request: NextRequest) {
 
   if (PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
     if (await isRequestBanned(request, response)) {
-      const redirect = NextResponse.redirect(new URL('/banned', request.url));
+      const redirect = NextResponse.redirect(publicUrl('/banned', request));
       response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
       return redirect;
     }
@@ -154,7 +155,7 @@ export async function proxy(request: NextRequest) {
   if (unitMatch && !pathname.startsWith('/admin') && !pathname.startsWith('/api')) {
     const fixed = [...segments];
     fixed[unitIndex] = unitMatch[1];
-    const url = new URL(`/${fixed.join('/')}`, request.url);
+    const url = publicUrl(`/${fixed.join('/')}`, request);
     url.search = request.nextUrl.search;
     return NextResponse.redirect(url, 308);
   }
@@ -163,13 +164,13 @@ export async function proxy(request: NextRequest) {
     const prefixMatch = segments[3].match(LEGACY_TOPIC_SLUG);
     if (prefixMatch) {
       const newPath = `/${segments[0]}/${segments[1]}/${segments[2]}/${prefixMatch[1]}`;
-      return NextResponse.redirect(new URL(newPath, request.url), 308);
+      return NextResponse.redirect(publicUrl(newPath, request), 308);
     }
 
     const sorularMatch = segments[3].match(LEGACY_SORULAR_SUFFIX);
     if (sorularMatch) {
       const newPath = `/soru-bankasi/${segments[0]}/${segments[1]}/${segments[2]}/${sorularMatch[1]}`;
-      return NextResponse.redirect(new URL(newPath, request.url), 308);
+      return NextResponse.redirect(publicUrl(newPath, request), 308);
     }
   }
 

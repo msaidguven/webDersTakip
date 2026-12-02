@@ -75,6 +75,8 @@ test('İngilizce / Latince / Bilişim telaffuzları ve kısaltmalar', () => {
   assert.equal(toSpeech('Schwann, Virchow ve Leeuwenhoek hücre teorisine katkı sağladı.'), 'Şvan, Virkov ve Lövenhuk hücre teorisine katkı sağladı.');
   assert.equal(toSpeech('James Webb Uzay Teleskobu'), 'Ceyms Veb Uzay Teleskobu');
   assert.equal(toSpeech('Wi-Fi, Bluetooth, JPEG, MP3 ve .docx dosyaları'), 'Vay Fay, Blutut, jeypeg, em pe üç ve nokta dok iks dosyaları');
+  assert.equal(toSpeech('Chrome, Firefox ve Microsoft Edge tarayıcıları'), 'Krom, Fayırfoks ve Maykrosoft Edge tarayıcıları');
+  assert.equal(toSpeech('Web 2.0 ve intitle: komutu'), 'Veb iki sıfır ve in taytıl iki nokta komutu');
   assert.equal(toSpeech('TÜRKSAT 3A ve TÜRKSAT 4B uyduları'), 'Türksat 3 A ve Türksat 4 Be uyduları');
   assert.equal(toSpeech('UNESCO ve TÜBİTAK projeleri'), 'Unesco ve Tübitak projeleri');
 });

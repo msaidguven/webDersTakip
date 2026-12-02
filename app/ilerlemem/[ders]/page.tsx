@@ -12,9 +12,11 @@ import Link from 'next/link';
 import { notFound, useParams } from 'next/navigation';
 import { useSWRConfig } from 'swr';
 import { Chakra_Petch, Inter, JetBrains_Mono } from 'next/font/google';
-import { ArrowLeft, ChevronLeft, Loader2, Play } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, ChevronLeft, Loader2, Play } from 'lucide-react';
 import { useAuth } from '../../src/context/AuthContext';
 import { useTopicMastery } from '../../src/hooks/useTopicMastery';
+import { useTopicContentProgress } from '../../src/hooks/useTopicContentProgress';
+import type { TopicContentProgress } from '../../src/lib/topicContentProgress';
 import { onQuizModalClosed } from '../../src/lib/panelRefreshBridge';
 import { topicTestEndpoint, useQuizTestLauncher, type QuizTestConflict } from '../../src/hooks/useQuizTestLauncher';
 import { AuthPrompt } from '../../src/components/AuthPrompt';
@@ -134,18 +136,55 @@ function QuizNotice({ placeKey, t, quiz }: { placeKey: string; t: TopicMastery; 
   );
 }
 
-function TopicRow({ t, quiz }: { t: TopicMastery; quiz: QuizUi }) {
+function TopicRow({
+  t,
+  quiz,
+  contentProgress,
+}: {
+  t: TopicMastery;
+  quiz: QuizUi;
+  contentProgress?: TopicContentProgress;
+}) {
   const totals = totalsOf([t]);
   const { total, solved, correct } = totals;
   const placeKey = `unit-${t.id}`;
+  const isRead = Boolean(contentProgress?.isCompleted);
+  const isViewed = Boolean(contentProgress?.lastViewedAt);
   return (
     <li className={s.topic}>
-      <span className={s.topicName}>{t.title}</span>
+      <span className={s.topicName}>
+        {t.title}
+        {isRead ? (
+          <span
+            className="ml-2 inline-flex items-center gap-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 align-middle"
+            title="Konu anlatımını bitirdin"
+          >
+            <Check className="h-2.5 w-2.5" aria-hidden="true" /> Okundu
+          </span>
+        ) : isViewed ? (
+          <span
+            className="ml-2 inline-flex items-center rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-700 dark:text-cyan-300 align-middle"
+            title="Konu anlatımını açtın"
+          >
+            Okunuyor
+          </span>
+        ) : null}
+      </span>
       <div className={s.topicRight}>
         <span className={s.topicData}>
           <TopicBar totals={totals} />
           <span className={s.topicStats}>{total === 0 ? 'Yakında' : `${solved}/${total} çözüldü · ${correct} doğru · ${solved - correct} yanlış`}</span>
         </span>
+        {t.contentHref && (
+          <Link
+            href={t.contentHref}
+            aria-label={`${t.title} konu anlatımını oku`}
+            title="Konu anlatımını oku"
+            className={s.playBtn}
+          >
+            <BookOpen className={s.playIcon} aria-hidden="true" />
+          </Link>
+        )}
         {t.test && (
           <SolveButton
             placeKey={placeKey}
@@ -291,7 +330,15 @@ function QuestionBreakdownChart({ totals }: { totals: Totals }) {
   );
 }
 
-function UnitPanels({ units, quiz }: { units: UnitReport[]; quiz: QuizUi }) {
+function UnitPanels({
+  units,
+  quiz,
+  contentMap,
+}: {
+  units: UnitReport[];
+  quiz: QuizUi;
+  contentMap?: Record<number, TopicContentProgress>;
+}) {
   return (
     <div className={s.units}>
       {units.map((u, i) => (
@@ -304,7 +351,7 @@ function UnitPanels({ units, quiz }: { units: UnitReport[]; quiz: QuizUi }) {
             <StatusChip totals={u.totals} />
           </header>
           <ul className={cx(s.topics, s.topicList)}>
-            {u.topics.map((t) => <TopicRow key={t.id} t={t} quiz={quiz} />)}
+            {u.topics.map((t) => <TopicRow key={t.id} t={t} quiz={quiz} contentProgress={contentMap?.[t.id]} />)}
           </ul>
         </section>
       ))}
@@ -348,6 +395,7 @@ export default function LessonReportPage() {
   const { user, loading } = useAuth();
   const { mutate } = useSWRConfig();
   const { data: mastery, error: mErr } = useTopicMastery();
+  const { data: contentMap } = useTopicContentProgress();
 
   const refreshProgress = useCallback(
     () => void mutate((key) => Array.isArray(key) && REFRESH_KEYS.has(key[0])),
@@ -402,6 +450,9 @@ export default function LessonReportPage() {
 
   const learned = lesson.counts.learned;
   const topicTotal = lesson.topics.length + lesson.upcoming;
+  const readCompleted = lesson.units
+    .flatMap((u) => u.topics)
+    .filter((tp) => Boolean(contentMap?.[tp.id]?.isCompleted)).length;
   const tone = accuracyTone(totals.accuracy);
   const solvedPct = totals.total > 0 ? Math.round((totals.solved / totals.total) * 100) : 0;
   const wrongTotal = Math.max(0, totals.solved - totals.correct);
@@ -475,7 +526,9 @@ export default function LessonReportPage() {
           </div>
           <Segments ratio={topicTotal ? learned / topicTotal : 0} label={`${topicTotal} konunun ${learned} tanesi öğrenildi`} />
           <p className={s.moduleSub}>
-            {learned === 0 ? 'Henüz tamamlanan konu yok' : `${topicTotal} konudan ${learned} tanesi öğrenildi`}
+            {learned === 0 && readCompleted === 0
+              ? 'Henüz tamamlanan konu yok'
+              : `${learned} konu testle öğrenildi · ${readCompleted} konu okundu`}
           </p>
         </div>
       </div>
@@ -495,7 +548,7 @@ export default function LessonReportPage() {
             <span><i className={s.dot} style={{ background: '#E11D48' }} aria-hidden="true" />Yanlış</span>
             <span><i className={s.dot} style={{ background: 'var(--track)' }} aria-hidden="true" />Çözülmedi</span>
           </div>
-          <UnitPanels units={units} quiz={quiz} />
+          <UnitPanels units={units} quiz={quiz} contentMap={contentMap} />
         </section>
       )}
 

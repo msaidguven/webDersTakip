@@ -8,6 +8,7 @@ import { parseDailyGoal, type DailyGoal } from '@/app/src/lib/dashboardStreak';
 
 export interface MyProfileBasics {
   fullName: string | null;
+  gradeId: number | null;
   gradeName: string | null;
   gradeSlug: string | null;
   dailyGoal: DailyGoal;
@@ -21,10 +22,10 @@ export function useMyProfileBasics(): MyProfileBasics | null {
       const { data: profile } = await supabase.from('profiles').select('full_name, grade_id, daily_goal').eq('id', user!.id).maybeSingle();
       const row = profile as { full_name: string | null; grade_id: number | null; daily_goal?: number } | null;
       const dailyGoal = parseDailyGoal(row?.daily_goal);
-      if (!row?.grade_id) return { fullName: row?.full_name ?? null, gradeName: null, gradeSlug: null, dailyGoal };
+      if (!row?.grade_id) return { fullName: row?.full_name ?? null, gradeId: null, gradeName: null, gradeSlug: null, dailyGoal };
       const { data: grade } = await supabase.from('grades').select('name, slug').eq('id', row.grade_id).maybeSingle();
       const g = grade as { name: string | null; slug: string | null } | null;
-      return { fullName: row.full_name, gradeName: g?.name ?? null, gradeSlug: g?.slug ?? null, dailyGoal };
+      return { fullName: row.full_name, gradeId: row.grade_id, gradeName: g?.name ?? null, gradeSlug: g?.slug ?? null, dailyGoal };
     },
     { revalidateOnFocus: false }
   );

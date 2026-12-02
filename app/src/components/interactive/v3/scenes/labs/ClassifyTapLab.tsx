@@ -2,12 +2,22 @@
 
 // Motor 5: Tek Dokunuşla Ayır (classify_tap).
 // Ortada tek bir gerçek örnek kart, altta 2-3 büyük kategori butonu.
-// Öğrenci kendi karar vererek her örneği doğru gruba ayırır; 1 saniyede anlaşılır, tek ekrana sığar.
-import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Lightbulb, Sparkles } from 'lucide-react';
+// Öğrenci her örneği doğru gruba ayırır; kart okları veya üstteki ilerleme noktalarıyla
+// örnekler arasında serbestçe ileri-geri gezebilir ve çözülmüş örneklerin açıklamasını tekrar okuyabilir.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, ChevronLeft, Lightbulb, Sparkles } from 'lucide-react';
 import { lessonSound } from '@/app/src/lib/interactiveLesson/sound';
 import type { V3ClassifyTapVisual } from '@/app/src/lib/interactiveLesson/typesV3';
 import { ACCENT_PALETTES, ITEM_JEWELS, type AccentKey } from './labTheme';
+import { LabCardNavHeader, LabProgressDots } from './LabStepControls';
+
+function findNextUnsolvedIndex(current: number, total: number, solvedSet: Set<number>): number {
+  for (let offset = 1; offset < total; offset++) {
+    const candidate = (current + offset) % total;
+    if (!solvedSet.has(candidate)) return candidate;
+  }
+  return current;
+}
 
 export function ClassifyTapLab({
   visual,
@@ -23,49 +33,87 @@ export function ClassifyTapLab({
   const palette = ACCENT_PALETTES[accent];
   const jewels = ITEM_JEWELS[accent];
   const [cardIdx, setCardIdx] = useState(0);
-  const [status, setStatus] = useState<'idle' | 'ok' | 'wrong'>('idle');
+  const [solvedIndices, setSolvedIndices] = useState<number[]>([]);
   const [wrongBucketIdx, setWrongBucketIdx] = useState<number | null>(null);
-  const [done, setDone] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const completedRef = useRef(false);
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
+  const clearTimer = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
   }, []);
 
+  useEffect(() => clearTimer, [clearTimer]);
+
   const total = visual.cards.length;
+  const solvedSet = useMemo(() => new Set(solvedIndices), [solvedIndices]);
+  const allSolved = total > 0 && solvedIndices.length >= total;
   const currentCard = visual.cards[cardIdx];
+  const isCurrentSolved = solvedSet.has(cardIdx);
+  const status: 'idle' | 'ok' | 'wrong' = isCurrentSolved
+    ? 'ok'
+    : wrongBucketIdx !== null
+      ? 'wrong'
+      : 'idle';
+
+  const goToCard = useCallback(
+    (idx: number) => {
+      if (total === 0) return;
+      const clamped = Math.max(0, Math.min(idx, total - 1));
+      clearTimer();
+      lessonSound().unlock();
+      if (soundOn) lessonSound().sfx('tap');
+      setShowSummary(false);
+      setCardIdx(clamped);
+      setWrongBucketIdx(null);
+    },
+    [clearTimer, soundOn, total],
+  );
+
+  const openSummary = useCallback(() => {
+    if (!allSolved) return;
+    clearTimer();
+    lessonSound().unlock();
+    if (soundOn) lessonSound().sfx('tap');
+    setShowSummary(true);
+    setWrongBucketIdx(null);
+  }, [allSolved, clearTimer, soundOn]);
 
   const handleChooseBucket = (bucketIdx: number) => {
-    if (done || status === 'ok' || !currentCard) return;
+    if (showSummary || isCurrentSolved || !currentCard) return;
     lessonSound().unlock();
 
     if (bucketIdx === currentCard.bucketIndex) {
+      clearTimer();
       setWrongBucketIdx(null);
-      setStatus('ok');
-      const isLast = cardIdx + 1 >= total;
+      const nextSolved = solvedSet.has(cardIdx) ? solvedIndices : [...solvedIndices, cardIdx];
+      const nextSolvedSet = new Set(nextSolved);
+      setSolvedIndices(nextSolved);
 
-      if (isLast) {
+      if (nextSolved.length >= total) {
         if (!completedRef.current) {
           completedRef.current = true;
           if (onComplete) onComplete();
           else if (soundOn) lessonSound().sfx('ok');
+        } else if (soundOn) {
+          lessonSound().sfx('ok');
         }
         timerRef.current = setTimeout(() => {
-          setDone(true);
+          setShowSummary(true);
         }, 850);
       } else {
         if (soundOn) lessonSound().sfx('ok');
+        const nextIdx = findNextUnsolvedIndex(cardIdx, total, nextSolvedSet);
         timerRef.current = setTimeout(() => {
-          setCardIdx((i) => i + 1);
-          setStatus('idle');
+          setCardIdx(nextIdx);
+          setWrongBucketIdx(null);
         }, 950);
       }
     } else {
       setWrongBucketIdx(bucketIdx);
-      setStatus('wrong');
       if (soundOn) lessonSound().sfx('retry');
     }
   };
@@ -73,9 +121,26 @@ export function ClassifyTapLab({
   const bucketGridClass =
     visual.buckets.length === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2';
 
+  const dotItems = useMemo(
+    () =>
+      visual.cards.map((_, i) => {
+        const done = solvedSet.has(i);
+        const active = !showSummary && i === cardIdx;
+        return {
+          label: `Örnek ${i + 1}${done ? ' (tamamlandı)' : ''}`,
+          done,
+          active,
+        };
+      }),
+    [cardIdx, showSummary, solvedSet, visual.cards],
+  );
+
+  const canPrev = cardIdx > 0;
+  const canNext = cardIdx + 1 < total || (allSolved && !showSummary);
+
   return (
     <div className="flex w-full flex-col items-center gap-3 px-1 py-1 sm:gap-3.5 sm:px-2">
-      {/* Üst Satır: Net Görev + İlerleme Noktaları */}
+      {/* Üst Satır: Net Görev + Tıklanabilir İlerleme Noktaları */}
       <div className="flex w-full flex-wrap items-center justify-between gap-2">
         <p
           className="m-0 font-extrabold leading-snug"
@@ -84,35 +149,34 @@ export function ClassifyTapLab({
           {visual.task}
         </p>
 
-        <div className="flex items-center gap-1.5" aria-label={`${done ? total : cardIdx} / ${total}`}>
-          {visual.cards.map((_, i) => {
-            const passed = done || i < cardIdx || (i === cardIdx && status === 'ok');
-            const active = !done && i === cardIdx && status !== 'ok';
-            return (
-              <span
-                key={i}
-                className={`h-2.5 rounded-full transition-all duration-200 ${
-                  passed
-                    ? 'w-5 bg-emerald-500'
-                    : active
-                      ? 'w-5 bg-sky-500'
-                      : 'w-2.5 bg-slate-200'
-                }`}
-              />
-            );
-          })}
-        </div>
+        <LabProgressDots
+          items={dotItems}
+          ariaLabel={`${solvedIndices.length} / ${total} örnek tamamlandı`}
+          onSelect={goToCard}
+        />
       </div>
 
-      {done ? (
+      {showSummary ? (
         /* Tamamlandı: Öğrencinin ayırdığı örneklerin temiz özet tablosu */
         <div className="flex w-full flex-col gap-2.5">
           <div
-            className="flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 font-extrabold text-emerald-800"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 font-extrabold text-emerald-800"
             style={{ fontSize: 'var(--fs-sm)' }}
           >
-            <Sparkles className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-            <span>Harika! {total} örneğin hepsini doğru ayırdın.</span>
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              <span>Harika! {total} örneğin hepsini doğru ayırdın.</span>
+            </div>
+            {total > 0 && (
+              <button
+                type="button"
+                onClick={() => goToCard(cardIdx)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-emerald-300 bg-white px-2.5 py-1 text-xs font-extrabold text-emerald-800 shadow-sm transition-colors hover:bg-emerald-100"
+              >
+                <ChevronLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Örneklere Dön</span>
+              </button>
+            )}
           </div>
 
           <div className={`grid w-full gap-2.5 ${bucketGridClass}`}>
@@ -152,7 +216,7 @@ export function ClassifyTapLab({
         /* Aktif Kart + Büyük Kategori Düğmeleri */
         <>
           <div
-            className={`relative flex w-full max-w-xl flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl border-2 px-5 py-4 text-center transition-all duration-200 ${
+            className={`relative flex w-full max-w-xl flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border-2 px-4 py-3.5 text-center transition-all duration-200 sm:px-5 sm:py-4 ${
               status === 'ok'
                 ? 'border-emerald-400 bg-emerald-50/80'
                 : status === 'wrong'
@@ -178,12 +242,18 @@ export function ClassifyTapLab({
                     : palette.topStrip,
               }}
             />
-            <span
-              className="font-bold text-slate-400"
-              style={{ fontSize: 'var(--fs-sm)' }}
-            >
-              Örnek {cardIdx + 1} / {total}
-            </span>
+            <LabCardNavHeader
+              label={`Örnek ${cardIdx + 1} / ${total}`}
+              solved={isCurrentSolved}
+              canPrev={canPrev}
+              canNext={canNext}
+              prevLabel="Önceki örnek"
+              nextLabel={cardIdx + 1 < total ? 'Sonraki örnek' : 'Özeti gör'}
+              onPrev={() => goToCard(cardIdx - 1)}
+              onNext={() => (cardIdx + 1 < total ? goToCard(cardIdx + 1) : openSummary())}
+              showSummaryButton={allSolved}
+              onOpenSummary={openSummary}
+            />
             <p
               className="m-0 font-black tracking-tight text-slate-900"
               style={{ fontSize: 'var(--fs-choice)' }}
@@ -204,15 +274,19 @@ export function ClassifyTapLab({
                   type="button"
                   disabled={status === 'ok'}
                   onClick={() => handleChooseBucket(bIdx)}
-                  className={`inline-flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 px-4 py-2.5 font-black transition-all duration-150 active:translate-y-0.5 ${
+                  className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border-2 px-4 py-2.5 font-black transition-all duration-150 ${
+                    status === 'ok' ? 'cursor-default' : 'cursor-pointer active:translate-y-0.5'
+                  } ${
                     isOkBtn
                       ? 'border-emerald-500 bg-emerald-500 text-white shadow-md'
                       : isWrongBtn
                         ? 'border-amber-300 bg-amber-50 text-amber-800 opacity-70'
-                        : 'bg-white text-slate-900 hover:-translate-y-0.5'
+                        : status === 'ok'
+                          ? 'border-slate-200 bg-white/70 text-slate-400 opacity-60'
+                          : 'bg-white text-slate-900 hover:-translate-y-0.5'
                   }`}
                   style={
-                    !isOkBtn && !isWrongBtn
+                    !isOkBtn && !isWrongBtn && status !== 'ok'
                       ? {
                           borderColor: jewel.border,
                           background: jewel.softBg,

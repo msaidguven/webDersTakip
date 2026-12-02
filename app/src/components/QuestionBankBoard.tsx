@@ -15,12 +15,12 @@
 // Giriş yapmış ÖĞRENCİ yalnız testte çözdüğü soruları istatistikleriyle görür, cevap anahtarı
 // açık (bkz. useQuestionBankViewer); misafir, öğretmen ve admin tüm listeyi.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Award, CheckCircle2, ChevronDown, MessageCircle, Minus, Plus, RotateCcw, X, XCircle } from 'lucide-react';
+import { Award, CheckCircle2, ChevronDown, MessageCircle, Minus, Monitor, Plus, RotateCcw, X, XCircle } from 'lucide-react';
 import { formatQuestionContext, type QuizQuestion } from '@/app/src/lib/quizQuestionTypes';
 import { QuestionAnswerKeyItem, TYPE_LABELS } from '@/app/src/components/QuizClient';
 import QuestionCardHeader, { SaveQuestionButton, ShareQuestionButton } from '@/app/src/components/QuestionCardHeader';
 import UnitDiscussion from '@/app/src/components/UnitDiscussion';
-import { useIsAdmin } from '@/app/src/hooks/useIsAdmin';
+import { useIsAdmin, useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { fetchMySavedRefs } from '@/app/src/lib/savedStudyItems';
 import { FOCUS_QUESTION_EVENT } from '@/app/src/lib/soruBankasiEvents';
@@ -28,6 +28,8 @@ import { useQuestionBankViewer, type QuestionStat } from '@/app/src/hooks/useQue
 import QuestionBankOptik, { OptikRail, type OptikStatus } from '@/app/src/components/QuestionBankOptik';
 import { StudentTopicScorecard, type StudentQuestionView } from '@/app/src/components/StudentTopicScorecard';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
+import { TeacherWhatsAppShare } from '@/app/src/components/teacher/TeacherWhatsAppShare';
+import { QuestionBoardModeModal } from '@/app/src/components/teacher/QuestionBoardModeModal';
 
 // Kapatma: X / Escape / backdrop tıklaması — bkz. QuizModal.tsx'teki aynı desen
 // (bu sayfada route değişmediği için o component'i doğrudan kullanamıyoruz, aynı
@@ -155,6 +157,9 @@ export default function QuestionBankBoard({
   lessonId,
   unitId,
   commentCounts,
+  topicTitle,
+  gradeName,
+  lessonName,
 }: {
   questions: QuizQuestion[];
   basePath: string;
@@ -162,8 +167,14 @@ export default function QuestionBankBoard({
   lessonId: number;
   unitId: number;
   commentCounts: Record<number, number>;
+  topicTitle?: string;
+  gradeName?: string;
+  lessonName?: string;
 }) {
   const isAdmin = useIsAdmin();
+  const profileRole = useProfileRole();
+  const isTeacherOrAdmin = profileRole === 'teacher' || profileRole === 'admin';
+  const [boardModeOpen, setBoardModeOpen] = useState(false);
   const { user, supabase } = useAuth();
   const [questions, setQuestions] = useState(initialQuestions);
   const [savedQuestionIds, setSavedQuestionIds] = useState<Set<number>>(() => new Set());
@@ -375,14 +386,36 @@ export default function QuestionBankBoard({
             ) : (
               <p className="text-muted-foreground">Bir şık seç, cevabın anında kontrol edilsin.</p>
             )}
-            <div className="hidden sm:flex items-center gap-0.5 rounded-lg border border-default bg-background" role="group" aria-label="Yazı boyutu">
-              <button type="button" onClick={() => setScale((v) => Math.max(MIN_SCALE, Math.round((v - SCALE_STEP) * 100) / 100))} disabled={scale <= MIN_SCALE} aria-label="Yazıyı küçült" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-default disabled:opacity-40">
-                <Minus className="h-4 w-4" />
-              </button>
-              <span className="w-10 text-center text-xs font-semibold text-muted-foreground">%{Math.round(scale * 100)}</span>
-              <button type="button" onClick={() => setScale((v) => Math.min(MAX_SCALE, Math.round((v + SCALE_STEP) * 100) / 100))} disabled={scale >= MAX_SCALE} aria-label="Yazıyı büyüt" title="Yazıyı büyüt (akıllı tahta için)" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-default disabled:opacity-40">
-                <Plus className="h-4 w-4" />
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {isTeacherOrAdmin && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setBoardModeOpen(true)}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-500/18 dark:text-indigo-300"
+                    title="Soruları sınıfta tek tek, cevaplar gizli sun"
+                  >
+                    <Monitor className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Akıllı Tahta Modu</span>
+                  </button>
+                  <TeacherWhatsAppShare
+                    kind="test"
+                    topicTitle={topicTitle ?? 'Konu Testi'}
+                    gradeName={gradeName}
+                    lessonName={lessonName}
+                    path={basePath}
+                  />
+                </>
+              )}
+              <div className="hidden sm:flex items-center gap-0.5 rounded-lg border border-default bg-background" role="group" aria-label="Yazı boyutu">
+                <button type="button" onClick={() => setScale((v) => Math.max(MIN_SCALE, Math.round((v - SCALE_STEP) * 100) / 100))} disabled={scale <= MIN_SCALE} aria-label="Yazıyı küçült" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-default disabled:opacity-40">
+                  <Minus className="h-4 w-4" />
+                </button>
+                <span className="w-10 text-center text-xs font-semibold text-muted-foreground">%{Math.round(scale * 100)}</span>
+                <button type="button" onClick={() => setScale((v) => Math.min(MAX_SCALE, Math.round((v + SCALE_STEP) * 100) / 100))} disabled={scale >= MAX_SCALE} aria-label="Yazıyı büyüt" title="Yazıyı büyüt (akıllı tahta için)" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-default disabled:opacity-40">
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           </div>
           {typeCounts.length > 1 && (
@@ -500,6 +533,15 @@ export default function QuestionBankBoard({
           </CommentsModal>
         );
       })()}
+      {isTeacherOrAdmin && (
+        <QuestionBoardModeModal
+          open={boardModeOpen}
+          onClose={() => setBoardModeOpen(false)}
+          questions={matching.length > 0 ? matching : shownQuestions}
+          title={topicTitle ?? 'Soru Bankası'}
+          subtitle={[gradeName, lessonName].filter(Boolean).join(' · ') || undefined}
+        />
+      )}
     </>
   );
 }

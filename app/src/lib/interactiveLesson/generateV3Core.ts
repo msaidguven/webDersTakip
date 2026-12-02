@@ -37,7 +37,7 @@ export function buildLessonV3Prompt(src: LessonSource, previousErrors?: string):
     src.terms.map((t) => `- ${t.slug}: ${t.title} — ${t.description}`).join('\n') ||
     '(Anahtar kavram kaydı yok — kavram tanımlarını doğrudan kitap metninden kısa ve net yaz)';
 
-  return `Sen ortaokul öğrencileri için "Atom Keşif Dünyası" v3 oyunlaştırılmış ETKİLEŞİMLİ DERS üreten uzman bir eğitim tasarımcısısın.
+  return `Sen ortaokul öğrencileri için "Atom Keşif Dünyası" v3.3 resimli, sade ve doğrudan akışlı ETKİLEŞİMLİ DERS üreten uzman bir eğitim tasarımcısısın.
 Konu: ${src.grade} ${src.lesson} · "${src.title}".
 Maskotumuzun adı "${ROBOT_NAME}".
 
@@ -48,6 +48,12 @@ ANAHTAR KAVRAMLAR (Kavram Avı oyun turlarında öncelikle bunları kullan):
 ${termsText}
 
 PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
+0. BU ÜRETİM v3.3 ŞABLONUDUR:
+   - Öğrenci her anlatım adımında doğrudan görsel + kısa bilgi sahnesi görmelidir; boş geçiş, yalnızca başlık veya yalnızca dekoratif ekran üretme.
+   - Her beat'in "visual" alanı zorunludur. Öğretim beat'lerinde bilgiyi somutlaştıran highlight, compare, steps, cards veya equation kullan; uygulama beat'lerinde uygun mikro-laboratuvarı kullan.
+   - v3.3 akışında "narrationSteps" üretme. Her beat için tek parça, doğal ve 20-35 kelimelik "narration" yaz. Görsel sahne kendi içinde doğrudan oynatılmalıdır.
+   - Her bölümün ilk 1-2 beat'i kavramı resimli ve sade biçimde öğretmeli; mikro-laboratuvar daha sonra gelmelidir. Bir bölümde 1-2 laboratuvar yeterlidir.
+   - Kaynakta veya verilen bağlamda güvenilir bir görsel URL'si yoksa imageUrl uydurma; görsel anlatımı "visual" şemasıyla tamamla.
 1. HER EKRANDA YALNIZCA 1 ANA ODAK VE SIFIR PAPAĞAN TEKRARI (Mayer Çoklu Ortam İlkesi):
    - Her bölüm için 3 ila 5 adet tek-bilgi ekranı ("beats") yaz.
    - Her "fact" alanı o adımın temel tanımını veya ilkesini veren 1-2 kısa, sade, ${src.grade} düzeyinde Türkçe cümle olsun (en fazla 28 kelime) ve içindeki 1-2 kritik anahtar kavramı **kavram** biçiminde vurgulasın.
@@ -808,7 +814,7 @@ export function parseGeneratedLessonV3(
   return {
     lesson: {
       version: 3,
-      schemaVersion: '3.2',
+      schemaVersion: '3.3',
       topicId: src.topicId,
       courseLabel: `${src.grade} ${src.lesson}`,
       sceneId: 'generic',

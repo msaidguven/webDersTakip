@@ -46,8 +46,8 @@ export function GenericVisualScene({
   /** Açılmış bir parçaya dokunulduğunda o parçayı tek başına tekrar dinletir. */
   onSelectStage?: (index: number) => void;
 }) {
-  const palette = ACCENT_PALETTES[accent];
-  const jewels = ITEM_JEWELS[accent];
+  const palette = ACCENT_PALETTES[accent] ?? ACCENT_PALETTES.sky;
+  const jewels = ITEM_JEWELS[accent] ?? ITEM_JEWELS.sky;
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -96,20 +96,22 @@ export function GenericVisualScene({
       </span>
     ) : null;
 
+  const renderTitleFallback = () => (
+    <div className="flex w-full flex-col items-center justify-center gap-3 py-7 text-center">
+      <span
+        className="grid h-14 w-14 place-items-center rounded-2xl text-white shadow-lg"
+        style={{ background: palette.badgeBg }}
+      >
+        <Sparkles className="h-7 w-7" aria-hidden="true" />
+      </span>
+      <p className="m-0 font-black text-slate-900" style={{ fontSize: 'var(--fs-body)' }}>
+        {title}
+      </p>
+    </div>
+  );
+
   if (!visual) {
-    return (
-      <div className="flex w-full flex-col items-center justify-center gap-3 py-7 text-center">
-        <span
-          className="grid h-14 w-14 place-items-center rounded-2xl text-white shadow-lg"
-          style={{ background: palette.badgeBg }}
-        >
-          <Sparkles className="h-7 w-7" aria-hidden="true" />
-        </span>
-        <p className="m-0 font-black text-slate-900" style={{ fontSize: 'var(--fs-body)' }}>
-          {title}
-        </p>
-      </div>
-    );
+    return renderTitleFallback();
   }
 
   if (visual.kind === 'filter_sandbox') {
@@ -465,59 +467,64 @@ export function GenericVisualScene({
     );
   }
 
-  // cards — kart sayısına göre otomatik dengeli ızgara (orphan yok)
-  const cardGridClass =
-    visual.items.length === 1
-      ? 'grid-cols-1 max-w-xl mx-auto'
-      : visual.items.length === 2 || visual.items.length === 4
-        ? 'grid-cols-1 sm:grid-cols-2'
-        : 'grid-cols-1 md:grid-cols-3';
+  if (visual.kind === 'cards' && Array.isArray(visual.items)) {
+    // cards — kart sayısına göre otomatik dengeli ızgara (orphan yok)
+    const cardGridClass =
+      visual.items.length === 1
+        ? 'grid-cols-1 max-w-xl mx-auto'
+        : visual.items.length === 2 || visual.items.length === 4
+          ? 'grid-cols-1 sm:grid-cols-2'
+          : 'grid-cols-1 md:grid-cols-3';
 
-  return (
-    <div ref={containerRef} className={`grid w-full gap-3 p-1.5 sm:p-2 ${cardGridClass}`}>
-      {visual.items.map((card, i) => {
-        if (!isVisible(i)) return null;
-        const jewel = jewels[i % jewels.length];
-        return (
-          <div
-            key={i}
-            {...stageHandlers(i)}
-            className={`relative flex flex-col gap-2 overflow-hidden rounded-2xl border bg-white p-4 text-left hover:-translate-y-0.5 sm:p-5 ${stageClass(i)}`}
-            style={{
-              borderColor: jewel.border,
-              background: jewel.softBg,
-              boxShadow: `0 4px 0 ${jewel.border}, 0 8px 18px rgba(15, 23, 42, 0.05)`,
-            }}
-          >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-1"
-              style={{ background: jewel.strip }}
-            />
-            <div className="flex items-center gap-2.5">
-              <span
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-black text-white shadow-sm"
-                style={{ background: jewel.badge }}
-              >
-                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-              </span>
-              <span
-                className="font-black leading-tight text-slate-900"
-                style={{ fontSize: 'var(--fs-choice)' }}
-              >
-                {card.title}
-              </span>
-              {speakingBadge(i)}
-            </div>
-            <span
-              className="font-semibold leading-snug text-slate-700"
-              style={{ fontSize: 'var(--fs-label)' }}
+    return (
+      <div ref={containerRef} className={`grid w-full gap-3 p-1.5 sm:p-2 ${cardGridClass}`}>
+        {visual.items.map((card, i) => {
+          if (!isVisible(i)) return null;
+          const jewel = jewels[i % jewels.length];
+          return (
+            <div
+              key={i}
+              {...stageHandlers(i)}
+              className={`relative flex flex-col gap-2 overflow-hidden rounded-2xl border bg-white p-4 text-left hover:-translate-y-0.5 sm:p-5 ${stageClass(i)}`}
+              style={{
+                borderColor: jewel.border,
+                background: jewel.softBg,
+                boxShadow: `0 4px 0 ${jewel.border}, 0 8px 18px rgba(15, 23, 42, 0.05)`,
+              }}
             >
-              {card.detail}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-1"
+                style={{ background: jewel.strip }}
+              />
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-black text-white shadow-sm"
+                  style={{ background: jewel.badge }}
+                >
+                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <span
+                  className="font-black leading-tight text-slate-900"
+                  style={{ fontSize: 'var(--fs-choice)' }}
+                >
+                  {card.title}
+                </span>
+                {speakingBadge(i)}
+              </div>
+              <span
+                className="font-semibold leading-snug text-slate-700"
+                style={{ fontSize: 'var(--fs-label)' }}
+              >
+                {card.detail}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // Bilinmeyen veya eski/yeni şema farkındaki visual.kind değerleri asla TypeError fırlatmaz.
+  return renderTitleFallback();
 }

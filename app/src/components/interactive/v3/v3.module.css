@@ -27,8 +27,10 @@
   --fs-label: clamp(13.5px, 1vw + 7px, 25px);
   --fs-sm: clamp(12px, 0.8vw + 6.5px, 21px);
   --fs-btn: clamp(14px, 0.95vw + 6.5px, 24px);
-  --stage-max: clamp(340px, 70vw, 1380px);
-  --visual-h: clamp(230px, 46vh, 620px);
+  --stage-max: clamp(340px, 92vw, 1680px);
+  --content-stage-max: min(var(--stage-max), 1380px);
+  --quiz-stage-max: min(var(--stage-max), 1180px);
+  --visual-h: clamp(250px, 52dvh, 660px);
   --tile-size: clamp(78px, 7.2vw, 148px);
   --bar-btn: clamp(34px, 2.5vw, 52px);
 }
@@ -41,8 +43,10 @@
   --fs-label: clamp(15px, 1.15vw + 7px, 29px);
   --fs-sm: clamp(13px, 0.92vw + 6.5px, 23px);
   --fs-btn: clamp(15px, 1.1vw + 7px, 27px);
-  --stage-max: clamp(420px, 78vw, 1580px);
-  --visual-h: clamp(300px, 54vh, 720px);
+  --stage-max: clamp(420px, 94vw, 1840px);
+  --content-stage-max: min(var(--stage-max), 1520px);
+  --quiz-stage-max: min(var(--stage-max), 1280px);
+  --visual-h: clamp(320px, 58dvh, 760px);
 }
 
 /* ==================== ÜST GECE-LACİVERT CAM OYUN HUD ==================== */
@@ -777,13 +781,13 @@
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: clamp(14px, 1.8vh, 28px) clamp(14px, 2vw, 32px) clamp(20px, 2.4vh, 32px);
+  padding: clamp(10px, 1.4vh, 22px) clamp(12px, 2vw, 32px) clamp(12px, 1.6vh, 24px);
   display: flex;
   justify-content: center;
   align-items: flex-start;
 }
 
-/* Masaüstü Sahne Köşe Sabitleri (Sol Üst Atom + Sağ Üst Bölüm Görseli Önizlemesi) */
+/* Masaüstü Sahne Köşe Sabitleri (Sol Üst Atom + Sağ Üst Bölüm Görseli Önizlemesi — üst başlık şeridiyle aynı hizada) */
 .stageAtomAnchor {
   display: none;
 }
@@ -795,12 +799,12 @@
 @media (min-width: 1024px) {
   .stageAtomAnchor {
     position: absolute;
-    top: clamp(16px, 2.2vh, 28px);
-    left: clamp(18px, 2.4vw, 36px);
+    top: clamp(10px, 1.4vh, 20px);
+    left: clamp(14px, 1.8vw, 28px);
     z-index: 12;
-    width: clamp(64px, 5.2vw, 80px);
-    height: clamp(64px, 5.2vw, 80px);
-    padding: 8px;
+    width: clamp(56px, 4.5vw, 72px);
+    height: clamp(56px, 4.5vw, 72px);
+    padding: 7px;
     border-radius: 999px;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(240, 249, 255, 0.92) 100%);
     border: 1.5px solid rgba(125, 211, 252, 0.72);
@@ -823,18 +827,18 @@
 
   .stageImagePreviewBtn {
     position: absolute;
-    top: clamp(16px, 2.2vh, 28px);
-    right: clamp(18px, 2.4vw, 36px);
+    top: clamp(12px, 1.5vh, 22px);
+    right: clamp(14px, 1.8vw, 28px);
     z-index: 12;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
-    gap: 5px;
-    padding: 6px 6px 7px;
-    border-radius: 16px;
+    gap: 8px;
+    padding: 5px 11px 5px 5px;
+    border-radius: 14px;
     background: rgba(255, 255, 255, 0.94);
     border: 1.5px solid #cbdcf0;
-    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.1);
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.09);
     cursor: zoom-in;
     transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
   }
@@ -842,20 +846,21 @@
   .stageImagePreviewBtn:hover {
     transform: translateY(-2px);
     border-color: #38bdf8;
-    box-shadow: 0 16px 32px rgba(14, 165, 233, 0.2);
+    box-shadow: 0 14px 28px rgba(14, 165, 233, 0.2);
   }
 
   .stageImagePreviewThumbWrap {
     position: relative;
-    width: clamp(96px, 8.5vw, 132px);
-    height: clamp(62px, 5.5vw, 84px);
-    border-radius: 11px;
+    width: clamp(52px, 4.4vw, 66px);
+    height: clamp(38px, 3.2vw, 46px);
+    border-radius: 9px;
     overflow: hidden;
     background: #f8fafc;
     border: 1px solid rgba(148, 163, 184, 0.22);
     display: flex;
     align-items: center;
     justify-content: center;
+    flex: none;
   }
 
   .stageImagePreviewImg {
@@ -867,22 +872,23 @@
 
   .stageImagePreviewLens {
     position: absolute;
-    right: 5px;
-    bottom: 5px;
-    width: 22px;
-    height: 22px;
+    right: 3px;
+    bottom: 3px;
+    width: 18px;
+    height: 18px;
     border-radius: 999px;
-    background: rgba(15, 23, 42, 0.68);
+    background: rgba(15, 23, 42, 0.72);
     color: #ffffff;
     display: grid;
     place-items: center;
   }
 
   .stageImagePreviewLabel {
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 800;
     color: #1e3a5f;
-    line-height: 1.1;
+    line-height: 1.15;
+    white-space: nowrap;
   }
 }
 
@@ -1009,6 +1015,20 @@
   flex: none;
 }
 
+.gameBeatHeader {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+@media (min-width: 1024px) {
+  .gameBeatHeader {
+    padding-inline: clamp(82px, 11vw, 196px);
+  }
+}
+
 .gameBeatHeading {
   margin: 0;
   font-size: var(--fs-title);
@@ -1022,7 +1042,7 @@
 .gameVisualFrame {
   position: relative;
   width: 100%;
-  max-width: var(--stage-max);
+  max-width: var(--content-stage-max);
   padding: clamp(6px, 0.9vw, 16px);
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.72);
@@ -1179,12 +1199,12 @@
   position: relative;
   width: 100%;
   max-width: var(--stage-max);
-  margin-top: 20px;
+  margin-top: 4px;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: stretch;
-  gap: clamp(16px, 2vw, 30px);
-  padding: clamp(14px, 1.4vw, 22px);
+  gap: clamp(18px, 2.2vw, 38px);
+  padding: clamp(14px, 1.5vw, 26px);
   border-radius: 26px;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.99) 0%, rgba(246, 250, 255, 0.97) 100%);
   border: 1.5px solid #c5daf0;
@@ -1193,6 +1213,10 @@
     inset 0 1px 0 #ffffff;
   backdrop-filter: blur(10px);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sectionHeroStageCard[data-text-density='long'] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .heroFloatingAtom {
@@ -1233,16 +1257,16 @@
 
 .sectionHeroMedia {
   position: relative;
-  border-radius: 18px;
+  border-radius: 20px;
   background: #ffffff;
   border: 1px solid rgba(148, 163, 184, 0.22);
-  padding: 6px;
+  padding: clamp(6px, 0.7vw, 12px);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: clamp(170px, 28vh, 250px);
-  max-height: clamp(220px, 44vh, 340px);
+  min-height: clamp(260px, 56dvh, 640px);
+  max-height: clamp(320px, 64dvh, 700px);
   cursor: zoom-in;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
@@ -1254,20 +1278,20 @@
 
 .heroZoomPill {
   position: absolute;
-  bottom: 8px;
-  right: 8px;
+  bottom: 10px;
+  right: 10px;
   z-index: 4;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 9px;
+  padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.56);
+  background: rgba(15, 23, 42, 0.58);
   backdrop-filter: blur(6px);
   color: #f8fafc;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
-  opacity: 0.72;
+  opacity: 0.74;
   pointer-events: none;
   transition: opacity 0.16s ease, background 0.16s ease, transform 0.16s ease;
 }
@@ -1281,9 +1305,9 @@
 .sectionHeroImg {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: clamp(208px, 42vh, 326px);
-  border-radius: 12px;
+  height: clamp(244px, 54dvh, 616px);
+  max-height: 100%;
+  border-radius: 14px;
   object-fit: contain;
 }
 
@@ -1292,8 +1316,8 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: clamp(10px, 1.3vh, 16px);
-  padding: clamp(4px, 0.5vw, 10px) clamp(4px, 0.8vw, 14px);
+  gap: clamp(10px, 1.4vh, 18px);
+  padding: clamp(6px, 0.8vw, 14px) clamp(6px, 1.3vw, 22px);
 }
 
 .sectionHeroMetaRow {
@@ -1305,10 +1329,25 @@
 
 .sectionHeroText {
   margin: 0;
-  font-size: clamp(15px, 1.05vw + 7px, 21px);
+  font-size: clamp(16.5px, 1.28vw + 6.5px, 26px);
   font-weight: 600;
-  line-height: 1.6;
+  line-height: 1.56;
   color: #1e293b;
+}
+
+.sectionHeroStageCard[data-text-density='short'] .sectionHeroText {
+  font-size: clamp(18px, 1.45vw + 7px, 30px);
+  line-height: 1.56;
+}
+
+.sectionHeroStageCard[data-text-density='compact'] .sectionHeroText {
+  font-size: clamp(15.5px, 1.1vw + 6px, 23px);
+  line-height: 1.5;
+}
+
+.sectionHeroStageCard[data-text-density='long'] .sectionHeroText {
+  font-size: clamp(14.5px, 1vw + 5.5px, 20.5px);
+  line-height: 1.48;
 }
 
 .sectionHeroActions {
@@ -1318,10 +1357,11 @@
 }
 
 @media (max-width: 767px) {
-  .sectionHeroStageCard {
+  .sectionHeroStageCard,
+  .sectionHeroStageCard[data-text-density='long'] {
     grid-template-columns: 1fr;
-    margin-top: 14px;
-    gap: 12px;
+    margin-top: 2px;
+    gap: 10px;
     padding: 10px;
     border-radius: 20px;
   }
@@ -1335,13 +1375,25 @@
   }
 
   .sectionHeroMedia {
-    min-height: 140px;
-    max-height: 26vh;
+    min-height: 0;
+    height: clamp(180px, 35dvh, 315px);
+    max-height: none;
     border-radius: 14px;
+    padding: 5px;
+  }
+
+  .sectionHeroStageCard[data-text-density='short'] .sectionHeroMedia {
+    height: clamp(205px, 41dvh, 360px);
+  }
+
+  .sectionHeroStageCard[data-text-density='compact'] .sectionHeroMedia,
+  .sectionHeroStageCard[data-text-density='long'] .sectionHeroMedia {
+    height: clamp(152px, 28dvh, 250px);
   }
 
   .sectionHeroImg {
-    max-height: 26vh;
+    height: 100%;
+    max-height: 100%;
   }
 
   .sectionHeroContent {
@@ -1349,9 +1401,16 @@
     gap: 8px;
   }
 
-  .sectionHeroText {
-    font-size: 14.5px;
-    line-height: 1.52;
+  .sectionHeroText,
+  .sectionHeroStageCard[data-text-density='short'] .sectionHeroText {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .sectionHeroStageCard[data-text-density='compact'] .sectionHeroText,
+  .sectionHeroStageCard[data-text-density='long'] .sectionHeroText {
+    font-size: 14px;
+    line-height: 1.46;
   }
 
   .sectionHeroActions {
@@ -1406,7 +1465,7 @@
 .teachBottomSummary {
   position: relative;
   width: 100%;
-  max-width: var(--stage-max);
+  max-width: var(--content-stage-max);
   display: flex;
   align-items: flex-start;
   gap: clamp(12px, 1.3vw, 22px);
@@ -1612,14 +1671,6 @@
     border-radius: 18px;
   }
 
-  .sectionHeroMedia {
-    max-height: 36vh;
-  }
-
-  .sectionHeroImg {
-    max-height: 34vh;
-  }
-
   .gameCardCenter {
     padding: 12px 18px;
     border-radius: 20px;
@@ -1787,11 +1838,38 @@
   color: #1e293b;
 }
 
+@media (min-width: 768px) and (max-height: 760px) {
+  .sectionHeroStageCard {
+    padding: clamp(10px, 1.2vw, 18px);
+    gap: clamp(14px, 1.8vw, 28px);
+  }
+
+  .sectionHeroMedia {
+    min-height: clamp(220px, 52dvh, 430px);
+    max-height: 60dvh;
+  }
+
+  .sectionHeroImg {
+    height: clamp(208px, 50dvh, 412px);
+  }
+}
+
+@media (min-width: 768px) and (orientation: landscape) and (max-height: 540px) {
+  .sectionHeroMedia {
+    min-height: clamp(148px, 48dvh, 240px);
+    max-height: 54dvh;
+  }
+
+  .sectionHeroImg {
+    height: clamp(138px, 45dvh, 226px);
+  }
+}
+
 /* ==================== ÜST SORU KARTI (ATOM YUKARIDA + TAM GENİŞLİK METİN) ==================== */
 .mentorCard {
   position: relative;
   width: 100%;
-  max-width: var(--stage-max);
+  max-width: var(--quiz-stage-max);
   display: flex;
   align-items: center;
   gap: clamp(12px, 1.3vw, 20px);
@@ -1994,7 +2072,7 @@
 /* Anında Kontrollü Dokunsal Seçenek Kartları */
 .gameQuickWrap {
   width: 100%;
-  max-width: var(--stage-max);
+  max-width: var(--quiz-stage-max);
   display: flex;
   flex-direction: column;
   gap: clamp(10px, 1vh, 16px);
@@ -2010,7 +2088,7 @@
 
 .gameQuestionWrap {
   width: 100%;
-  max-width: var(--stage-max);
+  max-width: var(--quiz-stage-max);
   display: flex;
   flex-direction: column;
   gap: clamp(12px, 1.4vh, 22px);
@@ -2140,7 +2218,7 @@
 
 .gameCardCenter {
   width: 100%;
-  max-width: var(--stage-max);
+  max-width: var(--content-stage-max);
   padding: clamp(14px, 1.5vw, 26px) clamp(16px, 2vw, 30px);
   border-radius: 24px;
   background: rgba(255, 255, 255, 0.96);
@@ -2824,7 +2902,7 @@
 /* ==================== TEK SABİT SAHNE: SOL ADIM ÇİZELGESİ + SAĞ TEK ODAK PANELİ ==================== */
 .stepFocusStage {
   width: 100%;
-  max-width: min(var(--stage-max), 1120px);
+  max-width: min(var(--stage-max), 1320px);
   display: grid;
   grid-template-columns: minmax(230px, 34%) minmax(0, 1fr);
   gap: clamp(12px, 1.4vw, 22px);

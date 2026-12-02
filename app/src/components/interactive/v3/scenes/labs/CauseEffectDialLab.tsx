@@ -4,11 +4,12 @@
 // Öğrenci 2-3 kademeli değişkeni (ör. Sıcaklık: Düşük / Orta / Yüksek, Şifre Karmaşıklığı vb.)
 // tek dokunuşla değiştirdikçe gösterge ve gözlem sonuçları anında güncellenir.
 // Tüm kademeler gezilince çıkarım ("takeaway") açılır ve onComplete tetiklenir.
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Check, Gauge, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { lessonSound } from '@/app/src/lib/interactiveLesson/sound';
 import type { V3CauseEffectDialVisual } from '@/app/src/lib/interactiveLesson/typesV3';
 import { ACCENT_PALETTES, ITEM_JEWELS, type AccentKey } from './labTheme';
+import { LabProgressDots } from './LabStepControls';
 
 export function CauseEffectDialLab({
   visual,
@@ -51,6 +52,16 @@ export function CauseEffectDialLab({
     }
   };
 
+  const dotItems = useMemo(
+    () =>
+      visual.states.map((st, i) => ({
+        label: st.label,
+        done: visited.includes(i),
+        active: i === activeIdx,
+      })),
+    [activeIdx, visited, visual.states],
+  );
+
   if (!activeState) return null;
 
   const stateGridClass = total === 3 ? 'grid-cols-3' : 'grid-cols-2';
@@ -75,29 +86,11 @@ export function CauseEffectDialLab({
           </p>
         </div>
 
-        <div
-          className="flex items-center gap-1.5"
-          aria-label={`${visited.length} / ${total} kademe incelendi`}
-        >
-          {visual.states.map((_, i) => {
-            const isSeen = visited.includes(i);
-            const isCurrent = i === activeIdx;
-            return (
-              <span
-                key={i}
-                className={`h-2.5 rounded-full transition-all duration-200 ${
-                  allVisited
-                    ? 'w-5 bg-emerald-500'
-                    : isCurrent
-                      ? 'w-5 bg-sky-500'
-                      : isSeen
-                        ? 'w-3.5 bg-emerald-400'
-                        : 'w-2.5 bg-slate-200'
-                }`}
-              />
-            );
-          })}
-        </div>
+        <LabProgressDots
+          items={dotItems}
+          ariaLabel={`${visited.length} / ${total} kademe incelendi`}
+          onSelect={handleSelect}
+        />
       </div>
 
       {/* 2 veya 3 Kademeli Dokunmatik Seçici */}

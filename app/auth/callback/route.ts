@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 import { safeRedirectPath } from '@/app/src/lib/safeRedirect';
+import { getPublicOrigin } from '@/app/src/lib/site';
 import { ACQUISITION_COOKIE, parseAcquisition } from '@/app/src/lib/acquisition';
 import type { User } from '@supabase/supabase-js';
 
@@ -42,7 +43,8 @@ async function recordNewUserAcquisition(user: User, cookieValue: string | undefi
 // eklenen migration sayesinde bu SADECE bundan sonra oluşturulan yeni OAuth
 // profillerini etkiliyor — mevcut kullanıcılar hiç etkilenmiyor.
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = getPublicOrigin(request);
   const code = searchParams.get('code');
   const rawRedirect = searchParams.get('redirectTo') || '/';
   // Açık yönlendirme (open redirect) riskine karşı sadece aynı site içi, göreli yollar —

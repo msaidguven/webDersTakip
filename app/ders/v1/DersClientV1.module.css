@@ -780,11 +780,6 @@ a.kickerUnitName:hover { color: var(--accent); }
 .summary .prose :global(li) { counter-increment: sum; position: relative; margin: 0; padding: clamp(12px, 1vw, 20px) clamp(14px, 1.1vw, 22px) clamp(12px, 1vw, 20px) clamp(48px, 3.6vw, 82px); border-radius: 12px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); font-size: var(--fs-sub); line-height: 1.55; color: var(--ink-2); }
 .summary .prose :global(li)::before { content: counter(sum, decimal-leading-zero); position: absolute; left: clamp(12px, 1vw, 20px); top: clamp(11px, 0.95vw, 20px); width: clamp(26px, 2vw, 46px); height: clamp(26px, 2vw, 46px); display: grid; place-items: center; border-radius: 8px; background: var(--grad); color: #fff; font-family: var(--font-v1-display), system-ui, sans-serif; font-size: var(--fs-xs); font-weight: 700; }
 .summary .prose :global(strong) { background: none; padding: 0; color: var(--sum-term); font-weight: 700; }
-.think { position: relative; display: flex; flex-direction: column; gap: 18px; padding: clamp(20px, 1.9vw, 40px) clamp(20px, 2.1vw, 44px); border-radius: var(--r-lg); background: var(--hero-bg); color: var(--hero-ink); overflow: hidden; isolation: isolate; }
-.think::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(360px 220px at 100% 0%, rgba(59, 91, 253, .5), transparent 70%); }
-.thinkPrompt { flex: 1; font-size: var(--fs-body); font-weight: 600; line-height: 1.5; }
-.thinkPrompt :global(p) { margin: 0 0 8px; }
-.think .btnLight { align-self: flex-start; background: var(--grad); color: #fff; }
 
 /* Test bandı — sayfa geneliyle uyumlu sakin kart, vurgu yalnız butonda. */
 .cta { position: relative; margin-top: clamp(24px, 2.5vw, 48px); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: clamp(14px, 1.4vw, 28px); align-items: center; padding: clamp(16px, 1.4vw, 24px) clamp(18px, 1.6vw, 30px); border-radius: var(--r-lg); background: var(--surface); border: 1.5px solid color-mix(in srgb, var(--accent-2) 35%, var(--line)); color: var(--ink); box-shadow: var(--shadow-sm); scroll-margin-top: calc(var(--header-h) + 24px); }
@@ -901,7 +896,7 @@ a.kickerUnitName:hover { color: var(--accent); }
   .detailBody { padding: 0 16px 4px; }
   .partHead { grid-template-columns: auto 1fr auto; gap: 12px; }
   .partNo { width: 40px; height: 40px; border-radius: 12px; font-size: 16px; }
-  .summary, .think { padding: 20px; }
+  .summary { padding: 20px; }
   .toTop { right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 }
 
@@ -1000,7 +995,7 @@ a.kickerUnitName:hover { color: var(--accent); }
   .sheet { padding: 14px 14px 4px; border-radius: 18px; }
   .part { padding: 16px 14px; border-radius: 18px; }
   .practice { padding: 16px 14px; border-radius: 18px; }
-  .summary, .think { padding: 16px 14px; border-radius: 18px; }
+  .summary { padding: 16px 14px; border-radius: 18px; }
   .readerBar {
     position: fixed;
     left: 0;
@@ -1129,4 +1124,187 @@ a.kickerUnitName:hover { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .root *, .root *::before, .root *::after { transition: none !important; }
   .dockLed { animation: none; }
+}
+
+/* ---- Akıllı Tahta (Sunum) Modu (öğretmen/admin) ---- */
+.boardRoot {
+  --board-scale: 1.25;
+  --fs-h1: calc(clamp(25px, 1.9vw + 9px, 54px) * var(--board-scale));
+  --fs-h2: calc(clamp(21px, 1.4vw + 7px, 42px) * var(--board-scale));
+  --fs-h3: calc(clamp(18px, 1.1vw + 6px, 34px) * var(--board-scale));
+  --fs-body: calc(clamp(15px, 0.9vw + 5.5px, 28px) * var(--board-scale));
+  --fs-sub: calc(clamp(14px, 0.8vw + 5px, 25px) * var(--board-scale));
+  --fs-sm: calc(clamp(13px, 0.72vw + 4.5px, 22px) * var(--board-scale));
+  overflow-y: auto;
+}
+.boardRoot .wrap { max-width: 1380px; }
+.boardRoot .topbar,
+.boardRoot .toolDock,
+.boardRoot .panel,
+.boardRoot .rail,
+.boardRoot .discussion,
+.boardRoot .pager,
+.boardRoot .readerBar { display: none !important; }
+.boardRoot .layout { grid-template-columns: minmax(0, 1fr); margin-top: 18px; }
+.boardRoot .hero { margin-top: 14px; }
+
+.boardBar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px clamp(14px, 2vw, 32px);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-sm);
+  font-size: 14px;
+}
+.boardBarInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.boardBarBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.boardBarTitle {
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.boardBarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.boardScaleGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.boardScaleBtn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.boardScaleBtn:hover:not(:disabled) { background: var(--surface); color: var(--accent); }
+.boardScaleBtn:disabled { opacity: .35; cursor: default; }
+.boardScaleVal {
+  min-width: 44px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.boardBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.boardBtn:hover { border-color: var(--accent); color: var(--accent); }
+.boardBtnPrimary {
+  composes: boardBtn;
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.boardBtnPrimary:hover { opacity: .92; color: var(--accent-ink); }
+.boardBtnExit {
+  composes: boardBtn;
+  border-color: rgba(225, 29, 72, .35);
+  color: #e11d48;
+}
+.boardBtnExit:hover { background: rgba(225, 29, 72, .08); border-color: #e11d48; color: #e11d48; }
+
+.boardRevealBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--rc-ex-line);
+  background: color-mix(in srgb, var(--rc-ex) 10%, var(--surface));
+  color: var(--rc-ex);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, transform .12s;
+}
+.boardRevealBtn:hover {
+  background: color-mix(in srgb, var(--rc-ex) 16%, var(--surface));
+  border-color: var(--rc-ex);
+}
+.boardRevealBtn:active { transform: scale(0.98); }
+.boardRevealMeta { opacity: .75; font-weight: 600; }
+.boardRevealChevron { transition: transform .2s ease; }
+.boardRevealChevronOpen { composes: boardRevealChevron; transform: rotate(180deg); }
+
+/* Örnek çözüm adımları: varsayılan kapalı (aktif hatırlama), DOM'da kalır (SEO), yumuşak açılır */
+.recapStepsCollapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows .24s ease, opacity .2s ease, visibility .2s ease;
+}
+.recapStepsOpen {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+.recapStepsInner { overflow: hidden; }
+.recapStepsOpen .recapSteps { margin-top: 10px; }
+
+@media print {
+  .boardRevealBtn { display: none !important; }
+  .recapStepsCollapse {
+    grid-template-rows: 1fr !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
 }

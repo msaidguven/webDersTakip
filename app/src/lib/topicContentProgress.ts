@@ -51,3 +51,23 @@ export async function markTopicContentCompleted(supabase: Client, userId: string
       { onConflict: 'user_id,topic_id' }
     );
 }
+
+// Kullanıcının tüm okuduğu/bitirdiği konu kayıtlarını tek hafif sorguda döner (İlerlemem ve ders raporları ortak önbellek).
+export async function fetchMyTopicContentProgressMap(
+  supabase: Client,
+  userId: string
+): Promise<Record<number, TopicContentProgress>> {
+  const { data, error } = await supabase
+    .from('user_topic_content_progress')
+    .select('topic_id, is_completed, last_viewed_at')
+    .eq('user_id', userId);
+  if (error || !data) return {};
+  const map: Record<number, TopicContentProgress> = {};
+  for (const row of data as { topic_id: number; is_completed: boolean; last_viewed_at: string | null }[]) {
+    map[Number(row.topic_id)] = {
+      isCompleted: Boolean(row.is_completed),
+      lastViewedAt: row.last_viewed_at ?? null,
+    };
+  }
+  return map;
+}

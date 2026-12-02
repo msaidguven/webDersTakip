@@ -3,6 +3,7 @@ import type { LessonDefinition } from './types';
 import type { LessonDefinitionV2 } from './typesV2';
 import type { LessonDefinitionV3 } from './typesV3';
 import { HAND_WRITTEN_LESSON_TOPIC_IDS } from './handWritten';
+import { lesson577 } from './lessons/577';
 import { lesson704 } from './lessons/704';
 import { lesson751 } from './lessons/751';
 import { lesson817 } from './lessons/817';
@@ -13,6 +14,7 @@ import { lesson881 } from './lessons/881';
 export type AnyLessonDefinition = LessonDefinition | LessonDefinitionV2 | LessonDefinitionV3;
 
 const LESSONS: Record<number, AnyLessonDefinition> = {
+  577: lesson577,
   704: lesson704,
   751: lesson751,
   817: lesson817,
