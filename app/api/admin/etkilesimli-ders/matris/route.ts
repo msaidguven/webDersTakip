@@ -7,7 +7,7 @@ import { isLessonV3 } from '@/app/src/lib/interactiveLesson/typesV3';
 
 export const dynamic = 'force-dynamic';
 
-export type MatrixLessonVersion = '3.2' | '3.1' | '3.0' | '2' | '1' | null;
+export type MatrixLessonVersion = string | null;
 
 export type MatrixTopicCell = {
   topicId: number;
@@ -50,16 +50,17 @@ type TopicRow = {
 function detectVersion(topicId: number, rawLesson: Record<string, unknown> | null): MatrixLessonVersion {
   if (rawLesson) {
     if (isLessonV3(rawLesson)) {
-      if (rawLesson.schemaVersion === '3.2') return '3.2';
-      if (rawLesson.schemaVersion === '3.1') return '3.1';
-      return '3.0';
+      const schema = (rawLesson as { schemaVersion?: unknown }).schemaVersion;
+      return typeof schema === 'string' && schema.trim() ? schema.trim() : '3.0';
     }
     if (isLessonV2(rawLesson)) return '2';
     return '1';
   }
   const hw = getLessonDefinition(topicId);
   if (!hw) return null;
-  if (isLessonV3(hw)) return hw.schemaVersion === '3.2' ? '3.2' : hw.schemaVersion === '3.1' ? '3.1' : '3.0';
+  if (isLessonV3(hw)) {
+    return typeof hw.schemaVersion === 'string' && hw.schemaVersion.trim() ? hw.schemaVersion : '3.0';
+  }
   if (isLessonV2(hw)) return '2';
   return '1';
 }
@@ -190,11 +191,7 @@ export async function GET(req: NextRequest) {
 
   const summary = {
     totalTopics: 0,
-    v32: 0,
-    v31: 0,
-    v30: 0,
-    v2: 0,
-    v1: 0,
+    versions: {} as Record<string, number>,
     inProgress: 0,
     none: 0,
   };
@@ -214,11 +211,7 @@ export async function GET(req: NextRequest) {
     summary.totalTopics++;
     if (status && status !== 'ready') summary.inProgress++;
     else if (status === 'ready' && !voiceDone) summary.inProgress++;
-    else if (version === '3.2') summary.v32++;
-    else if (version === '3.1') summary.v31++;
-    else if (version === '3.0') summary.v30++;
-    else if (version === '2') summary.v2++;
-    else if (version === '1') summary.v1++;
+    else if (version) summary.versions[version] = (summary.versions[version] ?? 0) + 1;
     else summary.none++;
 
     const gSlug = unit.grades?.slug;

@@ -104,7 +104,7 @@ export async function GET() {
       lessonMeta.set(row.topic_id, row);
     }
   }
-  const versionMap = new Map<number, '3.4' | '3.3' | '3.2' | '3.1' | '3' | '2' | '1' | null>();
+  const versionMap = new Map<number, string | null>();
   if (recentIds.length > 0) {
     const { data: lessonRows } = await supabase
       .from('interactive_lessons')
@@ -114,14 +114,8 @@ export async function GET() {
       const l = row.lesson;
       if (!l || typeof l !== 'object') {
         versionMap.set(row.topic_id, null);
-      } else if (l.version === 3 && l.schemaVersion === '3.4') {
-        versionMap.set(row.topic_id, '3.4');
-      } else if (l.version === 3 && l.schemaVersion === '3.3') {
-        versionMap.set(row.topic_id, '3.3');
-      } else if (l.version === 3 && l.schemaVersion === '3.2') {
-        versionMap.set(row.topic_id, '3.2');
-      } else if (l.version === 3 && l.schemaVersion === '3.1') {
-        versionMap.set(row.topic_id, '3.1');
+      } else if (l.version === 3) {
+        versionMap.set(row.topic_id, typeof l.schemaVersion === 'string' ? l.schemaVersion : '3.0');
       } else if (l.version === 3) {
         versionMap.set(row.topic_id, '3');
       } else if (l.version === 2) {

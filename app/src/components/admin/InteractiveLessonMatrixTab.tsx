@@ -13,11 +13,7 @@ type MatrixResponse = {
   cells: Record<string, MatrixTopicCell[]>;
   summary: {
     totalTopics: number;
-    v32: number;
-    v31: number;
-    v30: number;
-    v2: number;
-    v1: number;
+    versions: Record<string, number>;
     inProgress: number;
     none: number;
   };
@@ -36,7 +32,7 @@ function badgeStyle(cell: MatrixTopicCell): { label: string; cls: string } {
     return { label: 'Ses', cls: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30' };
   }
   const v: MatrixLessonVersion = cell.version;
-  if (v === '3.2') return { label: 'v3.2', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35 font-black' };
+  if (v) return { label: `v${v}`, cls: 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-500/35 font-black' };
   if (v === '3.1') return { label: 'v3.1', cls: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35' };
   if (v === '3.0') return { label: 'v3.0', cls: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/35' };
   if (v === '2') return { label: 'v2', cls: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/35' };
@@ -178,18 +174,13 @@ export default function InteractiveLessonMatrixTab() {
         {data?.summary && (
           <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border text-xs">
             <span className="font-bold text-foreground">Toplam {data.summary.totalTopics} konu:</span>
-            <span className="px-2.5 py-0.5 rounded-full border bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35 font-extrabold">
-              v3.2: {data.summary.v32}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full border bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35 font-bold">
-              v3.1: {data.summary.v31}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full border bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/35 font-bold">
-              v3.0: {data.summary.v30}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35 font-bold">
-              v1: {data.summary.v1}
-            </span>
+            {Object.entries(data.summary.versions)
+              .sort(([a], [b]) => b.localeCompare(a, undefined, { numeric: true }))
+              .map(([version, count]) => (
+                <span key={version} className="px-2.5 py-0.5 rounded-full border bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-500/35 font-extrabold">
+                  v{version}: {count}
+                </span>
+              ))}
             {data.summary.inProgress > 0 && (
               <span className="px-2.5 py-0.5 rounded-full border bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/35 font-bold">
                 İşlemde: {data.summary.inProgress}

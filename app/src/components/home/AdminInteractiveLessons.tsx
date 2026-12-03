@@ -12,7 +12,7 @@ import r from '@/app/src/components/robotic/robotic.module.css';
 type Usage = { opens: number; finishes: number; students: number; teachers: number; guests: number };
 type Row = { topic_id: number; title: string; grade: string; lesson: string; href?: string | null };
 type HandWrittenRow = Row & { version: number };
-type SchemaVersion = '3.4' | '3.3' | '3.2' | '3.1' | '3' | '2' | '1' | null;
+type SchemaVersion = string | null;
 type Stats = {
   status: { visible: number; awaiting_voice: number; in_progress: number; given_up: number; queued: number };
   last7: { sections: number; lessons_done: number; quota_skips: number };
@@ -31,8 +31,6 @@ type Stats = {
   })[];
   top: (Row & { opens: number; finishes: number })[];
 };
-
-const LATEST_SCHEMA: SchemaVersion = '3.4';
 
 const WINDOWS = [
   { key: 'today', label: 'Bugün' },
@@ -217,7 +215,7 @@ export function AdminInteractiveLessons() {
               title="Son üretilenler"
               rows={stats.recent.map((x) => {
                 const ver = x.schema_version ?? null;
-                const isLatest = ver === LATEST_SCHEMA;
+                const isLatest = Boolean(ver);
                 const isBusy = x.status === 'generating' || x.status === 'partial';
                 const isFailed = x.status === 'failed';
                 const canRegen = !isBusy && (!isLatest || isFailed);
@@ -232,10 +230,10 @@ export function AdminInteractiveLessons() {
                   rightTone: stInfo.tone,
                   href: x.href,
                   onRegenerate: canRegen ? () => void handleRegenerate(x.topic_id, x.title) : undefined,
-                  regenLabel: isFailed ? 'Tekrar' : `v${LATEST_SCHEMA}`,
+                  regenLabel: isFailed ? 'Tekrar' : 'Yeniden üret',
                   regenTitle: isFailed
                     ? 'Hatalı dersi v3.2 ile tekrar üretim sırasına al'
-                    : `v${LATEST_SCHEMA} sürümüne yükseltmek için sıraya al`,
+                    : 'Yeniden üretim sırasına al',
                   regenerating: requeueingId === x.topic_id,
                   details: [
                     `Sürüm: ${ver ? `v${ver}` : 'henüz oluşmadı'}`,
