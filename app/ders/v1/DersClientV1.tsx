@@ -589,7 +589,9 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week }: D
   const hasSummary = !!(topic.summaryHtml || topic.discussionPromptHtml);
   const isAdminInteractivePreview =
     isAdmin && !topic.hasInteractiveLesson && adminDraftInteractiveTopicId === Number(topic.id);
-  const canOpenInteractive = Boolean(isAdmin && (topic.hasInteractiveLesson || isAdminInteractivePreview));
+  // Yayına alınmış ve sesi tamamlanmış etkileşimli dersler herkese açık; yalnızca
+  // henüz yayına alınmamış admin önizlemeleri admin görür.
+  const canOpenInteractive = Boolean(topic.hasInteractiveLesson || isAdminInteractivePreview);
 
   // Tüm araçlar tek listede: masaüstünde Çalışma Paneli'nde, mobilde Araçlar çekmecesinde pedagojik 2 grupta.
   const tools: Tool[] = [

@@ -95,13 +95,14 @@ export async function runInteractiveVoiceStep(
   return null;
 }
 
-// Geçici v3.4 pilotu: yalnızca Elektriksel Direnç konusu üretilir; diğer konular bekletilir.
-const PILOT_TOPIC_SLUG = 'elektriksel-direnc-ve-bagli-oldugu-faktorler';
+// Geçici v3.4 pilotu: yalnızca Elektriğin İletimi konusu üretilir; diğer konular bekletilir.
+const PILOT_TOPIC_SLUG = 'elektrigin-iletimi';
+const PILOT_TOPIC_ID = 716;
 
 async function claimOneTimePriorityInteractiveTopic(supabase: Supabase): Promise<number | null> {
   const { data: topic } = await supabase.from('topics').select('id').eq('slug', PILOT_TOPIC_SLUG).maybeSingle();
   const pilotTopicId = (topic as { id?: number } | null)?.id;
-  if (!pilotTopicId) return null;
+  if (!pilotTopicId || pilotTopicId !== PILOT_TOPIC_ID) return null;
   const { data: existing } = await supabase
     .from('interactive_lessons')
     .select('status, runs, updated_at, last_message')
@@ -144,6 +145,7 @@ async function claimOneTimePriorityInteractiveTopic(supabase: Supabase): Promise
   const sectionIds = ((sections as { id: number }[] | null) ?? []).map((s) => s.id);
   if (!sectionIds.length) return null;
 
+  // Otomatik etkileşimli ders üretimi için aktif soru havuzu zorunludur.
   const { count } = await supabase
     .from('questions')
     .select('id', { count: 'exact', head: true })
