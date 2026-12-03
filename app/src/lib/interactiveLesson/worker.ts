@@ -4,7 +4,6 @@ import type { QuestionWorkerProfile } from '@/app/src/lib/questionWorkerProfiles
 import type { BatchStepResult } from '@/app/src/lib/topicQuestionBatch';
 import { loadLessonSource } from './generate';
 import { produceLessonV3 } from './generateV3';
-import { HAND_WRITTEN_TOPIC_IDS } from './registry';
 import type { LessonDefinitionV3 } from './typesV3';
 import { voiceLesson } from './voice';
 import { expireTag } from '@/app/src/lib/cacheInvalidation';
@@ -38,11 +37,8 @@ async function update(supabase: Supabase, topicId: number, fields: Record<string
 
 export async function runInteractiveLessonStep(supabase: Supabase, baseProfile: QuestionWorkerProfile): Promise<BatchStepResult | null> {
   const deadlineAt = Date.now() + STEP_BUDGET_MS;
-  const voice = await runInteractiveVoiceStep(supabase, deadlineAt);
-  if (voice && !voice.failed) return voice;
-  const lesson = await runLessonGeneration(supabase, baseProfile, deadlineAt);
-  if (!voice) return lesson;
-  return lesson ? { ...lesson, reason: `${voice.reason} · ${lesson.reason ?? ''}` } : voice;
+  // Pilot aşaması: önce içerik/görsel/simülasyon tasarımını inceliyoruz; Azure şimdilik çalışmaz.
+  return runLessonGeneration(supabase, baseProfile, deadlineAt);
 }
 
 // 1) Ses borcu: hazır ders, sesleri eksik. Gemini kullanmaz — Gemini kotası doluyken de çalışır.
@@ -99,20 +95,30 @@ export async function runInteractiveVoiceStep(
   return null;
 }
 
-// Tek seferlik öncelikli konu (2026-12-02): 6. Sınıf Bilişim · İnternette İleri Düzey Arama (v3.3 referans şablonu).
-// Konunun aktif test soru havuzu (>=4 soru) hazırsa sıranın başına alınır; tamamlanınca
-// (status = 'ready' veya 3 deneme) bir daha tetiklenmez, ardından 11. haftadan geriye normal akış devam eder.
-const ONE_TIME_PRIORITY_TOPIC_ID = 578;
+// Geçici v3.4 pilotu: yalnızca Elektriksel Direnç konusu üretilir; diğer konular bekletilir.
+const PILOT_TOPIC_SLUG = 'elektriksel-direnc-ve-bagli-oldugu-faktorler';
 
 async function claimOneTimePriorityInteractiveTopic(supabase: Supabase): Promise<number | null> {
+  const { data: topic } = await supabase.from('topics').select('id').eq('slug', PILOT_TOPIC_SLUG).maybeSingle();
+  const pilotTopicId = (topic as { id?: number } | null)?.id;
+  if (!pilotTopicId) return null;
   const { data: existing } = await supabase
     .from('interactive_lessons')
-    .select('status, runs, updated_at')
-    .eq('topic_id', ONE_TIME_PRIORITY_TOPIC_ID)
+    .select('status, runs, updated_at, last_message')
+    .eq('topic_id', pilotTopicId)
     .maybeSingle();
 
   if (existing) {
-    const row = existing as { status: string; runs: number; updated_at: string };
+    const row = existing as { status: string; runs: number; updated_at: string; last_message?: string | null };
+    if (row.status === 'ready' && !row.last_message?.includes('v3.4 pilot')) {
+      const { data: reset } = await supabase
+        .from('interactive_lessons')
+        .update({ status: 'generating', lesson: null, runs: 1, voice_done: false, last_message: 'v3.4 pilot yeniden üretimi başlatıldı', updated_at: new Date().toISOString() })
+        .eq('topic_id', pilotTopicId)
+        .select('topic_id')
+        .maybeSingle();
+      return reset ? pilotTopicId : null;
+    }
     const staleMs = Date.now() - Date.parse(row.updated_at);
     const retryable =
       row.runs < 3 &&
@@ -123,17 +129,17 @@ async function claimOneTimePriorityInteractiveTopic(supabase: Supabase): Promise
     const { data: claimed } = await supabase
       .from('interactive_lessons')
       .update({ status: 'generating', runs: row.runs + 1, updated_at: new Date().toISOString() })
-      .eq('topic_id', ONE_TIME_PRIORITY_TOPIC_ID)
+      .eq('topic_id', pilotTopicId)
       .eq('status', row.status)
       .select('topic_id')
       .maybeSingle();
-    return claimed ? ONE_TIME_PRIORITY_TOPIC_ID : null;
+    return claimed ? pilotTopicId : null;
   }
 
   const { data: sections } = await supabase
     .from('topic_content_sections')
     .select('id, topic_contents!inner(topic_id, is_published)')
-    .eq('topic_contents.topic_id', ONE_TIME_PRIORITY_TOPIC_ID)
+    .eq('topic_contents.topic_id', pilotTopicId)
     .eq('topic_contents.is_published', true);
   const sectionIds = ((sections as { id: number }[] | null) ?? []).map((s) => s.id);
   if (!sectionIds.length) return null;
@@ -148,8 +154,8 @@ async function claimOneTimePriorityInteractiveTopic(supabase: Supabase): Promise
 
   const { error } = await supabase
     .from('interactive_lessons')
-    .insert({ topic_id: ONE_TIME_PRIORITY_TOPIC_ID, status: 'generating', runs: 1 });
-  return error ? null : ONE_TIME_PRIORITY_TOPIC_ID;
+    .insert({ topic_id: pilotTopicId, status: 'generating', runs: 1 });
+  return error ? null : pilotTopicId;
 }
 
 // 2) Sıradaki konunun v3 dersi (ya da yarım v3 dersin kalan bölümleri).
@@ -158,14 +164,8 @@ async function runLessonGeneration(
   baseProfile: QuestionWorkerProfile,
   deadlineAt: number,
 ): Promise<BatchStepResult | null> {
-  let topicId = await claimOneTimePriorityInteractiveTopic(supabase);
-  if (topicId == null) {
-    const { data: claimed, error: claimError } = await supabase.rpc('claim_next_interactive_lesson_topic', {
-      p_exclude: HAND_WRITTEN_TOPIC_IDS,
-    });
-    if (claimError) return { generated: false, reason: `Etkileşimli ders: konu alınamadı: ${claimError.message}` };
-    topicId = claimed as number | null;
-  }
+  // Pilot tamamlanana kadar worker yalnızca hedef konuyu işler.
+  const topicId = await claimOneTimePriorityInteractiveTopic(supabase);
   if (topicId == null) return null;
   const label = `Etkileşimli ders v3 · Konu ${topicId}`;
 
@@ -217,7 +217,7 @@ async function runLessonGeneration(
     );
     const stored: StoredLessonV3 = {
       version: 3,
-      schemaVersion: '3.3',
+      schemaVersion: '3.4',
       courseLabel: out.lesson.courseLabel,
       sceneId: 'generic',
       guide: partial?.guide ?? out.lesson.guide,
@@ -225,7 +225,7 @@ async function runLessonGeneration(
     };
     const finished = sections.length >= source.sections.length;
     const totalBeats = sections.reduce((sum, sec) => sum + sec.beats.length, 0);
-    const summary = `v3.3: ${sections.length}/${source.sections.length} bölüm, ${totalBeats} sahne`;
+    const summary = `v3.4 pilot: ${sections.length}/${source.sections.length} bölüm, ${totalBeats} sahne; Azure bekletiliyor`;
 
     await update(supabase, topicId, {
       status: finished ? 'ready' : 'partial',

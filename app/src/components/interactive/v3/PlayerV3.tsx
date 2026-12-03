@@ -54,6 +54,7 @@ import {
   type HydratedLessonV3,
   type HydratedV3Question,
   type HydratedV3Section,
+  type V3FilterSandboxActivityResults,
   type V3MiniGameConfig,
   type V3TeachBeat,
 } from '@/app/src/lib/interactiveLesson/typesV3';
@@ -382,7 +383,7 @@ export default function PlayerV3({
   // bastığı anda oturum sesli moda geçer ve sonraki adımlara elle geçildiğinde sesli okumaya devam eder.
   const autoVoiceRef = useRef(false);
 
-  const isDirectFlow = lesson.schemaVersion === '3.3';
+  const isDirectFlow = lesson.schemaVersion === '3.3' || lesson.schemaVersion === '3.4';
   const activeSection = lesson.sections[sectionIdx];
   const screens = useMemo(
     () => (activeSection ? buildSectionScreens(activeSection, sectionIdx, lesson.topicTitle, isDirectFlow) : []),
@@ -793,11 +794,25 @@ export default function PlayerV3({
   const isActiveLabDone =
     isActiveLabPlay && activeScreen ? completedLabKeys.has(activeScreen.key) : false;
 
-  const handleActiveLabComplete = useCallback(() => {
-    if (activeScreen?.kind === 'teach-lab-play') {
-      handleLabComplete(activeScreen.key);
-    }
-  }, [activeScreen, handleLabComplete]);
+  const handleActiveLabComplete = useCallback(
+    (results?: V3FilterSandboxActivityResults) => {
+      if (activeScreen?.kind === 'teach-lab-play') {
+        if (results) {
+          // İlerleme/analitik entegrasyon noktası:
+          // Görev bazlı yıldız, deneme sayısı, ipucu ve süre metriklerini kalıcı saklamak için
+          // `app/src/lib/interactiveLesson/progressV3.ts` içindeki `saveRemoteProgressV3` fonksiyonuna
+          // (`user_interactive_lesson_progress` tablosuna JSONB alan olarak) buradan iletilebilir.
+          console.log('[InteractiveLessonV3] Operatör etkinliği sonuçları:', {
+            topicId: lesson.topicId,
+            beatId: activeScreen.beat.id,
+            results,
+          });
+        }
+        handleLabComplete(activeScreen.key);
+      }
+    },
+    [activeScreen, handleLabComplete, lesson.topicId],
+  );
 
   const markSectionCompleted = useCallback(
     (idx: number) => {

@@ -589,7 +589,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week }: D
   const hasSummary = !!(topic.summaryHtml || topic.discussionPromptHtml);
   const isAdminInteractivePreview =
     isAdmin && !topic.hasInteractiveLesson && adminDraftInteractiveTopicId === Number(topic.id);
-  const canOpenInteractive = Boolean(topic.hasInteractiveLesson || isAdminInteractivePreview);
+  const canOpenInteractive = Boolean(isAdmin && (topic.hasInteractiveLesson || isAdminInteractivePreview));
 
   // Tüm araçlar tek listede: masaüstünde Çalışma Paneli'nde, mobilde Araçlar çekmecesinde pedagojik 2 grupta.
   const tools: Tool[] = [

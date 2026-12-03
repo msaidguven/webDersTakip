@@ -12,7 +12,7 @@ import r from '@/app/src/components/robotic/robotic.module.css';
 type Usage = { opens: number; finishes: number; students: number; teachers: number; guests: number };
 type Row = { topic_id: number; title: string; grade: string; lesson: string; href?: string | null };
 type HandWrittenRow = Row & { version: number };
-type SchemaVersion = '3.3' | '3.2' | '3.1' | '3' | '2' | '1' | null;
+type SchemaVersion = '3.4' | '3.3' | '3.2' | '3.1' | '3' | '2' | '1' | null;
 type Stats = {
   status: { visible: number; awaiting_voice: number; in_progress: number; given_up: number; queued: number };
   last7: { sections: number; lessons_done: number; quota_skips: number };
@@ -32,7 +32,7 @@ type Stats = {
   top: (Row & { opens: number; finishes: number })[];
 };
 
-const LATEST_SCHEMA: SchemaVersion = '3.3';
+const LATEST_SCHEMA: SchemaVersion = '3.4';
 
 const WINDOWS = [
   { key: 'today', label: 'Bugün' },

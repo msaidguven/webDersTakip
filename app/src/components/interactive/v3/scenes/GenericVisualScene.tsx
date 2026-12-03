@@ -14,7 +14,10 @@ import {
   Sparkles,
   Volume2,
 } from 'lucide-react';
-import type { V3BeatVisual } from '@/app/src/lib/interactiveLesson/typesV3';
+import type {
+  V3BeatVisual,
+  V3FilterSandboxActivityResults,
+} from '@/app/src/lib/interactiveLesson/typesV3';
 import { CauseEffectDialLab } from './labs/CauseEffectDialLab';
 import { ClassifyTapLab } from './labs/ClassifyTapLab';
 import { FilterSandboxLab } from './labs/FilterSandboxLab';
@@ -38,7 +41,7 @@ export function GenericVisualScene({
   title: string;
   accent?: AccentKey;
   soundOn?: boolean;
-  onLabComplete?: () => void;
+  onLabComplete?: (results?: V3FilterSandboxActivityResults) => void;
   /** Şu an sesli anlatılan parça indeksi (0..N-1); null ise tüm parçalar eşit netlikte. */
   activeStage?: number | null;
   /** Kademeli açılımda görünür parça sayısı; undefined ise tüm parçalar görünür. */

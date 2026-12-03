@@ -3214,9 +3214,103 @@ button.stepFocusRowBtn:focus-visible {
   }
 }
 
+/* ==================== FILTER SANDBOX (ARAMA OPERATÖRÜ LABORATUVARI) ==================== */
+@keyframes filterResultEnter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes filterCountPop {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.65;
+  }
+  55% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes filterHintPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(245, 158, 11, 0.42),
+      0 4px 12px rgba(245, 158, 11, 0.22);
+    transform: translateY(0);
+  }
+  50% {
+    box-shadow:
+      0 0 0 5px rgba(251, 191, 36, 0.22),
+      0 6px 18px rgba(245, 158, 11, 0.34);
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes filterConfettiBurst {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, -6px, 0) rotate(0deg) scale(0.85);
+  }
+  75% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--confetti-dx, 0px), var(--confetti-dy, 88px), 0)
+      rotate(var(--confetti-rot, 260deg)) scale(0.95);
+  }
+}
+
+.filterResultItem {
+  animation: filterResultEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.filterCountBadge {
+  animation: filterCountPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.filterHintChip {
+  animation: filterHintPulse 1.7s ease-in-out infinite;
+}
+
+.filterConfettiLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 20;
+}
+
+.filterConfettiPiece {
+  position: absolute;
+  top: 6px;
+  width: 8px;
+  height: 11px;
+  border-radius: 2px;
+  animation: filterConfettiBurst var(--confetti-dur, 1.15s) cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stepFocusWave,
-  .arcadeBtnGreen[data-ready='true'] {
+  .arcadeBtnGreen[data-ready='true'],
+  .filterResultItem,
+  .filterCountBadge,
+  .filterHintChip {
     animation: none !important;
+  }
+
+  .filterConfettiLayer {
+    display: none;
   }
 }

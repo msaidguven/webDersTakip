@@ -46,10 +46,33 @@ export async function GET() {
     [k: string]: unknown;
   };
 
+  // RPC geçmişte yalnızca 8 kayıt döndürüyor. Admin raporu daha kullanışlı olsun diye
+  // ayrıntılı son üretim listesini burada 20 kayıt olarak tamamlıyoruz.
+  const { data: recentRows } = await supabase
+    .from('interactive_lessons')
+    .select('topic_id, status, voice_done, updated_at, created_at, runs, last_message, lesson')
+    .order('updated_at', { ascending: false })
+    .limit(20);
+  const recentReport = ((recentRows ?? []) as {
+    topic_id: number;
+    status: string;
+    voice_done: boolean;
+    updated_at: string;
+    created_at: string;
+    runs: number;
+    last_message: string | null;
+    lesson: Record<string, unknown> | null;
+  }[]).map((row) => ({
+    ...row,
+    title: '',
+    grade: '',
+    lesson_name: '',
+  }));
+
   const allIds = Array.from(
     new Set([
       ...HAND_WRITTEN_TOPIC_IDS,
-      ...(stats.recent ?? []).map((x) => x.topic_id),
+      ...recentReport.map((x) => x.topic_id),
       ...(stats.top ?? []).map((x) => x.topic_id),
     ]),
   );
@@ -70,7 +93,7 @@ export async function GET() {
     }
   }
 
-  const recentIds = (stats.recent ?? []).map((x) => x.topic_id);
+  const recentIds = recentReport.map((x) => x.topic_id);
   const lessonMeta = new Map<number, { created_at: string; runs: number; last_message: string | null; lesson: Record<string, unknown> | null }>();
   if (recentIds.length > 0) {
     const { data: metaRows } = await supabase
@@ -81,7 +104,7 @@ export async function GET() {
       lessonMeta.set(row.topic_id, row);
     }
   }
-  const versionMap = new Map<number, '3.3' | '3.2' | '3.1' | '3' | '2' | '1' | null>();
+  const versionMap = new Map<number, '3.4' | '3.3' | '3.2' | '3.1' | '3' | '2' | '1' | null>();
   if (recentIds.length > 0) {
     const { data: lessonRows } = await supabase
       .from('interactive_lessons')
@@ -91,6 +114,8 @@ export async function GET() {
       const l = row.lesson;
       if (!l || typeof l !== 'object') {
         versionMap.set(row.topic_id, null);
+      } else if (l.version === 3 && l.schemaVersion === '3.4') {
+        versionMap.set(row.topic_id, '3.4');
       } else if (l.version === 3 && l.schemaVersion === '3.3') {
         versionMap.set(row.topic_id, '3.3');
       } else if (l.version === 3 && l.schemaVersion === '3.2') {
@@ -124,7 +149,7 @@ export async function GET() {
     {
       ...stats,
       handwritten,
-      recent: (stats.recent ?? []).map((x) => {
+      recent: recentReport.map((x) => {
         const meta = lessonMeta.get(x.topic_id);
         const nextAction = x.status === 'failed'
           ? 'Hata nedeni incelenmeli; tekrar üretim bekliyor.'
@@ -138,7 +163,13 @@ export async function GET() {
                   ? 'Yayında; yeni sürüm sırasını bekliyor.'
                   : 'Worker sırasını bekliyor.';
         return {
-          ...x,
+          topic_id: x.topic_id,
+          title: topicMap.get(x.topic_id)?.title ?? `Konu #${x.topic_id}`,
+          grade: topicMap.get(x.topic_id)?.grade ?? '',
+          lesson: topicMap.get(x.topic_id)?.lesson ?? '',
+          status: x.status,
+          voice_done: x.voice_done,
+          updated_at: x.updated_at,
           href: topicMap.get(x.topic_id)?.href ?? null,
           schema_version: versionMap.get(x.topic_id) ?? null,
           created_at: meta?.created_at ?? null,

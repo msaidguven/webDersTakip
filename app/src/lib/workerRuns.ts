@@ -8,7 +8,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { runTopicBatchStep } from '@/app/src/lib/topicQuestionBatch';
 import { QUESTION_WORKER_PROFILES, type QuestionWorkerId } from '@/app/src/lib/questionWorkerProfiles';
 import { runYaziliStep } from '@/app/src/lib/yazili/worker';
-import { runInteractiveLessonStep, runInteractiveVoiceStep } from '@/app/src/lib/interactiveLesson/worker';
+import { runInteractiveLessonStep } from '@/app/src/lib/interactiveLesson/worker';
 import { QUOTA_TAG_RE } from '@/app/src/lib/geminiJsonGen';
 import { generateNextAiContentDraft } from '@/app/src/lib/aiContentDraftGen';
 import { generateNextRecapCards } from '@/app/src/lib/recapCardsGen';
@@ -34,9 +34,10 @@ export async function runQuestionWorker(supabase: Supabase, workerId: QuestionWo
   const { data: last } = await supabase.from('ai_question_draft_worker_runs').select('reason').eq('worker', profile.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
   const quotaUntil = QUOTA_TAG_RE.exec((last as { reason: string | null } | null)?.reason ?? '')?.[1];
   if (quotaUntil && Date.parse(quotaUntil) > Date.now()) {
-    const voice = profile.interactiveLesson ? await runInteractiveVoiceStep(supabase) : null;
+    // v3.4 elektrik direnci pilotunda Azure seslendirmesi özellikle bekletiliyor.
+    const voice = null;
     const hhmm = new Date(quotaUntil).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
-    const skipped = { generated: voice?.generated ?? false, reason: `${voice ? `${voice.reason} · ` : ''}Gemini günlük kotası dolu, ${hhmm}'e kadar atlandı [kota:${quotaUntil}]` };
+    const skipped = { generated: false, reason: `Gemini günlük kotası dolu, ${hhmm}'e kadar atlandı [kota:${quotaUntil}]` };
     await supabase.from('ai_question_draft_worker_runs').insert({ generated: skipped.generated, reason: skipped.reason, draft_id: null, worker: profile.id });
     return skipped;
   }
