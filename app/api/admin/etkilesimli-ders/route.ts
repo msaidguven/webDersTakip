@@ -71,6 +71,16 @@ export async function GET() {
   }
 
   const recentIds = (stats.recent ?? []).map((x) => x.topic_id);
+  const lessonMeta = new Map<number, { created_at: string; runs: number; last_message: string | null; lesson: Record<string, unknown> | null }>();
+  if (recentIds.length > 0) {
+    const { data: metaRows } = await supabase
+      .from('interactive_lessons')
+      .select('topic_id, created_at, runs, last_message, lesson')
+      .in('topic_id', recentIds);
+    for (const row of (metaRows ?? []) as { topic_id: number; created_at: string; runs: number; last_message: string | null; lesson: Record<string, unknown> | null }[]) {
+      lessonMeta.set(row.topic_id, row);
+    }
+  }
   const versionMap = new Map<number, '3.3' | '3.2' | '3.1' | '3' | '2' | '1' | null>();
   if (recentIds.length > 0) {
     const { data: lessonRows } = await supabase
@@ -114,11 +124,30 @@ export async function GET() {
     {
       ...stats,
       handwritten,
-      recent: (stats.recent ?? []).map((x) => ({
-        ...x,
-        href: topicMap.get(x.topic_id)?.href ?? null,
-        schema_version: versionMap.get(x.topic_id) ?? null,
-      })),
+      recent: (stats.recent ?? []).map((x) => {
+        const meta = lessonMeta.get(x.topic_id);
+        const nextAction = x.status === 'failed'
+          ? 'Hata nedeni incelenmeli; tekrar üretim bekliyor.'
+          : x.status === 'partial'
+            ? 'Kalan bölümler worker tarafından tamamlanacak.'
+            : x.status === 'generating'
+              ? 'AI üretimi devam ediyor; kilitlenirse yeniden denenecek.'
+              : x.status === 'ready' && !x.voice_done
+                ? 'Azure seslendirmesi yapılacak; tamamlanınca yayınlanacak.'
+                : x.status === 'ready'
+                  ? 'Yayında; yeni sürüm sırasını bekliyor.'
+                  : 'Worker sırasını bekliyor.';
+        return {
+          ...x,
+          href: topicMap.get(x.topic_id)?.href ?? null,
+          schema_version: versionMap.get(x.topic_id) ?? null,
+          created_at: meta?.created_at ?? null,
+          attempts: meta?.runs ?? 0,
+          error_reason: x.status === 'failed' ? meta?.last_message ?? 'Hata nedeni kaydedilmemiş.' : null,
+          last_message: meta?.last_message ?? null,
+          next_action: nextAction,
+        };
+      }),
       top: (stats.top ?? []).map((x) => ({ ...x, href: topicMap.get(x.topic_id)?.href ?? null })),
     },
     { headers: { 'Cache-Control': 'private, no-store' } },
@@ -131,7 +160,7 @@ export async function POST(request: Request) {
 
   const body = (await request.json().catch(() => null)) as { action?: string; topicId?: unknown } | null;
   const topicId = Number(body?.topicId);
-  const validAction = body?.action === 'regenerate_v32' || body?.action === 'regenerate_v31';
+  const validAction = body?.action === 'regenerate_v33' || body?.action === 'regenerate_v32' || body?.action === 'regenerate_v31';
   if (!validAction || !Number.isInteger(topicId) || topicId <= 0) {
     return NextResponse.json({ error: 'Geçersiz istek' }, { status: 400 });
   }
@@ -147,7 +176,7 @@ export async function POST(request: Request) {
       lesson: null,
       runs: 0,
       voice_done: false,
-      last_message: 'Admin tarafından v3.2 ile yeniden üretim sırasına alındı',
+      last_message: `Admin tarafından ${body?.action === 'regenerate_v31' ? 'v3.1' : 'v3.3'} ile yeniden üretim sırasına alındı`,
       updated_at: new Date().toISOString(),
     })
     .eq('topic_id', topicId);

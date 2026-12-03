@@ -1,7 +1,7 @@
 'use client';
 
 // Admin anasayfası "Etkileşimli dersler": üretim ilerlemesi, kullanım özeti (dönem filtreli),
-// açılır/kapanır elle yazılmış örnekler, son üretilenler (v3.2 yenileme) ve en çok açılanlar.
+// açılır/kapanır elle yazılmış örnekler, son üretilenler ve worker durum ayrıntıları.
 // Veri: /api/admin/etkilesimli-ders (admin_interactive_lesson_stats RPC'si + konu linkleri).
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -12,17 +12,27 @@ import r from '@/app/src/components/robotic/robotic.module.css';
 type Usage = { opens: number; finishes: number; students: number; teachers: number; guests: number };
 type Row = { topic_id: number; title: string; grade: string; lesson: string; href?: string | null };
 type HandWrittenRow = Row & { version: number };
-type SchemaVersion = '3.2' | '3.1' | '3' | '2' | '1' | null;
+type SchemaVersion = '3.3' | '3.2' | '3.1' | '3' | '2' | '1' | null;
 type Stats = {
   status: { visible: number; awaiting_voice: number; in_progress: number; given_up: number; queued: number };
   last7: { sections: number; lessons_done: number; quota_skips: number };
   usage: Record<'today' | 'd7' | 'd30' | 'all', Usage>;
   handwritten?: HandWrittenRow[];
-  recent: (Row & { status: string; voice_done: boolean; updated_at: string; schema_version?: SchemaVersion })[];
+  recent: (Row & {
+    status: string;
+    voice_done: boolean;
+    updated_at: string;
+    created_at?: string | null;
+    attempts?: number;
+    error_reason?: string | null;
+    last_message?: string | null;
+    next_action?: string;
+    schema_version?: SchemaVersion;
+  })[];
   top: (Row & { opens: number; finishes: number })[];
 };
 
-const LATEST_SCHEMA: SchemaVersion = '3.2';
+const LATEST_SCHEMA: SchemaVersion = '3.3';
 
 const WINDOWS = [
   { key: 'today', label: 'Bugün' },
@@ -85,17 +95,17 @@ export function AdminInteractiveLessons() {
       const res = await fetch('/api/admin/etkilesimli-ders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'regenerate_v32', topicId }),
+        body: JSON.stringify({ action: 'regenerate_v33', topicId }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(data?.error || 'v3.2 yenileme sırasına alınamadı');
+        setError(data?.error || 'v3.3 yenileme sırasına alınamadı');
       } else {
-        setNotice(`"${title}" v3.2 ile yeniden üretim sırasına alındı.`);
+        setNotice(`"${title}" v3.3 ile yeniden üretim sırasına alındı.`);
         setReloadTick((n) => n + 1);
       }
     } catch {
-      setError('v3.2 yenileme isteği başarısız oldu');
+      setError('v3.3 yenileme isteği başarısız oldu');
     } finally {
       setRequeueingId(null);
     }
@@ -227,6 +237,14 @@ export function AdminInteractiveLessons() {
                     ? 'Hatalı dersi v3.2 ile tekrar üretim sırasına al'
                     : `v${LATEST_SCHEMA} sürümüne yükseltmek için sıraya al`,
                   regenerating: requeueingId === x.topic_id,
+                  details: [
+                    `Sürüm: ${ver ? `v${ver}` : 'henüz oluşmadı'}`,
+                    `Üretim kaydı: ${formatDate(x.created_at)}`,
+                    `Son işlem: ${formatDate(x.updated_at)}`,
+                    `Deneme: ${x.attempts ?? 0}`,
+                    x.error_reason ? `Hata nedeni: ${x.error_reason}` : x.last_message ? `Worker mesajı: ${x.last_message}` : '',
+                    `Sonraki adım: ${x.next_action ?? 'Worker sırası bekleniyor.'}`,
+                  ].filter(Boolean),
                 };
               })}
               empty="Henüz üretilen ders yok."
@@ -303,9 +321,12 @@ export function AdminInteractiveLessons() {
         </>
       )}
 
-      <p className="text-xs text-muted-foreground">
-        Admin ve test hesapları kullanımda sayılmaz. Dersler seslendirme tamamlanınca öğrenciye açılır.
-      </p>
+      <div className={`flex flex-col gap-1.5 rounded-xl px-3.5 py-3 text-xs ${r.stat}`}>
+        <strong className="text-default">Worker’ın bundan sonraki sırası</strong>
+        <span className="text-muted-foreground">Önce v3.2 üretimi atlanarak eski v1, v3.0 ve v3.1 dersleri işlenir; hafta önceliği 11’den 1’e doğrudur.</span>
+        <span className="text-muted-foreground">Her ders tamamlanınca önce Azure sesleri üretilir. Ses tamamlanmadan ders öğrenciye açılmaz. Hatalı derslerde son hata nedeni kartın ayrıntısında görünür.</span>
+      </div>
+      <p className="text-xs text-muted-foreground">Admin ve test hesapları kullanımda sayılmaz.</p>
     </section>
   );
 }
@@ -323,7 +344,13 @@ type ListRow = {
   regenLabel?: string;
   regenTitle?: string;
   regenerating?: boolean;
+  details?: string[];
 };
+
+function formatDate(value?: string | null): string {
+  if (!value) return '—';
+  return new Intl.DateTimeFormat('tr-TR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
+}
 
 function List({ title, rows, empty }: { title: string; rows: ListRow[]; empty: string }) {
   return (
@@ -375,14 +402,20 @@ function List({ title, rows, empty }: { title: string; rows: ListRow[]; empty: s
               <li key={row.key}>
                 {row.href && !row.onRegenerate ? (
                   <Link href={row.href} className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm transition hover:-translate-y-0.5 ${r.item}`}>
-                    {leftContent}
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      {leftContent}
+                      {row.details?.map((detail) => <span key={detail} className="text-[11px] leading-snug text-muted-foreground">{detail}</span>)}
+                    </div>
                     {rightContent}
                   </Link>
                 ) : (
                   <div className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm ${r.item}`}>
                     {row.href ? (
                       <Link href={row.href} className="min-w-0 flex-1 transition hover:opacity-80">
-                        {leftContent}
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                          {leftContent}
+                          {row.details?.map((detail) => <span key={detail} className="text-[11px] leading-snug text-muted-foreground">{detail}</span>)}
+                        </div>
                       </Link>
                     ) : (
                       leftContent
