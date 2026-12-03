@@ -10,6 +10,7 @@ import { voiceLesson } from './voice';
 import { expireTag } from '@/app/src/lib/cacheInvalidation';
 import { revalidateTopicPage } from '@/app/src/lib/topicPageRevalidation';
 import { interactiveLessonTag } from './hydrate';
+import { VOICE_BUCKET, voiceManifestPath } from './guide';
 import { addV33SvgVisuals } from './svgVisuals';
 
 // Etkileşimli ders worker adımı (v3 Atom Keşif Dünyası — Tek-Bilgi + Kavram Avı + Havuz Soruları).
@@ -49,6 +50,25 @@ export async function runInteractiveVoiceStep(
   supabase: Supabase,
   deadlineAt = Date.now() + STEP_BUDGET_MS,
 ): Promise<(BatchStepResult & { failed?: boolean }) | null> {
+  // Referans v3.3 ders (#577) kodda elle yazılı olduğu için interactive_lessons tablosunda
+  // pending voice kaydı bulunmaz. Yine de öğrenciye açılmadan önce Azure ses manifestini tamamla.
+  if (process.env.AZURE_SPEECH_KEY) {
+    const referenceTopicId = 577;
+    const manifestUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${voiceManifestPath(referenceTopicId)}`;
+    const manifestExists = await fetch(manifestUrl, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
+    if (!manifestExists) {
+      const label = `Etkileşimli ders · Konu ${referenceTopicId} (referans robot sesi)`;
+      try {
+        const r = await voiceLesson(supabase, referenceTopicId, { deadlineAt });
+        return {
+          generated: r.made > 0,
+          reason: `${label}: ${r.made} yeni ses${r.done ? `, tamam (${r.lines} cümle)` : ', devamı sonraki çalışmada'}`,
+        };
+      } catch (e) {
+        return { generated: false, failed: true, reason: `${label}: ${e instanceof Error ? e.message : String(e)}` };
+      }
+    }
+  }
   const { data: pendingVoice } = await supabase
     .from('interactive_lessons')
     .select('topic_id, voice_profile')
