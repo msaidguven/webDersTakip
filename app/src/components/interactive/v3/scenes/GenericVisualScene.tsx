@@ -30,6 +30,7 @@ import { ACCENT_PALETTES, ITEM_JEWELS, type AccentKey } from './labs/labTheme';
 import { SpotHighlightLab } from './labs/SpotHighlightLab';
 import { StepRevealLab } from './labs/StepRevealLab';
 import { TokenBuilderLab } from './labs/TokenBuilderLab';
+import { CustomSvgIllustration, resolveIllustrationId, TopicIllustration } from './TopicIllustrations';
 import s from '../v3.module.css';
 
 export function GenericVisualScene({
@@ -329,6 +330,10 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
     const splitAt = Math.ceil(callouts.length / 2);
     const topCallouts = callouts.slice(0, splitAt);
     const bottomCallouts = callouts.slice(splitAt);
+    const illustrationId = resolveIllustrationId(
+      visual.illustration,
+      `${title} ${visual.centerTitle} ${(visual.parts ?? []).join(' ')}`,
+    );
 
     const renderCallout = (
       c: { number: number; title: string; detail: string; tone?: V3ThemeTone },
@@ -389,25 +394,35 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
           </div>
         )}
 
-        <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center justify-center gap-2.5 rounded-full border-2 border-slate-800 bg-white px-5 py-3 shadow-sm">
-          {visual.centerBadge && (
-            <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-black text-white">
-              {visual.centerBadge}
-            </span>
-          )}
-          <span className="font-black text-slate-900" style={{ fontSize: 'var(--fs-choice)' }}>
-            {visual.centerTitle}
-          </span>
-          {Array.isArray(visual.parts) &&
-            visual.parts.map((part, pIdx) => (
-              <span
-                key={pIdx}
-                className="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-700"
-              >
-                {part}
+        {illustrationId ? (
+          <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center rounded-2xl border-2 border-slate-800 bg-white px-4 py-3 shadow-sm">
+            <TopicIllustration id={illustrationId} />
+          </div>
+        ) : visual.customSvg ? (
+          <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center rounded-2xl border-2 border-slate-800 bg-white px-4 py-3 shadow-sm">
+            <CustomSvgIllustration svg={visual.customSvg} label={visual.centerTitle} />
+          </div>
+        ) : (
+          <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center justify-center gap-2.5 rounded-full border-2 border-slate-800 bg-white px-5 py-3 shadow-sm">
+            {visual.centerBadge && (
+              <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-black text-white">
+                {visual.centerBadge}
               </span>
-            ))}
-        </div>
+            )}
+            <span className="font-black text-slate-900" style={{ fontSize: 'var(--fs-choice)' }}>
+              {visual.centerTitle}
+            </span>
+            {Array.isArray(visual.parts) &&
+              visual.parts.map((part, pIdx) => (
+                <span
+                  key={pIdx}
+                  className="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-700"
+                >
+                  {part}
+                </span>
+              ))}
+          </div>
+        )}
 
         {bottomCallouts.length > 0 && (
           <div className={`grid w-full grid-cols-1 gap-3 ${bottomCallouts.length === 1 ? 'sm:max-w-md sm:mx-auto' : bottomCallouts.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>

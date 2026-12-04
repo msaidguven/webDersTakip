@@ -218,6 +218,8 @@ export type V3BeatVisual =
     }
   | {
       kind: 'annotated_focus';
+      illustration?: 'test_circuit' | 'cable_cross_section' | 'safety_gear' | 'search_bar';
+      customSvg?: string;
       centerTitle: string;
       centerBadge?: string;
       parts?: string[];

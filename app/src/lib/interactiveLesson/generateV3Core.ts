@@ -189,7 +189,7 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
 
    SADE GÖRSEL ŞEMALAR (CSS Tema Motoru — düz metin yerine bunları kullan; kısa karakter sınırlarına uy):
    - {"kind":"contrast_panels","banner":"Test Devresi: Pil + Ampul + Uçlar","left":{"title":"İletken Madde","tone":"green","focus":"Bakır Tel","rows":[{"status":"ok","text":"Elektrik akımı geçer"},{"status":"ok","text":"Ampul ışık verir"}],"footer":"Elektriği İletir"},"right":{"title":"Yalıtkan Madde","tone":"rose","focus":"Plastik Çubuk","rows":[{"status":"no","text":"Elektrik akımı geçmez"},{"status":"no","text":"Ampul sönük kalır"}],"footer":"Elektriği İletmez"}} (iki durumu ✓/✗ satırlarla karşılaştırma; tone: blue|green|amber|rose|violet; rows 2-4 adet)
-   - {"kind":"annotated_focus","centerBadge":"Devre","centerTitle":"Basit Test Devresi","parts":["Pil","Ampul","Anahtar","Test Uçları"],"callouts":[{"number":1,"title":"Pil","detail":"Devreye elektrik enerjisi sağlar","tone":"amber"},{"number":2,"title":"Ampul","detail":"Akım geçince yanarak sonucu gösterir","tone":"green"}]} (ortadaki nesne/düzeneğin 2-4 parçasını numaralı kutularla açıklama)
+   - {"kind":"annotated_focus","illustration":"test_circuit","centerBadge":"Devre","centerTitle":"Basit Test Devresi","parts":["Pil","Ampul","Anahtar","Test Uçları"],"callouts":[{"number":1,"title":"Pil","detail":"Devreye elektrik enerjisi sağlar","tone":"amber"},{"number":2,"title":"Ampul","detail":"Akım geçince yanarak sonucu gösterir","tone":"green"}]} (ortadaki nesne/düzeneğin 2-4 parçasını numaralı kutularla açıklama. ÖNCELİKLE hazır "illustration" listesinden seç: test_circuit | cable_cross_section | safety_gear | search_bar. Konuya uyan hazır çizim yoksa "illustration" yazma, bunun yerine "customSvg" alanına yalnızca ortadaki nesnenin/düzeneğin yalın SVG'sini çiz: viewBox="0 0 560 180", #1E293B stroke-width="2.5" net kontur, açık pastel dolgu, kutusuz saf şekil; script/style/foreignObject yasak)
    - {"kind":"cards","items":[{"header":"Kablo Dış Kılıfı (≤26 krk)","title":"Esnek Plastik (≤26 krk)","detail":"İçteki bakır tele teması önler (≤55 krk)"}]} (2-4 kart; "header" mutlaka dolu olsun ki 2×2 şeritli matris çizilsin)
    - Yalnızca yukarıdaki 3 şema uymuyorsa kullan: highlight, compare, steps, equation.
 4. BÖLÜM İÇİ OYUN — ÇOK TURLU KAVRAM AVI ("game"):
@@ -682,8 +682,34 @@ function parseVisual(
         .slice(0, 5);
       if (!centerTitle || callouts.length < 2) return undefined;
       const parts = arr(v.parts).map(str).filter(Boolean).slice(0, 5);
+      const ill =
+        v.illustration === 'test_circuit' ||
+        v.illustration === 'cable_cross_section' ||
+        v.illustration === 'safety_gear' ||
+        v.illustration === 'search_bar'
+          ? v.illustration
+          : undefined;
+      const rawSvg = typeof v.customSvg === 'string' ? v.customSvg : '';
+      const svgStart = rawSvg.indexOf('<svg');
+      const svgEnd = rawSvg.lastIndexOf('</svg>');
+      let customSvg: string | undefined;
+      if (!ill && svgStart >= 0 && svgEnd > svgStart) {
+        let cleaned = rawSvg
+          .slice(svgStart, svgEnd + 6)
+          .replace(/<\/?(script|style|foreignObject|image|use|iframe|object|embed)\b[^>]*>/gi, '')
+          .replace(/\s(on\w+|href|xlink:href)\s*=\s*(['"]).*?\2/gi, '');
+        if (/^<svg\b[\s\S]*<\/svg>$/.test(cleaned) && cleaned.length <= 14_000) {
+          cleaned = cleaned.replace(/<svg\b([^>]*)>/i, (_m, attrs: string) => {
+            const a = attrs.replace(/\s(width|height|class|style)\s*=\s*(['"]).*?\2/gi, '').trim();
+            return `<svg ${a}${/\bviewBox\s*=/i.test(a) ? '' : ' viewBox="0 0 560 180"'} class="h-auto w-full max-w-[520px]">`;
+          });
+          customSvg = cleaned;
+        }
+      }
       return {
         kind: 'annotated_focus',
+        ...(ill ? { illustration: ill } : {}),
+        ...(customSvg ? { customSvg } : {}),
         centerTitle,
         centerBadge: str(v.centerBadge) || undefined,
         parts: parts.length ? parts : undefined,
