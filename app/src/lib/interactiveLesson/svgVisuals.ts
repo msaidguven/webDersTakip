@@ -32,12 +32,31 @@ export async function addV33SvgVisuals(
   if (!beats.length) return lesson;
   if (opts.deadlineAt && Date.now() > opts.deadlineAt - 45_000) return lesson;
 
-  const prompt = `Ortaokul etkileşimli dersindeki her beat için sade, okunaklı bir eğitim infografiği SVG'si üret.
-Konu: ${lesson.courseLabel}. SVG'ler 800x450 viewBox kullansın; açık arka plan, 2-4 kutu/ikon, kısa Türkçe metin ve yüksek kontrast kullansın.
-Metni beat'in fact bilgisinden türet ama cümleyi aynen kopyalama. Harici görsel, CSS, script, foreignObject, image veya use kullanma.
+  const prompt = `Ortaokul etkileşimli dersindeki her beat için 800x450 viewBox'lu, konuyu tek bakışta öğreten yüksek kaliteli bir eğitim illüstrasyonu/diyagramı SVG'si üret.
+Konu: ${lesson.courseLabel}.
+
+ORTAK GÖRSEL DİL (ÇOK ÖNEMLİ):
+- ASLA anlamsız 2-3 çizgili/noktalı soyut ikonlar ve boş beyaz kartlar çizme!
+- Sıcak krem/fildişi arka plan (#FFF9EE), koyu net çerçeveler (#1E293B, stroke-width="2", rx="14"), pastel dolgu renkleri (açık mavi #DBEAFE, yeşil #DCFCE7, turuncu #FFEDD5, mor #F3E8FF) ve yüksek kontrastlı Türkçe yazılar (font-family="system-ui, -apple-system, sans-serif") kullan.
+- Üstte ortalanmış koyu bir ana başlık olsun. Metinler kutu dışına ASLA taşmasın; gerekirse <tspan> ile 2 satıra böl.
+
+HER BEAT İÇİN İÇERİĞE EN UYGUN 3 KALIPLARDAN BİRİNİ SEÇ:
+1) İŞARET ÇİZGİLİ DİYAGRAM (bir nesne, kesit, devre veya düzeneğin parçaları anlatılıyorsa):
+   - Ortada gerçek somut nesneyi/kesiti/devreyi net ve detaylı çiz (ör. bakır telli kablo kesiti, pil-ampul-test uçlu devre, priz-fiş).
+   - Parçalardan kesikli işaret çizgileri (stroke-dasharray="5,4") çıkarıp kenarlardaki numaralı renkli etiket kutularına bağla.
+2) GÖRSEL KARŞILAŞTIRMA PANELİ (iki durum, "iletir vs iletmez", "olursa vs olmazsa" anlatılıyorsa):
+   - Üstte ortak senaryoyu/soruyu gösteren bir şerit veya düzenek çiz.
+   - Altta yan yana 2 büyük panel koy: Sol panel yeşil ("Doğru / İletir / Kullanılırsa"), sağ panel turuncu-turuncu/kırmızı ("Yanlış / İletmez / Kullanılmazsa"); her panelin içinde sonucu gösteren gerçekçi küçük sahne/nesne çizimleri (ampulün yanması vs sönük kalması gibi) ve altta net özet etiket olsun.
+3) BAŞLIK ŞERİTLİ 2×2 KATEGORİ MATRİSİ (3-4 farklı örnek, kullanım alanı veya madde grubu sınıflandırılıyorsa):
+   - 2×2 (veya 3'lü) koyu çerçeveli kartlar çiz; her kartın üstünde renkli başlık bandı, ortasında kalın renkli örnek başlığı, altında tek kısa açıklayıcı satır olsun.
+
+KURALLAR:
+- Metni beat'in fact bilgisinden türet ama cümleyi kelime kelime kopyalama.
+- Harici görsel, CSS (<style>), <script>, <foreignObject>, <image> veya <use> kullanma. Elemanlar üst üste binmesin.
+
 ÇIKTI SADECE JSON: {"images":[{"id":"...","svg":"<svg ...>...</svg>"}]}
 BEATLER:
-${beats.map(({ beat }) => `- ${beat.id} | ${beat.title} | ${beat.fact.replace(/\*\*/g, '')}`).join('\n')}`;
+${beats.map(({ beat }) => `- ${beat.id} | ${beat.title} | görsel türü: ${beat.visual?.kind ?? 'diagram'} | ${beat.fact.replace(/\*\*/g, '')}`).join('\n')}`;
   const out = await generateGeminiJson(prompt, profile);
   const images = (out.data as { images?: { id?: unknown; svg?: unknown }[] })?.images ?? [];
   const byId = new Map(images.map((image) => [String(image.id), cleanSvg(image.svg)]));

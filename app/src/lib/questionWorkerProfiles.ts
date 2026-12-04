@@ -48,7 +48,7 @@ export const QUESTION_WORKER_PROFILES: Record<QuestionWorkerId, QuestionWorkerPr
     cronMinute: 13,
     // 2026-11-03: kullanıcının aldığı ek anahtar (Vercel'e eklendi) — ilk anahtarın kotası dolunca ders üretimi buna geçer.
     apiKeyEnvs: ['NEW_GEMINI_API_KEY_CONTENT', 'GEMINI_API_KEY_IMAGE'],
-    // 2026-11-01 kullanıcı kararı: içerikli konuların etkileşimli dersleri bitene kadar önce bu işe çalışır.
+    // v3.4 CSS Tema Motoru ve yeni prompt ile etkileşimli ders üretimi aktif (2026-12-04).
     interactiveLesson: true,
   },
   tertiary: {

@@ -6,17 +6,22 @@
 import { useEffect, useRef } from 'react';
 import {
   ArrowLeftRight,
+  Check,
   ChevronDown,
   ChevronRight,
   Equal,
+  Info,
   Layers,
   Plus,
   Sparkles,
   Volume2,
+  X,
 } from 'lucide-react';
 import type {
   V3BeatVisual,
+  V3ContrastPanelSide,
   V3FilterSandboxActivityResults,
+  V3ThemeTone,
 } from '@/app/src/lib/interactiveLesson/typesV3';
 import { CauseEffectDialLab } from './labs/CauseEffectDialLab';
 import { ClassifyTapLab } from './labs/ClassifyTapLab';
@@ -209,6 +214,206 @@ export function GenericVisualScene({
             );
           })}
         </div>
+      </div>
+    );
+  }
+
+const THEME_TONES: Record<
+  V3ThemeTone,
+  { headerBg: string; headerText: string; softBg: string; badgeBg: string; border: string }
+> = {
+  blue: { headerBg: '#DBEAFE', headerText: '#1E40AF', softBg: '#EFF6FF', badgeBg: '#2563EB', border: '#93C5FD' },
+  green: { headerBg: '#DCFCE7', headerText: '#166534', softBg: '#F0FDF4', badgeBg: '#16A34A', border: '#86EFAC' },
+  amber: { headerBg: '#FEF3C7', headerText: '#92400E', softBg: '#FFFBEB', badgeBg: '#D97706', border: '#FCD34D' },
+  rose: { headerBg: '#FFE4E6', headerText: '#9F1239', softBg: '#FFF1F2', badgeBg: '#E11D48', border: '#FDA4AF' },
+  violet: { headerBg: '#F3E8FF', headerText: '#6B21A8', softBg: '#FAF5FF', badgeBg: '#7C3AED', border: '#D8B4FE' },
+};
+
+const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
+
+  if (visual.kind === 'contrast_panels') {
+    const renderSide = (side: V3ContrastPanelSide, idx: number, defaultTone: V3ThemeTone) => {
+      if (!isVisible(idx)) return null;
+      const t = THEME_TONES[side.tone ?? defaultTone];
+      return (
+        <div
+          {...stageHandlers(idx)}
+          className={`flex flex-col overflow-hidden rounded-2xl border-2 border-slate-800 bg-white ${stageClass(idx)}`}
+          style={{ boxShadow: '0 4px 0 #1e293b' }}
+        >
+          <div
+            className="flex items-center justify-between gap-2 border-b-2 border-slate-800 px-4 py-2.5"
+            style={{ background: t.headerBg, color: t.headerText }}
+          >
+            <h4 className="m-0 font-black tracking-tight" style={{ fontSize: 'var(--fs-choice)' }}>
+              {side.title}
+            </h4>
+            {activeStage === idx && (
+              <span className="inline-flex shrink-0 items-center rounded-full bg-white/70 p-1">
+                <Volume2 className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
+              </span>
+            )}
+          </div>
+          <div className="flex flex-1 flex-col gap-2.5 p-3.5 sm:p-4">
+            {side.focus && (
+              <div className="rounded-full border-2 border-slate-800 bg-white px-4 py-2 text-center font-black text-slate-900 shadow-sm" style={{ fontSize: 'var(--fs-label)' }}>
+                {side.focus}
+              </div>
+            )}
+            <ul className="m-0 flex flex-1 list-none flex-col gap-2 p-0">
+              {side.rows.map((row, rIdx) => {
+                const isOk = row.status === 'ok';
+                const isNo = row.status === 'no';
+                return (
+                  <li
+                    key={rIdx}
+                    className={`flex items-center gap-2 rounded-xl px-3 py-2 font-bold leading-snug ${
+                      isOk
+                        ? 'border-2 border-emerald-500 bg-emerald-50 text-emerald-900'
+                        : isNo
+                          ? 'border-2 border-dashed border-rose-400 bg-rose-50 text-rose-900 line-through'
+                          : 'border border-slate-200 bg-slate-50 text-slate-800'
+                    }`}
+                    style={{ fontSize: 'var(--fs-label)' }}
+                  >
+                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/80">
+                      {isOk ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                      ) : isNo ? (
+                        <X className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" />
+                      ) : (
+                        <Info className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">{row.text}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          {side.footer && (
+            <div
+              className="border-t-2 border-slate-800 px-3.5 py-2 text-center font-black"
+              style={{ background: t.headerBg, color: t.headerText, fontSize: 'var(--fs-label)' }}
+            >
+              {side.footer}
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    return (
+      <div
+        ref={containerRef}
+        className="flex w-full flex-col gap-3.5 rounded-3xl border border-amber-200/80 bg-[#FFF9EE] p-3.5 sm:gap-4 sm:p-5"
+      >
+        {visual.banner && (
+          <div
+            className="mx-auto max-w-full rounded-full border-2 border-slate-800 bg-white px-5 py-2 text-center font-black text-slate-900 shadow-sm"
+            style={{ fontSize: 'var(--fs-choice)' }}
+          >
+            {visual.banner}
+          </div>
+        )}
+        <div className="grid w-full grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
+          {renderSide(visual.left, 0, 'green')}
+          {renderSide(visual.right, 1, 'rose')}
+        </div>
+      </div>
+    );
+  }
+
+  if (visual.kind === 'annotated_focus') {
+    const callouts = visual.callouts ?? [];
+    const splitAt = Math.ceil(callouts.length / 2);
+    const topCallouts = callouts.slice(0, splitAt);
+    const bottomCallouts = callouts.slice(splitAt);
+
+    const renderCallout = (
+      c: { number: number; title: string; detail: string; tone?: V3ThemeTone },
+      idx: number,
+      position: 'top' | 'bottom',
+    ) => {
+      if (!isVisible(idx)) return null;
+      const t = THEME_TONES[c.tone ?? TONE_ORDER[idx % TONE_ORDER.length]];
+      return (
+        <div key={`${c.number}-${idx}`} className="flex flex-col items-center">
+          {position === 'bottom' && (
+            <span
+              aria-hidden="true"
+              className="hidden h-4 w-0 border-l-2 border-dashed sm:block"
+              style={{ borderColor: t.badgeBg }}
+            />
+          )}
+          <div
+            {...stageHandlers(idx)}
+            className={`w-full rounded-2xl border-2 border-slate-800 p-3 text-left ${stageClass(idx)}`}
+            style={{ background: t.softBg, boxShadow: '0 3px 0 #1e293b' }}
+          >
+            <div className="flex items-center gap-2">
+              <span
+                className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-black text-white"
+                style={{ background: t.badgeBg }}
+              >
+                {c.number}
+              </span>
+              <span className="font-black leading-tight" style={{ color: t.headerText, fontSize: 'var(--fs-label)' }}>
+                {c.title}
+              </span>
+              {speakingBadge(idx)}
+            </div>
+            <p className="m-0 mt-1.5 font-semibold leading-snug text-slate-700" style={{ fontSize: 'var(--fs-label)' }}>
+              {c.detail}
+            </p>
+          </div>
+          {position === 'top' && (
+            <span
+              aria-hidden="true"
+              className="hidden h-4 w-0 border-l-2 border-dashed sm:block"
+              style={{ borderColor: t.badgeBg }}
+            />
+          )}
+        </div>
+      );
+    };
+
+    return (
+      <div
+        ref={containerRef}
+        className="flex w-full flex-col gap-3 rounded-3xl border border-amber-200/80 bg-[#FFF9EE] p-3.5 sm:gap-0 sm:p-5"
+      >
+        {topCallouts.length > 0 && (
+          <div className={`grid w-full grid-cols-1 gap-3 ${topCallouts.length === 1 ? 'sm:max-w-md sm:mx-auto' : topCallouts.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+            {topCallouts.map((c, i) => renderCallout(c, i, 'top'))}
+          </div>
+        )}
+
+        <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center justify-center gap-2.5 rounded-full border-2 border-slate-800 bg-white px-5 py-3 shadow-sm">
+          {visual.centerBadge && (
+            <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-black text-white">
+              {visual.centerBadge}
+            </span>
+          )}
+          <span className="font-black text-slate-900" style={{ fontSize: 'var(--fs-choice)' }}>
+            {visual.centerTitle}
+          </span>
+          {Array.isArray(visual.parts) &&
+            visual.parts.map((part, pIdx) => (
+              <span
+                key={pIdx}
+                className="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-700"
+              >
+                {part}
+              </span>
+            ))}
+        </div>
+
+        {bottomCallouts.length > 0 && (
+          <div className={`grid w-full grid-cols-1 gap-3 ${bottomCallouts.length === 1 ? 'sm:max-w-md sm:mx-auto' : bottomCallouts.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+            {bottomCallouts.map((c, i) => renderCallout(c, splitAt + i, 'bottom'))}
+          </div>
+        )}
       </div>
     );
   }
@@ -480,10 +685,52 @@ export function GenericVisualScene({
           : 'grid-cols-1 md:grid-cols-3';
 
     return (
-      <div ref={containerRef} className={`grid w-full gap-3 p-1.5 sm:p-2 ${cardGridClass}`}>
+      <div
+        ref={containerRef}
+        className={`grid w-full gap-3 p-1.5 sm:p-2 ${cardGridClass} ${
+          visual.items.some((c) => Boolean(c.header))
+            ? 'rounded-3xl border border-amber-200/80 bg-[#FFF9EE] p-3.5 sm:p-5'
+            : ''
+        }`}
+      >
         {visual.items.map((card, i) => {
           if (!isVisible(i)) return null;
           const jewel = jewels[i % jewels.length];
+          const tone = THEME_TONES[TONE_ORDER[i % TONE_ORDER.length]];
+          if (card.header) {
+            return (
+              <div
+                key={i}
+                {...stageHandlers(i)}
+                className={`flex flex-col overflow-hidden rounded-2xl border-2 border-slate-800 bg-white text-center hover:-translate-y-0.5 ${stageClass(i)}`}
+                style={{ boxShadow: '0 4px 0 #1e293b' }}
+              >
+                <div
+                  className="flex items-center justify-center gap-2 border-b-2 border-slate-800 px-3.5 py-2"
+                  style={{ background: tone.headerBg, color: tone.headerText }}
+                >
+                  <span className="font-black leading-tight" style={{ fontSize: 'var(--fs-label)' }}>
+                    {card.header}
+                  </span>
+                  {speakingBadge(i)}
+                </div>
+                <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-4 py-3.5">
+                  <span
+                    className="font-black leading-tight"
+                    style={{ color: tone.badgeBg, fontSize: 'var(--fs-choice)' }}
+                  >
+                    {card.title}
+                  </span>
+                  <span
+                    className="font-semibold leading-snug text-slate-700"
+                    style={{ fontSize: 'var(--fs-label)' }}
+                  >
+                    {card.detail}
+                  </span>
+                </div>
+              </div>
+            );
+          }
           return (
             <div
               key={i}

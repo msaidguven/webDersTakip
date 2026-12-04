@@ -47,7 +47,7 @@ export async function runQuestionWorker(supabase: Supabase, workerId: QuestionWo
   // Yazılıya ayrılan worker önce v1 yazılı sorusu eksik konuya bakar; etkileşimli derse ayrılan worker önce
   // ders/ses işine (2026-11-01); iş yoksa ikisi de test partisine geçer.
   const result =
-    task === 'interactive_lesson'
+    task === 'interactive_lesson' && profile.interactiveLesson
       ? ((await runInteractiveLessonStep(supabase, profile)) ?? { generated: false, reason: 'Etkileşimli ders: sırada iş yok' })
       : ((profile.yazili ? await runYaziliStep(supabase, profile) : null) ??
         (profile.interactiveLesson ? await runInteractiveLessonStep(supabase, profile) : null) ??

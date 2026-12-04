@@ -187,6 +187,16 @@ export type V3StepRevealVisual = {
   nextSteps: V3StepRevealNext[];
 };
 
+export type V3ThemeTone = 'blue' | 'green' | 'amber' | 'rose' | 'violet';
+
+export type V3ContrastPanelSide = {
+  title: string;
+  tone?: V3ThemeTone;
+  focus?: string;
+  rows: { status: 'ok' | 'no' | 'info'; text: string }[];
+  footer?: string;
+};
+
 /** Yapay zekâ (Gemini worker) tarafından her konu için üretilebilen genel görsel şema türleri. */
 export type V3BeatVisual =
   | {
@@ -201,12 +211,30 @@ export type V3BeatVisual =
       right: { title: string; points: string[] };
     }
   | {
+      kind: 'contrast_panels';
+      banner?: string;
+      left: V3ContrastPanelSide;
+      right: V3ContrastPanelSide;
+    }
+  | {
+      kind: 'annotated_focus';
+      centerTitle: string;
+      centerBadge?: string;
+      parts?: string[];
+      callouts: {
+        number: number;
+        title: string;
+        detail: string;
+        tone?: V3ThemeTone;
+      }[];
+    }
+  | {
       kind: 'steps';
       items: string[];
     }
   | {
       kind: 'cards';
-      items: { title: string; detail: string }[];
+      items: { header?: string; title: string; detail: string }[];
     }
   | {
       kind: 'equation';

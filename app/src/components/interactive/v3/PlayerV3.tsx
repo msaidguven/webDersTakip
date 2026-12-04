@@ -270,6 +270,8 @@ function getPairedStageLabels(beat: V3TeachBeat): string[] | null {
   if (visual.kind === 'steps' && Array.isArray(visual.items)) labels = visual.items;
   else if (visual.kind === 'highlight' && Array.isArray(visual.bullets)) labels = visual.bullets;
   else if (visual.kind === 'cards' && Array.isArray(visual.items)) labels = visual.items.map((c) => c?.title ?? '');
+  else if (visual.kind === 'annotated_focus' && Array.isArray(visual.callouts))
+    labels = visual.callouts.map((c) => c?.title ?? '');
   else return null;
   const cleaned = labels.map((l) => (typeof l === 'string' ? l.trim() : ''));
   const steps = v3BeatNarrationSteps(beat);
@@ -279,9 +281,13 @@ function getPairedStageLabels(beat: V3TeachBeat): string[] | null {
 
 function getVisualStepLabel(visual: V3TeachBeat['visual'] | undefined, stepIdx: number): string | null {
   if (!visual) return null;
-  if (visual.kind === 'compare') {
+  if (visual.kind === 'compare' || visual.kind === 'contrast_panels') {
     if (stepIdx === 0 && visual.left?.title) return `A • ${visual.left.title}`;
     if (stepIdx === 1 && visual.right?.title) return `B • ${visual.right.title}`;
+  }
+  if (visual.kind === 'annotated_focus' && Array.isArray(visual.callouts)) {
+    const item = visual.callouts[stepIdx];
+    if (item?.title) return `${item.number}. ${item.title}`;
   }
   if (visual.kind === 'cards' && Array.isArray(visual.items)) {
     const item = visual.items[stepIdx];

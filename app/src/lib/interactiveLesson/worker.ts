@@ -10,7 +10,6 @@ import { expireTag } from '@/app/src/lib/cacheInvalidation';
 import { revalidateTopicPage } from '@/app/src/lib/topicPageRevalidation';
 import { interactiveLessonTag } from './hydrate';
 import { VOICE_BUCKET, voiceManifestPath } from './guide';
-import { addV33SvgVisuals } from './svgVisuals';
 
 // Etkileşimli ders worker adımı (v3 Atom Keşif Dünyası — Tek-Bilgi + Kavram Avı + Havuz Soruları).
 // Her çalışmada TEK iş:
@@ -211,19 +210,15 @@ async function runLessonGeneration(
     const sections = [...(partial?.sections ?? []), ...out.lesson.sections].sort(
       (a, b) => (order.get(a.sectionId) ?? 0) - (order.get(b.sectionId) ?? 0),
     );
-    const visualLesson = await addV33SvgVisuals(
-      supabase,
-      { ...out.lesson, topicId, sections },
-      profile,
-      { deadlineAt },
-    );
+    // v3.4 Tema Motoru: öğretim görselleri doğrudan GenericVisualScene CSS bileşenleriyle çizilir;
+    // ekstra Gemini SVG çağrısı yapılmaz (kota ve mobil uyum korunur).
     const stored: StoredLessonV3 = {
       version: 3,
       schemaVersion: '3.4',
       courseLabel: out.lesson.courseLabel,
       sceneId: 'generic',
       guide: partial?.guide ?? out.lesson.guide,
-      sections: visualLesson.sections,
+      sections,
     };
     const finished = sections.length >= source.sections.length;
     const totalBeats = sections.reduce((sum, sec) => sum + sec.beats.length, 0);

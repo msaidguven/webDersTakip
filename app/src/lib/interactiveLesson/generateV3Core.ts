@@ -37,6 +37,18 @@ export function buildLessonV3Prompt(src: LessonSource, previousErrors?: string):
     src.terms.map((t) => `- ${t.slug}: ${t.title} — ${t.description}`).join('\n') ||
     '(Anahtar kavram kaydı yok — kavram tanımlarını doğrudan kitap metninden kısa ve net yaz)';
 
+  const topicSpecificRules =
+    src.topicId === 716
+      ? `\nBU KONUYA ÖZEL ÖĞRETİM HEDEFLERİ (yalnız kaynak bölümlerde yer aldıkları ölçüde):
+- İletken ve yalıtkan maddeleri elektrik enerjisinin geçişine göre ayırt et.
+- İletkenlik test devresinde test uçlarının görevini ve ampul gözleminin ne gösterdiğini açıkla.
+- Yalıtkan malzemelerin günlük yaşamdaki kullanımını ve koruyucu ekipmanlarla ilişkisini açıkla.
+- Bu konu direnç değişkenlerini öğretmiyor. Uzunluk, kesit alanı veya direnç simülasyonu ekleme.
+- Test devresi etkinliğinde öğrenci önce tahmin etsin; sonra ampul gözleminden hangi sonucu çıkarabileceğini açıklasın.
+- Güvenlik ekipmanlarının korumasını anlatırken kaynakta olmayan kesin garanti ifadeleri ("tam korur", "tehlikeyi tamamen önler") kullanma.
+- Kavram Avı'nda temel kavramları verilen anahtar kavram listesinden seç; yalnızca örnek olarak geçen madde adlarını temel kavram yapma.`
+      : '';
+
   return `Sen ortaokul öğrencileri için "Atom Keşif Dünyası" v3.4 pilot şablonuyla resimli, sade, zengin ve doğrudan akışlı ETKİLEŞİMLİ DERS üreten uzman bir eğitim tasarımcısısın.
 Konu: ${src.grade} ${src.lesson} · "${src.title}".
 Maskotumuzun adı "${ROBOT_NAME}".
@@ -46,22 +58,25 @@ ${sectionsText}
 
 ANAHTAR KAVRAMLAR (Kavram Avı oyun turlarında öncelikle bunları kullan):
 ${termsText}
+${topicSpecificRules}
 
 PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
 0. BU ÜRETİM v3.4 PİLOT ŞABLONUDUR:
    - Öğrenci her anlatım adımında doğrudan görsel + kısa bilgi sahnesi görmelidir; boş geçiş, yalnızca başlık veya yalnızca dekoratif ekran üretme.
    - Her beat'in "visual" alanı zorunludur. Öğretim beat'lerinde bilgiyi somutlaştıran highlight, compare, steps, cards veya equation kullan; uygulama beat'lerinde uygun mikro-laboratuvarı kullan.
-   - v3.3 akışında "narrationSteps" üretme. Her beat için tek parça, doğal ve 20-35 kelimelik "narration" yaz. Görsel sahne kendi içinde doğrudan oynatılmalıdır.
+   - Her beat için tek parça, doğal ve 20-35 kelimelik "narration" yaz. Öğretim görsellerinde aşağıdaki kurala göre ayrıca "narrationSteps" üret; mikro-laboratuvarlarda üretme.
    - Her bölümün ilk 1-2 beat'i kavramı resimli ve sade biçimde öğretmeli; mikro-laboratuvar daha sonra gelmelidir. Bir bölümde 1-2 laboratuvar yeterlidir.
    - Kaynakta veya verilen bağlamda güvenilir bir görsel URL'si yoksa imageUrl uydurma; görsel anlatımı "visual" şemasıyla tamamla.
-   - Fen konularında özellikle neden-sonuç ilişkisini görünür kıl: değişkeni değiştiren bir etkileşim, devre/akış şeması, karşılaştırma kartı veya adım adım deney tasarla.
-   - Bu pilot konu elektriksel dirençtir. Uzunluk, kesit alanı, iletkenin cinsi ve direnç arasındaki ilişkiyi öğrencinin değer değiştirerek gözlemleyebileceği bir simülasyon fikrine dönüştür; uygun motor yoksa visual alanında eksiksiz ekran taslağı ver.
-   - Her etkileşimli görsel için görev, başlangıç durumu, öğrencinin değiştireceği değişken, beklenen sonuç, doğru/yanlış dönüt ve başarı koşulunu açıkça kurgula.
+   - Fen konularında kaynakta açıklanan neden-sonuç ilişkisini görünür kıl. Değişken değiştirme etkileşimi yalnızca kaynak ve desteklenen motor gerçekten uygunsa tasarla; hazır durumları gösteren görseli simülasyon diye sunma.
+   - Her etkileşimli görsel için görev, başlangıç durumu, öğrencinin yapacağı seçim veya tahmin, beklenen gözlem, doğru/yanlış dönüt ve başarı koşulunu açıkça kurgula.
 1. HER EKRANDA YALNIZCA 1 ANA ODAK VE SIFIR PAPAĞAN TEKRARI (Mayer Çoklu Ortam İlkesi):
    - Her bölüm için 3 ila 5 adet tek-bilgi ekranı ("beats") yaz.
    - Her "fact" alanı o adımın temel tanımını veya ilkesini veren 1-2 kısa, sade, ${src.grade} düzeyinde Türkçe cümle olsun (en fazla 28 kelime) ve içindeki 1-2 kritik anahtar kavramı **kavram** biçiminde vurgulasın.
    - ÇOK ÖNEMLİ: "visual" alanı ASLA "fact" cümlesini kelimesi kelimesine tekrar etmemeli veya aynı tanım cümlesini 1-2-3 diye kutulara bölüp papağan gibi yeniden yazmamalıdır! "fact" tanımı/ilkeyi söylerken "visual" bunu somut bir günlük hayat/ders örneğiyle, canlı mikro-laboratuvar deneyiyle, karşılaştırmayla veya gerçek süreç aşamalarıyla tamamlamalıdır.
    - Kitap bölümündeki tüm kritik kazanımlar (tanımlar, farklar, örnekler, dikkat edilecek noktalar) tek tek ayrı ekranlara bölünsün; hiçbir önemli bilgi atlanmasın.
+   - Öğretim akışı merak/ön bilgiyi yoklama → açık öğretim → örnek üzerinde düşünme yöntemini gösterme → öğrencinin uygulaması → yeni bir örnekle anlama kontrolü sırasını izlesin. Her bölümde bu aşamalar bulunsun; aynı örneği art arda farklı etkinlik türlerinde tekrar etme.
+   - Her etkinlik belirli bir öğrenme hedefine hizmet etsin. Etkinlik öğrenciden yeni bir karar veya çıkarım istemiyorsa ekleme; bölüm sonu kontrolünde önceki kartlarda kullanılan örnekleri aynen tekrarlama.
+   - Bilimsel ve güvenlik ifadelerinin kesinlik düzeyi kaynakla aynı olsun. Kaynağın söylemediği garanti, neden, sonuç veya genellemeleri ekleme.
 2. GEÇİŞ SORULARI (quickCheck):
    - Her bölümde en az 1, en fazla 2 anlatım adımına "quickCheck" (2 seçenekli, anında kontrollü hızlı soru) ekle.
    - "okFeedback" ve "retryFeedback" 1 kısa, motive edici ve öğretici cümle olsun.
@@ -172,14 +187,17 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
       }
       KURALLAR ("filter_sandbox"): "filters" 1-3, "items" 3-4 adet; her filtre en az 1 öğeyi elemeli ve en az 1 öğeyle eşleşmeli; "goalFilterIds" aktifken en az 1 ve toplamdan az öğe kalmalı; mümkünse en az 1 çeldirici filtre ekle.
 
-   SADE GÖRSEL ŞEMALAR:
+   SADE GÖRSEL ŞEMALAR (CSS Tema Motoru — düz metin yerine zengin görsel düzenler; kısa karakter sınırlarına uy):
+   - {"kind":"contrast_panels","banner":"Ortak örnek/senaryo (≤45 krk, opsiyonel)","left":{"title":"Olumlu / Durum A (≤28 krk)","tone":"green","focus":"Odak ifade (≤30 krk, opsiyonel)","rows":[{"status":"ok","text":"Doğru sonuç (≤45 krk)"}],"footer":"Alt özet (≤38 krk, opsiyonel)"},"right":{"title":"Olumsuz / Durum B (≤28 krk)","tone":"rose","focus":"...","rows":[{"status":"no","text":"Elenen/olmayan sonuç (≤45 krk)"}],"footer":"..."}} (iki durumu ✓/✗ satırlarla karşılaştırma; tone: blue|green|amber|rose|violet; rows 2-4 adet)
+   - {"kind":"annotated_focus","centerBadge":"Kısa etiket (opsiyonel)","centerTitle":"Merkez nesne/kavram (≤35 krk)","parts":["Parça 1","Parça 2"],"callouts":[{"number":1,"title":"Parça adı (≤24 krk)","detail":"Kısa görev (≤55 krk)","tone":"blue"}]} (ortadaki nesne/düzeneğin 2-4 parçasını numaralı kutularla açıklama)
+   - {"kind":"cards","items":[{"header":"Üst şerit/kategori (≤26 krk, opsiyonel)","title":"Vurgulu örnek/başlık (≤26 krk)","detail":"Kısa açıklama (≤55 krk)"}]} (2-4 tür / örnek kartı; 4 kartta 2×2 şeritli matris olur)
    - {"kind":"highlight","badge":"kısa etiket","headline":"ana fikir","bullets":["madde 1","madde 2"]} (2-4 kısa madde)
    - {"kind":"compare","left":{"title":"Taraf A","points":["...","..."]},"right":{"title":"Taraf B","points":["...","..."]}} (iki kavramı karşılaştırma)
    - {"kind":"steps","items":["Adım 1","Adım 2","Adım 3"]} (2-5 sıralı aşama / neden-sonuç)
-   - {"kind":"cards","items":[{"title":"Başlık","detail":"Kısa açıklama"}]} (2-4 tür / örnek kartı)
    - {"kind":"equation","inputs":["Girdi 1","Girdi 2"],"result":"Sonuç"} (iki-üç şeyin birleşimi)
 4. BÖLÜM İÇİ OYUN — ÇOK TURLU KAVRAM AVI ("game"):
-   - Her bölümün sonunda 3 kavramlık bir "kavram_avi" oturumu yaz.
+   - Her bölümün sonunda 3 kavramlık bir "kavram_avi" oturumu yaz. Kavramları öncelikle anahtar kavram listesinden seç; listede yoksa kaynakta gerçekten öğretilen terimi kullan, yalnızca örnek olarak geçen nesne/maddeyi kavram hedefi yapma.
+   - "game.title" bölümün gerçek başlığıyla uyumlu olsun; bölüm sırası çağrılar arasında değişebileceği için yanlış bölüm numarası yazma. Numaradan emin değilsen numara kullanma.
    - "word": BÜYÜK HARFLE, 1 veya en fazla 2 kelimelik gerçek konu kavramı (ör. "GENLEŞME", "ISI ALIŞVERİŞİ").
    - "definition": Öğrencinin okuyup kavramı bulacağı net, 1 cümlelik tanım (kavramın kendisini tanım içinde geçirme!).
    - "praise": Kavram bulununca çıkacak 1 cümlelik pekiştirici tebrik.
@@ -618,10 +636,71 @@ function parseVisual(
       const items = arr(v.items).map((it) => cleanListItem(it, true)).filter(Boolean).slice(0, 5);
       return items.length >= 2 ? { kind: 'steps', items } : undefined;
     }
+    case 'contrast_panels': {
+      const validTone = (t: unknown): 'blue' | 'green' | 'amber' | 'rose' | 'violet' | undefined =>
+        t === 'blue' || t === 'green' || t === 'amber' || t === 'rose' || t === 'violet' ? t : undefined;
+      const parseSide = (raw: unknown) => {
+        if (!isObj(raw)) return null;
+        const title = str(raw.title);
+        const rows = arr(raw.rows)
+          .filter(isObj)
+          .map((r) => ({
+            status: (r.status === 'ok' || r.status === 'no' ? r.status : 'info') as 'ok' | 'no' | 'info',
+            text: str(r.text),
+          }))
+          .filter((r) => r.text)
+          .slice(0, 4);
+        if (!title || !rows.length) return null;
+        return {
+          title,
+          tone: validTone(raw.tone),
+          focus: str(raw.focus) || undefined,
+          rows,
+          footer: str(raw.footer) || undefined,
+        };
+      };
+      const left = parseSide(v.left);
+      const right = parseSide(v.right);
+      if (!left || !right) return undefined;
+      return {
+        kind: 'contrast_panels',
+        banner: str(v.banner) || undefined,
+        left,
+        right,
+      };
+    }
+    case 'annotated_focus': {
+      const validTone = (t: unknown): 'blue' | 'green' | 'amber' | 'rose' | 'violet' | undefined =>
+        t === 'blue' || t === 'green' || t === 'amber' || t === 'rose' || t === 'violet' ? t : undefined;
+      const centerTitle = str(v.centerTitle);
+      const callouts = arr(v.callouts)
+        .filter(isObj)
+        .map((c, idx) => ({
+          number: typeof c.number === 'number' && Number.isFinite(c.number) ? c.number : idx + 1,
+          title: str(c.title),
+          detail: str(c.detail),
+          tone: validTone(c.tone),
+        }))
+        .filter((c) => c.title && c.detail)
+        .slice(0, 5);
+      if (!centerTitle || callouts.length < 2) return undefined;
+      const parts = arr(v.parts).map(str).filter(Boolean).slice(0, 5);
+      return {
+        kind: 'annotated_focus',
+        centerTitle,
+        centerBadge: str(v.centerBadge) || undefined,
+        parts: parts.length ? parts : undefined,
+        callouts,
+      };
+    }
     case 'cards': {
       const items = arr(v.items)
         .filter(isObj)
-        .map((c) => ({ title: str(c.title), detail: str(c.detail) }))
+        .map((c) => ({
+          ...(str(c.header) ? { header: str(c.header) } : {}),
+          title: str(c.title),
+          detail: str(c.detail),
+        }))
         .filter((c) => c.title && c.detail)
         .slice(0, 4);
       return items.length >= 2 ? { kind: 'cards', items } : undefined;
@@ -728,8 +807,8 @@ export function parseGeneratedLessonV3(
 
           return [
             {
-              // Bölüm ve adım indeksinden deterministik benzersiz kimlik üret (AI'ın bölüm içi tekrar ettiği id'lere güvenme)
-              id: `s${sIdx + 1}-b${bIdx + 1}`,
+              // Kaynak bölüm kimliği parça parça üretimde de sabit kalır ve beat.id değerlerini benzersiz yapar.
+              id: `s${srcSec.id}-b${bIdx + 1}`,
               kicker: str(b.kicker) || `${bIdx + 1}. Bilgi`,
               title,
               fact,
@@ -781,7 +860,7 @@ export function parseGeneratedLessonV3(
           beats,
           game: {
             kind: 'kavram_avi',
-            title: str(gameRaw.title) || `Bölüm ${sIdx + 1} — Kavram Avı`,
+            title: `${srcSec.heading} — Kavram Avı`,
             intro: str(gameRaw.intro) || 'Bölümü pekiştirmek için kavramları harf çemberinden bul!',
             rounds,
           },
