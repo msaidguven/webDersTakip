@@ -270,8 +270,6 @@ function getPairedStageLabels(beat: V3TeachBeat): string[] | null {
   if (visual.kind === 'steps' && Array.isArray(visual.items)) labels = visual.items;
   else if (visual.kind === 'highlight' && Array.isArray(visual.bullets)) labels = visual.bullets;
   else if (visual.kind === 'cards' && Array.isArray(visual.items)) labels = visual.items.map((c) => c?.title ?? '');
-  else if (visual.kind === 'annotated_focus' && Array.isArray(visual.callouts))
-    labels = visual.callouts.map((c) => c?.title ?? '');
   else return null;
   const cleaned = labels.map((l) => (typeof l === 'string' ? l.trim() : ''));
   const steps = v3BeatNarrationSteps(beat);

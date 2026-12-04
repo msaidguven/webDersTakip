@@ -63,7 +63,7 @@ ${topicSpecificRules}
 PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
 0. BU ÜRETİM v3.4 PİLOT ŞABLONUDUR:
    - Öğrenci her anlatım adımında doğrudan görsel + kısa bilgi sahnesi görmelidir; boş geçiş, yalnızca başlık veya yalnızca dekoratif ekran üretme.
-   - Her beat'in "visual" alanı zorunludur. Öğretim beat'lerinde bilgiyi somutlaştıran highlight, compare, steps, cards veya equation kullan; uygulama beat'lerinde uygun mikro-laboratuvarı kullan.
+   - Her beat'in "visual" alanı zorunludur. Öğretim beat'lerinde düz metin kutuları (steps/highlight) yerine ÖNCELİKLE tema motorunun görsel şemalarını kullan: contrast_panels (iki durumu ✓/✗ karşılaştırma), annotated_focus (parçalı nesne/devre diyagramı) veya her kartında "header" alanı dolu olan 2×2 cards matrisi. Uygulama beat'lerinde uygun mikro-laboratuvarı kullan.
    - Her beat için tek parça, doğal ve 20-35 kelimelik "narration" yaz. Öğretim görsellerinde aşağıdaki kurala göre ayrıca "narrationSteps" üret; mikro-laboratuvarlarda üretme.
    - Her bölümün ilk 1-2 beat'i kavramı resimli ve sade biçimde öğretmeli; mikro-laboratuvar daha sonra gelmelidir. Bir bölümde 1-2 laboratuvar yeterlidir.
    - Kaynakta veya verilen bağlamda güvenilir bir görsel URL'si yoksa imageUrl uydurma; görsel anlatımı "visual" şemasıyla tamamla.
@@ -187,14 +187,11 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
       }
       KURALLAR ("filter_sandbox"): "filters" 1-3, "items" 3-4 adet; her filtre en az 1 öğeyi elemeli ve en az 1 öğeyle eşleşmeli; "goalFilterIds" aktifken en az 1 ve toplamdan az öğe kalmalı; mümkünse en az 1 çeldirici filtre ekle.
 
-   SADE GÖRSEL ŞEMALAR (CSS Tema Motoru — düz metin yerine zengin görsel düzenler; kısa karakter sınırlarına uy):
-   - {"kind":"contrast_panels","banner":"Ortak örnek/senaryo (≤45 krk, opsiyonel)","left":{"title":"Olumlu / Durum A (≤28 krk)","tone":"green","focus":"Odak ifade (≤30 krk, opsiyonel)","rows":[{"status":"ok","text":"Doğru sonuç (≤45 krk)"}],"footer":"Alt özet (≤38 krk, opsiyonel)"},"right":{"title":"Olumsuz / Durum B (≤28 krk)","tone":"rose","focus":"...","rows":[{"status":"no","text":"Elenen/olmayan sonuç (≤45 krk)"}],"footer":"..."}} (iki durumu ✓/✗ satırlarla karşılaştırma; tone: blue|green|amber|rose|violet; rows 2-4 adet)
-   - {"kind":"annotated_focus","centerBadge":"Kısa etiket (opsiyonel)","centerTitle":"Merkez nesne/kavram (≤35 krk)","parts":["Parça 1","Parça 2"],"callouts":[{"number":1,"title":"Parça adı (≤24 krk)","detail":"Kısa görev (≤55 krk)","tone":"blue"}]} (ortadaki nesne/düzeneğin 2-4 parçasını numaralı kutularla açıklama)
-   - {"kind":"cards","items":[{"header":"Üst şerit/kategori (≤26 krk, opsiyonel)","title":"Vurgulu örnek/başlık (≤26 krk)","detail":"Kısa açıklama (≤55 krk)"}]} (2-4 tür / örnek kartı; 4 kartta 2×2 şeritli matris olur)
-   - {"kind":"highlight","badge":"kısa etiket","headline":"ana fikir","bullets":["madde 1","madde 2"]} (2-4 kısa madde)
-   - {"kind":"compare","left":{"title":"Taraf A","points":["...","..."]},"right":{"title":"Taraf B","points":["...","..."]}} (iki kavramı karşılaştırma)
-   - {"kind":"steps","items":["Adım 1","Adım 2","Adım 3"]} (2-5 sıralı aşama / neden-sonuç)
-   - {"kind":"equation","inputs":["Girdi 1","Girdi 2"],"result":"Sonuç"} (iki-üç şeyin birleşimi)
+   SADE GÖRSEL ŞEMALAR (CSS Tema Motoru — düz metin yerine bunları kullan; kısa karakter sınırlarına uy):
+   - {"kind":"contrast_panels","banner":"Test Devresi: Pil + Ampul + Uçlar","left":{"title":"İletken Madde","tone":"green","focus":"Bakır Tel","rows":[{"status":"ok","text":"Elektrik akımı geçer"},{"status":"ok","text":"Ampul ışık verir"}],"footer":"Elektriği İletir"},"right":{"title":"Yalıtkan Madde","tone":"rose","focus":"Plastik Çubuk","rows":[{"status":"no","text":"Elektrik akımı geçmez"},{"status":"no","text":"Ampul sönük kalır"}],"footer":"Elektriği İletmez"}} (iki durumu ✓/✗ satırlarla karşılaştırma; tone: blue|green|amber|rose|violet; rows 2-4 adet)
+   - {"kind":"annotated_focus","centerBadge":"Devre","centerTitle":"Basit Test Devresi","parts":["Pil","Ampul","Anahtar","Test Uçları"],"callouts":[{"number":1,"title":"Pil","detail":"Devreye elektrik enerjisi sağlar","tone":"amber"},{"number":2,"title":"Ampul","detail":"Akım geçince yanarak sonucu gösterir","tone":"green"}]} (ortadaki nesne/düzeneğin 2-4 parçasını numaralı kutularla açıklama)
+   - {"kind":"cards","items":[{"header":"Kablo Dış Kılıfı (≤26 krk)","title":"Esnek Plastik (≤26 krk)","detail":"İçteki bakır tele teması önler (≤55 krk)"}]} (2-4 kart; "header" mutlaka dolu olsun ki 2×2 şeritli matris çizilsin)
+   - Yalnızca yukarıdaki 3 şema uymuyorsa kullan: highlight, compare, steps, equation.
 4. BÖLÜM İÇİ OYUN — ÇOK TURLU KAVRAM AVI ("game"):
    - Her bölümün sonunda 3 kavramlık bir "kavram_avi" oturumu yaz. Kavramları öncelikle anahtar kavram listesinden seç; listede yoksa kaynakta gerçekten öğretilen terimi kullan, yalnızca örnek olarak geçen nesne/maddeyi kavram hedefi yapma.
    - "game.title" bölümün gerçek başlığıyla uyumlu olsun; bölüm sırası çağrılar arasında değişebileceği için yanlış bölüm numarası yazma. Numaradan emin değilsen numara kullanma.
