@@ -6,16 +6,13 @@
 import { useEffect, useRef } from 'react';
 import {
   ArrowLeftRight,
-  Check,
   ChevronDown,
   ChevronRight,
   Equal,
-  Info,
   Layers,
   Plus,
   Sparkles,
   Volume2,
-  X,
 } from 'lucide-react';
 import type {
   V3BeatVisual,
@@ -257,35 +254,27 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
           </div>
           <div className="flex flex-1 flex-col gap-2.5 p-3.5 sm:p-4">
             {side.focus && (
-              <div className="rounded-full border-2 border-slate-800 bg-white px-4 py-2 text-center font-black text-slate-900 shadow-sm" style={{ fontSize: 'var(--fs-label)' }}>
+              <div
+                className="rounded-xl border px-3.5 py-2 text-center font-black"
+                style={{
+                  borderColor: t.border,
+                  background: t.softBg,
+                  color: t.headerText,
+                  fontSize: 'var(--fs-choice)',
+                }}
+              >
                 {side.focus}
               </div>
             )}
             <ul className="m-0 flex flex-1 list-none flex-col gap-2 p-0">
               {side.rows.map((row, rIdx) => {
-                const isOk = row.status === 'ok';
-                const isNo = row.status === 'no';
                 return (
                   <li
                     key={rIdx}
-                    className={`flex items-center gap-2 rounded-xl px-3 py-2 font-bold leading-snug ${
-                      isOk
-                        ? 'border-2 border-emerald-500 bg-emerald-50 text-emerald-900'
-                        : isNo
-                          ? 'border-2 border-dashed border-rose-400 bg-rose-50 text-rose-900 line-through'
-                          : 'border border-slate-200 bg-slate-50 text-slate-800'
-                    }`}
+                    className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 font-semibold leading-snug text-slate-800"
                     style={{ fontSize: 'var(--fs-label)' }}
                   >
-                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/80">
-                      {isOk ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-                      ) : isNo ? (
-                        <X className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" />
-                      ) : (
-                        <Info className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                      )}
-                    </span>
+                    <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-slate-400" />
                     <span className="min-w-0 flex-1">{row.text}</span>
                   </li>
                 );
@@ -294,8 +283,8 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
           </div>
           {side.footer && (
             <div
-              className="border-t-2 border-slate-800 px-3.5 py-2 text-center font-black"
-              style={{ background: t.headerBg, color: t.headerText, fontSize: 'var(--fs-label)' }}
+              className="border-t border-slate-200 bg-slate-50 px-3.5 py-2 text-center font-bold text-slate-600"
+              style={{ fontSize: 'var(--fs-label)' }}
             >
               {side.footer}
             </div>
@@ -729,7 +718,16 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
                   </span>
                   {speakingBadge(i)}
                 </div>
-                <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-4 py-3.5">
+                <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-3.5">
+                  {card.iconSvg && (
+                    <div
+                      className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-slate-200 p-1.5"
+                      style={{ background: tone.softBg }}
+                      aria-hidden="true"
+                      // generateV3Core.ts tarafından script/style/event temizliği yapılmış 48x48 SVG
+                      dangerouslySetInnerHTML={{ __html: card.iconSvg }}
+                    />
+                  )}
                   <span
                     className="font-black leading-tight"
                     style={{ color: tone.badgeBg, fontSize: 'var(--fs-choice)' }}

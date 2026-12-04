@@ -49,7 +49,7 @@ export function buildLessonV3Prompt(src: LessonSource, previousErrors?: string):
 - Kavram Avı'nda temel kavramları verilen anahtar kavram listesinden seç; yalnızca örnek olarak geçen madde adlarını temel kavram yapma.`
       : '';
 
-  return `Sen ortaokul öğrencileri için "Atom Keşif Dünyası" v3.4 pilot şablonuyla resimli, sade, zengin ve doğrudan akışlı ETKİLEŞİMLİ DERS üreten uzman bir eğitim tasarımcısısın.
+  return `Sen ortaokul öğrencileri için "Atom Keşif Dünyası" v4 şablonuyla resimli, sade ve doğrudan akışlı ETKİLEŞİMLİ DERS üreten uzman bir eğitim tasarımcısısın.
 Konu: ${src.grade} ${src.lesson} · "${src.title}".
 Maskotumuzun adı "${ROBOT_NAME}".
 
@@ -61,14 +61,15 @@ ${termsText}
 ${topicSpecificRules}
 
 PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
-0. BU ÜRETİM v3.4 PİLOT ŞABLONUDUR:
+0. BU ÜRETİM v4 ŞABLONUDUR:
    - Öğrenci her anlatım adımında doğrudan görsel + kısa bilgi sahnesi görmelidir; boş geçiş, yalnızca başlık veya yalnızca dekoratif ekran üretme.
-   - Her beat'in "visual" alanı zorunludur. Öğretim beat'lerinde düz metin kutuları (steps/highlight) yerine ÖNCELİKLE tema motorunun görsel şemalarını kullan: contrast_panels (iki durumu ✓/✗ karşılaştırma), annotated_focus (parçalı nesne/devre diyagramı) veya her kartında "header" alanı dolu olan 2×2 cards matrisi. Uygulama beat'lerinde uygun mikro-laboratuvarı kullan.
+   - Her beat'in "visual" alanı zorunludur. Öğretim beat'lerinde düz metin kutuları (steps/highlight) yerine tema motorunun görsel şemalarını kullan: contrast_panels, annotated_focus (her bölümde EN AZ 1 kez; hazır illustration uymuyorsa mutlaka customSvg üret) veya her kartında "header" ve mini "iconSvg" olan 2×2 cards matrisi. Uygulama beat'lerinde uygun mikro-laboratuvarı kullan.
    - Her beat için tek parça, doğal ve 20-35 kelimelik "narration" yaz. Öğretim görsellerinde aşağıdaki kurala göre ayrıca "narrationSteps" üret; mikro-laboratuvarlarda üretme.
    - Her bölümün ilk 1-2 beat'i kavramı resimli ve sade biçimde öğretmeli; mikro-laboratuvar daha sonra gelmelidir. Bir bölümde 1-2 laboratuvar yeterlidir.
    - Kaynakta veya verilen bağlamda güvenilir bir görsel URL'si yoksa imageUrl uydurma; görsel anlatımı "visual" şemasıyla tamamla.
    - Fen konularında kaynakta açıklanan neden-sonuç ilişkisini görünür kıl. Değişken değiştirme etkileşimi yalnızca kaynak ve desteklenen motor gerçekten uygunsa tasarla; hazır durumları gösteren görseli simülasyon diye sunma.
    - Her etkileşimli görsel için görev, başlangıç durumu, öğrencinin yapacağı seçim veya tahmin, beklenen gözlem, doğru/yanlış dönüt ve başarı koşulunu açıkça kurgula.
+   - Öğretim görsellerinde yeşil tik, onay rozeti veya "doğru" işareti kullanma; öğrenci cevap vermediyse bilgiyi sade başlıklar, kısa metinler ve nötr işaretlerle sun. Görseli yalnızca anlamayı kolaylaştıran öğelerle kur.
 1. HER EKRANDA YALNIZCA 1 ANA ODAK VE SIFIR PAPAĞAN TEKRARI (Mayer Çoklu Ortam İlkesi):
    - Her bölüm için 3 ila 5 adet tek-bilgi ekranı ("beats") yaz.
    - Her "fact" alanı o adımın temel tanımını veya ilkesini veren 1-2 kısa, sade, ${src.grade} düzeyinde Türkçe cümle olsun (en fazla 28 kelime) ve içindeki 1-2 kritik anahtar kavramı **kavram** biçiminde vurgulasın.
@@ -77,6 +78,7 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
    - Öğretim akışı merak/ön bilgiyi yoklama → açık öğretim → örnek üzerinde düşünme yöntemini gösterme → öğrencinin uygulaması → yeni bir örnekle anlama kontrolü sırasını izlesin. Her bölümde bu aşamalar bulunsun; aynı örneği art arda farklı etkinlik türlerinde tekrar etme.
    - Her etkinlik belirli bir öğrenme hedefine hizmet etsin. Etkinlik öğrenciden yeni bir karar veya çıkarım istemiyorsa ekleme; bölüm sonu kontrolünde önceki kartlarda kullanılan örnekleri aynen tekrarlama.
    - Bilimsel ve güvenlik ifadelerinin kesinlik düzeyi kaynakla aynı olsun. Kaynağın söylemediği garanti, neden, sonuç veya genellemeleri ekleme.
+   - Örnek ve soruları Türkiye'deki gerçek günlük yaşamla uyumlu seç (ör. okul müdürlüğüne izin için e-posta değil; şirket/müşteri hizmetleri başvurusu, destek talebi veya dijital proje dosyası gönderimi için e-posta örneği ver).
 2. GEÇİŞ SORULARI (quickCheck):
    - Her bölümde en az 1, en fazla 2 anlatım adımına "quickCheck" (2 seçenekli, anında kontrollü hızlı soru) ekle.
    - "okFeedback" ve "retryFeedback" 1 kısa, motive edici ve öğretici cümle olsun.
@@ -152,7 +154,7 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
           }
         ]
       }
-      KURALLAR ("step_reveal"): "startStep" (açık ilk adım) + "nextSteps" 2-3 adet; her adımda kısa "prompt", 2 farklı "options", "answer" (0 veya 1 — hep 0 yapma, dengeli dağıt) ve 1 cümle "okNote" zorunlu.
+      KURALLAR ("step_reveal"): "task" en fazla 7 kelime, "startStep" ve her "prompt" en fazla 10-12 kelime, her seçenek ("options") en fazla 4-6 kelime olsun (uzun paragraf cümlesi yazma). "nextSteps" 2-3 adet; her adımda 2 farklı "options", "answer" (0 veya 1 — hep 0 yapma, dengeli dağıt) ve 1 cümle "okNote" zorunlu.
 
    e) "token_builder" (Çip Birleştirici — öğrencinin klavyesiz 3-6 çipe dokunarak sıralı süreç, arama sorgusu, İngilizce/Türkçe cümle veya formül kurması için idealdir):
       {
@@ -190,7 +192,7 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
    SADE GÖRSEL ŞEMALAR (CSS Tema Motoru — düz metin yerine bunları kullan; kısa karakter sınırlarına uy):
    - {"kind":"contrast_panels","banner":"Test Devresi: Pil + Ampul + Uçlar","left":{"title":"İletken Madde","tone":"green","focus":"Bakır Tel","rows":[{"status":"ok","text":"Elektrik akımı geçer"},{"status":"ok","text":"Ampul ışık verir"}],"footer":"Elektriği İletir"},"right":{"title":"Yalıtkan Madde","tone":"rose","focus":"Plastik Çubuk","rows":[{"status":"no","text":"Elektrik akımı geçmez"},{"status":"no","text":"Ampul sönük kalır"}],"footer":"Elektriği İletmez"}} (iki durumu ✓/✗ satırlarla karşılaştırma; tone: blue|green|amber|rose|violet; rows 2-4 adet)
    - {"kind":"annotated_focus","illustration":"test_circuit","centerBadge":"Devre","centerTitle":"Basit Test Devresi","parts":["Pil","Ampul","Anahtar","Test Uçları"],"callouts":[{"number":1,"title":"Pil","detail":"Devreye elektrik enerjisi sağlar","tone":"amber"},{"number":2,"title":"Ampul","detail":"Akım geçince yanarak sonucu gösterir","tone":"green"}]} (ortadaki nesne/düzeneğin 2-4 parçasını numaralı kutularla açıklama. ÖNCELİKLE hazır "illustration" listesinden seç: test_circuit | cable_cross_section | safety_gear | search_bar. Konuya uyan hazır çizim yoksa "illustration" yazma, bunun yerine "customSvg" alanına yalnızca ortadaki nesnenin/düzeneğin yalın SVG'sini çiz: viewBox="0 0 560 180", #1E293B stroke-width="2.5" net kontur, açık pastel dolgu, kutusuz saf şekil; script/style/foreignObject yasak)
-   - {"kind":"cards","items":[{"header":"Kablo Dış Kılıfı (≤26 krk)","title":"Esnek Plastik (≤26 krk)","detail":"İçteki bakır tele teması önler (≤55 krk)"}]} (2-4 kart; "header" mutlaka dolu olsun ki 2×2 şeritli matris çizilsin)
+   - {"kind":"cards","items":[{"header":"Kablo Dış Kılıfı (≤26 krk)","title":"Esnek Plastik (≤26 krk)","detail":"İçteki bakır tele teması önler (≤55 krk)","iconSvg":"<svg viewBox='0 0 48 48'>...</svg>"}]} (2-4 kart; "header" mutlaka dolu olsun, her kartta 48x48 sade vektör "iconSvg" üret; üst "header" ile "iconSvg" yönü/anlamı asla çelişmesin, ör. ↓ ok varsa başlık "Yükselen Şekeri Düşürme" gibi etkiyi anlatsın)
    - Yalnızca yukarıdaki 3 şema uymuyorsa kullan: highlight, compare, steps, equation.
 4. BÖLÜM İÇİ OYUN — ÇOK TURLU KAVRAM AVI ("game"):
    - Her bölümün sonunda 3 kavramlık bir "kavram_avi" oturumu yaz. Kavramları öncelikle anahtar kavram listesinden seç; listede yoksa kaynakta gerçekten öğretilen terimi kullan, yalnızca örnek olarak geçen nesne/maddeyi kavram hedefi yapma.
@@ -717,13 +719,32 @@ function parseVisual(
       };
     }
     case 'cards': {
+      const cleanMiniSvg = (raw: unknown): string | undefined => {
+        if (typeof raw !== 'string') return undefined;
+        const s = raw.indexOf('<svg');
+        const e = raw.lastIndexOf('</svg>');
+        if (s < 0 || e < s) return undefined;
+        let svg = raw
+          .slice(s, e + 6)
+          .replace(/<\/?(script|style|foreignObject|image|use|iframe|object|embed)\b[^>]*>/gi, '')
+          .replace(/\s(on\w+|href|xlink:href)\s*=\s*(['"]).*?\2/gi, '');
+        if (!/^<svg\b[\s\S]*<\/svg>$/.test(svg) || svg.length > 3_500) return undefined;
+        return svg.replace(/<svg\b([^>]*)>/i, (_m, attrs: string) => {
+          const a = attrs.replace(/\s(width|height|class|style)\s*=\s*(['"]).*?\2/gi, '').trim();
+          return `<svg ${a}${/\bviewBox\s*=/i.test(a) ? '' : ' viewBox="0 0 48 48"'} class="h-9 w-9">`;
+        });
+      };
       const items = arr(v.items)
         .filter(isObj)
-        .map((c) => ({
-          ...(str(c.header) ? { header: str(c.header) } : {}),
-          title: str(c.title),
-          detail: str(c.detail),
-        }))
+        .map((c) => {
+          const iconSvg = cleanMiniSvg(c.iconSvg);
+          return {
+            ...(str(c.header) ? { header: str(c.header) } : {}),
+            title: str(c.title),
+            detail: str(c.detail),
+            ...(iconSvg ? { iconSvg } : {}),
+          };
+        })
         .filter((c) => c.title && c.detail)
         .slice(0, 4);
       return items.length >= 2 ? { kind: 'cards', items } : undefined;

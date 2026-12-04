@@ -11,11 +11,11 @@ import { revalidateTopicPage } from '@/app/src/lib/topicPageRevalidation';
 import { interactiveLessonTag } from './hydrate';
 import { VOICE_BUCKET, voiceManifestPath } from './guide';
 
-// Etkileşimli ders worker adımı (v3 Atom Keşif Dünyası — Tek-Bilgi + Kavram Avı + Havuz Soruları).
+// Etkileşimli ders worker adımı (v4 üretim şablonu; mevcut v3 oynatıcısıyla uyumlu).
 // Her çalışmada TEK iş:
 //   1) dersi hazır ama Atom sesleri eksik konu varsa Azure seslerini üretir (süre bitince kalanı sonraki çalışmaya),
 //   2) yoksa sıradaki konunun v3 dersini üretir (her alt konu tek başına veya topluca üretilip doğrulanır).
-// Mevcut yayındaki v1 derslere dokunmaz; bundan sonra üretilen tüm yeni dersler otomatik v3 olur.
+// v4 sırası claim_next_interactive_lesson_topic fonksiyonunda hafta önceliğiyle belirlenir.
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Supabase = SupabaseClient<any, any, any>;
@@ -36,7 +36,8 @@ async function update(supabase: Supabase, topicId: number, fields: Record<string
 
 export async function runInteractiveLessonStep(supabase: Supabase, baseProfile: QuestionWorkerProfile): Promise<BatchStepResult | null> {
   const deadlineAt = Date.now() + STEP_BUDGET_MS;
-  // Pilot aşaması: önce içerik/görsel/simülasyon tasarımını inceliyoruz; Azure şimdilik çalışmaz.
+  const voiceStep = await runInteractiveVoiceStep(supabase, deadlineAt);
+  if (voiceStep) return voiceStep;
   return runLessonGeneration(supabase, baseProfile, deadlineAt);
 }
 
@@ -94,81 +95,15 @@ export async function runInteractiveVoiceStep(
   return null;
 }
 
-// Geçici v3.4 pilotu: yalnızca Elektriğin İletimi konusu üretilir; diğer konular bekletilir.
-const PILOT_TOPIC_SLUG = 'elektrigin-iletimi';
-const PILOT_TOPIC_ID = 716;
-
-async function claimOneTimePriorityInteractiveTopic(supabase: Supabase): Promise<number | null> {
-  const { data: topic } = await supabase.from('topics').select('id').eq('slug', PILOT_TOPIC_SLUG).maybeSingle();
-  const pilotTopicId = (topic as { id?: number } | null)?.id;
-  if (!pilotTopicId || pilotTopicId !== PILOT_TOPIC_ID) return null;
-  const { data: existing } = await supabase
-    .from('interactive_lessons')
-    .select('status, runs, updated_at, last_message')
-    .eq('topic_id', pilotTopicId)
-    .maybeSingle();
-
-  if (existing) {
-    const row = existing as { status: string; runs: number; updated_at: string; last_message?: string | null };
-    if (row.status === 'ready' && !row.last_message?.includes('v3.4 pilot')) {
-      const { data: reset } = await supabase
-        .from('interactive_lessons')
-        .update({ status: 'generating', lesson: null, runs: 1, voice_done: false, last_message: 'v3.4 pilot yeniden üretimi başlatıldı', updated_at: new Date().toISOString() })
-        .eq('topic_id', pilotTopicId)
-        .select('topic_id')
-        .maybeSingle();
-      return reset ? pilotTopicId : null;
-    }
-    const staleMs = Date.now() - Date.parse(row.updated_at);
-    const retryable =
-      row.runs < 3 &&
-      (row.status === 'partial' ||
-        (row.status === 'failed' && staleMs > 50 * 60 * 1000) ||
-        (row.status === 'generating' && staleMs > 30 * 60 * 1000));
-    if (!retryable) return null;
-    const { data: claimed } = await supabase
-      .from('interactive_lessons')
-      .update({ status: 'generating', runs: row.runs + 1, updated_at: new Date().toISOString() })
-      .eq('topic_id', pilotTopicId)
-      .eq('status', row.status)
-      .select('topic_id')
-      .maybeSingle();
-    return claimed ? pilotTopicId : null;
-  }
-
-  const { data: sections } = await supabase
-    .from('topic_content_sections')
-    .select('id, topic_contents!inner(topic_id, is_published)')
-    .eq('topic_contents.topic_id', pilotTopicId)
-    .eq('topic_contents.is_published', true);
-  const sectionIds = ((sections as { id: number }[] | null) ?? []).map((s) => s.id);
-  if (!sectionIds.length) return null;
-
-  // Otomatik etkileşimli ders üretimi için aktif soru havuzu zorunludur.
-  const { count } = await supabase
-    .from('questions')
-    .select('id', { count: 'exact', head: true })
-    .in('section_id', sectionIds)
-    .eq('is_active', true)
-    .in('question_type_id', [1, 3]);
-  if ((count ?? 0) < 4) return null;
-
-  const { error } = await supabase
-    .from('interactive_lessons')
-    .insert({ topic_id: pilotTopicId, status: 'generating', runs: 1 });
-  return error ? null : pilotTopicId;
-}
-
-// 2) Sıradaki konunun v3 dersi (ya da yarım v3 dersin kalan bölümleri).
+// Sıradaki konunun v4 dersi (ya da yarım v4 dersin kalan bölümleri).
 async function runLessonGeneration(
   supabase: Supabase,
   baseProfile: QuestionWorkerProfile,
   deadlineAt: number,
 ): Promise<BatchStepResult | null> {
-  // Pilot tamamlanana kadar worker yalnızca hedef konuyu işler.
-  const topicId = await claimOneTimePriorityInteractiveTopic(supabase);
+  const { data: topicId } = await supabase.rpc('claim_next_interactive_lesson_topic', { p_exclude: [] });
   if (topicId == null) return null;
-  const label = `Etkileşimli ders v3 · Konu ${topicId}`;
+  const label = `Etkileşimli ders v4 · Konu ${topicId}`;
 
   const { data: row } = await supabase
     .from('interactive_lessons')
@@ -214,7 +149,7 @@ async function runLessonGeneration(
     // ekstra Gemini SVG çağrısı yapılmaz (kota ve mobil uyum korunur).
     const stored: StoredLessonV3 = {
       version: 3,
-      schemaVersion: '3.4',
+      schemaVersion: '4.0',
       courseLabel: out.lesson.courseLabel,
       sceneId: 'generic',
       guide: partial?.guide ?? out.lesson.guide,
@@ -222,7 +157,7 @@ async function runLessonGeneration(
     };
     const finished = sections.length >= source.sections.length;
     const totalBeats = sections.reduce((sum, sec) => sum + sec.beats.length, 0);
-    const summary = `v3.4 pilot: ${sections.length}/${source.sections.length} bölüm, ${totalBeats} sahne; Azure bekletiliyor`;
+    const summary = `v4: ${sections.length}/${source.sections.length} bölüm, ${totalBeats} sahne`;
 
     await update(supabase, topicId, {
       status: finished ? 'ready' : 'partial',

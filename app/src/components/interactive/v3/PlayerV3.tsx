@@ -387,7 +387,7 @@ export default function PlayerV3({
   // bastığı anda oturum sesli moda geçer ve sonraki adımlara elle geçildiğinde sesli okumaya devam eder.
   const autoVoiceRef = useRef(false);
 
-  const isDirectFlow = lesson.schemaVersion === '3.3' || lesson.schemaVersion === '3.4';
+  const isDirectFlow = lesson.schemaVersion === '3.3' || lesson.schemaVersion === '3.4' || lesson.schemaVersion === '4.0';
   const activeSection = lesson.sections[sectionIdx];
   const screens = useMemo(
     () => (activeSection ? buildSectionScreens(activeSection, sectionIdx, lesson.topicTitle, isDirectFlow) : []),

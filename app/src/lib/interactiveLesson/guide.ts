@@ -369,7 +369,7 @@ export function v3BeatVoiceCandidates(
 // Dersin seslendirilecek bütün cümleleri (üretim betiği). v1, v2 ve v3 derslerini destekler.
 export function lessonLines(lesson: HydratedLesson | HydratedLessonV2 | HydratedLessonV3): string[] {
   if (isHydratedV3(lesson)) {
-    const isDirectV33 = lesson.schemaVersion === '3.3' || lesson.schemaVersion === '3.4';
+    const isDirectV33 = lesson.schemaVersion === '3.3' || lesson.schemaVersion === '3.4' || lesson.schemaVersion === '4.0';
     const out: string[] = [
       ...GUIDE.praise,
       GUIDE.v3PoolWrong,

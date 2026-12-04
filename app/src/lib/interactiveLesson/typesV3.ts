@@ -236,7 +236,7 @@ export type V3BeatVisual =
     }
   | {
       kind: 'cards';
-      items: { header?: string; title: string; detail: string }[];
+      items: { header?: string; title: string; detail: string; iconSvg?: string }[];
     }
   | {
       kind: 'equation';
@@ -345,8 +345,8 @@ export type V3Section = {
 
 export type LessonDefinitionV3 = {
   version: 3;
-  /** v3.1: mikro-laboratuvarlı; v3.2: parçalı anlatım; v3.3: doğrudan canlı görsel sahneler; v3.4: zengin görsel + simülasyon tasarımı. */
-  schemaVersion?: '3.1' | '3.2' | '3.3' | '3.4';
+  /** v3.x ders şemaları ve aynı oynatıcıyla çalışan v4 üretim tasarımı. */
+  schemaVersion?: '3.1' | '3.2' | '3.3' | '3.4' | '4.0';
   topicId: number;
   courseLabel: string;
   sceneId: V3SceneId;

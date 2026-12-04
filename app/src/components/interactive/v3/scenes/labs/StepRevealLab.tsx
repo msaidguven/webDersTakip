@@ -244,17 +244,19 @@ export function StepRevealLab({
                 onOpenSummary={openSummary}
               />
 
-              {/* Tek satırlık önceki adım bağlamı */}
+              {/* Önceki durum bağlamı */}
               <div
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 font-bold text-slate-600"
+                className="flex w-full items-center gap-2 rounded-xl border px-3 py-1.5 text-left font-bold text-slate-700"
                 style={{
                   background: palette.headerBg,
                   borderColor: palette.headerBorder,
                   fontSize: 'var(--fs-sm)',
                 }}
               >
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
-                <span className="truncate">{prevStepText}</span>
+                <span className="shrink-0 rounded-md bg-white/85 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-500">
+                  Durum
+                </span>
+                <span className="min-w-0 flex-1 leading-snug">{prevStepText}</span>
               </div>
 
               <p
@@ -270,13 +272,14 @@ export function StepRevealLab({
                   const jewel = jewels[posIdx % jewels.length];
                   const isOkBtn = status === 'ok' && optIdx === currentStep.answer;
                   const isWrongBtn = status === 'wrong' && optIdx === wrongOptIdx;
+                  const letter = posIdx === 0 ? 'A' : 'B';
                   return (
                     <button
                       key={`${stepIdx}-${optIdx}`}
                       type="button"
                       disabled={status === 'ok'}
                       onClick={() => handleChoose(optIdx)}
-                      className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border-2 px-4 py-2.5 font-extrabold transition-all duration-150 ${
+                      className={`inline-flex min-h-[48px] items-center gap-2.5 rounded-2xl border-2 px-3.5 py-2.5 text-left font-extrabold transition-all duration-150 ${
                         status === 'ok' ? 'cursor-default' : 'cursor-pointer active:translate-y-0.5'
                       } ${
                         isOkBtn
@@ -298,8 +301,16 @@ export function StepRevealLab({
                           : { fontSize: 'var(--fs-label)' }
                       }
                     >
-                      {isOkBtn && <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />}
-                      <span>{text}</span>
+                      <span
+                        className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg text-xs font-black ${
+                          isOkBtn
+                            ? 'bg-white/25 text-white'
+                            : 'bg-white/90 text-slate-700'
+                        }`}
+                      >
+                        {isOkBtn ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : letter}
+                      </span>
+                      <span className="min-w-0 flex-1 leading-snug">{text}</span>
                     </button>
                   );
                 })}
