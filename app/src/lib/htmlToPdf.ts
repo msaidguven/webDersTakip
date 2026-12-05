@@ -65,6 +65,19 @@ function extractAl2023Libs(destDir: string): void {
   }
 }
 
+function installBundledSqlite(destDir: string): void {
+  // Cloud Run's minimal runtime may not provide libsqlite3.so.0, which Chromium's
+  // NSS certificate database needs. Ship the Debian 12 ABI-compatible library with
+  // the app and place it beside the other Chromium runtime libraries.
+  const bundled = path.join(process.cwd(), 'runtime-libs', 'linux-x64', 'libsqlite3.so.0');
+  if (!fs.existsSync(bundled)) {
+    throw new Error(`Chromium için SQLite kitaplığı bulunamadı: ${bundled}`);
+  }
+  const libDir = path.join(destDir, 'lib');
+  fs.mkdirSync(libDir, { recursive: true });
+  fs.copyFileSync(bundled, path.join(libDir, 'libsqlite3.so.0'));
+}
+
 function prepareChromium(): Promise<string> {
   if (!preparedExecutablePath) {
     preparedExecutablePath = (async () => {
@@ -73,7 +86,9 @@ function prepareChromium(): Promise<string> {
       chromium.setGraphicsMode = false;
       const executablePath = await chromium.executablePath();
       if (process.platform === 'linux') {
-        extractAl2023Libs(path.join(os.tmpdir(), 'al2023'));
+        const runtimeLibDir = path.join(os.tmpdir(), 'al2023');
+        extractAl2023Libs(runtimeLibDir);
+        installBundledSqlite(runtimeLibDir);
       }
       return executablePath;
     })().catch((err) => {
@@ -127,7 +142,10 @@ export async function launchChromium(): Promise<Browser> {
     env.LD_LIBRARY_PATH = [al2023Lib, ...existing].join(':');
   }
   env.FONTCONFIG_PATH ??= path.join(os.tmpdir(), 'fonts');
-  env.HOME ??= os.tmpdir();
+  // Give NSS a writable home and database directory. The bundled SQLite library
+  // lets it initialize this persistent database instead of failing its fallback.
+  env.HOME = path.join(os.tmpdir(), 'chromium-home');
+  fs.mkdirSync(path.join(env.HOME, '.pki', 'nssdb'), { recursive: true });
 
   // @sparticuz/chromium yalnızca chrome-headless-shell dağıtır; puppeteer-core 24'te headless: true
   // --headless=new ekleyip çakıştığı için resmi README'deki gibi headless: 'shell' kullanılır.

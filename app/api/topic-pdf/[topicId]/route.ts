@@ -27,7 +27,7 @@ export const dynamic = 'force-dynamic';
 // 2026-09-12 "HTTP ERROR 500" raporunda gördüğümüz gibi) bunu zamanaşımına uğratıp
 // GÖVDESİZ, jenerik bir 500 döndürüyordu (tarayıcı bunu kendi "sayfa çalışmıyor"
 // ekranıyla gösteriyor). Vercel Hobby'nin izin verdiği üst sınıra çıkarıldı.
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const katexCss = (() => {
   try {

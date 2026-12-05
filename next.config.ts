@@ -23,6 +23,7 @@ const RESVG_LINUX_X64_TRACE_INCLUDES = [
 // dinamik-require sorunu yüzünden output file tracing'e elle dahil edilmesi gerekiyor.
 const CHROMIUM_TRACE_INCLUDES = [
   "./node_modules/@sparticuz/chromium/bin/**/*",
+  "./runtime-libs/linux-x64/libsqlite3.so.0",
   // PDF'e gömülen matematik notasyonu (KaTeX) için — route.ts bunu process.cwd()
   // ile RUNTIME'da fs.readFileSync ediyor, sharp/resvg'deki dinamik require'la aynı
   // sebepten output file tracing bunu statik olarak göremiyor.
