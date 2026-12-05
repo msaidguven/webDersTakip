@@ -63,7 +63,10 @@ export async function voiceLesson(
       .maybeSingle();
     activeProfile = ((meta as { voice_profile?: string | null } | null)?.voice_profile ?? '').trim();
   }
-  const resolvedProfile = activeProfile === PITCH_VOICE_PROFILE ? PITCH_VOICE_PROFILE : LESSON_VOICE_PROFILE;
+  // V4 uses the plain neural voice. Older topic metadata may still request the experimental
+  // high pitch / faster profile, so do not carry that setting into V4 synthesis.
+  const isV4 = result.lesson.schemaVersion === '4.0';
+  const resolvedProfile = !isV4 && activeProfile === PITCH_VOICE_PROFILE ? PITCH_VOICE_PROFILE : LESSON_VOICE_PROFILE;
   const lines = lessonLines(result.lesson);
   const publicUrl = (path: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${path}`;
   let made = 0;

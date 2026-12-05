@@ -396,7 +396,9 @@ export function lessonLines(lesson: HydratedLesson | HydratedLessonV2 | Hydrated
         if (steps.length) {
           out.push(...steps);
         } else {
-          out.push(v3BeatSpeech(beat));
+          // Oynatıcı eski derslerde farklı görsel/metin biçimlerine ait yedek sesleri
+          // sırayla arar. Hepsini üretim listesine koymazsak ekrandaki adım sessiz kalır.
+          out.push(...v3BeatVoiceCandidates(beat));
         }
         // Hem öğretim ekranlarında (kapanış özeti) hem mikro-laboratuvarlarda ("Keşfedildi" anı) okunur.
         if (beat.fact.trim()) out.push(beat.fact.trim());

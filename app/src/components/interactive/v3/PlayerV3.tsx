@@ -306,7 +306,9 @@ function voiceUrl(text: string, profile?: string | null): string {
   return profile ? `${base}?p=${encodeURIComponent(profile)}` : base;
 }
 
-const VOICE_RATES = [1, 1.25, 1.5] as const;
+// Ders sesleri doğal hızda çalınır. Önceki tercihlerde kaydedilmiş hızlı değerleri de
+// yok sayarak ince ve aceleci duyulan oynatımı engelle.
+const VOICE_RATES = [1] as const;
 const VOICE_RATE_STORAGE_KEY = 'v3_voice_rate';
 
 function getScreenPhaseLabel(scr: PlayScreen | undefined): string {
@@ -1501,15 +1503,9 @@ export default function PlayerV3({
                           </p>
                         ) : activeTeachScreen.kind === 'teach-scene' ? (
                           (() => {
-                            const norm = (t: string) =>
-                              t.trim().toLocaleLowerCase('tr-TR').replace(/[.!?:…]+$/, '');
                             const spoken = activeSpokenText?.trim() || '';
-                            const isIntroLine =
-                              Boolean(spoken) &&
-                              Boolean(activeTeachScreen.introText) &&
-                              norm(spoken) === norm(activeTeachScreen.introText ?? '') &&
-                              norm(spoken) !== norm(activeTeachScreen.beat.title);
-                            const shownText = isIntroLine ? spoken : activeTeachScreen.beat.fact;
+                            const shownText =
+                              spoken || activeTeachScreen.beat.narration?.trim() || activeTeachScreen.beat.fact;
                             return (
                               <p className={`${s.sectionHeroText} flex items-start gap-2.5`}>
                                 {talking && (

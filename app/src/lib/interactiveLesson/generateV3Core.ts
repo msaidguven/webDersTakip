@@ -1,7 +1,6 @@
 import type { LessonSource } from './generate';
 import { ROBOT_NAME } from './guide';
 import {
-  expectedNarrationStepCount,
   isInteractiveBeatVisual,
   type LessonDefinitionV3,
   type V3BeatVisual,
@@ -64,7 +63,7 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
 0. BU ÜRETİM v4 ŞABLONUDUR:
    - Öğrenci her anlatım adımında doğrudan görsel + kısa bilgi sahnesi görmelidir; boş geçiş, yalnızca başlık veya yalnızca dekoratif ekran üretme.
    - Her beat'in "visual" alanı zorunludur. Öğretim beat'lerinde düz metin kutuları (steps/highlight) yerine tema motorunun görsel şemalarını kullan: contrast_panels, annotated_focus (her bölümde EN AZ 1 kez; hazır illustration uymuyorsa mutlaka customSvg üret) veya her kartında "header" ve mini "iconSvg" olan 2×2 cards matrisi. Uygulama beat'lerinde uygun mikro-laboratuvarı kullan.
-   - Her beat için tek parça, doğal ve 20-35 kelimelik "narration" yaz. Öğretim görsellerinde aşağıdaki kurala göre ayrıca "narrationSteps" üret; mikro-laboratuvarlarda üretme.
+   - Her beat için tek parça, doğal ve 20-35 kelimelik "narration" yaz. V4 doğrudan akışında "narrationSteps" üretme.
    - Her bölümün ilk 1-2 beat'i kavramı resimli ve sade biçimde öğretmeli; mikro-laboratuvar daha sonra gelmelidir. Bir bölümde 1-2 laboratuvar yeterlidir.
    - Kaynakta veya verilen bağlamda güvenilir bir görsel URL'si yoksa imageUrl uydurma; görsel anlatımı "visual" şemasıyla tamamla.
    - Fen konularında kaynakta açıklanan neden-sonuç ilişkisini görünür kıl. Değişken değiştirme etkileşimi yalnızca kaynak ve desteklenen motor gerçekten uygunsa tasarla; hazır durumları gösteren görseli simülasyon diye sunma.
@@ -204,17 +203,9 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
    - O bölümün havuz listesinden tam 2 adet geçerli soru ID'si seç (her soru en fazla 1 kez kullanılsın).
 6. ÖĞRETMEN ANLATIMI ("narration" VE "narrationSteps") VE SESLİ OKUMA KURALLARI:
    - Her anlatım adımına ekrandaki metinden AYRI, sıcak "sen" diliyle konuşan, bilimsel açıdan eksiksiz bir öğretmen anlatımı yaz!
-   - ÖĞRETİM GÖRSELLERİ ("compare", "steps", "cards", "highlight", "equation") İÇİN "narrationSteps" ZORUNLUDUR:
-     * Oynatıcı kartları sesle senkron olarak parça parça açar. Bu yüzden "narrationSteps" dizisi görselin parça sayısıyla BİREBİR aynı uzunlukta olmalıdır:
-       - "compare" → tam 2 parça ([A tarafı anlatımı, B tarafı anlatımı])
-       - "equation" → tam 2 parça ([girdiler anlatımı, sonucun nasıl ortaya çıktığı])
-       - "steps" → items.length kadar parça (her adım için 1 parça)
-       - "cards" → items.length kadar parça (her kart için 1 parça)
-       - "highlight" → bullets.length kadar parça (her madde için 1 parça)
-     * Her parça 18–35 kelime (ekran toplamı 45–80 kelime, ~20–32 saniye) olmalıdır.
-     * Sadece ekrandakini okuma! Gerçek sınıf öğretmeni gibi: (1) pratik kuralı / "nasıl anlarız?" yöntemini söyle, (2) ekrandaki somut örnekleri sesli uygula/test et (ör. "yurtmak diyemiyoruz, o hâlde isim kökü; ama sevmek diyebiliyoruz, demek ki fiil kökü"), (3) gerekirse kısa bir dikkat noktası ekle.
-     * Mobilde kartlar alt alta dizilebildiği için "sol/sağ tarafta" yerine kavramın adını veya "ilk kartta / ekrandaki örneklerde" ifadesini kullan.
-     * Ayrıca geriye dönük uyumluluk için "narration" alanına da parçaların kısa birleşimini (1–2 cümle) yaz.
+   - V4 oynatıcısı öğretmen anlatımını ekranın altındaki görünür altyazıda sesle eşzamanlı gösterir. Bu nedenle "narration" alanındaki cümleler tek başına anlaşılır, doğal Türkçe olmalı; ses ile ekrandaki öğretmen metni aynı metin olmalıdır. Ekranda görünmeyen ek bilgi veya anlatım yazma.
+   - V4 doğrudan akışında öğretim görselleri tek sahnede gösterilir; bu akışta "narrationSteps" kullanılmaz. Öğretim adımlarını 20–35 kelimelik "narration" alanında bütün olarak anlat. Etkileşimli laboratuvarlarda da yalnızca "narration" kullan.
+   - V4 doğrudan akışında "narrationSteps" üretme; görsel türü ne olursa olsun öğretim anlatımını tek, 20–35 kelimelik "narration" alanında ver.
    - ETKİLEŞİMLİ MİKRO-LABORATUVARLAR ("classify_tap", "spot_highlight", "cause_effect_dial", "step_reveal", "token_builder", "filter_sandbox") İÇİN:
      * "narrationSteps" KULLANMA; yalnızca "narration" (20–35 kelime, 1–2 sıcak cümle) yaz: öğrenciye neyi deneyip keşfedeceğini yönlendir, doğru cevabı kopya verme.
      * Etkinlik tamamlandığında "Keşfedildi" kutusundaki "fact" cümlesi de sesli okunacağı için "fact" alanını doğal, akıcı ve sembolsüz Türkçe ile yaz.
@@ -224,7 +215,7 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
    - Matematik/fen formüllerinde de mekanik sembol okuma yerine işlemin mantığını doğal dille açıkla; dersin terminolojisine sadık kal, kaynakta olmayan bilgi uydurma.
    - Etkileşimli çip etiketlerinde ("filters.label", "queryToken", "tokens", "solution") gerçek teknik/operatör sözdizimi (örn. site:meb.gov.tr, filetype:pdf, "kara delik", -reklam) serbestçe kullanılabilir; bunlar sesli okunmaz.
    - "steps.items", "highlight.bullets" ve "compare.points" öğelerinin başına ASLA madde numarası ("1.", "2.", "Adım 1:") veya madde işareti ("-", "•") koyma — oynatıcı numaraları ve madde işaretlerini otomatik ekler.
-   - "narration", "narrationSteps", "quickCheck" ve oyun metinlerinde "&" yerine "ve", "|" yerine virgül, "→" yerine akıcı Türkçe ifade kullan; markdown backtick (\`) ve parantez içi sembol tekrarı ("(=)", "(+)", "(*)", "(/)", "(:)") kullanma.
+   - "narration", "quickCheck" ve oyun metinlerinde "&" yerine "ve", "|" yerine virgül, "→" yerine akıcı Türkçe ifade kullan; markdown backtick (\`) ve parantez içi sembol tekrarı ("(=)", "(+)", "(*)", "(/)", "(:)") kullanma.
    - Birim ve kısaltmaları açık Türkçe yaz ("Hz." yerine "Hazreti", "sn" yerine "saniye", "vb." yerine "ve benzeri").
 
 ÇIKTI: YALNIZCA geçerli JSON döndür (markdown kod bloğu veya açıklama yazma):
@@ -245,7 +236,6 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
           "title": "Kısa Başlık (≤5 kelime)",
           "fact": "Tek net bilgi (1-2 kısa cümle, ekranda görünür).",
           "narration": "Öğretmenin kısa özet anlatımı (etkileşimli laboratuvarlarda 20-35 kelime).",
-          "narrationSteps": ["Öğretim görselinin 1. parçasını kural + örnekle anlatan 18-35 kelime.", "2. parçayı anlatan 18-35 kelime."],
           "visual": { "kind": "highlight", "badge": "...", "headline": "...", "bullets": ["...", "..."] },
           "quickCheck": {
             "prompt": "Kısa soru?",
@@ -831,24 +821,6 @@ export function parseGeneratedLessonV3(
             errors.push(`${beatCtx}: İlk ekran önce bilgi vermelidir; etkileşimli laboratuvar 2. veya sonraki adımlarda kullanılmalıdır`);
           }
 
-          const expectedSteps = expectedNarrationStepCount(parsedVisual);
-          const rawNarrationSteps = arr(b.narrationSteps).map(str).filter(Boolean);
-          let narrationSteps: string[] | undefined;
-          if (expectedSteps >= 2) {
-            if (rawNarrationSteps.length === expectedSteps) {
-              const badSym = rawNarrationSteps.some((line) => /[→|&]|\s[+=]\s/.test(line));
-              if (badSym) {
-                errors.push(`${beatCtx}: narrationSteps içinde +, =, →, |, & sembolü kullanma; doğal Türkçe cümleyle anlat`);
-              } else {
-                narrationSteps = rawNarrationSteps;
-              }
-            } else {
-              errors.push(
-                `${beatCtx}: ${parsedVisual?.kind} görseli için narrationSteps tam ${expectedSteps} parça olmalı (gelen: ${rawNarrationSteps.length})`,
-              );
-            }
-          }
-
           return [
             {
               // Kaynak bölüm kimliği parça parça üretimde de sabit kalır ve beat.id değerlerini benzersiz yapar.
@@ -857,7 +829,6 @@ export function parseGeneratedLessonV3(
               title,
               fact,
               ...(narration ? { narration } : {}),
-              ...(narrationSteps ? { narrationSteps } : {}),
               visual: parsedVisual,
               quickCheck,
             },
