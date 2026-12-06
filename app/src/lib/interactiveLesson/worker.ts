@@ -70,6 +70,7 @@ export async function runInteractiveVoiceStep(
     .select('topic_id, voice_profile')
     .eq('status', 'ready')
     .eq('voice_done', false)
+    .eq('lesson->>schemaVersion', '4.0')
     .order('updated_at')
     .limit(1)
     .maybeSingle();
