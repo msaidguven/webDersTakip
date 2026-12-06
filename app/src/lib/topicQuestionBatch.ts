@@ -51,10 +51,10 @@ async function releaseDraft(supabase: Supabase, draftId: number) {
 const STEP_BUDGET_MS = 240 * 1000;
 const REQUEST_TIMEOUT_MS = 120 * 1000;
 
-// Tek seferlik öncelikli konu (2026-11-22): 6. Sınıf Bilişim · İletişim Teknolojileri ve Çeşitleri.
+// Tek seferlik öncelikli konu (2026-12-06): 6. Sınıf Bilişim · Bilişim Etiği ve İlkeleri.
 // 1. tur satırı yoksa en eski started_at ile sıranın başına eklenir; tur bittiğinde satır zaten var olduğu
 // için bir daha tetiklenmez.
-const ONE_TIME_PRIORITY_TOPIC_ID = 577;
+const ONE_TIME_PRIORITY_TOPIC_ID = 580;
 
 async function ensureOneTimePriorityBatch(supabase: Supabase) {
   await supabase
