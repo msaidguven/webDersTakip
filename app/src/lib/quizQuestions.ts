@@ -200,9 +200,38 @@ async function selectPersonalizedQuestionIds(
 // question_type_id=4 ("classical"/açık uçlu) HARİÇ — bu sorular öğretmenin Word'e
 // aktardığı, kendi kendine (otomatik) değerlendirilemeyen açık uçlu sorular; öğrenciye
 // hiçbir testte/soru bankasında gösterilmemeli (kullanıcı isteği, 2026-09-13).
-export async function getTopicQuestionPoolIds(supabase: ReturnType<typeof createServiceClient>, topicId: number | string): Promise<number[]> {
-  const { data: questionIdRows } = await supabase.from('questions').select('id').eq('topic_id', topicId).eq('is_active', true).neq('question_type_id', 4).order('id', { ascending: true });
-  return ((questionIdRows as { id: number }[] | null) || []).map((r) => r.id);
+export async function getTopicQuestionPoolIds(
+  supabase: ReturnType<typeof createServiceClient>,
+  topicId: number | string,
+  learningOutcomeId?: number | null
+): Promise<number[]> {
+  const { data: questionIdRows } = await supabase
+    .from('questions')
+    .select('id')
+    .eq('topic_id', topicId)
+    .eq('is_active', true)
+    .neq('question_type_id', 4)
+    .order('id', { ascending: true });
+  const allIds = ((questionIdRows as { id: number }[] | null) || []).map((r) => r.id);
+  if (!learningOutcomeId || allIds.length === 0) return allIds;
+
+  const { data: outcomeRows } = await supabase
+    .from('outcomes')
+    .select('id')
+    .eq('topic_id', topicId)
+    .eq('learning_outcome_id', learningOutcomeId);
+  const outcomeIds = ((outcomeRows as { id: number }[] | null) || []).map((o) => o.id);
+  if (outcomeIds.length === 0) return allIds;
+
+  const { data: qoRows } = await supabase
+    .from('question_outcomes')
+    .select('question_id')
+    .in('outcome_id', outcomeIds)
+    .in('question_id', allIds);
+  const matched = new Set(((qoRows as { question_id: number }[] | null) || []).map((r) => r.question_id));
+  // Öğrenme çıktısına henüz hiç soru bağlanmamışsa konunun genel havuzuna düş (boş test açılmasın).
+  if (matched.size === 0) return allIds;
+  return allIds.filter((id) => matched.has(id));
 }
 
 // Bir konunun (topic) tüm alt başlıklarına ve konu geneline ait sorular (konu kavrama
@@ -224,9 +253,13 @@ export interface PersonalizedQuestionPlan {
 // soruyu çözer — sayfa sadece bu ilk soruyu SSR'da bekler, kalan id'ler client'a verilip arka
 // planda (bkz. getQuestionsByIdsInTopicPool) yüklenir. Sayfa hızlı açılsın diye (artık SEO amaçlı
 // tüm soruların SSR'da hazır olmasına gerek yok, bkz. /soru-bankasi).
-export async function planTopicTestQuestions(topicId: number | string, userId?: string | null): Promise<PersonalizedQuestionPlan> {
+export async function planTopicTestQuestions(
+  topicId: number | string,
+  userId?: string | null,
+  learningOutcomeId?: number | null
+): Promise<PersonalizedQuestionPlan> {
   const supabase = createServiceClient();
-  const questionIds = await getTopicQuestionPoolIds(supabase, topicId);
+  const questionIds = await getTopicQuestionPoolIds(supabase, topicId, learningOutcomeId);
   const { questionIds: selected, allCaughtUp } = await selectPersonalizedQuestionIds(supabase, [questionIds], userId, MAX_QUESTIONS_PER_TEST);
   if (!selected.length) return { firstQuestion: null, remainingQuestionIds: [], allCaughtUp };
   const [firstQuestion] = await resolveQuestions([selected[0]]);

@@ -13,6 +13,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { SITE_URL } from '@/app/src/lib/site';
+import { createAnonClient } from '@/utils/supabase/server-anon';
+import { fetchTopicLoQuestionFilters } from '@/app/src/lib/kazanimPlan';
 import { getAllTopicQuestions, getQuestionCommentCounts } from '@/app/src/lib/quizQuestions';
 import { getTopicPageBaseData, buildTopicPath, buildQuestionBankPath, type TopicTestPageData } from '@/app/src/lib/quizPageData';
 import type { SoruBankasiUnitData } from '@/app/src/lib/soruBankasiPageData';
@@ -114,7 +116,11 @@ export default async function QuestionBankPage({ params }: PageProps) {
   }
 
   const questions = await getAllTopicQuestions(data.topicId);
-  const commentCounts = await getQuestionCommentCounts(questions.map((q) => q.id));
+  const questionIds = questions.map((q) => q.id);
+  const [commentCounts, loFilters] = await Promise.all([
+    getQuestionCommentCounts(questionIds),
+    fetchTopicLoQuestionFilters(createAnonClient(), data.topicId, questionIds).catch(() => []),
+  ]);
   const unitData = await getSoruBankasiUnitData(sinif, ders, unite);
   const unitPath = unitData ? buildSoruBankasiUnitPath(unitData.gradeSlug, unitData.lessonSlug, unitData.unitSlug) : null;
   const [gradeData, lessonData] = await Promise.all([getSoruBankasiGradeData(sinif), getSoruBankasiLessonData(sinif, ders)]);
@@ -226,6 +232,7 @@ export default async function QuestionBankPage({ params }: PageProps) {
                 topicTitle={data.topicTitle}
                 gradeName={data.gradeName}
                 lessonName={data.lessonName}
+                loFilters={loFilters}
               />
             </SoruBankasiBrowseSection>
           </div>

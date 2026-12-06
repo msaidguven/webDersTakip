@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Award, CheckCircle2, ChevronDown, MessageCircle, Minus, Monitor, Plus, RotateCcw, X, XCircle } from 'lucide-react';
 import { formatQuestionContext, type QuizQuestion } from '@/app/src/lib/quizQuestionTypes';
+import type { TopicLoFilterOption } from '@/app/src/lib/kazanimPlan';
 import { QuestionAnswerKeyItem, TYPE_LABELS } from '@/app/src/components/QuizClient';
 import QuestionCardHeader, { SaveQuestionButton, ShareQuestionButton } from '@/app/src/components/QuestionCardHeader';
 import UnitDiscussion from '@/app/src/components/UnitDiscussion';
@@ -160,6 +161,7 @@ export default function QuestionBankBoard({
   topicTitle,
   gradeName,
   lessonName,
+  loFilters = [],
 }: {
   questions: QuizQuestion[];
   basePath: string;
@@ -170,6 +172,7 @@ export default function QuestionBankBoard({
   topicTitle?: string;
   gradeName?: string;
   lessonName?: string;
+  loFilters?: TopicLoFilterOption[];
 }) {
   const isAdmin = useIsAdmin();
   const profileRole = useProfileRole();
@@ -177,6 +180,23 @@ export default function QuestionBankBoard({
   const [boardModeOpen, setBoardModeOpen] = useState(false);
   const { user, supabase } = useAuth();
   const [questions, setQuestions] = useState(initialQuestions);
+  const [loFilter, setLoFilter] = useState<number | null>(null);
+  useEffect(() => {
+    if (loFilters.length < 2) return;
+    const raw = Number(new URLSearchParams(window.location.search).get('lo'));
+    if (Number.isInteger(raw) && loFilters.some((f) => f.id === raw)) {
+      setLoFilter(raw);
+    }
+  }, [loFilters]);
+  const loQuestionIdSet = useMemo(() => {
+    if (loFilter == null) return null;
+    const found = loFilters.find((f) => f.id === loFilter);
+    return found ? new Set(found.questionIds) : null;
+  }, [loFilter, loFilters]);
+  const loFilteredQuestions = useMemo(
+    () => (loQuestionIdSet ? questions.filter((q) => loQuestionIdSet.has(q.id)) : questions),
+    [questions, loQuestionIdSet]
+  );
   const [savedQuestionIds, setSavedQuestionIds] = useState<Set<number>>(() => new Set());
 
   useEffect(() => {
@@ -204,15 +224,15 @@ export default function QuestionBankBoard({
   // kullanıcı Yanlışlarım / Doğrularım / Çözdüklerim kartına basınca ilgili sorular açılır.
   const [studentView, setStudentView] = useState<StudentQuestionView>('none');
   const solvedQuestions = useMemo(
-    () => (studentMode ? questions.filter((q) => viewer.stats.has(q.id)) : questions),
-    [studentMode, questions, viewer.stats]
+    () => (studentMode ? loFilteredQuestions.filter((q) => viewer.stats.has(q.id)) : loFilteredQuestions),
+    [studentMode, loFilteredQuestions, viewer.stats]
   );
   const shownQuestions = useMemo(() => {
-    if (!studentMode) return questions;
+    if (!studentMode) return loFilteredQuestions;
     if (studentView === 'wrong') return solvedQuestions.filter((q) => viewer.stats.get(q.id)?.last_answer_correct === false);
     if (studentView === 'correct') return solvedQuestions.filter((q) => viewer.stats.get(q.id)?.last_answer_correct !== false);
     return solvedQuestions;
-  }, [studentMode, studentView, questions, solvedQuestions, viewer.stats]);
+  }, [studentMode, studentView, loFilteredQuestions, solvedQuestions, viewer.stats]);
   const listOpen = !studentMode || studentView !== 'none';
   const solvedRef = useRef(solvedQuestions);
   const shownRef = useRef(shownQuestions);
@@ -418,6 +438,37 @@ export default function QuestionBankBoard({
               </div>
             </div>
           </div>
+          {loFilters.length > 1 && (
+            <div role="group" aria-label="Konu başlığı" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+              <button
+                type="button"
+                aria-pressed={loFilter == null}
+                onClick={() => {
+                  setLoFilter(null);
+                  setFilter('all');
+                  setVisibleCount(PAGE_SIZE);
+                }}
+                className={chipCls(loFilter == null)}
+              >
+                Tümü <span className="opacity-60">{questions.length}</span>
+              </button>
+              {loFilters.map((lo) => (
+                <button
+                  key={lo.id}
+                  type="button"
+                  aria-pressed={loFilter === lo.id}
+                  onClick={() => {
+                    setLoFilter(lo.id);
+                    setFilter('all');
+                    setVisibleCount(PAGE_SIZE);
+                  }}
+                  className={chipCls(loFilter === lo.id)}
+                >
+                  {lo.title} <span className="opacity-60">{lo.questionIds.length}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {typeCounts.length > 1 && (
             <div role="group" aria-label="Soru türü" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
               <button type="button" aria-pressed={filter === 'all'} onClick={() => selectFilter('all')} className={chipCls(filter === 'all')}>

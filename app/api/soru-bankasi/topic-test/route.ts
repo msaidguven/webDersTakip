@@ -22,14 +22,34 @@ export async function GET(request: NextRequest) {
   // forceNew=1: kullanıcı "aynı ünitede yarım kalmış bir testin var" uyarısında "Yeni Test
   // Başlat"a bastı — eski (çakışan) oturum kapatılıp yeni test normal şekilde planlanır.
   const forceNew = request.nextUrl.searchParams.get('forceNew') === '1';
-  const { resumable, conflict, initialQuestions, remainingQuestionIds, allCaughtUp } = await loadTopicQuizState(data, { forceNew });
+  const rawLo = Number(request.nextUrl.searchParams.get('lo'));
+  const learningOutcomeId = Number.isInteger(rawLo) && rawLo > 0 ? rawLo : null;
+  const { resumable, conflict, initialQuestions, remainingQuestionIds, allCaughtUp } = await loadTopicQuizState(data, {
+    forceNew,
+    learningOutcomeId,
+  });
+
+  let scopeLabel = `${data.topicTitle} Kavrama Testi`;
+  if (learningOutcomeId) {
+    const { createAnonClient } = await import('@/utils/supabase/server-anon');
+    const supabase = createAnonClient();
+    const { data: loRow } = await supabase
+      .from('topic_learning_outcomes')
+      .select('display_title, title')
+      .eq('id', learningOutcomeId)
+      .eq('topic_id', data.topicId)
+      .maybeSingle();
+    const loTitle = (loRow as { display_title: string | null; title: string } | null)?.display_title?.trim()
+      || (loRow as { display_title: string | null; title: string } | null)?.title?.trim();
+    if (loTitle) scopeLabel = `${loTitle} Testi`;
+  }
 
   return NextResponse.json({
     gradeId: data.gradeId,
     lessonId: data.lessonId,
     unitId: data.unitId,
     topicId: data.topicId,
-    scopeLabel: `${data.topicTitle} Kavrama Testi`,
+    scopeLabel,
     initialQuestions,
     remainingQuestionIds,
     allCaughtUp,

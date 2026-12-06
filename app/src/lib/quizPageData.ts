@@ -140,14 +140,19 @@ export function buildQuestionBankPath(data: TopicTestPageData) {
   return `/soru-bankasi/${data.gradeSlug}/${data.lessonSlug}/${data.unitSlug}/${data.topicSlug}`;
 }
 
-export async function loadTopicQuizState(data: TopicTestPageData, options?: { forceNew?: boolean }) {
+export async function loadTopicQuizState(
+  data: TopicTestPageData,
+  options?: { forceNew?: boolean; learningOutcomeId?: number | null }
+) {
   let resumable = null;
   let userId: string | null = null;
   if (data.hasQuestions) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     userId = user?.id ?? null;
-    if (user) resumable = await findResumableSession(supabase, user.id, data.unitId, data.topicId);
+    // Öğrenme çıktısı filtresi (?lo=) seçilmişse eski genel oturumu devam ettirmek yerine
+    // doğrudan o öğrenme çıktısının sorularını planla.
+    if (user && !options?.learningOutcomeId) resumable = await findResumableSession(supabase, user.id, data.unitId, data.topicId);
 
     // Bu konu için resume edilecek bir oturum yoksa (yani sıfırdan yeni bir oturum
     // açılacak), aynı ünitede zaten AÇIK bir ünite testi var mı diye bakılır — ikisi aynı
@@ -178,7 +183,7 @@ export async function loadTopicQuizState(data: TopicTestPageData, options?: { fo
     return { resumable, conflict: null, initialQuestions: resumable?.questions ?? [], remainingQuestionIds: [] as number[], allCaughtUp: false };
   }
 
-  const plan = await planTopicTestQuestions(data.topicId, userId);
+  const plan = await planTopicTestQuestions(data.topicId, userId, options?.learningOutcomeId);
   const initialQuestions = plan.firstQuestion ? [plan.firstQuestion] : [];
   return { resumable: null, conflict: null, initialQuestions, remainingQuestionIds: plan.remainingQuestionIds, allCaughtUp: plan.allCaughtUp };
 }

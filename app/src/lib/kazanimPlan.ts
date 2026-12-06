@@ -157,3 +157,62 @@ export async function fetchLearningOutcomeModules(
   }
   return result;
 }
+
+export type TopicLoFilterOption = {
+  id: number;
+  title: string;
+  questionIds: number[];
+};
+
+// Soru bankası sayfasında konunun öğrenme çıktılarına göre filtre çipleri oluşturur.
+export async function fetchTopicLoQuestionFilters(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: SupabaseClient<any, any, any>,
+  topicId: number,
+  questionIds: number[]
+): Promise<TopicLoFilterOption[]> {
+  if (questionIds.length === 0) return [];
+  const { data: loRows } = await supabase
+    .from('topic_learning_outcomes')
+    .select('id, display_title, title, order_no')
+    .eq('topic_id', topicId)
+    .order('order_no', { ascending: true })
+    .order('id', { ascending: true });
+  const los = (loRows as { id: number; display_title: string | null; title: string; order_no: number }[] | null) ?? [];
+  if (los.length < 2) return [];
+
+  const { data: outcomeRows } = await supabase
+    .from('outcomes')
+    .select('id, learning_outcome_id')
+    .eq('topic_id', topicId)
+    .in('learning_outcome_id', los.map((l) => l.id));
+  const outcomeToLo = new Map<number, number>();
+  for (const o of (outcomeRows as { id: number; learning_outcome_id: number | null }[] | null) ?? []) {
+    if (o.learning_outcome_id != null) outcomeToLo.set(o.id, o.learning_outcome_id);
+  }
+  if (outcomeToLo.size === 0) return [];
+
+  const qSet = new Set(questionIds);
+  const { data: qoRows } = await supabase
+    .from('question_outcomes')
+    .select('question_id, outcome_id')
+    .in('outcome_id', [...outcomeToLo.keys()])
+    .in('question_id', questionIds);
+
+  const qIdsByLo = new Map<number, Set<number>>();
+  for (const r of (qoRows as { question_id: number; outcome_id: number }[] | null) ?? []) {
+    if (!qSet.has(r.question_id)) continue;
+    const loId = outcomeToLo.get(r.outcome_id);
+    if (loId == null) continue;
+    if (!qIdsByLo.has(loId)) qIdsByLo.set(loId, new Set());
+    qIdsByLo.get(loId)!.add(r.question_id);
+  }
+
+  return los
+    .map((l) => ({
+      id: l.id,
+      title: l.display_title?.trim() || l.title.trim(),
+      questionIds: [...(qIdsByLo.get(l.id) ?? [])],
+    }))
+    .filter((item) => item.questionIds.length > 0);
+}
