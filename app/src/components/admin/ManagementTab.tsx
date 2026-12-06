@@ -936,11 +936,13 @@ export function QuestionEditModal({
   onClose,
   onSaved,
   showNotice,
+  keepDraft = false,
 }: {
   questionId: number;
   onClose: () => void;
   onSaved: () => void;
   showNotice: (kind: 'success' | 'error', text: string) => void;
+  keepDraft?: boolean;
 }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -1001,6 +1003,7 @@ export function QuestionEditModal({
         svg_content: svgContent || null,
         svg_prompt: svgPrompt || null,
         svg_position: svgPosition,
+        ...(keepDraft ? { is_active: false } : {}),
       },
     };
     if (choices.length) body.choices = choices.map((c) => ({ choice_text: c.choice_text, is_correct: c.is_correct }));

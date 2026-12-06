@@ -190,6 +190,15 @@ export function NotificationBell() {
               })
             )}
           </div>
+          <div className="border-t border-zinc-200 dark:border-default px-4 py-2.5 bg-zinc-50/70 dark:bg-surface-elevated/40">
+            <Link
+              href="/geri-bildirimlerim"
+              onClick={() => setIsOpen(false)}
+              className="block text-center text-xs font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
+            >
+              Geri Bildirimlerim & Yeni Bildirim →
+            </Link>
+          </div>
         </div>
       )}
     </div>

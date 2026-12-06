@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Calculator, CalendarRange, ChevronRight, LogOut, Menu, MessageSquarePlus, Moon, Sun, Table2, UserRound, X, type LucideIcon } from 'lucide-react';
+import { Calculator, CalendarRange, ChevronRight, LogOut, Menu, MessageSquareHeart, MessageSquarePlus, Moon, Sun, Table2, UserRound, X, type LucideIcon } from 'lucide-react';
 import { useThemeMode } from './ThemeToggle';
 import { BottomSheet } from './ui/BottomSheet';
 import { FeedbackSheet } from './feedback/FeedbackSheet';
@@ -261,6 +261,12 @@ export function HeaderMenu({
               <MessageSquarePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
               Görüş & Hata Bildir
             </button>
+            {isAuthenticated && (
+              <Link href="/geri-bildirimlerim" onClick={close} className={`${r.menuItem} !flex items-center gap-2.5`}>
+                <MessageSquareHeart className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Geri Bildirimlerim
+              </Link>
+            )}
           </div>
 
           {isAuthenticated && (

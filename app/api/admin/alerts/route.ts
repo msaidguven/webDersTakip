@@ -25,8 +25,9 @@ export async function GET() {
   if (!admin.ok) return admin.response;
   const supabase = createServiceClient();
 
-  const [svg, reports, hidden, failed, awaiting, teachers, recapFigures, recapFailed, replies, newFeedback, newTeacherFeedback] = await Promise.all([
+  const [svg, svgReview, reports, hidden, failed, awaiting, teachers, recapFigures, recapFailed, replies, newFeedback, newTeacherFeedback] = await Promise.all([
     supabase.from('questions').select('id', { count: 'exact', head: true }).not('svg_prompt', 'is', null).is('svg_content', null),
+    supabase.from('questions').select('id', { count: 'exact', head: true }).not('svg_prompt', 'is', null).not('svg_content', 'is', null).eq('is_active', false),
     supabase.from('question_reports').select('question_id').eq('status', 'open').limit(1000),
     supabase.from('questions').select('id', { count: 'exact', head: true }).not('auto_hidden_at', 'is', null),
     supabase.rpc('count_failed_topic_batches'),
@@ -67,6 +68,7 @@ export async function GET() {
 
   return NextResponse.json({
     svgPending: svg.count ?? 0,
+    svgReviewPending: svgReview.count ?? 0,
     openReports: new Set(((reports.data as { question_id: number }[] | null) || []).map((r) => r.question_id)).size,
     studentReplies: replies.count ?? 0,
     autoHidden: hidden.count ?? 0,

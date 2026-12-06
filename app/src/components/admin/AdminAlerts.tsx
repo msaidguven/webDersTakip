@@ -7,6 +7,7 @@ import Link from 'next/link';
 
 type Alerts = {
   svgPending: number;
+  svgReviewPending?: number;
   openReports: number;
   studentReplies: number;
   autoHidden: number;
@@ -48,6 +49,7 @@ export function AdminAlerts() {
     alerts.studentReplies > 0 && { href: '/admin/soru-bildirimleri', text: `${alerts.studentReplies} soru bildiriminde öğrenci sana geri yazdı` },
     alerts.autoHidden > 0 && { href: '/admin/soru-bildirimleri', text: `${alerts.autoHidden} soru 3+ "cevap yanlış" bildirimiyle otomatik gizlendi` },
     alerts.svgPending > 0 && { href: '/admin/svg-sorulari', text: `${alerts.svgPending} soru çizim (SVG) bekliyor — çizim eklenene kadar yayında değil` },
+    (alerts.svgReviewPending ?? 0) > 0 && { href: '/admin/svg-sorulari/onay', text: `${alerts.svgReviewPending} soru SVG onayı bekliyor — canlı görünümde inceleyip yayınla` },
     alerts.awaitingReview > 0 && { href: '/admin/soru-uretimi', text: `${alerts.awaitingReview} Türkçe konusunun soruları inceleme bekliyor — Claude'a "Türkçe sorularını kontrol et" de, sonra Yayınla` },
     alerts.failedBatches > 0 && { href: '/admin/soru-uretimi', text: `${alerts.failedBatches} konuda otomatik soru üretimi eksik kaldı (içerik yok ya da hata, adım atlandı)` },
     alerts.recapFiguresPending > 0 && { href: '/admin/svg-sorulari?tur=kart', text: `${alerts.recapFiguresPending} hap bilgi örneği şekil bekliyor (çizilene kadar gizli) — promptu kopyala ya da Claude'a "kart şekillerini çiz" de` },

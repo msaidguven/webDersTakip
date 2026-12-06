@@ -5,6 +5,7 @@ import {
   FEEDBACK_CATEGORIES,
   FEEDBACK_ROLES,
   FEEDBACK_STATUSES,
+  type FeedbackCategory,
   type FeedbackRole,
   type FeedbackStatus,
   type SiteFeedbackRow,
@@ -124,7 +125,7 @@ export async function POST(request: NextRequest) {
   const supabase = createServiceClient();
   const { data: row, error: rError } = await supabase
     .from('site_feedback')
-    .select('id, user_id, role, sender_name, status')
+    .select('id, user_id, role, category, sender_name, status')
     .eq('id', id)
     .maybeSingle();
 
@@ -132,7 +133,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Geri bildirim bulunamadı' }, { status: 404 });
   }
 
-  const fb = row as { id: number; user_id: string | null; role: FeedbackRole; sender_name: string | null; status: FeedbackStatus };
+  const fb = row as {
+    id: number;
+    user_id: string | null;
+    role: FeedbackRole;
+    category: FeedbackCategory;
+    sender_name: string | null;
+    status: FeedbackStatus;
+  };
   if (!fb.user_id) {
     return NextResponse.json({ error: 'Misafir mesajlarına e-posta ile dönüş yapabilirsiniz.' }, { status: 400 });
   }
@@ -155,13 +163,20 @@ export async function POST(request: NextRequest) {
 
   if (uError) return NextResponse.json({ error: uError.message }, { status: 500 });
 
-  const title = fb.role === 'teacher' ? 'Mesajınıza yanıt geldi, Hocam' : 'Geri bildirimine yanıt geldi';
+  const title =
+    fb.category === 'like'
+      ? fb.role === 'teacher'
+        ? 'Güzel mesajınız için teşekkürler, Hocam!'
+        : 'Güzel mesajın için teşekkürler!'
+      : fb.role === 'teacher'
+        ? 'Mesajınıza yanıt geldi, Hocam'
+        : 'Geri bildirimine yanıt geldi';
   const { error: notifyError } = await supabase.from('notifications').insert({
     user_id: fb.user_id,
     type: 'feedback_reply',
     title,
     body: finalReply,
-    link: null,
+    link: '/geri-bildirimlerim',
   });
 
   if (notifyError) {

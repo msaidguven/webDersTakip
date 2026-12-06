@@ -42,15 +42,43 @@ const STATUS_BADGE: Record<FeedbackStatus, string> = {
   resolved: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30 dark:text-emerald-300',
 };
 
-const TEACHER_SNIPPETS = [
-  'Çok teşekkür ederim {ad} Hocam, önerinizi notlarıma aldım; kısa sürede ekleyeceğim.',
-  'Geri bildiriminiz için çok teşekkürler {ad} Hocam, belirttiğiniz noktayı düzelttik.',
-];
+function getReplySnippets(role: FeedbackRole, category: FeedbackCategory): string[] {
+  const isTeacher = role === 'teacher';
 
-const STUDENT_SNIPPETS = [
-  'Geri bildirimin için çok teşekkürler {ad}! Önerini değerlendirmeye aldık.',
-  'Bildirimin için teşekkürler {ad}, belirttiğin sorunu düzelttik!',
-];
+  if (category === 'like') {
+    return isTeacher
+      ? [
+          'Çok teşekkür ederim {ad} Hocam, güzel sözleriniz bize büyük motivasyon veriyor!',
+          'Desteğiniz için çok teşekkürler {ad} Hocam, çalışmalarınızda kolaylıklar dilerim.',
+        ]
+      : [
+          'Güzel sözlerin için çok teşekkürler {ad}! Keyifle çalışmana çok sevindik, başarıların daim olsun.',
+          'Çok teşekkürler {ad}! Beğenmene çok sevindik, böyle devam!',
+        ];
+  }
+
+  if (category === 'bug' || category === 'confusing') {
+    return isTeacher
+      ? [
+          'Geri bildiriminiz için çok teşekkürler {ad} Hocam, belirttiğiniz noktayı düzelttik.',
+          'Bildiriminiz için teşekkürler {ad} Hocam, konuyu inceliyoruz; en kısa sürede çözeceğiz.',
+        ]
+      : [
+          'Bildirimin için teşekkürler {ad}, belirttiğin sorunu düzelttik!',
+          'Haber verdiğin için teşekkürler {ad}, konuyu inceliyoruz; en kısa sürede düzelteceğiz.',
+        ];
+  }
+
+  return isTeacher
+    ? [
+        'Çok teşekkür ederim {ad} Hocam, önerinizi notlarıma aldım; geliştirme planımızda değerlendireceğiz.',
+        'Geri bildiriminiz için çok teşekkürler {ad} Hocam, belirttiğiniz noktayı kısa sürede ekleyeceğim.',
+      ]
+    : [
+        'Geri bildirimin için çok teşekkürler {ad}! Önerini değerlendirmeye aldık.',
+        'Güzel fikrin için teşekkürler {ad}, kısa sürede eklemeye çalışacağız!',
+      ];
+}
 
 const fetchFeedback = async (url: string): Promise<FeedbackResponse> => {
   const res = await fetch(url);
@@ -239,7 +267,7 @@ export default function SiteFeedbackPanel() {
             const isReplying = openReplyId === item.id;
             const isNoting = openNoteId === item.id;
             const isBusy = busyId === item.id;
-            const snippets = item.role === 'teacher' ? TEACHER_SNIPPETS : STUDENT_SNIPPETS;
+            const snippets = getReplySnippets(item.role, item.category);
             const mailtoHref =
               item.sender_email
                 ? `mailto:${encodeURIComponent(item.sender_email)}?subject=${encodeURIComponent('Ders Takip — Mesajınız Hakkında')}&body=${encodeURIComponent(
@@ -366,12 +394,16 @@ export default function SiteFeedbackPanel() {
                       disabled={isBusy}
                       onClick={() => {
                         setOpenReplyId(isReplying ? null : item.id);
-                        setReplyText(item.admin_reply ?? '');
+                        setReplyText(item.admin_reply ?? snippets[0] ?? '');
                       }}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-bold text-indigo-600 hover:bg-indigo-500/20 dark:text-indigo-300"
                     >
                       <MessageSquareReply className="h-3.5 w-3.5" />
-                      {item.admin_reply ? 'Yeni Zil Yanıtı Gönder' : 'Zil ile Yanıtla'}
+                      {item.admin_reply
+                        ? 'Yeni Zil Yanıtı Gönder'
+                        : item.category === 'like'
+                          ? 'Zil ile Teşekkür Et'
+                          : 'Zil ile Yanıtla'}
                     </button>
                   )}
 
@@ -447,7 +479,11 @@ export default function SiteFeedbackPanel() {
                           onClick={() => void sendReply(item)}
                           className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
                         >
-                          {isBusy ? 'Gönderiliyor…' : 'Yanıtı Gönder'}
+                          {isBusy
+                            ? 'Gönderiliyor…'
+                            : item.category === 'like' && !item.admin_reply
+                              ? 'Teşekkürü Gönder'
+                              : 'Yanıtı Gönder'}
                         </button>
                       </div>
                     </div>

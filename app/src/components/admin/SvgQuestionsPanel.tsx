@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { sanitizeMathSvg } from '@/app/src/lib/sanitizeSvg';
 import { SITE_URL } from '@/app/src/lib/site';
 import { buildAnswerSvgPrompt, buildSvgGenerationPrompt } from '@/app/src/lib/svgPromptRules';
@@ -421,6 +422,7 @@ export default function SvgQuestionsPanel({ initialClassicalOnly = false, initia
   const [items, setItems] = useState<(SvgQuestionItem | RecapFigureItem)[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editQuestionId, setEditQuestionId] = useState<number | null>(null);
+  const [reviewCount, setReviewCount] = useState<number>(0);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -435,6 +437,7 @@ export default function SvgQuestionsPanel({ initialClassicalOnly = false, initia
       return;
     }
     setItems(data.items || []);
+    if (typeof data.reviewCount === 'number') setReviewCount(data.reviewCount);
   }, [status, classicalOnly, mode]);
 
   useEffect(() => {
@@ -492,6 +495,19 @@ export default function SvgQuestionsPanel({ initialClassicalOnly = false, initia
       </div>
 
       {error && <p className="text-sm font-bold text-rose-400">{error}</p>}
+      {mode === 'question' && reviewCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3">
+          <span className="text-xs sm:text-sm font-medium text-amber-200">
+            <strong>{reviewCount}</strong> soru için SVG taslağı hazırlandı ve canlı önizleme onayı bekliyor.
+          </span>
+          <Link
+            href="/admin/svg-sorulari/onay"
+            className="rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 transition-colors whitespace-nowrap"
+          >
+            Canlı Önizle &amp; Onayla →
+          </Link>
+        </div>
+      )}
       {notice && (
         <div
           className={`px-4 py-3 rounded-xl text-sm ${

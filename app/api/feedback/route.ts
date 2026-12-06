@@ -201,3 +201,59 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ ok: true });
 }
+
+export async function GET() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Giriş yapmalısınız' }, { status: 401 });
+  }
+
+  const service = createServiceClient();
+  const { data, error } = await service
+    .from('site_feedback')
+    .select('id, category, area, message, source, status, admin_reply, replied_at, created_at')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  if (error) {
+    console.error('[api/feedback] list error:', error.message);
+    return NextResponse.json({ error: 'Geri bildirimler yüklenemedi' }, { status: 500 });
+  }
+
+  return NextResponse.json({ items: data ?? [] });
+}
+
+export async function DELETE(request: NextRequest) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Giriş yapmalısınız' }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const id = Number(searchParams.get('id'));
+  if (!Number.isInteger(id) || id <= 0) {
+    return NextResponse.json({ error: 'Geçersiz kimlik' }, { status: 400 });
+  }
+
+  const service = createServiceClient();
+  const { data, error } = await service
+    .from('site_feedback')
+    .delete()
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .select('id');
+
+  if (error) {
+    console.error('[api/feedback] delete error:', error.message);
+    return NextResponse.json({ error: 'Kayıt silinemedi' }, { status: 500 });
+  }
+
+  if (!data || data.length === 0) {
+    return NextResponse.json({ error: 'Geri bildirim bulunamadı' }, { status: 404 });
+  }
+
+  return NextResponse.json({ ok: true });
+}

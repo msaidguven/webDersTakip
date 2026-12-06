@@ -13,6 +13,12 @@ export default async function SvgSorulariPage({ searchParams }: { searchParams: 
           <span>←</span> Admin Paneline Dön
         </Link>
         <h1 className="font-bold text-foreground text-sm sm:text-base flex-1">SVG Soruları</h1>
+        <Link
+          href="/admin/svg-sorulari/onay"
+          className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-400 hover:bg-amber-500/20 transition-colors whitespace-nowrap"
+        >
+          Önizleme &amp; Onay →
+        </Link>
         <AdminThemeToggle />
       </header>
       <main className="px-4 sm:px-6 py-6 sm:py-8">

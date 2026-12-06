@@ -6,7 +6,7 @@ import { revalidateUnitPagesForQuestionIds, revalidateHomepage } from '@/app/src
 import { revalidateYaziliPages } from '@/app/src/lib/yazili/server';
 import { extractSvgMarkup } from '@/app/src/lib/svgMarkup';
 
-const BULK_EDITABLE_FIELDS = ['difficulty', 'score'] as const;
+const BULK_EDITABLE_FIELDS = ['difficulty', 'score', 'is_active'] as const;
 const MAX_SVG_LENGTH = 20_000;
 
 // Soru görseli ve cevap görseli aynı kuralla doğrulanır. Boş → null, geçerli → kırpılmış kod, geçersiz → undefined.
@@ -130,15 +130,19 @@ export async function PATCH(request: NextRequest) {
     const rawPatch = body.patch && typeof body.patch === 'object' ? (body.patch as Record<string, unknown>) : {};
 
     const patch: Record<string, unknown> = {};
-    for (const key of ['question_text', 'difficulty', 'score', 'solution_text', 'svg_content', 'svg_prompt', 'svg_position']) {
+    for (const key of ['question_text', 'difficulty', 'score', 'solution_text', 'svg_content', 'svg_prompt', 'svg_position', 'is_active']) {
       if (key in rawPatch) patch[key] = rawPatch[key];
+    }
+    if ('is_active' in patch && typeof patch.is_active !== 'boolean') {
+      delete patch.is_active;
     }
     if ('svg_content' in patch && patch.svg_content != null) {
       const svg = normalizeSvg(patch.svg_content);
       if (svg === undefined) return NextResponse.json({ error: 'Geçersiz SVG kodu' }, { status: 400 });
       patch.svg_content = svg;
-      // Taslak bir soruya (svg_prompt bekleyen) SVG girilip kaydedilince otomatik yayınlanır.
-      if (svg) patch.is_active = true;
+      // Taslak bir soruya (svg_prompt bekleyen) SVG girilip kaydedilince otomatik yayınlanır
+      // (is_active açıkça false gönderilmediyse — taslak/onay akışı bunu korur).
+      if (svg && !('is_active' in rawPatch)) patch.is_active = true;
     }
     if ('svg_prompt' in patch) {
       const prompt = patch.svg_prompt != null ? String(patch.svg_prompt).trim() : '';
@@ -253,7 +257,10 @@ export async function PATCH(request: NextRequest) {
 
   const patch: Record<string, unknown> = {};
   for (const key of BULK_EDITABLE_FIELDS) {
-    if (key in rawPatch) patch[key] = rawPatch[key];
+    if (key in rawPatch) {
+      if (key === 'is_active' && typeof rawPatch[key] !== 'boolean') continue;
+      patch[key] = rawPatch[key];
+    }
   }
   if (!Object.keys(patch).length) {
     return NextResponse.json({ error: 'Güncellenecek alan yok' }, { status: 400 });
@@ -263,6 +270,7 @@ export async function PATCH(request: NextRequest) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   await revalidateUnitPagesForQuestionIds(supabase, ids);
+  if ('is_active' in patch) revalidateYaziliPages();
   return NextResponse.json({ ok: true });
 }
 
