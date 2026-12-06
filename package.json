@@ -10,7 +10,8 @@
     "build": "next build",
     "export": "next export",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "import:school-plans": "tsx scripts/import-school-yearly-plans.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

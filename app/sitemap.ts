@@ -31,6 +31,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/takdir-tesekkur-hesaplama`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/kavram-avi`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/yillik-plan`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/yillik-plan/fizik/9-sinif`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/yillik-plan/fizik/10-sinif`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/yillik-plan/fizik/11-sinif`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/yillik-plan/fizik/12-sinif/anadolu-lisesi`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/yillik-plan/fizik/12-sinif/fen-lisesi`, changeFrequency: 'weekly', priority: 0.7 },
   ];
 
   try {

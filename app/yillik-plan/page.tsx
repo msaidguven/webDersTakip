@@ -10,6 +10,7 @@ import { getYillikPlan } from '@/app/src/lib/yillikPlanPage';
 import { PlanCard } from '@/app/src/components/yillikPlan/PlanCard';
 import { OfficialSourceNotice } from '@/app/src/components/OfficialSourceNotice';
 import { ChevronDown } from 'lucide-react';
+import { SchoolTypeSelector } from '@/app/src/components/yillikPlan/SchoolTypeSelector';
 
 const YILLIK_PLAN_FAQ = [
   {
@@ -82,6 +83,7 @@ export default async function YillikPlanPage() {
             description="Bu sayfadaki haftalık konu sıralaması, MEB tarafından yayımlanan öğretim programları ve taslak çerçeve yıllık planlar referans alınarak hazırlanmıştır."
             className="mt-1"
           />
+          <SchoolTypeSelector />
         </header>
 
         {grades.length === 0 ? (
