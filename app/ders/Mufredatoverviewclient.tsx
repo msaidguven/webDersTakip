@@ -25,8 +25,10 @@ import {
 
 export type UnitTopic = {
   id: number;
+  loId?: number;
   title: string;
   slug: string | null;
+  sectionAnchor?: string | null;
   order_no: number;
   questionCount?: number;
   hasContent?: boolean;
@@ -361,8 +363,9 @@ export default function MufredatOverviewClient({
                         <div className={`border-l-2 pl-2 sm:pl-3 ${r.divider}`}>
                         {topics.map((topic, idx) => {
                           const hasContent = topic.hasContent !== false;
+                          const rowKey = topic.loId ? `${topic.id}-lo-${topic.loId}` : topic.id;
                           const topicHref = gradeSlug && lessonSlug && unit.slug && topic.slug
-                            ? `/${gradeSlug}/${lessonSlug}/${unit.slug}/${topic.slug}`
+                            ? `/${gradeSlug}/${lessonSlug}/${unit.slug}/${topic.slug}${topic.sectionAnchor ? `#${topic.sectionAnchor}` : ''}`
                             : null;
 
                           // Satırın TAMAMI konu anlatımına gider (tek hedef — soru bankası bağlantıları
@@ -404,7 +407,7 @@ export default function MufredatOverviewClient({
                           if (!hasContent) {
                             return (
                               <div
-                                key={topic.id}
+                                key={rowKey}
                                 className="flex items-center gap-2.5 rounded-lg px-2.5 py-2.5"
                               >
                                 {rowInner}
@@ -418,7 +421,7 @@ export default function MufredatOverviewClient({
 
                           return (
                             <div
-                              key={topic.id}
+                              key={rowKey}
                               className={`group relative my-1 flex items-center gap-2.5 rounded-xl px-2.5 py-2.5 ${r.item} ${r.itemHover}`}
                             >
                               {rowInner}

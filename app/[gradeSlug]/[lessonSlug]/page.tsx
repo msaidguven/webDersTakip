@@ -11,7 +11,7 @@ import { parseGradeSegment, getCurrentCurriculumWeek } from '@/app/src/lib/route
 import { getGradeIcon } from '@/app/src/lib/homeMapping';
 import { getCurriculumCalendar } from '@/app/src/lib/curriculumCalendar';
 import { getQuestionCountsByTopicId } from '@/app/src/lib/questionCounts';
-import { fetchTopicWeekSpans, type WeekRange } from '@/app/src/lib/kazanimPlan';
+import { fetchLearningOutcomeModules, fetchTopicWeekSpans, type LearningOutcomeModule, type WeekRange } from '@/app/src/lib/kazanimPlan';
 import { SoruBankasiAbout, joinTr } from '@/app/src/components/SoruBankasiHeader';
 import r from '@/app/src/components/robotic/robotic.module.css';
 import MufredatOverviewClient, { Unit } from '../../ders/Mufredatoverviewclient';
@@ -150,8 +150,9 @@ const getMufredatOverviewData = cache(async function getMufredatOverviewData(gra
   const unitIds = units.map((u) => u.id);
   let topicsByUnit: Record<
     number,
-    { id: number; title: string; slug: string | null; order_no: number; questionCount: number; hasContent: boolean; heroImageUrl: string | null; weekSpan: WeekRange | null }[]
+    { id: number; loId?: number; title: string; slug: string | null; sectionAnchor?: string | null; order_no: number; questionCount: number; hasContent: boolean; heroImageUrl: string | null; weekSpan: WeekRange | null }[]
   > = {};
+  const unitQuestionCounts = new Map<number, number>();
   if (unitIds.length > 0) {
     const { data: topicsData } = await supabase
       .from('topics')
@@ -164,12 +165,13 @@ const getMufredatOverviewData = cache(async function getMufredatOverviewData(gra
     const topicIds = topicRows.map((t) => t.id);
     // Konu öğretim haftası (İlerlemem ders raporundaki etiketle aynı kaynak). Yalnız etiket: sorgu
     // hata verirse sayfa etiketsiz üretilir.
-    const [questionCountsByTopic, { data: contentRows }, weekSpans] = await Promise.all([
+    const [questionCountsByTopic, { data: contentRows }, weekSpans, loModulesByTopic] = await Promise.all([
       getQuestionCountsByTopicId(supabase, topicIds, { activeOnly: true, excludeClassical: true }),
       topicIds.length
         ? supabase.from('topic_contents').select('topic_id, hero_image_url').in('topic_id', topicIds).eq('is_published', true)
         : Promise.resolve({ data: [] as { topic_id: number; hero_image_url: string | null }[] }),
       fetchTopicWeekSpans(supabase, topicIds).catch((): Record<number, WeekRange | null> => ({})),
+      fetchLearningOutcomeModules(supabase, topicIds).catch((): Record<number, LearningOutcomeModule[]> => ({})),
     ]);
     const contentByTopicId = new Map(
       ((contentRows as { topic_id: number; hero_image_url: string | null }[] | null) || []).map((r) => [r.topic_id, r.hero_image_url])
@@ -178,21 +180,43 @@ const getMufredatOverviewData = cache(async function getMufredatOverviewData(gra
     topicsByUnit = topicRows.reduce(
       (acc, t) => {
         if (!acc[t.unit_id]) acc[t.unit_id] = [];
-        acc[t.unit_id].push({
-          id: t.id,
-          title: t.title,
-          slug: t.slug,
-          order_no: t.order_no,
-          questionCount: questionCountsByTopic.get(t.id) ?? 0,
-          hasContent: contentByTopicId.has(t.id),
-          heroImageUrl: contentByTopicId.get(t.id) ?? null,
-          weekSpan: weekSpans[t.id] ?? null,
-        });
+        const qCount = questionCountsByTopic.get(t.id) ?? 0;
+        unitQuestionCounts.set(t.unit_id, (unitQuestionCounts.get(t.unit_id) ?? 0) + qCount);
+        const hasContent = contentByTopicId.has(t.id);
+        const heroImageUrl = contentByTopicId.get(t.id) ?? null;
+        const modules = loModulesByTopic[t.id];
+        if (modules?.length) {
+          for (const mod of modules) {
+            acc[t.unit_id].push({
+              id: t.id,
+              loId: mod.id,
+              title: mod.title,
+              slug: t.slug,
+              sectionAnchor: mod.sectionAnchor,
+              order_no: t.order_no,
+              questionCount: qCount,
+              hasContent,
+              heroImageUrl,
+              weekSpan: mod.weekSpan ?? weekSpans[t.id] ?? null,
+            });
+          }
+        } else {
+          acc[t.unit_id].push({
+            id: t.id,
+            title: t.title,
+            slug: t.slug,
+            order_no: t.order_no,
+            questionCount: qCount,
+            hasContent,
+            heroImageUrl,
+            weekSpan: weekSpans[t.id] ?? null,
+          });
+        }
         return acc;
       },
       {} as Record<
         number,
-        { id: number; title: string; slug: string | null; order_no: number; questionCount: number; hasContent: boolean; heroImageUrl: string | null; weekSpan: WeekRange | null }[]
+        { id: number; loId?: number; title: string; slug: string | null; sectionAnchor?: string | null; order_no: number; questionCount: number; hasContent: boolean; heroImageUrl: string | null; weekSpan: WeekRange | null }[]
       >
     );
   }
@@ -201,7 +225,7 @@ const getMufredatOverviewData = cache(async function getMufredatOverviewData(gra
     ...u,
     topicCount: topicsByUnit[u.id]?.length ?? null,
     topics: topicsByUnit[u.id] ?? [],
-    questionCount: (topicsByUnit[u.id] ?? []).reduce((sum, t) => sum + t.questionCount, 0),
+    questionCount: unitQuestionCounts.get(u.id) ?? 0,
   }));
 
   // Sınıf değiştirme dropdown'u — TÜM aktif sınıflar HER ZAMAN listelenir, hiçbiri
