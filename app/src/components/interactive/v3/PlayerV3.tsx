@@ -385,9 +385,17 @@ export default function PlayerV3({
   const voiceProfileRef = useRef<string | null>(null);
   const voiceStatusRef = useRef(voiceStatus);
   const screenIdxRef = useRef(screenIdx);
-  // Akıllı Niyet Takibi: Bölüm açıldığında ilk ekran sessiz başlar; kullanıcı "Başla"ya
-  // bastığı anda oturum sesli moda geçer ve sonraki adımlara elle geçildiğinde sesli okumaya devam eder.
+  // Bölüm açıldığında (dokunuşla ses bağlamı açıldığı için) ses açık ise oturum sesli başlar.
   const autoVoiceRef = useRef(false);
+  const latestAudioTargetRef = useRef<{
+    mode: 'map' | 'play';
+    activeScreen: PlayScreen | undefined;
+    sectionIdx: number;
+    screenIdx: number;
+    lastVoicedText: string | null;
+    handleGameSpeak?: (text: string, force?: boolean) => void;
+    triggerScreenAudio?: (scr: PlayScreen | undefined, targetSectionIdx: number, targetScreenIdx: number, force?: boolean) => void;
+  }>({ mode: 'map', activeScreen: undefined, sectionIdx: 0, screenIdx: 0, lastVoicedText: null });
 
   const isDirectFlow = lesson.schemaVersion === '3.3' || lesson.schemaVersion === '3.4' || lesson.schemaVersion === '4.0';
   const activeSection = lesson.sections[sectionIdx];
@@ -474,7 +482,29 @@ export default function PlayerV3({
       .then((r) => (r.ok ? r.json() : null))
       .then((m: { keys?: string[]; profile?: string } | null) => {
         if (m?.profile) voiceProfileRef.current = m.profile;
-        if (m?.keys?.length) setVoiced(new Set(m.keys));
+        if (m?.keys?.length) {
+          const nextVoiced = new Set(m.keys);
+          voicedRef.current = nextVoiced;
+          setVoiced(nextVoiced);
+          const snap = latestAudioTargetRef.current;
+          if (
+            snap.mode === 'play' &&
+            voiceStatusRef.current === 'idle' &&
+            !snap.lastVoicedText &&
+            soundOnRef.current &&
+            autoVoiceRef.current
+          ) {
+            if (
+              snap.activeScreen?.kind === 'game' &&
+              snap.activeScreen.game.kind === 'kavram_avi' &&
+              snap.activeScreen.game.rounds[0]?.definition
+            ) {
+              snap.handleGameSpeak?.(snap.activeScreen.game.rounds[0].definition);
+            } else {
+              snap.triggerScreenAudio?.(snap.activeScreen, snap.sectionIdx, snap.screenIdx);
+            }
+          }
+        }
       })
       .catch(() => {});
 
@@ -884,7 +914,10 @@ export default function PlayerV3({
       if (!target) return;
       stopSpeech();
       lessonSound().unlock();
-      if (soundOnRef.current) lessonSound().sfx('unlock');
+      if (soundOnRef.current) {
+        autoVoiceRef.current = true;
+        lessonSound().sfx('unlock');
+      }
 
       const targetScreens = buildSectionScreens(target, idx, lesson.topicTitle, isDirectFlow);
       const targetPlayable = Math.max(1, targetScreens.length - 1);
@@ -1018,6 +1051,7 @@ export default function PlayerV3({
       stopSpeech();
     } else {
       lessonSound().unlock();
+      autoVoiceRef.current = true;
       lessonSound().sfx('tap');
     }
   };
@@ -1046,6 +1080,18 @@ export default function PlayerV3({
 
   const showBottomVoiceDock =
     activeScreenVoiceLines.length > 0 || Boolean(lastVoicedText) || voiceStatus !== 'idle';
+
+  useEffect(() => {
+    latestAudioTargetRef.current = {
+      mode,
+      activeScreen,
+      sectionIdx,
+      screenIdx,
+      lastVoicedText,
+      handleGameSpeak,
+      triggerScreenAudio,
+    };
+  });
 
   const isNextDisabled =
     (activeScreen?.kind === 'quick' && !solvedGateSet.has(activeScreen.beat.id)) ||
@@ -1692,7 +1738,14 @@ export default function PlayerV3({
                         <div className="flex w-full max-w-[var(--stage-max)] flex-col items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => setShowLabHint((v) => !v)}
+                            onClick={() => {
+                              const next = !showLabHint;
+                              setShowLabHint(next);
+                              if (next) {
+                                lessonSound().unlock();
+                                speakLine(activeTeachScreen.beat.fact, true);
+                              }
+                            }}
                             className={s.labHintToggleBtn}
                             aria-expanded={showLabHint}
                           >

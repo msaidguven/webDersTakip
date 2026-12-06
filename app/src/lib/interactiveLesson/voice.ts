@@ -2,6 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { hydrateLesson } from './hydrate';
 import { lessonLines, ttsText, voiceAudioPath, voiceKey, voiceManifestPath, VOICE_BUCKET } from './guide';
+import { isHydratedV3 } from './typesV3';
 
 // Atom'un seslerini üretir (Azure): dersin bütün cümleleri içerik adresli olarak yüklenir (aynı cümle bütün
 // derslerde tek dosya, var olan yeniden üretilmez), hepsi tamamlanınca konunun ses listesi yazılır.
@@ -65,7 +66,7 @@ export async function voiceLesson(
   }
   // V4 uses the plain neural voice. Older topic metadata may still request the experimental
   // high pitch / faster profile, so do not carry that setting into V4 synthesis.
-  const isV4 = result.lesson.schemaVersion === '4.0';
+  const isV4 = isHydratedV3(result.lesson) && result.lesson.schemaVersion === '4.0';
   const resolvedProfile = !isV4 && activeProfile === PITCH_VOICE_PROFILE ? PITCH_VOICE_PROFILE : LESSON_VOICE_PROFILE;
   const lines = lessonLines(result.lesson);
   const publicUrl = (path: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${path}`;

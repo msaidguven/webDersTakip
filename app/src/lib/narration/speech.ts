@@ -446,6 +446,8 @@ const PRONUNCIATION_RULES: [RegExp, string | ((...args: string[]) => string)][] 
 
 // "sütun/çubuk" → "sütun ya da çubuk" (sayı/hücre bölmeleri ve birimler önceden ele alınıyor).
 const WORD_SLASH_RE = /([a-zçğıöşü]{2,})\/([a-zçğıöşü]{2,})/giu;
+// "Ön-Arka", "Sağ-Sol" → "Ön Arka", "Sağ Sol" (e-posta, CD-ROM ve tek harfli A-B ifadeleri etkilenmez).
+const WORD_HYPHEN_RE = /([a-zçğıöşüİI]{2,})\s*[-–—]\s*(?=[a-zçğıöşüİI]{2,})/giu;
 // Türkçe dil bilgisi ek gösterimleri: "-da/-de" → "da ya da de", "-mak" → "mak", "sev-" → "sev".
 // Negatif sayılar (-26) ve bileşik kelimeler (e-posta) etkilenmez.
 const SUFFIX_PAIR_RE = /(?<![\p{L}\p{N}])-([a-zçğıöşü]{1,5})-?\s*\/\s*-([a-zçğıöşü]{1,5})-?(?![\p{L}\p{N}])/giu;
@@ -582,6 +584,7 @@ export function toSpeech(display: string): string {
     .replace(LEADING_SUFFIX_RE, '$1')
     .replace(TRAILING_ROOT_HYPHEN_RE, '$1')
     .replace(WORD_SLASH_RE, '$1 ya da $2')
+    .replace(WORD_HYPHEN_RE, '$1 ')
     .replace(PAREN_ACRONYM_RE, '')
     .replace(DIGIT_LETTER_RE, (_m, num: string, letter: string) => `${num} ${TR_LETTER_NAMES[letter] ?? letter}`)
     .replace(UPPER_WORD_RE, (w: string) => speakUpperWord(w))
