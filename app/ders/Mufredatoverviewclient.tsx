@@ -272,195 +272,206 @@ export default function MufredatOverviewClient({
               </div>
             </div>
 
-            {/* Ünite Kartları */}
-            <div className="space-y-4">
-              {units.map((unit, unitIdx) => {
-                const displayNo = unitIdx + 1;
-                const topics = unit.topics ?? [];
-                // Ünitenin kendi haftası yoksa konularının haftaları birleştirilir (İlerlemem ders raporundaki gibi).
-                const topicWeeks = mergeWeekSpans(topics.map((t) => t.weekSpan));
-                const start = unit.start_week ?? topicWeeks?.start ?? null;
-                const end = unit.end_week ?? topicWeeks?.end ?? null;
-                const isDraftUnit = unit.is_active === false;
+            {/* Tek Kart İçinde Kitap İçindekiler (Hiyerarşik Tree) */}
+            {units.length > 0 ? (
+              <div className={`${FRAME} divide-y ${r.divider} overflow-hidden`}>
+                {units.map((unit, unitIdx) => {
+                  const displayNo = unitIdx + 1;
+                  const anchorId = unit.slug ?? `unit-${unit.id}`;
+                  const topics = unit.topics ?? [];
+                  // Ünitenin kendi haftası yoksa konularının haftaları birleştirilir (İlerlemem ders raporundaki gibi).
+                  const topicWeeks = mergeWeekSpans(topics.map((t) => t.weekSpan));
+                  const start = unit.start_week ?? topicWeeks?.start ?? null;
+                  const end = unit.end_week ?? topicWeeks?.end ?? null;
+                  const isCurrentUnit =
+                    start != null && end != null && effectiveWeek >= start && effectiveWeek <= end;
+                  const isDraftUnit = unit.is_active === false;
 
-                return (
-                  <div
-                    key={unit.id}
-                    id={unit.slug ?? undefined}
-                    className={`scroll-mt-24 ${FRAME} ${isDraftUnit ? '!border-amber-400' : ''}`}
-                  >
-                    {/* Ünite Başlığı — konu satırlarından AÇIKÇA baskın olmalı: daha büyük
-                        punto, versal harf aralığı ve renkli şerit. Ünite sayfasına giden
-                        bağlantı doğrudan ünite başlığında (en güçlü SEO anchor text'i, sıfır
-                        buton gürültüsü); ünite soru bankası ise meta satırında tıklanabilir
-                        hafif bir rozet olarak yer alır. */}
-                    <div className="px-4 py-4 sm:px-5">
-                      <div className="flex items-start gap-3 sm:gap-4">
-                        <span className={`h-10 w-10 shrink-0 text-base ${r.chipBox}`}>
-                          {String(displayNo).padStart(2, '0')}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className={r.label}>{displayNo}. Ünite</p>
-                          <h3 className={`text-lg sm:text-xl font-bold leading-snug text-balance ${r.display} ${r.ink}`}>
-                            {!isDraftUnit && unit.slug && gradeSlug && lessonSlug ? (
-                              <Link
-                                href={`/${gradeSlug}/${lessonSlug}/${unit.slug}`}
-                                className={`transition-colors ${r.hoverAccent}`}
-                              >
-                                {unit.title}
-                              </Link>
-                            ) : (
-                              unit.title
-                            )}
-                          </h3>
-                          <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                            {isDraftUnit && (
-                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-                                Taslak
-                              </span>
-                            )}
-                            <span className={`gap-1.5 ${r.badge}`}>
-                              {start != null && end != null && (
-                                <>
-                                  <Calendar className="h-3 w-3" aria-hidden="true" /> Hafta {start}–{end}
-                                  <span>·</span>
-                                </>
-                              )}
-                              <span className="normal-case">
-                                {(!isDraftUnit && unit.slug && gradeSlug && lessonSlug) || !(unit.questionCount ?? 0)
-                                  ? `${topics.length} konu`
-                                  : `${topics.length} konu · ${unit.questionCount} soru`}
-                              </span>
-                            </span>
-                            {!isDraftUnit && unit.slug && gradeSlug && lessonSlug && (unit.questionCount ?? 0) > 0 && (
-                              <Link
-                                href={`/soru-bankasi/${gradeSlug}/${lessonSlug}/${unit.slug}`}
-                                aria-label={`${unit.title} ünitesi soru bankası (${unit.questionCount} soru)`}
-                                className={`group/sb gap-1.5 transition-colors ${r.badge} ${r.hoverAccent}`}
-                              >
-                                <ListChecks className="h-3 w-3" aria-hidden="true" />
-                                <span className="normal-case">{unit.questionCount} soru</span>
-                                <ChevronRight
-                                  className="h-3 w-3 transition-transform group-hover/sb:translate-x-0.5"
-                                  aria-hidden="true"
-                                />
-                              </Link>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Konular — ünitenin ALTINDA, girintili ve gri zeminli ayrı bir blok.
-                        Girinti + sol dikey ray, "bunlar bu ünitenin içindeki konular"ı
-                        tipografiden bağımsız olarak anlatıyor. */}
-                    {topics.length === 0 ? (
-                      <div className={`border-t px-5 py-4 text-center text-sm ${r.divider} ${r.muted}`}>
-                        Henüz konu eklenmemiş.
-                      </div>
-                    ) : (
-                      <div className={`border-t py-2 pl-4 pr-2 sm:pl-6 sm:pr-3 ${r.divider}`}>
-                        <div className={`border-l-2 pl-2 sm:pl-3 ${r.divider}`}>
-                        {topics.map((topic, idx) => {
-                          const hasContent = topic.hasContent !== false;
-                          const rowKey = topic.loId ? `${topic.id}-lo-${topic.loId}` : topic.id;
-                          const loQuery = topic.loId ? `?lo=${topic.loId}` : '';
-                          const anchor = topic.sectionAnchor ? `#${topic.sectionAnchor}` : '';
-                          const topicHref = gradeSlug && lessonSlug && unit.slug && topic.slug
-                            ? `/${gradeSlug}/${lessonSlug}/${unit.slug}/${topic.slug}${loQuery}${anchor}`
-                            : null;
-
-                          // Satırın TAMAMI konu anlatımına gider (tek hedef — soru bankası bağlantıları
-                          // ünite ve ders seviyesinde net butonlarla verilir).
-                          // Konunun öğretim haftası (İlerlemem ders raporundaki etiketle aynı). Başlık line-clamp'li
-                          // kendi span'ında; etiket dar ekranda altında, geniş ekranda yanında.
-                          const titleBody = (
-                            <>
-                              <span className="line-clamp-2">{topic.title}</span>
-                              {topic.weekSpan && (
-                                <span className={`shrink-0 whitespace-nowrap rounded-md px-2 py-0.5 text-[10.5px] font-semibold ${r.mono} ${r.tint}`}>
-                                  {weekLabel(topic.weekSpan)}
+                  return (
+                    <section
+                      key={unit.id}
+                      id={anchorId}
+                      className={`scroll-mt-24 px-3.5 py-3.5 sm:px-5 sm:py-4 ${
+                        isDraftUnit ? 'bg-amber-50/40 dark:bg-amber-500/5' : ''
+                      }`}
+                    >
+                      {/* Ünite Dal Başlığı */}
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className={`h-9 w-9 shrink-0 text-sm ${r.chipBox}`}>
+                            {String(displayNo).padStart(2, '0')}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className={r.label}>{displayNo}. Ünite</span>
+                              {isCurrentUnit && (
+                                <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${r.mono} ${r.tint}`}>
+                                  <span className={r.led} aria-hidden="true" />
+                                  Bu Hafta
                                 </span>
                               )}
-                            </>
-                          );
-                          const titleLayout = 'flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2';
-
-                          const rowInner = (
-                            <>
-                              <span className={`w-7 shrink-0 text-[11px] font-semibold ${r.mono} ${r.accent}`}>
-                                {displayNo}.{idx + 1}
-                              </span>
-                              {/* Küçük konu görseli (kullanıcının 2026-09-06 isteği: "bu
-                                  sayfalara da küçük resimler eklenebilir mi") — AYNI
-                                  topic_contents.hero_image_url, görseli olmayan konularda
-                                  hiç gösterilmiyor. */}
-                              {topic.heroImageUrl && (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={topic.heroImageUrl}
-                                  alt=""
-                                  className="h-6 w-6 shrink-0 rounded-md object-cover"
-                                />
-                              )}
-                            </>
-                          );
-
-                          if (!hasContent) {
-                            return (
-                              <div
-                                key={rowKey}
-                                className="flex items-center gap-2.5 rounded-lg px-2.5 py-2.5"
-                              >
-                                {rowInner}
-                                <span className={`${titleLayout} text-sm ${r.muted}`}>{titleBody}</span>
-                                <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase ${r.mono} ${r.divider} ${r.muted}`}>
-                                  Yakında
+                              {isDraftUnit && (
+                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                                  Taslak
                                 </span>
-                              </div>
-                            );
-                          }
-
-                          return (
-                            <div
-                              key={rowKey}
-                              className={`group relative my-1 flex items-center gap-2.5 rounded-xl px-2.5 py-2.5 ${r.item} ${r.itemHover}`}
-                            >
-                              {rowInner}
-                              {topicHref ? (
+                              )}
+                            </div>
+                            <h3 className={`text-base sm:text-lg font-bold leading-snug text-balance ${r.display} ${r.ink}`}>
+                              {!isDraftUnit && unit.slug && gradeSlug && lessonSlug ? (
                                 <Link
-                                  href={topicHref}
-                                  className={`${titleLayout} text-sm font-bold after:absolute after:inset-0`}
+                                  href={`/${gradeSlug}/${lessonSlug}/${unit.slug}`}
+                                  className={`transition-colors ${r.hoverAccent}`}
                                 >
-                                  {titleBody}
+                                  {unit.title}
                                 </Link>
                               ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => goToWeek(start ?? effectiveWeek)}
-                                  className={`${titleLayout} text-left text-sm font-bold after:absolute after:inset-0`}
-                                >
-                                  {titleBody}
-                                </button>
+                                unit.title
                               )}
-                              <ChevronRight className={`h-4 w-4 shrink-0 ${r.accent}`} />
-                            </div>
-                          );
-                        })}
+                            </h3>
+                          </div>
+                        </div>
+
+                        {/* Ünite Meta Rozetleri */}
+                        <div className="flex flex-wrap items-center gap-1.5 pl-12 sm:shrink-0 sm:pl-0">
+                          <span className={`gap-1.5 ${r.badge}`}>
+                            {start != null && end != null && (
+                              <>
+                                <Calendar className="h-3 w-3" aria-hidden="true" /> Hafta {start}–{end}
+                                <span>·</span>
+                              </>
+                            )}
+                            <span className="normal-case">
+                              {(!isDraftUnit && unit.slug && gradeSlug && lessonSlug) || !(unit.questionCount ?? 0)
+                                ? `${topics.length} konu`
+                                : `${topics.length} konu · ${unit.questionCount} soru`}
+                            </span>
+                          </span>
+                          {!isDraftUnit && unit.slug && gradeSlug && lessonSlug && (unit.questionCount ?? 0) > 0 && (
+                            <Link
+                              href={`/soru-bankasi/${gradeSlug}/${lessonSlug}/${unit.slug}`}
+                              aria-label={`${unit.title} ünitesi soru bankası (${unit.questionCount} soru)`}
+                              className={`group/sb gap-1 transition-colors ${r.badge} ${r.hoverAccent}`}
+                            >
+                              <ListChecks className="h-3 w-3" aria-hidden="true" />
+                              <span className="normal-case">{unit.questionCount} soru</span>
+                              <ChevronRight
+                                className="h-3 w-3 transition-transform group-hover/sb:translate-x-0.5"
+                                aria-hidden="true"
+                              />
+                            </Link>
+                          )}
                         </div>
                       </div>
-                    )}
-                  </div>
-                );
-              })}
 
-              {units.length === 0 && (
-                <div className={`${FRAME} text-center py-12`}>
-                  <Sparkles className={`h-8 w-8 mx-auto mb-3 ${r.accent}`} />
-                  <p className={`text-sm ${r.muted}`}>Bu ders için henüz ünite bulunamadı.</p>
-                </div>
-              )}
-            </div>
+                      {/* Konu Dalları (Tree Yaprakları) — masaüstünde 2 sütun, mobilde tek sütun */}
+                      {topics.length === 0 ? (
+                        <div className={`ml-[17px] mt-2 border-l-2 pl-4 py-1.5 text-xs ${r.divider} ${r.muted}`}>
+                          Henüz konu eklenmemiş.
+                        </div>
+                      ) : (
+                        <div className={`ml-[17px] mt-2.5 border-l-2 pl-3 sm:pl-4 ${r.divider}`}>
+                          <div className="grid grid-cols-1 gap-x-3 gap-y-1 md:grid-cols-2">
+                            {topics.map((topic, idx) => {
+                              const hasContent = topic.hasContent !== false;
+                              const rowKey = topic.loId ? `${topic.id}-lo-${topic.loId}` : topic.id;
+                              const loQuery = topic.loId ? `?lo=${topic.loId}` : '';
+                              const anchor = topic.sectionAnchor ? `#${topic.sectionAnchor}` : '';
+                              const topicHref = gradeSlug && lessonSlug && unit.slug && topic.slug
+                                ? `/${gradeSlug}/${lessonSlug}/${unit.slug}/${topic.slug}${loQuery}${anchor}`
+                                : null;
+                              const isCurrentTopic =
+                                topic.weekSpan != null &&
+                                effectiveWeek >= topic.weekSpan.start &&
+                                effectiveWeek <= topic.weekSpan.end;
+
+                              const titleBody = (
+                                <>
+                                  <span className="line-clamp-2 leading-snug">{topic.title}</span>
+                                  {topic.weekSpan && (
+                                    <span
+                                      className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold ${r.mono} ${r.tint}`}
+                                    >
+                                      {weekLabel(topic.weekSpan)}
+                                    </span>
+                                  )}
+                                </>
+                              );
+                              const titleLayout = 'flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5';
+
+                              const rowInner = (
+                                <>
+                                  <span className={`w-6 shrink-0 text-[11px] font-semibold ${r.mono} ${r.accent}`}>
+                                    {displayNo}.{idx + 1}
+                                  </span>
+                                  {topic.heroImageUrl && (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                      src={topic.heroImageUrl}
+                                      alt=""
+                                      className="h-5 w-5 shrink-0 rounded object-cover"
+                                    />
+                                  )}
+                                </>
+                              );
+
+                              if (!hasContent) {
+                                return (
+                                  <div
+                                    key={rowKey}
+                                    className="flex min-h-[38px] items-center gap-2 rounded-lg px-2 py-1.5"
+                                  >
+                                    {rowInner}
+                                    <span className={`${titleLayout} text-[13px] ${r.muted}`}>{titleBody}</span>
+                                    <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[9.5px] font-semibold uppercase ${r.mono} ${r.divider} ${r.muted}`}>
+                                      Yakında
+                                    </span>
+                                  </div>
+                                );
+                              }
+
+                              return (
+                                <div
+                                  key={rowKey}
+                                  className={`group relative flex min-h-[38px] items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-[var(--panel-solid)] hover:shadow-[inset_0_0_0_1px_var(--edge)] ${
+                                    isCurrentTopic
+                                      ? 'bg-[color-mix(in_srgb,var(--neon)_8%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--neon)_45%,transparent)]'
+                                      : ''
+                                  }`}
+                                >
+                                  {rowInner}
+                                  {topicHref ? (
+                                    <Link
+                                      href={topicHref}
+                                      className={`${titleLayout} text-[13.5px] font-semibold ${r.ink} transition-colors group-hover:text-[var(--neon)] after:absolute after:inset-0`}
+                                    >
+                                      {titleBody}
+                                    </Link>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => goToWeek(start ?? effectiveWeek)}
+                                      className={`${titleLayout} text-left text-[13.5px] font-semibold ${r.ink} transition-colors group-hover:text-[var(--neon)] after:absolute after:inset-0`}
+                                    >
+                                      {titleBody}
+                                    </button>
+                                  )}
+                                  <ChevronRight className={`h-3.5 w-3.5 shrink-0 opacity-45 transition-all group-hover:translate-x-0.5 group-hover:opacity-100 ${r.accent}`} />
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className={`${FRAME} text-center py-12`}>
+                <Sparkles className={`h-8 w-8 mx-auto mb-3 ${r.accent}`} />
+                <p className={`text-sm ${r.muted}`}>Bu ders için henüz ünite bulunamadı.</p>
+              </div>
+            )}
 
             <p className={`mt-8 text-center text-xs ${r.muted}`}>
               Hafta aralıkları MEB takvimine göredir ve değişiklik gösterebilir.

@@ -31,7 +31,8 @@
 .row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; }
 .rank { width: 32px; height: 32px; font-size: 13px; }
 .rowMain { display: grid; gap: 6px; min-width: 0; }
-.rowName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--ink); }
+.rowNameLine { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rowName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--ink); min-width: 0; }
 .energy { height: 6px; overflow: hidden; border-radius: 99px; background: var(--track); }
 .energyFill { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--neon-2), var(--neon)); box-shadow: 0 0 8px var(--glow); }
 .rowScore { font-family: var(--font-r-mono), monospace; font-size: 12.5px; font-weight: 600; color: var(--ink); white-space: nowrap; }
@@ -61,5 +62,34 @@
   .meAvatar { width: 44px; height: 44px; font-size: 15px; }
   .meRank { width: 56px; height: 56px; border-radius: 14px; }
   .meRankNo { font-size: 24px; }
+}
+
+/* Geçen haftanın şampiyonu unvan etiketi (satır + kürsü) */
+.prevBadge { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.prev1 { background: rgba(245, 197, 66, .18); color: #92400E; border: 1px solid rgba(245, 197, 66, .5); }
+.prev2 { background: rgba(148, 163, 184, .18); color: #475569; border: 1px solid rgba(148, 163, 184, .45); }
+.prev3 { background: rgba(227, 154, 94, .18); color: #9A3412; border: 1px solid rgba(227, 154, 94, .48); }
+:global(.dark) .prev1 { color: #FDE047; background: rgba(245, 197, 66, .15); }
+:global(.dark) .prev2 { color: #CBD5E1; background: rgba(148, 163, 184, .16); }
+:global(.dark) .prev3 { color: #FDBA74; background: rgba(227, 154, 94, .16); }
+.prevBadgePodium { background: rgba(11, 19, 36, .13); color: #0B1324; border: 1px solid rgba(11, 19, 36, .2); }
+
+/* Geçen haftanın enleri — kompakt onur şeridi */
+.hof { display: grid; gap: 12px; padding: 15px 17px; }
+.hofHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.hofAllBtn { font-size: 12.5px; font-weight: 700; color: var(--neon); background: none; border: none; padding: 0; cursor: pointer; }
+.hofAllBtn:hover { text-decoration: underline; }
+.hofGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.hofCard { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-radius: 12px; border: 1px solid var(--edge); background: var(--panel-solid); min-width: 0; }
+.hofCardMe { border-color: var(--neon); box-shadow: 0 0 0 1px var(--neon), 0 0 14px -6px var(--glow); }
+.hofMedal { font-size: 18px; line-height: 1; flex-shrink: 0; }
+.hofInfo { display: grid; gap: 1px; min-width: 0; }
+.hofName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; color: var(--ink); }
+.hofScore { font-family: var(--font-r-mono), monospace; font-size: 11px; font-weight: 600; color: var(--muted); }
+.hofMeNote { font-size: 12.5px; color: var(--muted); }
+.hofMeNote b { color: var(--neon); }
+
+@media (max-width: 600px) {
+  .hofGrid { grid-template-columns: 1fr; gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .step::after { animation: none; } }

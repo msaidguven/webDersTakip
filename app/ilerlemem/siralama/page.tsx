@@ -38,7 +38,7 @@ export default function LeaderboardPage() {
         ) : !user ? (
           <AuthPrompt message="Sıralamanı görmek için giriş yap." />
         ) : (
-          <LeaderboardCard limit={20} showSeeAll={false} />
+          <LeaderboardCard limit={20} showSeeAll={false} showPreviousWeek />
         )}
       </main>
     </div>

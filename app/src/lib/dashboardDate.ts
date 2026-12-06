@@ -19,3 +19,31 @@ export function currentWeekStartDateString(): string {
   monday.setDate(now.getDate() + diffToMonday);
   return toDateString(monday);
 }
+
+/** Verilen haftanın (YYYY-MM-DD) `weeksAgo` hafta önceki Pazartesi tarihini döndürür. */
+export function shiftWeekStartDateString(weekStart: string, weeksDelta: number): string {
+  const d = new Date(`${weekStart}T00:00:00`);
+  d.setDate(d.getDate() + weeksDelta * 7);
+  return toDateString(d);
+}
+
+export function previousWeekStartDateString(): string {
+  return shiftWeekStartDateString(currentWeekStartDateString(), -1);
+}
+
+const SHORT_MONTHS_TR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+
+/** Haftanın Pazartesi tarihinden kompakt Türkçe aralık etiketi üretir ("30 Kas – 6 Ara" veya "7 – 13 Ara"). */
+export function formatWeekRangeLabel(weekStart: string): string {
+  const start = new Date(`${weekStart}T00:00:00`);
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  const sDay = start.getDate();
+  const eDay = end.getDate();
+  const sMonth = SHORT_MONTHS_TR[start.getMonth()];
+  const eMonth = SHORT_MONTHS_TR[end.getMonth()];
+  if (start.getMonth() === end.getMonth()) {
+    return `${sDay} – ${eDay} ${eMonth}`;
+  }
+  return `${sDay} ${sMonth} – ${eDay} ${eMonth}`;
+}

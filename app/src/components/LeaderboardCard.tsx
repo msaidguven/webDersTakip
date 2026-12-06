@@ -3,7 +3,16 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../context/AuthContext';
-import { getWeeklyLeaderboard, LeaderboardEntry } from '../lib/leaderboard';
+import {
+  annotatePreviousWinners,
+  getWeeklyLeaderboard,
+  LeaderboardEntry,
+} from '../lib/leaderboard';
+import {
+  currentWeekStartDateString,
+  formatWeekRangeLabel,
+  previousWeekStartDateString,
+} from '../lib/dashboardDate';
 import { onQuizModalClosed } from '../lib/panelRefreshBridge';
 import { useIsAdmin } from '../hooks/useIsAdmin';
 import r from './robotic/robotic.module.css';
@@ -100,6 +109,21 @@ function Name({ entry, showRealMark }: { entry: LeaderboardEntry; showRealMark: 
   );
 }
 
+const PREV_MEDAL = { 1: '👑', 2: '🥈', 3: '🥉' } as const;
+const PREV_STYLE = { 1: s.prev1, 2: s.prev2, 3: s.prev3 } as const;
+
+function PrevWeekBadge({ rank, onPodium = false }: { rank: 1 | 2 | 3; onPodium?: boolean }) {
+  return (
+    <span
+      className={cx(s.prevBadge, onPodium ? s.prevBadgePodium : PREV_STYLE[rank])}
+      title={`Geçen haftayı ${rank}. sırada tamamladı`}
+    >
+      <span aria-hidden="true">{PREV_MEDAL[rank]}</span>
+      Geçen hafta {rank}.
+    </span>
+  );
+}
+
 const PODIUM_STYLE = { 1: s.gold, 2: s.silver, 3: s.bronze } as const;
 
 export function Podium({ entries, showRealMark }: { entries: LeaderboardEntry[]; showRealMark: boolean }) {
@@ -118,6 +142,7 @@ export function Podium({ entries, showRealMark }: { entries: LeaderboardEntry[];
             </div>
             <span className={s.stepName}><Name entry={e} showRealMark={showRealMark} /></span>
             <span className={s.stepScore}>{e.totalQuestions} soru</span>
+            {e.prevRank && <PrevWeekBadge rank={e.prevRank} onPodium />}
           </li>
         ) : (
           <li key={`bos-${i}`} aria-hidden="true" />
@@ -133,7 +158,10 @@ export function Row({ entry, max, showRealMark }: { entry: LeaderboardEntry; max
       <span className={cx(s.rank, r.chipBox)}>{entry.rank}</span>
       <StudentAvatar entry={entry} variant="row" />
       <span className={s.rowMain}>
-        <span className={s.rowName}><Name entry={entry} showRealMark={showRealMark} /></span>
+        <span className={s.rowNameLine}>
+          <span className={s.rowName}><Name entry={entry} showRealMark={showRealMark} /></span>
+          {entry.prevRank && <PrevWeekBadge rank={entry.prevRank} />}
+        </span>
         <span className={s.energy} aria-hidden="true">
           <span className={s.energyFill} style={{ width: `${max ? Math.max(4, (entry.totalQuestions / max) * 100) : 0}%` }} />
         </span>
@@ -143,19 +171,71 @@ export function Row({ entry, max, showRealMark }: { entry: LeaderboardEntry; max
   );
 }
 
+function enrichMeAvatar(entries: LeaderboardEntry[], metaAvatar: string | null): LeaderboardEntry[] {
+  if (!metaAvatar) return entries;
+  return entries.map((e) => (e.isMe && !e.avatarUrl ? { ...e, avatarUrl: metaAvatar } : e));
+}
+
+function PreviousWeekStrip({
+  entries,
+  weekLabel,
+  showRealMark,
+  onSeeAll,
+}: {
+  entries: LeaderboardEntry[];
+  weekLabel: string;
+  showRealMark: boolean;
+  onSeeAll: () => void;
+}) {
+  const top3 = entries.slice(0, 3);
+  if (top3.length === 0) return null;
+  const me = entries.find((e) => e.isMe);
+
+  return (
+    <section aria-label="Geçen haftanın enleri" className={cx(r.panel, s.hof)}>
+      <div className={s.hofHead}>
+        <span className={r.label}>Geçen haftanın enleri · {weekLabel}</span>
+        <button type="button" onClick={onSeeAll} className={s.hofAllBtn}>
+          Tam listeyi gör →
+        </button>
+      </div>
+      <div className={s.hofGrid}>
+        {top3.map((entry) => (
+          <div key={entry.rank} className={cx(s.hofCard, entry.isMe && s.hofCardMe)}>
+            <span className={s.hofMedal} aria-hidden="true">{PREV_MEDAL[entry.rank as 1 | 2 | 3]}</span>
+            <StudentAvatar entry={entry} variant="row" />
+            <div className={s.hofInfo}>
+              <span className={s.hofName}><Name entry={entry} showRealMark={showRealMark} /></span>
+              <span className={s.hofScore}>{entry.totalQuestions} soru</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      {me && (
+        <p className={s.hofMeNote}>
+          Sen geçen hafta <b>{me.rank}.</b> oldun · {me.totalQuestions} soru çözdün.
+        </p>
+      )}
+    </section>
+  );
+}
+
 interface LeaderboardCardProps {
   limit?: number;
   showSeeAll?: boolean;
+  showPreviousWeek?: boolean;
 }
 
 // Haftalık sıralama — 2026-09-29'dan beri TÜM SINIFLAR tek liste (öğrenci sayısı az; bkz.
 // weekly_leaderboard_all_grades.sql), geçici sahte kayıtlarla karışık (leaderboardSeed.ts).
 // 2026-10-02'den beri tam ad (kullanıcı kararı) ya da öğrencinin seçtiği takma ad; isim sunucuda
 // belirlenir (leaderboard_display_name, bkz. leaderboard_full_names_and_nickname.sql).
-export function LeaderboardCard({ limit = 5, showSeeAll = true }: LeaderboardCardProps) {
+export function LeaderboardCard({ limit = 5, showSeeAll = true, showPreviousWeek = false }: LeaderboardCardProps) {
   const { user, supabase } = useAuth();
   const isAdmin = useIsAdmin();
   const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
+  const [prevEntries, setPrevEntries] = useState<LeaderboardEntry[] | null>(null);
+  const [weekTab, setWeekTab] = useState<'current' | 'previous'>('current');
 
   useEffect(() => {
     // user.id'ye bakıyor, ham user nesnesine değil — AuthContext sekme odağa her geldiğinde
@@ -163,14 +243,21 @@ export function LeaderboardCard({ limit = 5, showSeeAll = true }: LeaderboardCar
     // değiştirip dönüşte sıralama gereksiz yere yeniden çekilirdi.
     if (!user) return;
     let cancelled = false;
-    getWeeklyLeaderboard(supabase).then((result) => {
-      if (!cancelled) setEntries(result);
+    const currentWeek = currentWeekStartDateString();
+    const prevWeek = previousWeekStartDateString();
+    Promise.all([
+      getWeeklyLeaderboard(supabase, currentWeek),
+      showPreviousWeek ? getWeeklyLeaderboard(supabase, prevWeek) : Promise.resolve(null),
+    ]).then(([cur, prev]) => {
+      if (cancelled) return;
+      setEntries(cur);
+      if (prev !== null) setPrevEntries(prev);
     });
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, supabase]);
+  }, [user?.id, supabase, showPreviousWeek]);
 
   // Quiz modalı kapanınca sıralamayı sessizce tazele (eski veri ekranda kalır, yenisi gelince değişir).
   useEffect(() => {
@@ -188,24 +275,68 @@ export function LeaderboardCard({ limit = 5, showSeeAll = true }: LeaderboardCar
   }
 
   const metaAvatar = (user.user_metadata?.avatar_url as string | undefined) || null;
-  const enrichedEntries = entries.map((e) =>
-    e.isMe && !e.avatarUrl && metaAvatar ? { ...e, avatarUrl: metaAvatar } : e
-  );
-  const me = enrichedEntries.find((e) => e.isMe);
-  const topEntries = enrichedEntries.slice(0, limit);
+  const enrichedCurrent = enrichMeAvatar(entries, metaAvatar);
+  const enrichedPrev = prevEntries ? enrichMeAvatar(prevEntries, metaAvatar) : [];
+  const hasPrevious = showPreviousWeek && enrichedPrev.length > 0;
+  const prevWeekLabel = formatWeekRangeLabel(previousWeekStartDateString());
+
+  const activeEntries =
+    weekTab === 'previous' && hasPrevious
+      ? enrichedPrev
+      : hasPrevious
+        ? annotatePreviousWinners(enrichedCurrent, enrichedPrev)
+        : enrichedCurrent;
+
+  const isViewingPrevious = weekTab === 'previous' && hasPrevious;
+  const me = activeEntries.find((e) => e.isMe);
+  const topEntries = activeEntries.slice(0, limit);
   // Bir üst sıradakini geçmek için gereken soru — eşitlikte user_id'ye göre sıralandığı için
   // (bkz. get_weekly_leaderboard) geçmek kesin olarak +1 ister.
-  const above = me && me.rank > 1 ? enrichedEntries[me.rank - 2] : null;
+  const above = !isViewingPrevious && me && me.rank > 1 ? activeEntries[me.rank - 2] : null;
   const questionsToPass = above && me ? above.totalQuestions - me.totalQuestions + 1 : null;
   const showMeSeparately = !!me && !topEntries.some((e) => e.isMe);
-  const max = enrichedEntries[0]?.totalQuestions ?? 0;
+  const max = activeEntries[0]?.totalQuestions ?? 0;
   const podium = topEntries.filter((e) => e.rank <= 3);
   const rest = topEntries.filter((e) => e.rank > 3);
 
   return (
     <div className="flex flex-col gap-5">
+      {hasPrevious && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className={r.tabs} role="tablist" aria-label="Hafta seçimi">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={weekTab === 'current'}
+              onClick={() => setWeekTab('current')}
+              className={cx(r.tab, weekTab === 'current' && r.tabActive)}
+            >
+              Bu hafta
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={weekTab === 'previous'}
+              onClick={() => setWeekTab('previous')}
+              className={cx(r.tab, weekTab === 'previous' && r.tabActive)}
+            >
+              Geçen hafta ({prevWeekLabel})
+            </button>
+          </div>
+        </div>
+      )}
+
+      {hasPrevious && !isViewingPrevious && (
+        <PreviousWeekStrip
+          entries={enrichedPrev}
+          weekLabel={prevWeekLabel}
+          showRealMark={isAdmin}
+          onSeeAll={() => setWeekTab('previous')}
+        />
+      )}
+
       {me && (
-        <section aria-label="Senin konumun" className={cx(r.panel, s.me)}>
+        <section aria-label={isViewingPrevious ? 'Geçen haftaki konumun' : 'Senin konumun'} className={cx(r.panel, s.me)}>
           <div className={s.meSide}>
             <StudentAvatar entry={me} variant="me" />
             <div className={s.meRank}>
@@ -216,9 +347,17 @@ export function LeaderboardCard({ limit = 5, showSeeAll = true }: LeaderboardCar
             </div>
           </div>
           <div className={s.meText}>
-            <span className={r.label}>Senin konumun · {me.totalQuestions} soru</span>
+            <span className={r.label}>
+              {isViewingPrevious ? 'Geçen haftaki konumun' : 'Senin konumun'} · {me.totalQuestions} soru
+            </span>
             <p className={s.meLine}>
-              {me.rank === 1 ? (
+              {isViewingPrevious ? (
+                me.rank <= 3 ? (
+                  <>🏆 Geçen haftayı <b>{me.rank}. sırada</b> tamamladın!</>
+                ) : (
+                  <>Geçen haftayı <b>{me.rank}. sırada</b> tamamladın.</>
+                )
+              ) : me.rank === 1 ? (
                 <>🥇 Bu hafta <b>1. sıradasın</b>, yerini koru!</>
               ) : (
                 <>
@@ -235,7 +374,7 @@ export function LeaderboardCard({ limit = 5, showSeeAll = true }: LeaderboardCar
         </section>
       )}
 
-      {entries.length === 0 ? (
+      {activeEntries.length === 0 ? (
         <p className={cx('p-6 text-center text-sm text-muted-foreground', r.panel)}>
           Bu hafta henüz sıralama yok — soru çözmeye başla, ilk sen gir.
         </p>
@@ -258,7 +397,7 @@ export function LeaderboardCard({ limit = 5, showSeeAll = true }: LeaderboardCar
         </>
       )}
 
-      {showSeeAll && entries.length > 0 && (
+      {showSeeAll && activeEntries.length > 0 && (
         <Link href="/ilerlemem/siralama" className={cx('w-fit text-sm font-semibold hover:underline', r.accent)}>
           Tümünü gör →
         </Link>

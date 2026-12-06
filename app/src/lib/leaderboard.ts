@@ -15,6 +15,8 @@ export interface LeaderboardEntry {
   publicSlug?: string | null;
   /** Profilini açmış üyenin (veya çağıranın kendisinin) profil fotoğrafı; yoksa baş harfler gösterilir. */
   avatarUrl?: string | null;
+  /** Geçen haftayı ilk 3'te bitirdiyse bu haftaki listede gösterilecek onur unvanı. */
+  prevRank?: 1 | 2 | 3;
 }
 
 type LeaderboardRow = {
@@ -33,9 +35,9 @@ type LeaderboardRow = {
 // sınıfta kimse (kendisi dahil) hiç soru çözmemiş demektir.
 export async function getWeeklyLeaderboard(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: SupabaseClient<any, any, any>
+  supabase: SupabaseClient<any, any, any>,
+  weekStart: string = currentWeekStartDateString()
 ): Promise<LeaderboardEntry[]> {
-  const weekStart = currentWeekStartDateString();
   const { data, error } = await supabase.rpc('get_weekly_leaderboard', {
     p_week_start: weekStart,
   });
@@ -60,6 +62,30 @@ export async function getWeeklyLeaderboard(
   const merged = [...real, ...seeded].sort((a, b) => b.totalQuestions - a.totalQuestions);
 
   return merged.map((entry, i) => ({ rank: i + 1, ...entry }));
+}
+
+function sameLeaderboardPerson(a: LeaderboardEntry, b: LeaderboardEntry): boolean {
+  if (a.isMe && b.isMe) return true;
+  if (a.publicSlug && b.publicSlug) return a.publicSlug === b.publicSlug;
+  return a.isReal === b.isReal && a.displayName === b.displayName;
+}
+
+/**
+ * Geçen haftanın ilk 3'ünü bu haftanın listesine `prevRank` olarak işler.
+ * TODO (Faz 2): Kalıcı "Haftalık Podyum" rozeti / profil sayacı (/ilerlemem ve /uye/<slug>) için
+ * haftalık kapanış anlık görüntüsü eklenecek.
+ */
+export function annotatePreviousWinners(
+  current: LeaderboardEntry[],
+  previous: LeaderboardEntry[]
+): LeaderboardEntry[] {
+  const prevTop3 = previous.filter((e): e is LeaderboardEntry & { rank: 1 | 2 | 3 } => e.rank >= 1 && e.rank <= 3);
+  if (prevTop3.length === 0) return current;
+
+  return current.map((entry) => {
+    const match = prevTop3.find((p) => sameLeaderboardPerson(entry, p));
+    return match ? { ...entry, prevRank: match.rank } : entry;
+  });
 }
 
 export interface TopStudentEntry {
