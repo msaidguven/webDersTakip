@@ -30,7 +30,7 @@ export function buildSvgLessonGuidance(lessonName: string): string {
   const normalized = normalizeForMatch(lessonName);
   const isVisualHeavy = SVG_HEAVY_LESSON_KEYWORDS.some((k) => normalized.includes(k));
   return isVisualHeavy
-    ? `${lessonName} dersinde görsel sık gerekir; her soruda gerçekten gerekip gerekmediğine bak.`
+    ? `${lessonName} dersinde şekil, grafik, düzenek, kuvvet/vektör diyagramı, sayı doğrusu veya geometrik çizim gerektiren SVG'li sorulara ÖNCELİK VER; konunun doğası görsele uygunsa soruların önemli bir kısmını görsel üzerinden kur. Yalnızca sorunun çözümü için gerçekten görsel gerektiğinde doldur, süs/dekor için kullanma.`
     : `${lessonName} dersinde görsel genelde gerekmez; sadece istisnai durumda doldur.`;
 }
 

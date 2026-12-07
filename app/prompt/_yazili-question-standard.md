@@ -1,7 +1,7 @@
-Soru türü dağılımı (yaklaşık):
-- YARISI kısa cevaplı bilgi sorusu (difficulty 1-2): cevabı bir kelime, bir terim, bir sayı ya da tek kısa cümle. Ör. tanımı yazma, kavramın adını yazma, "… iki örnek yazınız", sıralama, verilen örneğin hangi kavrama ait olduğunu yazma, tek adımlı basit hesap.
-- Yaklaşık ÜÇTE BİRİ uygulama sorusu (difficulty 3): verilen somut durumdaki kavramı adlandırma, sınıflandırma, kuralı tek bir örneğe uygulama, iki-üç adımlı hesap.
-- EN FAZLA BEŞTE BİRİ (konu başına en çok 2-3) yorum/çıkarım sorusu (difficulty 4-5): neden-sonuç, karşılaştırma, veriden çıkarım. Bunların da beklenen cevabı kısa ve sınırlı olsun.
+Soru türü ve zorluk dağılımı (çoğunluğu kolay olsun):
+- EN AZ %65-70'i (çoğunluğu) kolay kısa cevaplı bilgi veya tek adımlı basit işlem sorusu (difficulty 1-2): cevabı bir kelime, bir terim, bir sayı ya da tek kısa cümle. Ör. tanımı yazma, kavramın adını yazma, "… iki örnek yazınız", sıralama, verilen örneğin hangi kavrama ait olduğunu yazma, tek adımlı basit hesap.
+- Yaklaşık %20-25'i orta düzey uygulama sorusu (difficulty 3): verilen somut durumdaki kavramı adlandırma, sınıflandırma, kuralı tek bir örneğe uygulama, iki adımlı hesap.
+- EN FAZLA %10'u (konu başına en çok 1-2 soru) yorum/çıkarım sorusu (difficulty 4-5): neden-sonuç, karşılaştırma, veriden çıkarım. Bunların da beklenen cevabı kısa ve sınırlı olsun.
 
 Değerli bilgi kuralı (kolay sorular dahil HER soru):
 - Soru, öğrencinin konuyu anlamasına ve işine yarayacak bir bilgiyi ölçsün: kavramın ne olduğu, ne işe yaradığı, nasıl çalıştığı, örneği, iki kavramın farkı, bir kuralın uygulanışı.
