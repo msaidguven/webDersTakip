@@ -126,6 +126,76 @@ const SIMULATIONS: SimulationRule[] = [
       return null;
     },
   },
+  {
+    id: 'excel-sim',
+    title: 'Tablolama (Excel) Simülasyonu',
+    lesson: 'Bilişim Teknolojileri ve Yazılım',
+    description: 'Hücre adresleri, =TOPLA(), =ORTALAMA(), =MİN(), =MAK() fonksiyonları ve canlı sütun/pasta grafikleriyle tablolama becerilerini uygulamalı öğren.',
+    variants: [
+      { label: '6. Sınıf · Formül ve Fonksiyonlar', grade: 6, level: 'basic', mode: 'formulas' },
+      { label: '6. Sınıf · Veri Analizi ve Grafik', grade: 6, level: 'advanced', mode: 'charts' },
+    ],
+    topicLevels: {
+      567: { level: 'basic', grade: 6, mode: 'formulas', subtitle: 'Formül ve Fonksiyonlar' },
+      568: { level: 'basic', grade: 6, mode: 'formulas', subtitle: 'Gerçek Yaşam Problemleri' },
+      569: { level: 'advanced', grade: 6, mode: 'charts', subtitle: 'Veri Analizi ve Grafik' },
+      570: { level: 'advanced', grade: 6, mode: 'charts', subtitle: 'Veri Görselleştirme' },
+    },
+    matchByText: ({ grade, lessonCtx, titleLower }) => {
+      if (lessonCtx && !lessonCtx.includes('bilişim')) return null;
+      if (!/(tablolama|excel|elektronik tablo|grafik|veri toplama)/.test(titleLower)) return null;
+      if (/(grafik|görselleştirme|analiz)/.test(titleLower)) {
+        return { level: 'advanced', grade: grade ?? 6, mode: 'charts', subtitle: 'Veri Analizi ve Grafik' };
+      }
+      return { level: 'basic', grade: grade ?? 6, mode: 'formulas', subtitle: 'Formül ve Fonksiyonlar' };
+    },
+  },
+  {
+    id: 'circuit-lab',
+    title: 'Elektrik Devresi Laboratuvarı',
+    lesson: 'Fen Bilimleri',
+    description: 'Devre şeması sembolleri, pil/ampul sayısı değişkenleri, iletken-yalıtkan maddeler ve tel direnci (Ω) deneylerini canlı devre üzerinde gözlemle.',
+    variants: [
+      { label: '5. Sınıf · Devre Şeması ve Parlaklık', grade: 5, level: 'basic', mode: 'brightness' },
+      { label: '6. Sınıf · İletken/Yalıtkan ve Direnç', grade: 6, level: 'intermediate', mode: 'resistance' },
+    ],
+    topicLevels: {
+      807: { level: 'basic', grade: 5, mode: 'brightness', subtitle: 'Devre Sembolleri ve Şema' },
+      808: { level: 'basic', grade: 5, mode: 'brightness', subtitle: 'Ampul Parlaklığı Değişkenleri' },
+      716: { level: 'intermediate', grade: 6, mode: 'resistance', subtitle: 'İletken ve Yalıtkan Maddeler' },
+      717: { level: 'intermediate', grade: 6, mode: 'resistance', subtitle: 'Elektriksel Direnç (Ω)' },
+    },
+    matchByText: ({ grade, lessonCtx, titleLower }) => {
+      if (lessonCtx && !lessonCtx.includes('fen')) return null;
+      if (!/(elektrik devresi|ampul parlaklığı|iletken|yalıtkan|direnç|devre eleman)/.test(titleLower)) return null;
+      if (/(iletken|yalıtkan|direnç)/.test(titleLower) || (grade != null && grade >= 6)) {
+        return { level: 'intermediate', grade: grade ?? 6, mode: 'resistance', subtitle: 'İletken/Yalıtkan ve Direnç' };
+      }
+      return { level: 'basic', grade: grade ?? 5, mode: 'brightness', subtitle: 'Devre Şeması ve Parlaklık' };
+    },
+  },
+  {
+    id: 'powerpoint-sim',
+    title: 'Sunum (PowerPoint) Simülasyonu',
+    lesson: 'Bilişim Teknolojileri ve Yazılım',
+    description: 'Slayt ekleme, tema seçimi, görsel/şekil yerleştirme, geçişler, animasyonlar ve tam ekran slayt gösterisini uygulamalı öğren.',
+    variants: [
+      { label: '5. Sınıf · Sunum Programlarına Giriş', grade: 5, level: 'basic', mode: 'intro' },
+      { label: '5. Sınıf · Sunum Dosyası Oluşturma', grade: 5, level: 'intermediate', mode: 'create' },
+    ],
+    topicLevels: {
+      824: { level: 'basic', grade: 5, mode: 'intro', subtitle: 'Sunum Programlarına Giriş' },
+      825: { level: 'intermediate', grade: 5, mode: 'create', subtitle: 'Sunum Dosyası Oluşturma' },
+    },
+    matchByText: ({ grade, lessonCtx, titleLower }) => {
+      if (lessonCtx && !lessonCtx.includes('bilişim')) return null;
+      if (!/(sunum|slayt|powerpoint)/.test(titleLower)) return null;
+      if (titleLower.includes('giriş')) {
+        return { level: 'basic', grade: grade ?? 5, mode: 'intro', subtitle: 'Sunum Programlarına Giriş' };
+      }
+      return { level: 'intermediate', grade: grade ?? 5, mode: 'create', subtitle: 'Sunum Dosyası Oluşturma' };
+    },
+  },
 ];
 
 export const SIMULATION_CATALOG: SimulationCatalogItem[] = SIMULATIONS.map((sim) => ({

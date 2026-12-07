@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elektrik Devresi Laboratuvarı</title>
+<style>
+:root{
+  --bg:#0f172a;
+  --panel:#1e293b;
+  --panel-2:#0b1222;
+  --tx:#f8fafc;
+  --mu:#94a3b8;
+  --ln:rgba(148,163,184,.25);
+  --ac:#f59e0b;
+  --ac-bg:rgba(245,158,11,.16);
+  --ok:#22c55e;
+  --ok-bg:rgba(34,197,94,.16);
+}
+:root[data-theme="light"]{
+  --bg:#f1f5f9;
+  --panel:#ffffff;
+  --panel-2:#e2e8f0;
+  --tx:#0f172a;
+  --mu:#475569;
+  --ln:rgba(15,23,42,.15);
+  --ac:#d97706;
+  --ac-bg:rgba(217,119,6,.12);
+  --ok:#15803d;
+  --ok-bg:rgba(21,128,61,.12);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{
+  display:flex;flex-direction:column;background:var(--bg);color:var(--tx);
+  font:600 14px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow:hidden;
+}
+.top-bar{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:9px 14px;background:var(--panel);border-bottom:1px solid var(--ln);
+}
+.top-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{padding:3px 10px;border-radius:99px;background:var(--ac-bg);color:var(--ac);font:800 11.5px/1.2 inherit}
+.btn{
+  border:1px solid var(--ln);background:var(--panel-2);color:var(--tx);border-radius:10px;
+  padding:7px 12px;font:700 12.5px/1.2 inherit;cursor:pointer;white-space:nowrap;
+}
+.btn:hover{border-color:var(--ac)}
+.btn.active{background:var(--ac-bg);border-color:var(--ac);color:var(--ac)}
+.btn.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+
+.main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 340px;overflow:hidden}
+.stage{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:16px;overflow:auto;
+}
+.circuit-card{
+  width:100%;max-width:680px;background:var(--panel);border:1px solid var(--ln);
+  border-radius:18px;padding:16px;box-shadow:0 16px 38px rgba(0,0,0,.22);
+}
+.meter-row{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;
+}
+.meter{
+  padding:10px 12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--ln);text-align:center;
+}
+.meter-k{font-size:11px;color:var(--mu);text-transform:uppercase;font-weight:700}
+.meter-v{font-size:17px;font-weight:800;margin-top:3px}
+
+.sidebar{
+  background:var(--panel);border-left:1px solid var(--ln);padding:16px;overflow-y:auto;
+  display:flex;flex-direction:column;gap:14px;
+}
+.ctrl-box{
+  padding:12px;border-radius:14px;background:var(--panel-2);border:1px solid var(--ln);
+  display:flex;flex-direction:column;gap:8px;
+}
+.ctrl-title{font-size:13px;font-weight:800;color:var(--ac)}
+.btn-row{display:flex;flex-wrap:wrap;gap:6px}
+.note-box{
+  padding:12px;border-radius:12px;background:var(--ac-bg);border:1px solid var(--ac);
+  font-size:13.5px;line-height:1.45;font-weight:600;
+}
+.chk-item{
+  padding:9px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--panel-2);
+  font-size:13px;display:flex;gap:8px;align-items:flex-start;
+}
+.chk-item.done{border-color:var(--ok);background:var(--ok-bg);color:var(--ok);font-weight:700}
+
+@media (max-width:860px){
+  .main{grid-template-columns:1fr;grid-template-rows:auto 1fr;overflow-y:auto}
+  .sidebar{border-left:none;border-top:1px solid var(--ln)}
+}
+</style>
+</head>
+<body>
+
+<header class="top-bar">
+  <div class="top-left">
+    <b style="font-size:15px">⚡ Elektrik Devresi Laboratuvarı</b>
+    <span class="badge" id="mode-badge">5. Sınıf</span>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button type="button" class="btn active" id="view-real">🔋 Gerçek Düzenek</button>
+    <button type="button" class="btn" id="view-schema">📐 Devre Şeması (Sembol)</button>
+    <button type="button" class="btn" id="btn-switch">🔌 Anahtar: Kapalı</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="stage">
+    <div class="circuit-card">
+      <svg id="circuit-svg" viewBox="0 0 640 310" width="100%" style="display:block"></svg>
+      <div class="meter-row">
+        <div class="meter">
+          <div class="meter-k">Ampul Parlaklığı</div>
+          <div class="meter-v" id="m-bright">%100</div>
+        </div>
+        <div class="meter">
+          <div class="meter-k" id="m-mid-k">Pil / Ampul</div>
+          <div class="meter-v" id="m-mid-v">1 Pil · 1 Ampul</div>
+        </div>
+        <div class="meter">
+          <div class="meter-k">Devre Durumu</div>
+          <div class="meter-v" id="m-status" style="color:var(--ok)">Işık Veriyor</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="sidebar">
+    <!-- 5. Sınıf Kontrolleri -->
+    <div id="ctrl-brightness" style="display:grid;gap:12px">
+      <div class="ctrl-box">
+        <div class="ctrl-title">🔋 Pil Sayısı (Bağımsız Değişken)</div>
+        <div class="btn-row">
+          <button type="button" class="btn active" data-bat="1">1 Pil</button>
+          <button type="button" class="btn" data-bat="2">2 Pil</button>
+          <button type="button" class="btn" data-bat="3">3 Pil</button>
+        </div>
+      </div>
+      <div class="ctrl-box">
+        <div class="ctrl-title">💡 Ampul Sayısı (Seri Bağlı)</div>
+        <div class="btn-row">
+          <button type="button" class="btn active" data-bulb="1">1 Ampul</button>
+          <button type="button" class="btn" data-bulb="2">2 Ampul</button>
+          <button type="button" class="btn" data-bulb="3">3 Ampul</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Sınıf Kontrolleri -->
+    <div id="ctrl-resistance" hidden style="display:grid;gap:12px">
+      <div class="ctrl-box">
+        <div class="ctrl-title">🧪 Test Edilen Madde (İletken / Yalıtkan)</div>
+        <div class="btn-row" id="mat-btns"></div>
+      </div>
+      <div class="ctrl-box" id="wire-box">
+        <div class="ctrl-title">📏 İletken Tel Özellikleri (Direnç)</div>
+        <div style="font-size:12px;color:var(--mu)">Uzunluk:</div>
+        <div class="btn-row">
+          <button type="button" class="btn active" data-len="1">Kısa (1m)</button>
+          <button type="button" class="btn" data-len="2">Orta (2m)</button>
+          <button type="button" class="btn" data-len="3">Uzun (3m)</button>
+        </div>
+        <div style="font-size:12px;color:var(--mu);margin-top:4px">Dik Kesit Alanı (Kalınlık):</div>
+        <div class="btn-row">
+          <button type="button" class="btn" data-thick="0.5">İnce</button>
+          <button type="button" class="btn active" data-thick="1">Orta</button>
+          <button type="button" class="btn" data-thick="2">Kalın</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="note-box" id="pedagogy-note"></div>
+
+    <div class="ctrl-box">
+      <div class="ctrl-title">🎯 Deney Görevleri</div>
+      <div id="task-list" style="display:grid;gap:6px"></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+(function(){
+  const qs = new URLSearchParams(location.search);
+  const rawTheme = qs.get("theme");
+  if (rawTheme === "light" || rawTheme === "dark") document.documentElement.setAttribute("data-theme", rawTheme);
+
+  const MODE = qs.get("mode") || (qs.get("level") === "advanced" || qs.get("level") === "intermediate" ? "resistance" : "brightness");
+  const GRADE = qs.get("grade") || (MODE === "resistance" ? "6" : "5");
+
+  document.getElementById("mode-badge").textContent =
+    MODE === "resistance" ? `${GRADE}. Sınıf · İletken/Yalıtkan ve Direnç` : `${GRADE}. Sınıf · Devre Şeması ve Parlaklık`;
+
+  const MATERIALS = [
+    { id:"copper", name:"Bakır Tel", cond:true, r:1 },
+    { id:"iron", name:"Demir Çivi", cond:true, r:2.2 },
+    { id:"saltwater", name:"Tuzlu Su", cond:true, r:3.2 },
+    { id:"nichrome", name:"Nikel-Krom Tel", cond:true, r:4.5 },
+    { id:"plastic", name:"Plastik Cetvel", cond:false, r:999 },
+    { id:"wood", name:"Tahta Çubuk", cond:false, r:999 },
+    { id:"glass", name:"Cam Çubuk", cond:false, r:999 },
+  ];
+
+  const state = {
+    view: "real", // "real" | "schema"
+    closed: true,
+    batteries: 1,
+    bulbs: 1,
+    material: MATERIALS[0],
+    len: 1,
+    thick: 1,
+  };
+
+  const doneTasks = new Set();
+  const TASK_LIST = MODE === "resistance"
+    ? [
+        { id:"insulator", label:"Bir yalıtkan madde (Plastik/Tahta/Cam) seçip ampulün söndüğünü gör" },
+        { id:"high_r", label:"Tel uzunluğunu artırıp kalınlığı incelterek direnci büyüt" },
+        { id:"schema", label:"Devre Şeması görünümüne geçip Ω sembollü direnci incele" },
+      ]
+    : [
+        { id:"more_bat", label:"Pil sayısını artırarak ampul parlaklığını yükselt" },
+        { id:"more_bulb", label:"Ampul sayısını artırarak parlaklığın azaldığını gözlemle" },
+        { id:"schema", label:"Devre Şeması görünümüne geçip sembolleri incele" },
+      ];
+
+  function markTask(id){
+    if (!doneTasks.has(id)) { doneTasks.add(id); renderTasks(); }
+  }
+
+  function renderTasks(){
+    document.getElementById("task-list").innerHTML = TASK_LIST.map(t => {
+      const ok = doneTasks.has(t.id);
+      return `<div class="chk-item ${ok?"done":""}"><span>${ok?"✅":"⬜"}</span><span>${t.label}</span></div>`;
+    }).join("");
+  }
+
+  if (MODE === "resistance") {
+    document.getElementById("ctrl-brightness").hidden = true;
+    document.getElementById("ctrl-resistance").hidden = false;
+    document.getElementById("m-mid-k").textContent = "Direnç (Ω)";
+    const matWrap = document.getElementById("mat-btns");
+    matWrap.innerHTML = MATERIALS.map(m =>
+      `<button type="button" class="btn ${m.id===state.material.id?"active":""}" data-mat="${m.id}">${m.name}</button>`
+    ).join("");
+    matWrap.querySelectorAll("[data-mat]").forEach(btn => {
+      btn.onclick = () => {
+        state.material = MATERIALS.find(x => x.id === btn.dataset.mat);
+        matWrap.querySelectorAll("[data-mat]").forEach(b => b.classList.toggle("active", b === btn));
+        if (!state.material.cond) markTask("insulator");
+        render();
+      };
+    });
+  }
+
+  function computeMetrics(){
+    if (!state.closed) return { pct: 0, ohm: 0, on: false, reason: "Anahtar Açık" };
+    if (MODE === "brightness") {
+      const ratio = state.batteries / state.bulbs;
+      const pct = Math.min(180, Math.round(ratio * 100));
+      return { pct, ohm: state.bulbs * 2, on: true, reason: "Işık Veriyor" };
+    } else {
+      if (!state.material.cond) return { pct: 0, ohm: "∞", on: false, reason: "Yalıtkan Madde!" };
+      const ohm = Math.round((state.material.r * state.len / state.thick) * 10) / 10;
+      const pct = Math.max(18, Math.min(120, Math.round(140 / (1 + ohm * 0.35))));
+      if (ohm >= 4) markTask("high_r");
+      return { pct, ohm: ohm + " Ω", on: true, reason: "İletken (Akım Var)" };
+    }
+  }
+
+  function render(){
+    const m = computeMetrics();
+    document.getElementById("m-bright").textContent = `%${m.pct}`;
+    document.getElementById("m-status").textContent = m.reason;
+    document.getElementById("m-status").style.color = m.on ? "var(--ok)" : "#ef4444";
+
+    if (MODE === "brightness") {
+      document.getElementById("m-mid-v").textContent = `${state.batteries} Pil · ${state.bulbs} Ampul`;
+      document.getElementById("pedagogy-note").textContent = state.closed
+        ? `💡 Ders Notu: Pil sayısı artınca devredeki enerji artar (parlaklık artar). Seri bağlı ampul sayısı artınca enerji paylaşılır (parlaklık azalır).`
+        : `🔌 Anahtar açıkken devre tamamlanmaz, elektrik akımı geçmez ve ampul yanmaz.`;
+    } else {
+      document.getElementById("m-mid-v").textContent = String(m.ohm);
+      document.getElementById("pedagogy-note").textContent = state.material.cond
+        ? `⚡ Ders Notu: ${state.material.name} iletkendir. İletkenin boyu uzadıkça direnç artar, kalınlığı arttıkça direnç azalır (Birim: Ohm / Ω).`
+        : `🛡️ Ders Notu: ${state.material.name} yalıtkan bir maddedir; elektrik enerjisinin iletimine izin vermez, ampul yanmaz.`;
+    }
+
+    const svg = document.getElementById("circuit-svg");
+    const wireCol = m.on ? "#f59e0b" : "#64748b";
+    const glow = m.on ? Math.min(1, m.pct / 100) : 0;
+
+    // Devre dikdörtgeni
+    let els = `<rect x="80" y="55" width="480" height="200" rx="14" fill="none" stroke="${wireCol}" stroke-width="5"/>`;
+
+    // Alt kenar: Pil(ler)
+    if (state.view === "schema") {
+      let batHtml = `<rect x="260" y="230" width="120" height="50" fill="var(--panel)"/>`;
+      for (let i = 0; i < (MODE === "brightness" ? state.batteries : 1); i++) {
+        const bx = 285 + i * 28;
+        batHtml += `<line x1="${bx}" y1="234" x2="${bx}" y2="276" stroke="var(--tx)" stroke-width="3"/>
+                    <line x1="${bx+10}" y1="244" x2="${bx+10}" y2="266" stroke="var(--tx)" stroke-width="6"/>`;
+      }
+      els += batHtml + `<text x="320" y="298" fill="var(--mu)" font-size="12" font-weight="bold" text-anchor="middle">Pil (+ / −)</text>`;
+    } else {
+      let batHtml = `<rect x="240" y="232" width="160" height="46" fill="var(--panel)"/>`;
+      const cnt = MODE === "brightness" ? state.batteries : 1;
+      for (let i = 0; i < cnt; i++) {
+        const bx = 252 + i * 50;
+        batHtml += `<rect x="${bx}" y="238" width="42" height="32" rx="5" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>
+                    <rect x="${bx+42}" y="246" width="5" height="16" rx="2" fill="#94a3b8"/>
+                    <text x="${bx+21}" y="259" font-size="12" font-weight="bold" fill="#0f172a" text-anchor="middle">1.5V</text>`;
+      }
+      els += batHtml;
+    }
+
+    // Sağ kenar: Anahtar
+    els += `<rect x="542" y="120" width="36" height="70" fill="var(--panel)"/>`;
+    if (state.closed) {
+      els += `<line x1="560" y1="125" x2="560" y2="185" stroke="${wireCol}" stroke-width="5"/>`;
+    } else {
+      els += `<line x1="560" y1="125" x2="532" y2="178" stroke="#ef4444" stroke-width="5"/>`;
+    }
+    els += `<circle cx="560" cy="125" r="5" fill="var(--tx)"/><circle cx="560" cy="185" r="5" fill="var(--tx)"/>`;
+    els += `<text x="582" y="160" fill="var(--mu)" font-size="12" font-weight="bold">Anahtar</text>`;
+
+    // Üst kenar: Ampul(ler)
+    const bulbCnt = MODE === "brightness" ? state.bulbs : 1;
+    for (let i = 0; i < bulbCnt; i++) {
+      const cx = bulbCnt === 1 ? 320 : bulbCnt === 2 ? 230 + i * 180 : 190 + i * 130;
+      if (m.on) {
+        els += `<circle cx="${cx}" cy="55" r="${24 + glow * 16}" fill="rgba(250, 204, 21, ${0.22 + glow * 0.35})"/>`;
+      }
+      if (state.view === "schema") {
+        els += `<circle cx="${cx}" cy="55" r="20" fill="var(--panel)" stroke="var(--tx)" stroke-width="3"/>
+                <line x1="${cx-12}" y1="${55-12}" x2="${cx+12}" y2="${55+12}" stroke="var(--tx)" stroke-width="3"/>
+                <line x1="${cx+12}" y1="${55-12}" x2="${cx-12}" y2="${55+12}" stroke="var(--tx)" stroke-width="3"/>`;
+      } else {
+        els += `<circle cx="${cx}" cy="55" r="20" fill="${m.on ? "#fde047" : "#475569"}" stroke="#f59e0b" stroke-width="2.5"/>
+                <text x="${cx}" y="60" font-size="16" text-anchor="middle">💡</text>`;
+      }
+    }
+
+    // Sol kenar: Direnç / Test Maddesi (6. sınıf modunda)
+    if (MODE === "resistance") {
+      els += `<rect x="52" y="110" width="56" height="90" fill="var(--panel)"/>`;
+      if (state.view === "schema") {
+        els += `<polyline points="80,115 65,128 95,141 65,154 95,167 65,180 80,193" fill="none" stroke="var(--tx)" stroke-width="3.5"/>`;
+      } else {
+        els += `<rect x="64" y="120" width="32" height="70" rx="8" fill="${state.material.cond ? "#38bdf8" : "#94a3b8"}" stroke="var(--tx)" stroke-width="2"/>`;
+      }
+      els += `<text x="115" y="155" fill="var(--tx)" font-size="12" font-weight="bold">${state.material.name}</text>`;
+    }
+
+    svg.innerHTML = els;
+  }
+
+  // Eventler
+  document.getElementById("view-real").onclick = () => {
+    state.view = "real";
+    document.getElementById("view-real").classList.add("active");
+    document.getElementById("view-schema").classList.remove("active");
+    render();
+  };
+  document.getElementById("view-schema").onclick = () => {
+    state.view = "schema";
+    document.getElementById("view-schema").classList.add("active");
+    document.getElementById("view-real").classList.remove("active");
+    markTask("schema");
+    render();
+  };
+  document.getElementById("btn-switch").onclick = () => {
+    state.closed = !state.closed;
+    document.getElementById("btn-switch").textContent = state.closed ? "🔌 Anahtar: Kapalı" : "🔌 Anahtar: Açık";
+    render();
+  };
+
+  document.querySelectorAll("[data-bat]").forEach(btn => {
+    btn.onclick = () => {
+      state.batteries = Number(btn.dataset.bat);
+      document.querySelectorAll("[data-bat]").forEach(b => b.classList.toggle("active", b === btn));
+      if (state.batteries > 1) markTask("more_bat");
+      render();
+    };
+  });
+  document.querySelectorAll("[data-bulb]").forEach(btn => {
+    btn.onclick = () => {
+      state.bulbs = Number(btn.dataset.bulb);
+      document.querySelectorAll("[data-bulb]").forEach(b => b.classList.toggle("active", b === btn));
+      if (state.bulbs > 1) markTask("more_bulb");
+      render();
+    };
+  });
+  document.querySelectorAll("[data-len]").forEach(btn => {
+    btn.onclick = () => {
+      state.len = Number(btn.dataset.len);
+      document.querySelectorAll("[data-len]").forEach(b => b.classList.toggle("active", b === btn));
+      render();
+    };
+  });
+  document.querySelectorAll("[data-thick]").forEach(btn => {
+    btn.onclick = () => {
+      state.thick = Number(btn.dataset.thick);
+      document.querySelectorAll("[data-thick]").forEach(b => b.classList.toggle("active", b === btn));
+      render();
+    };
+  });
+
+  renderTasks();
+  render();
+})();
+</script>
+</body>
+</html>

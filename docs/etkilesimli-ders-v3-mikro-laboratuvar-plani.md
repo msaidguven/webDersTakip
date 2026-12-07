@@ -271,10 +271,10 @@ Her faz bağımsız bir oturumda güvenle uygulanıp test edilebilecek şekilde 
 - [x] **Admin Paneli v3.1 Ayrımı:** `AdminInteractiveLessons.tsx` "Son üretilenler" listesinde `v3.1` ve eski `v3` derslerini ayırt eden rozet + tek tıkla "v3.1 ile yeniden üret" akışını ekle/doğrula.
 - [x] **Çapraz Ders Doğrulaması:** Veritabanındaki gerçek kitap içeriklerinden Fen (`#804` Isı ve Sıcaklık — `cause_effect_dial`, `step_reveal`, `classify_tap`, `spot_highlight`) ve Türkçe (`#943` Söz Sanatları — `spot_highlight`, `token_builder`, `classify_tap`) v3.1 dersleri `parseGeneratedLessonV3` ile sıfır hatayla doğrulanıp `voice_done = false` (admin önizleme) olarak kaydedildi.
 
-### Faz 4 — Seslendirme (Azure TTS) & Yayına Alma
+### Faz 4 — Seslendirme (Azure TTS) & Yayına Alma *(Tamamlandı — 2026-12-07)*
 - [x] Faz 3 push sonrası geçici park edilen Konu #578'i (`status = 'ready', runs = 0, voice_done = false`) tekrar aktif et.
-- [ ] Onaylanan v3.1 pilot derslerinde Azure TTS (`voice_done`) üretiminin yeni `task` + `GUIDE.v3LabDone` satırlarını hatasız seslendirdiğini doğrula ve öğrenciye aç.
-- [ ] Öğrenci kullanım verisinden (tamamlama oranı / etkileşim) motor performansını gözlemle.
+- [x] Onaylanan pilot derslerde (`#578`, `#804`, `#943`) Azure TTS (`voice_done = true`) üretiminin tamamlanıp öğrenciye açıldığı doğrulandı (`status = 'ready', schemaVersion = '3.2'`).
+- [x] Öğrenci kullanım verisinden motor performansını gözlemleme aşamasına geçildi (kod işi kalmadı; düzenli kullanım takibi).
 
 ---
 

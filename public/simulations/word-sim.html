@@ -7,16 +7,16 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
 <style>
 :root{
-  --bg:#e9edf5;
-  --bar:#1b365d;
-  --bar-2:#24477a;
+  --bg:#eef1f6;
+  --bar:#185abd;
+  --bar-2:#114694;
   --ribbon:#f8fafc;
   --paper:#ffffff;
   --tx:#1e293b;
   --mu:#64748b;
   --ln:#cbd5e1;
-  --ac:#2563eb;
-  --ac-bg:rgba(37,99,235,.12);
+  --ac:#185abd;
+  --ac-bg:rgba(24,90,189,.12);
   --ok:#15803d;
   --ok-bg:rgba(21,128,61,.12);
 }
@@ -238,8 +238,49 @@ select.rsel{
 .workspace{
   flex:1;
   min-width:0;
-  overflow-y:auto;
-  padding:20px 12px 40px;
+  overflow:auto;
+  padding:0 12px 40px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+.ruler-wrap{
+  position:sticky;
+  top:0;
+  z-index:5;
+  width:100%;
+  background:var(--ribbon);
+  border-bottom:1px solid var(--ln);
+  display:flex;
+  justify-content:center;
+  padding:4px 0;
+  margin-bottom:16px;
+}
+.ruler{
+  width:100%;
+  max-width:780px;
+  height:18px;
+  background:#fff;
+  border:1px solid var(--ln);
+  border-radius:3px;
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  padding:0 46px;
+  font-size:10px;
+  color:#64748b;
+  position:relative;
+  transition:padding .15s, max-width .15s;
+}
+.ruler.pad-narrow{padding:0 26px}
+.ruler.pad-wide{padding:0 68px}
+.ruler.landscape{max-width:980px}
+.ruler-tick{display:flex;flex-direction:column;align-items:center;line-height:1}
+.ruler-tick::after{content:"";width:1px;height:5px;background:#94a3b8;margin-top:1px}
+.page-wrap{
+  transform-origin:top center;
+  transition:transform .12s ease;
+  width:100%;
   display:flex;
   justify-content:center;
 }
@@ -250,15 +291,42 @@ select.rsel{
   height:fit-content;
   background:var(--paper);
   color:#111827;
-  border-radius:4px;
-  box-shadow:0 10px 30px rgba(0,0,0,.16);
+  border-radius:2px;
+  border:1px solid #d1d5db;
+  box-shadow:0 6px 24px rgba(15,23,42,.12);
   padding:40px 46px;
   outline:none;
   font-family:"Nunito",sans-serif;
   font-size:16px;
   font-weight:400;
   line-height:1.6;
+  transition:max-width .15s, padding .15s;
 }
+.page.landscape{max-width:980px;min-height:420px}
+.style-btn{
+  padding:4px 9px;
+  border:1px solid var(--ln);
+  border-radius:6px;
+  background:var(--paper);
+  color:#0f172a;
+  font:700 12px/1.2 inherit;
+  cursor:pointer;
+}
+.style-btn:hover{border-color:var(--ac);background:var(--ac-bg)}
+.table-grid-pop{width:176px}
+.tgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.tcell{
+  width:22px;height:18px;border:1px solid var(--ln);border-radius:3px;background:var(--bg);cursor:pointer;
+}
+.tcell.hi{background:var(--ac-bg);border-color:var(--ac)}
+.page-break{
+  border:none;border-top:2px dashed #94a3b8;margin:22px 0;position:relative;text-align:center;
+}
+.page blockquote{
+  margin:10px 0;padding:8px 14px;border-left:3px solid #64748b;background:#f8fafc;color:#334155;font-style:italic;
+}
+.zoom-bar{display:flex;align-items:center;gap:6px}
+.zoom-bar input[type="range"]{width:90px;accent-color:var(--ac);cursor:pointer}
 .page b, .page strong{font-weight:800;color:#0f172a}
 .page.pad-narrow{padding:26px 26px}
 .page.pad-wide{padding:52px 68px}
@@ -394,11 +462,14 @@ select.rsel{
 <div class="app-top">
   <div class="title-row">
     <div class="title-left">
-      <b>📝 Belge1 — Word Simülasyonu</b>
+      <button class="task-pill" id="btn-save" title="Kaydet (Ctrl+S)" style="border-radius:6px;padding:3px 8px">💾</button>
+      <button class="task-pill" data-cmd="undo" title="Geri Al (Ctrl+Z)" style="border-radius:6px;padding:3px 8px">↶</button>
+      <button class="task-pill" data-cmd="redo" title="Yinele (Ctrl+Y)" style="border-radius:6px;padding:3px 8px">↷</button>
+      <b>Belge1.docx — Word</b>
       <span class="level-pill" id="level-badge">Temel Seviye</span>
       <button class="task-pill" id="btn-tasks">✅ Görev Kontrolü</button>
     </div>
-    <span class="doc-status" id="toast">Hazır</span>
+    <span class="doc-status" id="toast">Kaydedildi</span>
   </div>
   <div class="menu-tabs" role="tablist">
     <button class="mtab" role="tab" aria-selected="true" data-menu="giris">Giriş</button>
@@ -411,8 +482,9 @@ select.rsel{
 <!-- ŞERİT: GİRİŞ -->
 <div class="ribbon" id="rib-giris">
   <div class="rgroup">
-    <button class="rbtn" data-cmd="undo" title="Geri Al">↶ Geri Al</button>
-    <button class="rbtn" data-cmd="redo" title="Yinele">↷ Yinele</button>
+    <button class="rbtn" data-cmd="cut" title="Kes">✂️ Kes</button>
+    <button class="rbtn" data-cmd="copy" title="Kopyala">📋 Kopyala</button>
+    <button class="rbtn" id="btn-painter" title="Biçim Boyacısı: Seçili metnin biçimini başka metne uygula">🖌️ Biçim Boyacısı</button>
   </div>
 
   <div class="rgroup">
@@ -429,13 +501,17 @@ select.rsel{
       <option value="5">24 px</option>
       <option value="6">32 px</option>
     </select>
+    <button class="rbtn" id="btn-grow" title="Yazı Tipini Büyüt">A▴</button>
+    <button class="rbtn" id="btn-shrink" title="Yazı Tipini Küçült">A▾</button>
   </div>
 
   <div class="rgroup">
-    <button class="rbtn" data-cmd="bold" title="Kalın"><b>K</b></button>
-    <button class="rbtn" data-cmd="italic" title="İtalik"><i>İ</i></button>
-    <button class="rbtn" data-cmd="underline" title="Altı Çizili"><u>A</u></button>
+    <button class="rbtn" data-cmd="bold" title="Kalın (Ctrl+B)"><b>K</b></button>
+    <button class="rbtn" data-cmd="italic" title="İtalik (Ctrl+İ)"><i>İ</i></button>
+    <button class="rbtn" data-cmd="underline" title="Altı Çizili (Ctrl+U)"><u>A</u></button>
     <button class="rbtn" data-cmd="strikeThrough" title="Üstü Çizili" id="btn-strike"><s>abc</s></button>
+    <button class="rbtn" data-cmd="subscript" title="Alt Simge">x₂</button>
+    <button class="rbtn" data-cmd="superscript" title="Üst Simge">x²</button>
   </div>
 
   <div class="rgroup">
@@ -495,8 +571,19 @@ select.rsel{
     <button class="rbtn" data-cmd="justifyLeft" title="Sola Hizala">≡ Sol</button>
     <button class="rbtn" data-cmd="justifyCenter" title="Ortala">≣ Orta</button>
     <button class="rbtn" data-cmd="justifyRight" title="Sağa Hizala">≡ Sağ</button>
-    <button class="rbtn" data-cmd="insertUnorderedList" title="Madde Listesi">• Liste</button>
-    <button class="rbtn" id="btn-clear" title="Biçimi Temizle">🧹 Temizle</button>
+    <button class="rbtn" data-cmd="justifyFull" title="İki Yana Yasla">☰ Yasla</button>
+    <button class="rbtn" data-cmd="insertUnorderedList" title="Madde İşaretleri">• Liste</button>
+    <button class="rbtn" data-cmd="insertOrderedList" title="Numaralandırma">1. Liste</button>
+    <button class="rbtn" data-cmd="outdent" title="Girintiyi Azalt">⇤</button>
+    <button class="rbtn" data-cmd="indent" title="Girintiyi Artır">⇥</button>
+    <button class="rbtn" id="btn-clear" title="Tüm Biçimlendirmeyi Temizle">🧹 Temizle</button>
+  </div>
+
+  <div class="rgroup">
+    <button type="button" class="style-btn" data-style="p">Normal</button>
+    <button type="button" class="style-btn" data-style="h1" style="color:#185abd;font-weight:800">Başlık 1</button>
+    <button type="button" class="style-btn" data-style="h2" style="color:#1e40af">Başlık 2</button>
+    <button type="button" class="style-btn" data-style="blockquote">Alıntı</button>
   </div>
 </div>
 
@@ -518,18 +605,30 @@ select.rsel{
     <input type="file" id="img-file-input" accept="image/*" hidden>
   </div>
   <div class="rgroup">
-    <button class="rbtn" id="ins-table">▦ Tablo Ekle (3×3)</button>
+    <div class="split-wrap" id="tbl-wrap">
+      <button class="rbtn" id="ins-table-toggle" aria-expanded="false">▦ Tablo ▾</button>
+      <div class="color-popover table-grid-pop" id="tbl-pop" hidden>
+        <p class="pop-title" id="tbl-label">Tablo Ekle (3×3)</p>
+        <div class="tgrid" id="tbl-grid"></div>
+      </div>
+    </div>
     <button class="rbtn" id="ins-shape">⭐ Şekil / Rozet</button>
     <button class="rbtn" id="ins-box">💡 Bilgi Kutusu</button>
   </div>
   <div class="rgroup">
     <button class="rbtn" id="ins-date">📅 Tarih</button>
-    <button class="rbtn" id="ins-hr">➖ Ayırıcı Çizgi</button>
+    <button class="rbtn" id="ins-hr">➖ Ayırıcı</button>
+    <button class="rbtn" id="ins-pb">📄 Sayfa Sonu</button>
   </div>
 </div>
 
 <!-- ŞERİT: DÜZEN -->
 <div class="ribbon" id="rib-duzen" hidden>
+  <div class="rgroup">
+    <span style="font-size:12px;color:var(--mu)">Yönlendirme:</span>
+    <button class="rbtn active" data-orient="portrait">▯ Dikey</button>
+    <button class="rbtn" data-orient="landscape">▭ Yatay</button>
+  </div>
   <div class="rgroup">
     <span style="font-size:12px;color:var(--mu)">Sütun:</span>
     <button class="rbtn active" data-cols="1">1 Sütun</button>
@@ -552,7 +651,12 @@ select.rsel{
 <!-- ÇALIŞMA ALANI + GÖREV PANELİ -->
 <div class="main-area">
   <main class="workspace">
-    <div class="page" id="editor" contenteditable="true" spellcheck="false"></div>
+    <div class="ruler-wrap">
+      <div class="ruler" id="ruler" aria-hidden="true"></div>
+    </div>
+    <div class="page-wrap" id="page-wrap">
+      <div class="page" id="editor" contenteditable="true" spellcheck="false"></div>
+    </div>
   </main>
 
   <aside class="task-drawer" id="task-drawer" hidden>
@@ -571,8 +675,14 @@ select.rsel{
 </div>
 
 <footer class="statusbar">
-  <span id="counts">0 kelime · 0 karakter</span>
-  <span id="status-level">Word Simülasyonu</span>
+  <span id="counts">Sayfa 1 / 1 · 0 kelime · 0 karakter · Türkçe (Türkiye)</span>
+  <div class="zoom-bar">
+    <span id="status-level" style="margin-right:8px">Word Simülasyonu</span>
+    <button class="rbtn" id="zoom-out" style="padding:2px 6px" aria-label="Uzaklaştır">−</button>
+    <input type="range" id="zoom-range" min="70" max="140" step="5" value="100" aria-label="Yakınlaştırma">
+    <button class="rbtn" id="zoom-in" style="padding:2px 6px" aria-label="Yakınlaştır">+</button>
+    <span id="zoom-val" style="min-width:36px;text-align:right">%100</span>
+  </div>
 </footer>
 
 <script>
@@ -658,7 +768,7 @@ function notify(msg){
 function updateCounts(){
   const txt = (editor.innerText || "").trim();
   const words = txt ? txt.split(/\s+/).length : 0;
-  counts.textContent = `${words} kelime · ${txt.length} karakter`;
+  counts.textContent = `Sayfa 1 / 1 · ${words} kelime · ${txt.length} karakter · Türkçe (Türkiye)`;
 }
 
 // Menü sekmeleri
@@ -783,7 +893,105 @@ document.querySelectorAll("#hilite-swatches .swatch").forEach(btn=>{
 
 document.addEventListener("click", e=>{
   if (!e.target.closest("#fore-wrap") && !e.target.closest("#hilite-wrap")) closeColorPops();
+  if (!e.target.closest("#tbl-wrap")) {
+    document.getElementById("tbl-pop").hidden = true;
+    document.getElementById("ins-table-toggle").setAttribute("aria-expanded", "false");
+  }
 });
+
+// Cetvel (Ruler) oluşturma
+const rulerEl = document.getElementById("ruler");
+for (let cm = 0; cm <= 16; cm++) {
+  const t = document.createElement("span");
+  t.className = "ruler-tick";
+  t.textContent = String(cm);
+  rulerEl.appendChild(t);
+}
+
+// Hızlı Erişim Kaydet & Kısayollar
+document.getElementById("btn-save").onclick = ()=> notify("Belge kaydedildi ✓");
+document.querySelectorAll(".title-row [data-cmd]").forEach(btn=>{
+  btn.onclick = ()=>{ editor.focus(); document.execCommand(btn.dataset.cmd, false, null); refreshActiveMarks(); };
+});
+editor.addEventListener("keydown", e=>{
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    notify("Belge kaydedildi ✓");
+  }
+});
+
+// Yazı tipi büyüt / küçült & Stiller
+const fontSizeSel = document.getElementById("font-size");
+document.getElementById("btn-grow").onclick = ()=>{
+  const cur = Number(fontSizeSel.value || 3);
+  const next = Math.min(6, cur + 1);
+  fontSizeSel.value = String(next);
+  editor.focus();
+  document.execCommand("fontSize", false, String(next));
+};
+document.getElementById("btn-shrink").onclick = ()=>{
+  const cur = Number(fontSizeSel.value || 3);
+  const next = Math.max(2, cur - 1);
+  fontSizeSel.value = String(next);
+  editor.focus();
+  document.execCommand("fontSize", false, String(next));
+};
+document.querySelectorAll("[data-style]").forEach(btn=>{
+  btn.addEventListener("mousedown", e => e.preventDefault());
+  btn.onclick = ()=>{
+    editor.focus();
+    document.execCommand("formatBlock", false, `<${btn.dataset.style}>`);
+    notify("Stil: " + btn.textContent);
+  };
+});
+
+// Biçim Boyacısı
+let painterFmt = null;
+const painterBtn = document.getElementById("btn-painter");
+painterBtn.addEventListener("mousedown", e => e.preventDefault());
+painterBtn.onclick = ()=>{
+  if (painterFmt) {
+    painterFmt = null;
+    painterBtn.classList.remove("active");
+    notify("Biçim boyacısı kapatıldı");
+    return;
+  }
+  painterFmt = {
+    bold: document.queryCommandState("bold"),
+    italic: document.queryCommandState("italic"),
+    underline: document.queryCommandState("underline"),
+    foreColor: document.queryCommandValue("foreColor"),
+  };
+  painterBtn.classList.add("active");
+  notify("Biçim kopyalandı — uygulamak için metin seç");
+};
+editor.addEventListener("mouseup", ()=>{
+  if (!painterFmt) return;
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed) return;
+  if (painterFmt.bold !== document.queryCommandState("bold")) document.execCommand("bold", false, null);
+  if (painterFmt.italic !== document.queryCommandState("italic")) document.execCommand("italic", false, null);
+  if (painterFmt.underline !== document.queryCommandState("underline")) document.execCommand("underline", false, null);
+  if (painterFmt.foreColor) document.execCommand("foreColor", false, painterFmt.foreColor);
+  painterFmt = null;
+  painterBtn.classList.remove("active");
+  notify("Biçim uygulandı");
+});
+
+// Zoom Sürgüsü
+let zoomPct = 100;
+const pageWrap = document.getElementById("page-wrap");
+const zoomRange = document.getElementById("zoom-range");
+const zoomVal = document.getElementById("zoom-val");
+function applyZoom(val){
+  zoomPct = Math.max(70, Math.min(140, val));
+  zoomRange.value = String(zoomPct);
+  zoomVal.textContent = "%" + zoomPct;
+  pageWrap.style.transform = `scale(${zoomPct / 100})`;
+}
+zoomRange.oninput = ()=> applyZoom(Number(zoomRange.value));
+document.getElementById("zoom-in").onclick = ()=> applyZoom(zoomPct + 10);
+document.getElementById("zoom-out").onclick = ()=> applyZoom(zoomPct - 10);
 
 document.getElementById("btn-clear").onclick = ()=>{
   editor.focus();
@@ -858,20 +1066,48 @@ document.getElementById("ins-img-demo").onclick = ()=>{
   notify("Örnek görsel eklendi");
 };
 
-document.getElementById("ins-table").onclick = ()=>{
-  const tblHtml = `
-    <table>
-      <thead><tr><th>Ders / Konu</th><th>Gün</th><th>Süre</th></tr></thead>
-      <tbody>
-        <tr><td>Kelime İşlemci</td><td>Pazartesi</td><td>2 Ders</td></tr>
-        <tr><td>Elektronik Tablo</td><td>Çarşamba</td><td>2 Ders</td></tr>
-      </tbody>
-    </table><p><br></p>
-  `;
+// Dinamik Tablo Izgarası (6x5)
+const tblToggle = document.getElementById("ins-table-toggle");
+const tblPop = document.getElementById("tbl-pop");
+const tblGrid = document.getElementById("tbl-grid");
+const tblLabel = document.getElementById("tbl-label");
+for (let r = 1; r <= 5; r++) {
+  for (let c = 1; c <= 6; c++) {
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.className = "tcell";
+    cell.dataset.r = String(r);
+    cell.dataset.c = String(c);
+    cell.onmouseenter = ()=>{
+      tblLabel.textContent = `${r}×${c} Tablo Ekle`;
+      tblGrid.querySelectorAll(".tcell").forEach(el=>{
+        el.classList.toggle("hi", Number(el.dataset.r) <= r && Number(el.dataset.c) <= c);
+      });
+    };
+    cell.onclick = ()=>{
+      let thead = "<tr>" + Array.from({length:c}, (_,i)=>`<th>Başlık ${i+1}</th>`).join("") + "</tr>";
+      let tbody = Array.from({length:Math.max(1, r-1)}, ()=>"<tr>" + Array.from({length:c}, ()=>"<td>Veri</td>").join("") + "</tr>").join("");
+      editor.focus();
+      document.execCommand("insertHTML", false, `<table><thead>${thead}</thead><tbody>${tbody}</tbody></table><p><br></p>`);
+      tblPop.hidden = true;
+      tblToggle.setAttribute("aria-expanded", "false");
+      updateCounts();
+      notify(`${r}×${c} tablo eklendi`);
+    };
+    tblGrid.appendChild(cell);
+  }
+}
+tblToggle.onclick = e=>{
+  e.stopPropagation();
+  const next = tblPop.hidden;
+  tblPop.hidden = !next;
+  tblToggle.setAttribute("aria-expanded", String(next));
+};
+
+document.getElementById("ins-pb").onclick = ()=>{
   editor.focus();
-  document.execCommand("insertHTML", false, tblHtml);
-  updateCounts();
-  notify("Tablo eklendi");
+  document.execCommand("insertHTML", false, `<hr class="page-break"><p><br></p>`);
+  notify("Sayfa sonu eklendi");
 };
 
 document.getElementById("ins-shape").onclick = ()=>{
@@ -920,10 +1156,24 @@ document.querySelectorAll("[data-lh]").forEach(btn=>{
   };
 });
 
+document.querySelectorAll("[data-orient]").forEach(btn=>{
+  btn.onclick = ()=>{
+    const isLand = btn.dataset.orient === "landscape";
+    editor.classList.toggle("landscape", isLand);
+    rulerEl.classList.toggle("landscape", isLand);
+    document.querySelectorAll("[data-orient]").forEach(b=>b.classList.toggle("active", b === btn));
+    notify(isLand ? "Sayfa yönü: Yatay" : "Sayfa yönü: Dikey");
+  };
+});
+
 document.querySelectorAll("[data-pad]").forEach(btn=>{
   btn.onclick = ()=>{
     editor.classList.remove("pad-narrow","pad-wide");
-    if(btn.dataset.pad) editor.classList.add(btn.dataset.pad);
+    rulerEl.classList.remove("pad-narrow","pad-wide");
+    if(btn.dataset.pad){
+      editor.classList.add(btn.dataset.pad);
+      rulerEl.classList.add(btn.dataset.pad);
+    }
     document.querySelectorAll("[data-pad]").forEach(b=>b.classList.toggle("active", b === btn));
     notify("Kenar boşluğu: " + btn.textContent);
   };

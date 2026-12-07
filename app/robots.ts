@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next';
 import { SITE_URL } from '@/app/src/lib/site';
 
-const PRIVATE_PATHS = ['/admin', '/dashboard', '/panel', '/ilerlemem', '/profil', '/progress', '/sirali-test', '/api/'];
+const PRIVATE_PATHS = ['/admin', '/dashboard', '/panel', '/ilerlemem', '/profil', '/progress', '/sirali-test', '/geri-bildirimlerim', '/api/'];
 
 // GEÇİCİ (2026-10-04, Vercel Fluid Active CPU sınırı aşıldı — kullanıcı kararı, 1-3 hafta):
 // AI tarayıcıları tüm siteden uzak tutuluyor. Arama motorları (Googlebot, Bingbot, YandexBot)

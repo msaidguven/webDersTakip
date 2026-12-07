@@ -115,9 +115,14 @@ export function TeacherHome({
           </h1>
           {isVerified && <div className="mt-2"><TeacherVerifiedBadge verified /></div>}
         </div>
-        <Link href="/ogretmen/yazili" className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-5 text-sm font-bold ${r.btnNeon} ${r.btnText}`}>
-          Yazılı hazırla <ChevronRight className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/ogretmen/paketler" className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold ${r.item} ${r.itemHover}`}>
+            Soru Paketlerim
+          </Link>
+          <Link href="/ogretmen/yazili" className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-5 text-sm font-bold ${r.btnNeon} ${r.btnText}`}>
+            Yazılı hazırla <ChevronRight className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+          </Link>
+        </div>
       </div>
 
       {(drafts.length > 0 || upcoming.length > 0) && (

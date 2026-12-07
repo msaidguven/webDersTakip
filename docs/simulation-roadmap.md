@@ -19,15 +19,15 @@
 
 ---
 
-## Faz 1 — İlk Öncelik (En Yüksek Etki)
-1. **Güneş Sistemi ve Tutulmalar 3B** *(Three.js)*
+## Faz 1 — İlk Öncelik (En Yüksek Etki) — ✅ Tamamlandı
+1. [x] **Güneş Sistemi ve Tutulmalar 3B** *(Three.js)*
    - **5. Sınıf Fen (`810, 811, 812`):** *Gökyüzündeki Komşumuz: Güneş, Ay, Dünya* → Sadece Güneş–Dünya–Ay odaklı sade mod (`basic`).
    - **6. Sınıf Fen (`704, 705`):** *Güneş Sistemi* (`full` — tüm gezegenler) + *Güneş ve Ay Tutulmaları* (`eclipse` — hizalama & gölge konisi).
    - **7. Sınıf Fen (`858`):** *Uzayda Neler Var?* → Bilgi kartları ve karşılaştırma modu.
-2. **Tablolama (Excel) Simülasyonu** *(Word ile aynı şerit + görev kontrolü mimarisi)*
+2. [x] **Tablolama (Excel) Simülasyonu** *(Word ile aynı şerit + görev kontrolü mimarisi)*
    - **6. Sınıf Bilişim (`567, 568`):** *Tablolama Programlarına Giriş* ve *Gerçek Yaşam Problemleri* → Hücre adresi, `TOPLA()`, `ORTALAMA()`, `MİN()`, `MAK()`.
    - **6. Sınıf Bilişim (`569, 570`):** *Veri Toplama, Analiz ve Görselleştirme* → Tablodan sütun/pasta grafiği üretme.
-3. **Elektrik Devresi Laboratuvarı**
+3. [x] **Elektrik Devresi Laboratuvarı**
    - **5. Sınıf Fen (`807, 808`):** *Devre Elemanları ve Ampul Parlaklığı* → Pil, ampul, anahtar, seri bağlantı parlaklık testi.
    - **6. Sınıf Fen (`716, 717`):** *Elektriğin İletimi ve Direnç* → İletken/yalıtkan madde, tel uzunluğu ve kalınlığı testi.
 
@@ -49,8 +49,8 @@
    - **7. Sınıf Fen (`865, 866`):** Işığın kırılması, ince ve kalın kenarlı mercekler.
 
 ## Faz 3 — Bilişim, Sosyal & Matematik Uygulamaları
-8. **Sunum (PowerPoint) ve Görsel Düzenleme Simülasyonu**
-   - **5. Sınıf Bilişim (`824, 825`):** Sunum programlarına giriş ve dosya oluşturma.
+8. [x] **Sunum (PowerPoint) ve Görsel Düzenleme Simülasyonu**
+   - **5. Sınıf Bilişim (`824, 825`):** Sunum programlarına giriş ve dosya oluşturma (`powerpoint-sim.html`).
    - **5. Sınıf Bilişim (`819–821`):** Görsel düzenleme (kırpma, filtre, metin ekleme).
 9. **Algoritma & Blok Kodlama Stüdyosu**
    - **5. Sınıf Bilişim (`833–836`)** & **6. Sınıf Bilişim (`587, 588`)**: Labirentte hedefe götüren blok/akış şeması simülatörü.

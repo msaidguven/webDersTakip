@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kitap1.xlsx — Excel Simülasyonu</title>
+<style>
+:root{
+  --bg:#f1f5f9;
+  --bar:#107c41;
+  --bar-2:#0c5e31;
+  --ribbon:#f8fafc;
+  --sheet:#ffffff;
+  --tx:#0f172a;
+  --mu:#64748b;
+  --ln:#cbd5e1;
+  --ac:#107c41;
+  --ac-bg:rgba(16,124,65,.12);
+  --ok:#15803d;
+  --ok-bg:rgba(21,128,61,.12);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{
+  display:flex;
+  flex-direction:column;
+  background:var(--bg);
+  color:var(--tx);
+  font:600 13.5px/1.35 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  overflow:hidden;
+}
+.app-top{background:var(--bar);color:#fff;flex:none}
+.title-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 14px;font-size:13px;background:rgba(0,0,0,.18);
+}
+.title-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.level-pill{padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.18);font:800 11px/1.2 inherit}
+.task-pill{
+  padding:4px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.35);
+  background:rgba(255,255,255,.14);color:#fff;font:800 12px/1.2 inherit;cursor:pointer;
+}
+.task-pill.done{background:#16a34a;border-color:#86efac}
+.menu-tabs{display:flex;gap:2px;padding:0 10px}
+.mtab{
+  padding:7px 14px;border:none;border-radius:8px 8px 0 0;background:transparent;
+  color:rgba(255,255,255,.85);font:700 13px/1.2 inherit;cursor:pointer;
+}
+.mtab:hover{background:var(--bar-2);color:#fff}
+.mtab[aria-selected="true"]{background:var(--ribbon);color:var(--tx);font-weight:800}
+
+.ribbon{
+  background:var(--ribbon);border-bottom:1.5px solid var(--ln);
+  padding:7px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:none;
+}
+.rgroup{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding-right:10px;border-right:1px solid var(--ln)}
+.rgroup:last-child{border-right:none;padding-right:0}
+.rbtn{
+  border:1px solid transparent;background:transparent;color:var(--tx);
+  border-radius:7px;padding:5px 9px;font:700 12.5px/1.2 inherit;cursor:pointer;white-space:nowrap;
+}
+.rbtn:hover{background:var(--ac-bg);border-color:var(--ln)}
+.rbtn.active{background:var(--ac-bg);border-color:var(--ac);color:var(--ac)}
+
+.formula-bar{
+  flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;
+  background:var(--sheet);border-bottom:1.5px solid var(--ln);
+}
+.name-box{
+  width:64px;height:30px;border:1px solid var(--ln);border-radius:6px;
+  display:flex;align-items:center;justify-content:center;font:800 13px/1 inherit;background:var(--bg);
+}
+.fx-badge{font:800 italic 14px/1 Georgia,serif;color:var(--ac);padding:0 4px}
+.fx-input{
+  flex:1;height:30px;border:1px solid var(--ln);border-radius:6px;padding:0 10px;
+  font:600 13.5px/1 inherit;outline:none;color:var(--tx);
+}
+.fx-input:focus{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac-bg)}
+
+.main-area{flex:1;min-height:0;display:flex;position:relative;overflow:hidden}
+.sheet-wrap{flex:1;min-width:0;overflow:auto;background:var(--sheet);position:relative}
+table.grid{border-collapse:collapse;table-layout:fixed;min-width:740px;width:100%}
+table.grid th, table.grid td{
+  border:1px solid #cbd5e1;height:30px;padding:0;font-size:13.5px;
+}
+table.grid th{
+  background:#f1f5f9;color:#334155;font-weight:800;text-align:center;position:sticky;top:0;z-index:2;
+}
+table.grid th.row-hdr{width:42px;position:sticky;left:0;z-index:3}
+table.grid td{position:relative;background:#fff}
+table.grid td.selected{outline:2px solid var(--ac);outline-offset:-2px;z-index:1}
+.cell-disp{
+  width:100%;height:100%;padding:0 7px;display:flex;align-items:center;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:cell;
+}
+.cell-disp.num{justify-content:flex-end}
+.cell-edit{
+  position:absolute;inset:0;width:100%;height:100%;border:none;padding:0 7px;
+  font:600 13.5px/1 inherit;outline:none;background:#fff;color:#0f172a;
+}
+
+.chart-panel{
+  width:340px;max-width:92vw;background:var(--ribbon);border-left:1.5px solid var(--ln);
+  padding:14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;flex:none;
+}
+.chart-box{
+  background:#fff;border:1px solid var(--ln);border-radius:12px;padding:12px;
+}
+
+.task-drawer{
+  width:340px;max-width:92vw;background:var(--ribbon);border-left:1.5px solid var(--ln);
+  padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;flex:none;
+  box-shadow:-6px 0 24px rgba(0,0,0,.12);z-index:10;
+}
+.chk-item{
+  padding:9px 11px;border-radius:10px;border:1px solid var(--ln);background:#fff;
+  font-size:13.5px;display:flex;align-items:flex-start;gap:8px;line-height:1.4;
+}
+.chk-item.done{border-color:var(--ok);background:var(--ok-bg);color:var(--ok);font-weight:700}
+.check-action{
+  padding:10px 12px;border-radius:10px;border:none;background:var(--ac);
+  color:#fff;font:800 13.5px/1.2 inherit;cursor:pointer;
+}
+.check-result{padding:10px;border-radius:10px;font-size:13px;font-weight:700;background:var(--ac-bg)}
+.check-result.done{background:var(--ok-bg);color:var(--ok)}
+
+.statusbar{
+  flex:none;background:var(--ribbon);border-top:1px solid var(--ln);
+  padding:5px 14px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--mu);
+}
+@media (max-width:760px){
+  .task-drawer,.chart-panel{position:absolute;right:0;top:0;bottom:0;height:100%}
+}
+</style>
+</head>
+<body>
+
+<div class="app-top">
+  <div class="title-row">
+    <div class="title-left">
+      <b>📊 Kitap1.xlsx — Excel</b>
+      <span class="level-pill" id="level-badge">6. Sınıf · Tablolama</span>
+      <button class="task-pill" id="btn-tasks">✅ Görev Kontrolü</button>
+    </div>
+    <span id="toast" style="font-size:12px;opacity:.9">Hazır</span>
+  </div>
+  <div class="menu-tabs" role="tablist">
+    <button class="mtab" role="tab" aria-selected="true" data-menu="giris">Giriş</button>
+    <button class="mtab" role="tab" aria-selected="false" data-menu="ekle">Ekle (Grafik)</button>
+    <button class="mtab" role="tab" aria-selected="false" data-menu="formuller">Formüller</button>
+  </div>
+</div>
+
+<div class="ribbon" id="rib-giris">
+  <div class="rgroup">
+    <button class="rbtn" id="fmt-bold" title="Kalın"><b>K</b></button>
+    <button class="rbtn" id="fmt-tl" title="Para Birimi (₺)">₺ TL</button>
+    <button class="rbtn" id="fmt-bg" title="Başlık Dolgusu">🎨 Dolgu</button>
+    <button class="rbtn" id="fmt-clear" title="Hücreyi Temizle">🧹 Temizle</button>
+  </div>
+  <div class="rgroup">
+    <button class="rbtn" data-fn="TOPLA">Σ TOPLA</button>
+    <button class="rbtn" data-fn="ORTALAMA">x̄ ORTALAMA</button>
+    <button class="rbtn" data-fn="MİN">↓ MİN</button>
+    <button class="rbtn" data-fn="MAK">↑ MAK</button>
+  </div>
+  <div class="rgroup">
+    <button class="rbtn" id="btn-reset-sheet">↺ Örnek Tabloyu Sıfırla</button>
+  </div>
+</div>
+
+<div class="ribbon" id="rib-ekle" hidden>
+  <div class="rgroup">
+    <button class="rbtn" id="chart-bar">📊 Sütun Grafiği Oluştur</button>
+    <button class="rbtn" id="chart-pie">🥧 Pasta Grafiği Oluştur</button>
+    <button class="rbtn" id="chart-close">✕ Grafiği Gizle</button>
+  </div>
+</div>
+
+<div class="ribbon" id="rib-formuller" hidden>
+  <div class="rgroup">
+    <span style="font-size:12.5px;color:var(--mu)">Hücre seçip tek tıkla formül ekle:</span>
+    <button class="rbtn" data-fn="TOPLA">=TOPLA(B2:B6)</button>
+    <button class="rbtn" data-fn="ORTALAMA">=ORTALAMA(B2:B6)</button>
+    <button class="rbtn" data-fn="MİN">=MİN(B2:B6)</button>
+    <button class="rbtn" data-fn="MAK">=MAK(B2:B6)</button>
+  </div>
+</div>
+
+<div class="formula-bar">
+  <div class="name-box" id="name-box">B7</div>
+  <span class="fx-badge">fx</span>
+  <input type="text" class="fx-input" id="fx-input" placeholder="Değer veya = ile başlayan formül yaz (Örn: =TOPLA(B2:B6))">
+</div>
+
+<div class="main-area">
+  <div class="sheet-wrap">
+    <table class="grid" id="grid"></table>
+  </div>
+
+  <aside class="chart-panel" id="chart-panel" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b style="font-size:15px" id="chart-title">📊 Veri Grafiği</b>
+      <button class="rbtn" id="close-chart-btn">✕</button>
+    </div>
+    <div class="chart-box" id="chart-svg-wrap"></div>
+    <p style="margin:0;font-size:12.5px;color:var(--mu);line-height:1.45">
+      Tablodaki sayıları değiştirdiğinde grafik otomatik olarak güncellenir.
+    </p>
+  </aside>
+
+  <aside class="task-drawer" id="task-drawer" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b style="font-size:15px">✅ Görev Kontrolü</b>
+      <button class="rbtn" id="close-drawer">✕</button>
+    </div>
+    <div style="font-size:13px;background:#fff;padding:10px;border-radius:10px;border:1px solid var(--ln)" id="task-desc"></div>
+    <div id="task-checklist" style="display:grid;gap:7px"></div>
+    <button class="check-action" id="run-check">Tabloyu Kontrol Et</button>
+    <div class="check-result" id="task-result">Adımları tamamlayıp kontrol et.</div>
+  </aside>
+</div>
+
+<footer class="statusbar">
+  <span id="sb-summary">Seçili: B7 · Hazır</span>
+  <span>Sayfa1 · Türkçe Formüller (=TOPLA, =ORTALAMA, =MİN, =MAK)</span>
+</footer>
+
+<script>
+(function(){
+  const qs = new URLSearchParams(location.search);
+  const MODE = qs.get("mode") || (qs.get("level") === "advanced" ? "charts" : "formulas");
+  const GRADE = qs.get("grade") || "6";
+
+  document.getElementById("level-badge").textContent =
+    MODE === "charts" ? `${GRADE}. Sınıf · Veri Analizi ve Grafik` : `${GRADE}. Sınıf · Formül ve Fonksiyonlar`;
+
+  const COLS = ["A","B","C","D","E","F"];
+  const ROWS = 12;
+  const cells = {}; // key: "A1" -> { raw, bold, tl, bg }
+  let selected = "B7";
+  let activeChartType = null;
+
+  function notify(msg){ document.getElementById("toast").textContent = msg; }
+
+  function loadInitialData(){
+    Object.keys(cells).forEach(k => delete cells[k]);
+    const preset = MODE === "charts"
+      ? {
+          A1:{raw:"Kantin Ürünü",bold:true,bg:"#dcfce7"}, B1:{raw:"Satış Adedi",bold:true,bg:"#dcfce7"}, C1:{raw:"Birim Fiyat",bold:true,bg:"#dcfce7"}, D1:{raw:"Toplam Gelir",bold:true,bg:"#dcfce7"},
+          A2:{raw:"Simit"}, B2:{raw:"45"}, C2:{raw:"10",tl:true}, D2:{raw:"=B2*C2",tl:true},
+          A3:{raw:"Ayran"}, B3:{raw:"60"}, C3:{raw:"12",tl:true}, D3:{raw:"=B3*C3",tl:true},
+          A4:{raw:"Tost"}, B4:{raw:"30"}, C4:{raw:"35",tl:true}, D4:{raw:"=B4*C4",tl:true},
+          A5:{raw:"Su"}, B5:{raw:"80"}, C5:{raw:"5",tl:true}, D5:{raw:"=B5*C5",tl:true},
+          A6:{raw:"Meyve Suyu"}, B6:{raw:"25"}, C6:{raw:"15",tl:true}, D6:{raw:"=B6*C6",tl:true},
+          A7:{raw:"TOPLAM",bold:true,bg:"#f1f5f9"}, B7:{raw:""}, D7:{raw:""},
+        }
+      : {
+          A1:{raw:"Gün",bold:true,bg:"#dcfce7"}, B1:{raw:"Harçlık (₺)",bold:true,bg:"#dcfce7"}, C1:{raw:"Harcama (₺)",bold:true,bg:"#dcfce7"}, D1:{raw:"Kalan (₺)",bold:true,bg:"#dcfce7"},
+          A2:{raw:"Pazartesi"}, B2:{raw:"50",tl:true}, C2:{raw:"30",tl:true}, D2:{raw:"=B2-C2",tl:true},
+          A3:{raw:"Salı"}, B3:{raw:"40",tl:true}, C3:{raw:"25",tl:true}, D3:{raw:"=B3-C3",tl:true},
+          A4:{raw:"Çarşamba"}, B4:{raw:"60",tl:true}, C4:{raw:"45",tl:true}, D4:{raw:"=B4-C4",tl:true},
+          A5:{raw:"Perşembe"}, B5:{raw:"35",tl:true}, C5:{raw:"20",tl:true}, D5:{raw:"=B5-C5",tl:true},
+          A6:{raw:"Cuma"}, B6:{raw:"75",tl:true}, C6:{raw:"40",tl:true}, D6:{raw:"=B6-C6",tl:true},
+          A7:{raw:"TOPLAM",bold:true,bg:"#f1f5f9"}, B7:{raw:""},
+          A8:{raw:"ORTALAMA",bold:true,bg:"#f1f5f9"}, B8:{raw:""},
+          A9:{raw:"EN AZ (MİN)",bold:true,bg:"#f1f5f9"}, B9:{raw:""},
+          A10:{raw:"EN ÇOK (MAK)",bold:true,bg:"#f1f5f9"}, B10:{raw:""},
+        };
+    Object.entries(preset).forEach(([k,v]) => { cells[k] = {...v}; });
+  }
+
+  function expandRange(r1, r2){
+    const c1 = COLS.indexOf(r1[0]), row1 = Number(r1.slice(1));
+    const c2 = COLS.indexOf(r2[0]), row2 = Number(r2.slice(1));
+    const vals = [];
+    for (let r = Math.min(row1,row2); r <= Math.max(row1,row2); r++){
+      for (let c = Math.min(c1,c2); c <= Math.max(c1,c2); c++){
+        const v = Number(evalCell(COLS[c]+r, new Set()));
+        if (!Number.isNaN(v)) vals.push(v);
+      }
+    }
+    return vals;
+  }
+
+  function evalCell(addr, seen){
+    const c = cells[addr];
+    if (!c || c.raw === undefined || c.raw === "") return "";
+    const raw = String(c.raw).trim();
+    if (!raw.startsWith("=")) return raw;
+    if (seen.has(addr)) return "#DÖNGÜ!";
+    seen.add(addr);
+
+    let expr = raw.slice(1).trim();
+    // Fonksiyonlar
+    expr = expr.replace(/(TOPLA|SUM|ORTALAMA|AVERAGE|MİN|MIN|MAK|MAX)\(([A-F]\d+):([A-F]\d+)\)/gi, (_, fn, a, b) => {
+      const nums = expandRange(a.toUpperCase(), b.toUpperCase());
+      if (!nums.length) return "0";
+      const f = fn.toUpperCase();
+      if (f === "TOPLA" || f === "SUM") return String(nums.reduce((s,x)=>s+x, 0));
+      if (f === "ORTALAMA" || f === "AVERAGE") return String((nums.reduce((s,x)=>s+x, 0)/nums.length).toFixed(2));
+      if (f === "MİN" || f === "MIN") return String(Math.min(...nums));
+      if (f === "MAK" || f === "MAX") return String(Math.max(...nums));
+      return "0";
+    });
+    // Hücre referansları
+    expr = expr.replace(/\b([A-F])(\d+)\b/gi, (_, col, row) => {
+      const val = evalCell(col.toUpperCase()+row, new Set(seen));
+      const n = Number(val);
+      return Number.isNaN(n) || val === "" ? "0" : String(n);
+    });
+    try {
+      if (!/^[0-9+\-*/().\s]+$/.test(expr)) return "#HATA!";
+      const res = Function(`"use strict"; return (${expr});`)();
+      return Number.isFinite(res) ? String(Math.round(res * 100) / 100) : "#HATA!";
+    } catch {
+      return "#HATA!";
+    }
+  }
+
+  const grid = document.getElementById("grid");
+  const fxInput = document.getElementById("fx-input");
+  const nameBox = document.getElementById("name-box");
+
+  function renderGrid(){
+    let html = `<thead><tr><th class="row-hdr"></th>` + COLS.map(c=>`<th>${c}</th>`).join("") + `</tr></thead><tbody>`;
+    for (let r = 1; r <= ROWS; r++){
+      html += `<tr><th class="row-hdr">${r}</th>`;
+      for (const col of COLS){
+        const addr = col + r;
+        const c = cells[addr] || {};
+        const val = evalCell(addr, new Set());
+        const isNum = val !== "" && !Number.isNaN(Number(val));
+        const disp = isNum && c.tl ? `${val} ₺` : val;
+        const sel = addr === selected ? "selected" : "";
+        const style = `${c.bold ? "font-weight:800;" : ""}${c.bg ? "background:"+c.bg+";" : ""}`;
+        html += `<td class="${sel}" data-addr="${addr}" style="${style}"><div class="cell-disp ${isNum?"num":""}">${disp}</div></td>`;
+      }
+      html += `</tr>`;
+    }
+    html += `</tbody>`;
+    grid.innerHTML = html;
+
+    grid.querySelectorAll("td").forEach(td => {
+      td.onclick = () => selectCell(td.dataset.addr);
+      td.ondblclick = () => startInlineEdit(td);
+    });
+    if (activeChartType) renderChart(activeChartType);
+  }
+
+  function selectCell(addr){
+    selected = addr;
+    nameBox.textContent = addr;
+    fxInput.value = cells[addr]?.raw || "";
+    const val = evalCell(addr, new Set());
+    document.getElementById("sb-summary").textContent = `Seçili: ${addr} · Değer: ${val || "Boş"}`;
+    renderGrid();
+  }
+
+  function setCellRaw(addr, rawVal){
+    if (!cells[addr]) cells[addr] = {};
+    cells[addr].raw = rawVal;
+    renderGrid();
+    fxInput.value = rawVal;
+  }
+
+  function startInlineEdit(td){
+    const addr = td.dataset.addr;
+    const inp = document.createElement("input");
+    inp.className = "cell-edit";
+    inp.value = cells[addr]?.raw || "";
+    td.appendChild(inp);
+    inp.focus();
+    const commit = () => {
+      setCellRaw(addr, inp.value);
+      selectCell(addr);
+    };
+    inp.onblur = commit;
+    inp.onkeydown = (e) => {
+      if (e.key === "Enter") { e.preventDefault(); inp.blur(); }
+      if (e.key === "Escape") { renderGrid(); }
+    };
+  }
+
+  fxInput.onkeydown = (e) => {
+    if (e.key === "Enter") {
+      setCellRaw(selected, fxInput.value);
+      notify(`${selected} güncellendi`);
+    }
+  };
+
+  // Sekmeler
+  document.querySelectorAll(".mtab").forEach(tab => {
+    tab.onclick = () => {
+      const m = tab.dataset.menu;
+      document.querySelectorAll(".mtab").forEach(t => t.setAttribute("aria-selected", String(t === tab)));
+      ["giris","ekle","formuller"].forEach(id => {
+        document.getElementById("rib-"+id).hidden = id !== m;
+      });
+    };
+  });
+
+  // Biçim & Fonksiyon Butonları
+  document.getElementById("fmt-bold").onclick = () => {
+    if (!cells[selected]) cells[selected] = { raw: "" };
+    cells[selected].bold = !cells[selected].bold;
+    renderGrid();
+  };
+  document.getElementById("fmt-tl").onclick = () => {
+    if (!cells[selected]) cells[selected] = { raw: "" };
+    cells[selected].tl = !cells[selected].tl;
+    renderGrid();
+  };
+  document.getElementById("fmt-bg").onclick = () => {
+    if (!cells[selected]) cells[selected] = { raw: "" };
+    cells[selected].bg = cells[selected].bg ? "" : "#fef9c3";
+    renderGrid();
+  };
+  document.getElementById("fmt-clear").onclick = () => {
+    delete cells[selected];
+    selectCell(selected);
+  };
+  document.querySelectorAll("[data-fn]").forEach(btn => {
+    btn.onclick = () => {
+      const fn = btn.dataset.fn;
+      const col = selected[0] === "A" ? "B" : selected[0];
+      setCellRaw(selected, `=${fn}(${col}2:${col}6)`);
+      notify(`${selected} hücresine =${fn} eklendi`);
+    };
+  });
+  document.getElementById("btn-reset-sheet").onclick = () => {
+    loadInitialData();
+    selectCell("B7");
+    notify("Örnek tablo sıfırlandı");
+  };
+
+  // Grafik Oluşturma (Sütun & Pasta)
+  const chartPanel = document.getElementById("chart-panel");
+  const chartWrap = document.getElementById("chart-svg-wrap");
+
+  function renderChart(type){
+    activeChartType = type;
+    chartPanel.hidden = false;
+    const rows = [2,3,4,5,6].map(r => ({
+      label: String(evalCell("A"+r, new Set()) || `Satır ${r}`),
+      val: Math.max(0, Number(evalCell("B"+r, new Set())) || 0)
+    }));
+    const total = rows.reduce((s,x)=>s+x.val, 0) || 1;
+    const colors = ["#16a34a","#2563eb","#f59e0b","#ec4899","#8b5cf6"];
+
+    if (type === "bar") {
+      document.getElementById("chart-title").textContent = "📊 Sütun Grafiği (B2:B6)";
+      const max = Math.max(...rows.map(x=>x.val), 1);
+      chartWrap.innerHTML = `<svg viewBox="0 0 280 180" width="100%">` +
+        rows.map((x,i) => {
+          const h = (x.val / max) * 115;
+          const xp = 18 + i * 52;
+          return `<rect x="${xp}" y="${140-h}" width="32" height="${h}" rx="5" fill="${colors[i%5]}"/>
+            <text x="${xp+16}" y="${135-h}" font-size="11" font-weight="bold" text-anchor="middle" fill="#0f172a">${x.val}</text>
+            <text x="${xp+16}" y="160" font-size="10" text-anchor="middle" fill="#475569">${x.label.slice(0,7)}</text>`;
+        }).join("") + `</svg>`;
+    } else {
+      document.getElementById("chart-title").textContent = "🥧 Pasta Grafiği (B2:B6)";
+      let acc = 0;
+      const slices = rows.map((x,i) => {
+        const pct = (x.val / total) * 100;
+        const start = acc;
+        acc += pct;
+        return `${colors[i%5]} ${start.toFixed(1)}% ${acc.toFixed(1)}%`;
+      }).join(", ");
+      chartWrap.innerHTML = `
+        <div style="width:150px;height:150px;border-radius:50%;margin:0 auto 10px;background:conic-gradient(${slices})"></div>
+        <div style="display:grid;gap:4px;font-size:12px">` +
+        rows.map((x,i)=>`<div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:${colors[i%5]}"></span><span>${x.label}: <b>${x.val}</b> (%${Math.round(x.val/total*100)})</span></div>`).join("") +
+        `</div>`;
+    }
+  }
+
+  document.getElementById("chart-bar").onclick = () => renderChart("bar");
+  document.getElementById("chart-pie").onclick = () => renderChart("pie");
+  document.getElementById("chart-close").onclick = document.getElementById("close-chart-btn").onclick = () => {
+    activeChartType = null;
+    chartPanel.hidden = true;
+  };
+
+  // Görev Kontrolü
+  const TASKS = {
+    formulas: {
+      desc: "B7 hücresine =TOPLA(B2:B6), B8'e =ORTALAMA(B2:B6), B9'a =MİN(B2:B6) ve B10'a =MAK(B2:B6) formüllerini yaz.",
+      checks: [
+        { label: "B7 hücresinde =TOPLA(...) formülü var", test: () => /TOPLA/i.test(cells.B7?.raw || "") },
+        { label: "B8 hücresinde =ORTALAMA(...) formülü var", test: () => /ORTALAMA/i.test(cells.B8?.raw || "") },
+        { label: "B9 hücresinde =MİN(...) formülü var", test: () => /M[İI]N/i.test(cells.B9?.raw || "") },
+        { label: "B10 hücresinde =MAK(...) formülü var", test: () => /MA[KX]/i.test(cells.B10?.raw || "") },
+      ]
+    },
+    charts: {
+      desc: "B7 hücresinde toplam satış adedini (=TOPLA(B2:B6)) hesapla ve Ekle sekmesinden bir grafik oluştur.",
+      checks: [
+        { label: "B7 hücresinde =TOPLA(...) formülü var", test: () => /TOPLA/i.test(cells.B7?.raw || "") },
+        { label: "D7 hücresinde toplam gelir formülü var", test: () => /TOPLA/i.test(cells.D7?.raw || "") },
+        { label: "Sütun veya Pasta grafiği oluşturuldu", test: () => Boolean(activeChartType) },
+      ]
+    }
+  };
+
+  const drawer = document.getElementById("task-drawer");
+  document.getElementById("btn-tasks").onclick = () => { drawer.hidden = !drawer.hidden; };
+  document.getElementById("close-drawer").onclick = () => { drawer.hidden = true; };
+
+  function renderTasks(evalNow){
+    const t = TASKS[MODE === "charts" ? "charts" : "formulas"];
+    document.getElementById("task-desc").textContent = t.desc;
+    let okCount = 0;
+    document.getElementById("task-checklist").innerHTML = t.checks.map(c => {
+      const ok = evalNow ? c.test() : false;
+      if (ok) okCount++;
+      return `<div class="chk-item ${ok?"done":""}"><span>${ok?"✅":"⬜"}</span><span>${c.label}</span></div>`;
+    }).join("");
+    const resEl = document.getElementById("task-result");
+    if (evalNow) {
+      const all = okCount === t.checks.length;
+      resEl.className = "check-result" + (all ? " done" : "");
+      resEl.textContent = all ? `🎉 Tebrikler! Tüm adımlar tamam (${okCount}/${t.checks.length})` : `Tamamlanan: ${okCount}/${t.checks.length}`;
+      document.getElementById("btn-tasks").classList.toggle("done", all);
+    }
+  }
+  document.getElementById("run-check").onclick = () => renderTasks(true);
+
+  loadInitialData();
+  selectCell("B7");
+  renderTasks(false);
+})();
+</script>
+</body>
+</html>

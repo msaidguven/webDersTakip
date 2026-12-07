@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sunum1.pptx — PowerPoint</title>
+<style>
+:root{
+  --bg:#f3f4f6;
+  --bar:#b7472a;
+  --bar-2:#96371e;
+  --ribbon:#f8fafc;
+  --tx:#0f172a;
+  --mu:#64748b;
+  --ln:#cbd5e1;
+  --ac:#b7472a;
+  --ac-bg:rgba(183,71,42,.12);
+  --ok:#15803d;
+  --ok-bg:rgba(21,128,61,.12);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{
+  display:flex;flex-direction:column;background:var(--bg);color:var(--tx);
+  font:600 13.5px/1.35 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow:hidden;
+}
+.app-top{background:var(--bar);color:#fff;flex:none}
+.title-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 14px;font-size:13px;background:rgba(0,0,0,.18);
+}
+.title-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.level-pill{padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.18);font:800 11px/1.2 inherit}
+.task-pill{
+  padding:4px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.35);
+  background:rgba(255,255,255,.14);color:#fff;font:800 12px/1.2 inherit;cursor:pointer;
+}
+.task-pill.done{background:#16a34a;border-color:#86efac}
+.menu-tabs{display:flex;gap:2px;padding:0 10px;overflow-x:auto}
+.mtab{
+  padding:7px 13px;border:none;border-radius:8px 8px 0 0;background:transparent;
+  color:rgba(255,255,255,.86);font:700 13px/1.2 inherit;cursor:pointer;white-space:nowrap;
+}
+.mtab:hover{background:var(--bar-2);color:#fff}
+.mtab[aria-selected="true"]{background:var(--ribbon);color:var(--tx);font-weight:800}
+
+.ribbon{
+  background:var(--ribbon);border-bottom:1.5px solid var(--ln);
+  padding:7px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:none;
+}
+.rgroup{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding-right:10px;border-right:1px solid var(--ln)}
+.rgroup:last-child{border-right:none;padding-right:0}
+.rbtn{
+  border:1px solid transparent;background:transparent;color:var(--tx);
+  border-radius:7px;padding:5px 9px;font:700 12.5px/1.2 inherit;cursor:pointer;white-space:nowrap;
+}
+.rbtn:hover{background:var(--ac-bg);border-color:var(--ln)}
+.rbtn.active{background:var(--ac-bg);border-color:var(--ac);color:var(--ac)}
+
+.main-area{flex:1;min-height:0;display:flex;overflow:hidden;position:relative}
+.thumbs{
+  width:176px;background:var(--ribbon);border-right:1.5px solid var(--ln);
+  padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:none;
+}
+.thumb{
+  border:2px solid var(--ln);border-radius:8px;padding:6px;background:#fff;cursor:pointer;
+  display:flex;flex-direction:column;gap:3px;text-align:left;position:relative;
+}
+.thumb.active{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac-bg)}
+.thumb-num{font-size:10.5px;font-weight:800;color:var(--mu)}
+.thumb-title{font-size:11.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#0f172a}
+
+.stage-wrap{
+  flex:1;min-width:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.slide-canvas{
+  width:100%;max-width:760px;aspect-ratio:16/9;background:#fff;color:#0f172a;
+  border-radius:6px;box-shadow:0 12px 34px rgba(15,23,42,.18);border:1px solid #cbd5e1;
+  padding:34px 42px;display:flex;flex-direction:column;justify-content:center;gap:14px;
+  position:relative;overflow:hidden;transition:background .2s,color .2s;
+}
+.slide-canvas.theme-ocean{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#f8fafc}
+.slide-canvas.theme-nature{background:linear-gradient(135deg,#ecfdf5,#d1fae5);color:#064e3b}
+.slide-canvas.theme-sunset{background:linear-gradient(135deg,#fff7ed,#ffedd5);color:#7c2d12}
+.slide-canvas.layout-title{text-align:center;align-items:center}
+
+.s-title{
+  font-size:28px;font-weight:800;line-height:1.2;outline:none;padding:4px 8px;
+  border:1.5px dashed transparent;border-radius:6px;width:100%;
+}
+.s-title:focus,.s-body:focus{border-color:rgba(183,71,42,.55);background:rgba(255,255,255,.08)}
+.s-body{
+  font-size:17px;font-weight:600;line-height:1.55;outline:none;padding:6px 8px;
+  border:1.5px dashed transparent;border-radius:6px;width:100%;
+}
+.s-extras{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.s-badge{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;
+  background:#fef3c7;border:2px solid #d97706;color:#78350f;font-weight:800;font-size:14px;
+}
+.s-img{max-height:130px;border-radius:8px;border:1px solid rgba(0,0,0,.12)}
+
+.task-drawer{
+  width:330px;max-width:92vw;background:var(--ribbon);border-left:1.5px solid var(--ln);
+  padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;flex:none;
+  box-shadow:-6px 0 24px rgba(0,0,0,.12);z-index:10;
+}
+.chk-item{
+  padding:9px 11px;border-radius:10px;border:1px solid var(--ln);background:#fff;
+  font-size:13.5px;display:flex;align-items:flex-start;gap:8px;line-height:1.4;
+}
+.chk-item.done{border-color:var(--ok);background:var(--ok-bg);color:var(--ok);font-weight:700}
+.check-action{
+  padding:10px 12px;border-radius:10px;border:none;background:var(--ac);
+  color:#fff;font:800 13.5px/1.2 inherit;cursor:pointer;
+}
+.check-result{padding:10px;border-radius:10px;font-size:13px;font-weight:700;background:var(--ac-bg)}
+.check-result.done{background:var(--ok-bg);color:var(--ok)}
+
+/* Tam Ekran Slayt Gösterisi */
+.show-overlay{
+  position:fixed;inset:0;z-index:100;background:#020617;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:24px;
+}
+.show-stage{
+  width:min(960px,95vw);aspect-ratio:16/9;border-radius:10px;padding:48px 56px;
+  display:flex;flex-direction:column;justify-content:center;gap:18px;box-shadow:0 24px 60px rgba(0,0,0,.6);
+  animation:fadeIn .35s ease;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideIn{from{opacity:0;transform:translateX(70px)}to{opacity:1;transform:none}}
+@keyframes zoomIn{from{opacity:0;transform:scale(.84)}to{opacity:1;transform:none}}
+@keyframes animAppear{from{opacity:0}to{opacity:1}}
+@keyframes animFlyUp{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+@keyframes animBounce{0%{opacity:0;transform:scale(.8)}65%{opacity:1;transform:scale(1.06)}100%{transform:scale(1)}}
+
+.show-stage.trans-Solma{animation:fadeIn .45s ease both}
+.show-stage.trans-Kaydırma{animation:slideIn .42s cubic-bezier(.2,.8,.2,1) both}
+.show-stage.trans-Yakınlaşma{animation:zoomIn .42s ease both}
+
+.show-stage.anim-Belirme .s-body,
+.show-stage.anim-Belirme .s-extras{animation:animAppear .6s ease .25s both}
+.show-stage.anim-Yukari .s-body,
+.show-stage.anim-Yukari .s-extras{animation:animFlyUp .55s ease .22s both}
+.show-stage.anim-Ziplama .s-body,
+.show-stage.anim-Ziplama .s-extras{animation:animBounce .6s ease .22s both}
+
+.hourglass-hud{
+  position:absolute;top:16px;right:18px;display:flex;align-items:center;gap:8px;
+  padding:6px 12px;border-radius:99px;background:rgba(15,23,42,.75);color:#fff;
+  font-size:13px;font-weight:800;border:1px solid rgba(255,255,255,.22);
+}
+.hg-spin{display:inline-block;animation:hgFlip 1.6s ease-in-out infinite}
+@keyframes hgFlip{0%,45%{transform:rotate(0deg)}55%,100%{transform:rotate(180deg)}}
+
+/* Kullanım Rehberi Kartları (Büyük Punto, Adım Adım) */
+.guide-card{
+  position:fixed;top:64px;right:14px;z-index:40;width:min(360px,calc(100vw - 24px));
+  padding:16px;border-radius:16px;background:#fff;border:1.5px solid var(--ln);
+  box-shadow:0 16px 40px rgba(15,23,42,.22);display:flex;flex-direction:column;gap:12px;
+}
+.guide-stage{
+  min-height:110px;padding:14px;border-radius:12px;background:#f8fafc;border:1px solid var(--ln);
+  font-size:15.5px;font-weight:700;line-height:1.5;color:#0f172a;display:flex;align-items:center;
+}
+.guide-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.guide-dots{display:flex;gap:5px;align-items:center}
+.gdot{width:8px;height:8px;border-radius:99px;background:#cbd5e1}
+.gdot.active{width:20px;background:var(--ac)}
+
+.show-controls{
+  margin-top:16px;display:flex;align-items:center;gap:12px;color:#fff;font-weight:700;
+}
+.statusbar{
+  flex:none;background:var(--ribbon);border-top:1px solid var(--ln);
+  padding:5px 14px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--mu);
+}
+@media (max-width:720px){
+  .thumbs{width:110px;padding:6px}
+  .slide-canvas{padding:18px}
+  .s-title{font-size:20px}
+  .s-body{font-size:14px}
+  .task-drawer{position:absolute;right:0;top:0;bottom:0;height:100%}
+}
+</style>
+</head>
+<body>
+
+<div class="app-top">
+  <div class="title-row">
+    <div class="title-left">
+      <b>📽️ Sunum1.pptx — PowerPoint</b>
+      <span class="level-pill" id="level-badge">5. Sınıf · Sunum Programı</span>
+      <button class="task-pill" id="btn-guide">📖 Kullanım Rehberi</button>
+      <button class="task-pill" id="btn-tasks">✅ Görev Kontrolü</button>
+    </div>
+    <span id="toast" style="font-size:12px;opacity:.9">Hazır (.pptx)</span>
+  </div>
+  <div class="menu-tabs" role="tablist">
+    <button class="mtab" role="tab" aria-selected="true" data-menu="giris">Giriş</button>
+    <button class="mtab" role="tab" aria-selected="false" data-menu="ekle">Ekle</button>
+    <button class="mtab" role="tab" aria-selected="false" data-menu="tasarim">Tasarım</button>
+    <button class="mtab" role="tab" aria-selected="false" data-menu="gecis">Geçişler & Animasyon</button>
+    <button class="mtab" role="tab" aria-selected="false" data-menu="gosteri">Slayt Gösterisi</button>
+  </div>
+</div>
+
+<div class="ribbon" id="rib-giris">
+  <div class="rgroup">
+    <button class="rbtn" id="btn-add-slide">➕ Yeni Slayt</button>
+    <button class="rbtn" id="btn-del-slide">🗑️ Slaytı Sil</button>
+  </div>
+  <div class="rgroup">
+    <span style="font-size:12px;color:var(--mu)">Düzen:</span>
+    <button class="rbtn" data-layout="title">Başlık Slaytı</button>
+    <button class="rbtn" data-layout="content">Başlık ve İçerik</button>
+  </div>
+  <div class="rgroup">
+    <button class="rbtn" data-cmd="bold"><b>K</b></button>
+    <button class="rbtn" data-cmd="italic"><i>İ</i></button>
+    <button class="rbtn" data-cmd="justifyLeft">≡ Sol</button>
+    <button class="rbtn" data-cmd="justifyCenter">≣ Orta</button>
+  </div>
+</div>
+
+<div class="ribbon" id="rib-ekle" hidden>
+  <div class="rgroup">
+    <button class="rbtn" id="ins-img">🖼️ Örnek Görsel Ekle</button>
+    <button class="rbtn" id="ins-badge">⭐ Vurgu Şekli Ekle</button>
+    <button class="rbtn" id="ins-source">📚 Kaynakça / Telif Notu Ekle</button>
+  </div>
+  <div class="rgroup">
+    <span style="font-size:12px;color:var(--mu)">Örnek Ses:</span>
+    <button class="rbtn" data-sound="bell">🔔 Zil</button>
+    <button class="rbtn" data-sound="chime">✨ Sihirli Efekt</button>
+    <button class="rbtn" data-sound="melody">🎵 Kısa Melodi</button>
+    <button class="rbtn" data-sound="applause">👏 Bitiş Sesi</button>
+  </div>
+</div>
+
+<div class="ribbon" id="rib-tasarim" hidden>
+  <div class="rgroup">
+    <span style="font-size:12px;color:var(--mu)">Tema Seç (Tüm Sunuma Uygulanır):</span>
+    <button class="rbtn active" data-theme="default">⬜ Klasik</button>
+    <button class="rbtn" data-theme="ocean">🌊 Okyanus</button>
+    <button class="rbtn" data-theme="nature">🌿 Doğa</button>
+    <button class="rbtn" data-theme="sunset">🌅 Gün Batımı</button>
+  </div>
+</div>
+
+<div class="ribbon" id="rib-gecis" hidden>
+  <div class="rgroup">
+    <span style="font-size:12px;color:var(--mu)">Slayt Geçişi:</span>
+    <button class="rbtn active" data-trans="Yok">Yok</button>
+    <button class="rbtn" data-trans="Solma">Solma</button>
+    <button class="rbtn" data-trans="Kaydırma">Kaydırma</button>
+    <button class="rbtn" data-trans="Yakınlaşma">Yakınlaşma</button>
+  </div>
+  <div class="rgroup">
+    <span style="font-size:12px;color:var(--mu)">Nesne Animasyonu:</span>
+    <button class="rbtn active" data-anim="Yok">Yok</button>
+    <button class="rbtn" data-anim="Belirme">Belirme</button>
+    <button class="rbtn" data-anim="Yukari">Yukarı Uç</button>
+    <button class="rbtn" data-anim="Ziplama">Zıplama</button>
+  </div>
+</div>
+
+<div class="ribbon" id="rib-gosteri" hidden>
+  <div class="rgroup">
+    <button class="rbtn" id="btn-start-show" style="background:var(--ac);color:#fff">▶ Baştan Başlat</button>
+  </div>
+  <div class="rgroup">
+    <span style="font-size:12px;color:var(--mu)">⏳ Kum Saati (Otomatik Geçiş):</span>
+    <button class="rbtn active" data-timer="0">Kapalı (Manuel)</button>
+    <button class="rbtn" data-timer="3">⏳ 3 sn</button>
+    <button class="rbtn" data-timer="5">⏳ 5 sn</button>
+    <button class="rbtn" data-timer="8">⏳ 8 sn</button>
+  </div>
+</div>
+
+<div class="main-area">
+  <aside class="thumbs" id="thumbs"></aside>
+
+  <main class="stage-wrap">
+    <div class="slide-canvas" id="slide-canvas">
+      <div class="s-title" id="s-title" contenteditable="true" spellcheck="false"></div>
+      <div class="s-body" id="s-body" contenteditable="true" spellcheck="false"></div>
+      <div class="s-extras" id="s-extras"></div>
+    </div>
+  </main>
+
+  <aside class="task-drawer" id="task-drawer" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b style="font-size:15px">✅ Görev Kontrolü</b>
+      <button class="rbtn" id="close-drawer">✕</button>
+    </div>
+    <div style="font-size:13px;background:#fff;padding:10px;border-radius:10px;border:1px solid var(--ln)" id="task-desc"></div>
+    <div id="task-checklist" style="display:grid;gap:7px"></div>
+    <button class="check-action" id="run-check">Sunumu Kontrol Et</button>
+    <div class="check-result" id="task-result">Adımları tamamlayıp kontrol et.</div>
+  </aside>
+</div>
+
+<div class="show-overlay" id="show-overlay" hidden>
+  <div class="hourglass-hud" id="hg-hud" hidden>
+    <span class="hg-spin">⏳</span>
+    <span id="hg-sec">5 sn</span>
+  </div>
+  <div class="show-stage" id="show-stage"></div>
+  <div class="show-controls">
+    <button class="rbtn" style="background:#1e293b;color:#fff" id="show-prev">◀ Önceki</button>
+    <span id="show-count">1 / 2</span>
+    <button class="rbtn" style="background:#1e293b;color:#fff" id="show-next">Sonraki ▶</button>
+    <button class="rbtn" style="background:#dc2626;color:#fff" id="show-exit">✕ Gösteriyi Bitir</button>
+  </div>
+</div>
+
+<aside class="guide-card" id="guide-card" hidden>
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div>
+      <b style="font-size:16px" id="guide-title">📖 Kullanım Rehberi</b>
+      <div style="font-size:11.5px;color:var(--ac);font-weight:700" id="guide-sub">5. Sınıf Ders Notu</div>
+    </div>
+    <button class="rbtn" id="close-guide">✕</button>
+  </div>
+  <div class="guide-stage" id="guide-stage"></div>
+  <div class="guide-nav">
+    <button type="button" class="rbtn" id="guide-prev">◀ Geri</button>
+    <div class="guide-dots" id="guide-dots"></div>
+    <button type="button" class="rbtn" id="guide-next">İleri ▶</button>
+  </div>
+</aside>
+
+<footer class="statusbar">
+  <span id="sb-slide">Slayt 1 / 2 · Tema: Klasik</span>
+  <span>Düzenlenebilir Format: .pptx / .odp</span>
+</footer>
+
+<script>
+(function(){
+  const qs = new URLSearchParams(location.search);
+  const MODE = qs.get("mode") || (qs.get("level") === "intermediate" ? "create" : "intro");
+  const GRADE = qs.get("grade") || "5";
+
+  document.getElementById("level-badge").textContent =
+    MODE === "create" ? `${GRADE}. Sınıf · Sunum Dosyası Oluşturma` : `${GRADE}. Sınıf · Sunum Programlarına Giriş`;
+
+  const slides = [
+    {
+      layout: "title",
+      title: "Güneş Sistemimiz",
+      body: "5. Sınıf Fen Bilimleri Sunumu · Hazırlayan: Öğrenci",
+      extras: [],
+      transition: "Yok",
+      anim: "Yok"
+    },
+    {
+      layout: "content",
+      title: "İçindekiler",
+      body: "• Güneş ve Özellikleri\n• Dünya ve Ay\n• Kaynakça ve Telif Hakları",
+      extras: [],
+      transition: "Yok",
+      anim: "Yok"
+    }
+  ];
+  let curIdx = 0;
+  let activeTheme = "default";
+  let showIdx = 0;
+  let showStarted = false;
+  let autoSec = 0;
+  let hgTimer = null;
+  let hgLeft = 0;
+
+  // Web Audio API Örnek Ses Sentezleyici (Harici ses dosyası gerektirmez)
+  const SOUND_LABELS = {
+    bell: "🔔 Zil",
+    chime: "✨ Sihirli Efekt",
+    melody: "🎵 Kısa Melodi",
+    applause: "👏 Bitiş Sesi",
+  };
+  let audioCtx = null;
+  function playSound(id) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      const now = audioCtx.currentTime;
+      const playTone = (freq, start, dur, type = "sine", vol = 0.16) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, now + start);
+        g.gain.setValueAtTime(vol, now + start);
+        g.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now + start);
+        o.stop(now + start + dur);
+      };
+      if (id === "bell") {
+        playTone(880, 0, 0.45, "sine", 0.2);
+        playTone(1320, 0.05, 0.4, "triangle", 0.12);
+      } else if (id === "chime") {
+        [523, 659, 784, 1046].forEach((f, i) => playTone(f, i * 0.08, 0.25, "sine", 0.14));
+      } else if (id === "melody") {
+        [440, 523, 587, 659, 587, 784].forEach((f, i) => playTone(f, i * 0.14, 0.2, "triangle", 0.15));
+      } else if (id === "applause") {
+        [392, 494, 587, 784].forEach((f, i) => playTone(f, i * 0.09, 0.35, "sine", 0.16));
+      }
+    } catch {}
+  }
+
+  const thumbs = document.getElementById("thumbs");
+  const canvas = document.getElementById("slide-canvas");
+  const sTitle = document.getElementById("s-title");
+  const sBody = document.getElementById("s-body");
+  const sExtras = document.getElementById("s-extras");
+
+  function notify(msg){ document.getElementById("toast").textContent = msg; }
+
+  function saveCurrentText(){
+    slides[curIdx].title = sTitle.innerText.trim();
+    slides[curIdx].body = sBody.innerText.trim();
+  }
+
+  function render(){
+    const s = slides[curIdx];
+    canvas.className = "slide-canvas" +
+      (activeTheme !== "default" ? " theme-" + activeTheme : "") +
+      (s.layout === "title" ? " layout-title" : "");
+
+    sTitle.innerText = s.title;
+    sBody.innerText = s.body;
+    sExtras.innerHTML = s.extras.map((ex, i) => {
+      if (ex.type === "img") return `<img class="s-img" src="${ex.src}" alt="Slayt görseli">`;
+      if (ex.type === "badge") return `<span class="s-badge">${ex.text}</span>`;
+      if (ex.type === "sound") return `<button type="button" class="s-badge" style="cursor:pointer;background:#e0f2fe;border-color:#0284c7;color:#0369a1" data-playsnd="${ex.soundId}">${SOUND_LABELS[ex.soundId] || "🔊 Ses"} (Dinle ▶)</button>`;
+      return "";
+    }).join("");
+    sExtras.querySelectorAll("[data-playsnd]").forEach(b => {
+      b.onclick = () => playSound(b.dataset.playsnd);
+    });
+
+    thumbs.innerHTML = slides.map((sl, i) => `
+      <button type="button" class="thumb ${i===curIdx?"active":""}" data-idx="${i}">
+        <span class="thumb-num">Slayt ${i+1}</span>
+        <span class="thumb-title">${sl.title || "(Başlıksız)"}</span>
+      </button>
+    `).join("");
+
+    thumbs.querySelectorAll("[data-idx]").forEach(btn => {
+      btn.onclick = () => {
+        saveCurrentText();
+        curIdx = Number(btn.dataset.idx);
+        render();
+      };
+    });
+
+    document.getElementById("sb-slide").textContent =
+      `Slayt ${curIdx+1} / ${slides.length} · Geçiş: ${s.transition} · Animasyon: ${s.anim}`;
+  }
+
+  sTitle.oninput = saveCurrentText;
+  sBody.oninput = saveCurrentText;
+
+  // Sekmeler
+  document.querySelectorAll(".mtab").forEach(tab => {
+    tab.onclick = () => {
+      const m = tab.dataset.menu;
+      document.querySelectorAll(".mtab").forEach(t => t.setAttribute("aria-selected", String(t === tab)));
+      ["giris","ekle","tasarim","gecis","gosteri"].forEach(id => {
+        document.getElementById("rib-"+id).hidden = id !== m;
+      });
+    };
+  });
+
+  document.getElementById("btn-add-slide").onclick = () => {
+    saveCurrentText();
+    slides.push({ layout:"content", title:"Yeni Slayt Başlığı", body:"• Birinci madde\n• İkinci madde", extras:[], transition:"Yok", anim:"Yok" });
+    curIdx = slides.length - 1;
+    render();
+    notify("Yeni slayt eklendi");
+  };
+
+  document.getElementById("btn-del-slide").onclick = () => {
+    if (slides.length <= 1) { notify("En az 1 slayt kalmalıdır"); return; }
+    slides.splice(curIdx, 1);
+    curIdx = Math.max(0, curIdx - 1);
+    render();
+    notify("Slayt silindi");
+  };
+
+  document.querySelectorAll("[data-layout]").forEach(btn => {
+    btn.onclick = () => {
+      saveCurrentText();
+      slides[curIdx].layout = btn.dataset.layout;
+      render();
+    };
+  });
+
+  document.querySelectorAll("[data-cmd]").forEach(btn => {
+    btn.onmousedown = e => e.preventDefault();
+    btn.onclick = () => document.execCommand(btn.dataset.cmd, false, null);
+  });
+
+  document.getElementById("ins-img").onclick = () => {
+    const svg = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="110"><rect width="240" height="110" rx="12" fill="#dbeafe"/><text x="120" y="60" font-family="sans-serif" font-size="16" font-weight="bold" fill="#1e3a8a" text-anchor="middle">☀️ Güneş & Dünya</text></svg>`);
+    slides[curIdx].extras.push({ type:"img", src:`data:image/svg+xml,${svg}` });
+    render();
+    notify("Görsel eklendi");
+  };
+
+  document.getElementById("ins-badge").onclick = () => {
+    slides[curIdx].extras.push({ type:"badge", text:"⭐ Önemli Bilgi" });
+    render();
+    notify("Şekil/Rozet eklendi");
+  };
+
+  document.getElementById("ins-source").onclick = () => {
+    slides[curIdx].extras.push({ type:"badge", text:"📚 Kaynak: Creative Commons / Ders Kitabı" });
+    render();
+    notify("Telif/Kaynakça notu eklendi");
+  };
+
+  document.querySelectorAll("[data-sound]").forEach(btn => {
+    btn.onclick = () => {
+      const sid = btn.dataset.sound;
+      slides[curIdx].extras = slides[curIdx].extras.filter(x => x.type !== "sound");
+      slides[curIdx].extras.push({ type:"sound", soundId: sid });
+      playSound(sid);
+      render();
+      notify(`Ses eklendi: ${SOUND_LABELS[sid]}`);
+    };
+  });
+
+  document.querySelectorAll("[data-timer]").forEach(btn => {
+    btn.onclick = () => {
+      autoSec = Number(btn.dataset.timer);
+      document.querySelectorAll("[data-timer]").forEach(b => b.classList.toggle("active", b === btn));
+      notify(autoSec > 0 ? `Kum saati: ${autoSec} sn` : "Kum saati kapatıldı");
+    };
+  });
+
+  document.querySelectorAll("[data-theme]").forEach(btn => {
+    btn.onclick = () => {
+      activeTheme = btn.dataset.theme;
+      document.querySelectorAll("[data-theme]").forEach(b => b.classList.toggle("active", b === btn));
+      render();
+      notify("Tema uygulandı: " + btn.textContent);
+    };
+  });
+
+  document.querySelectorAll("[data-trans]").forEach(btn => {
+    btn.onclick = () => {
+      slides[curIdx].transition = btn.dataset.trans;
+      document.querySelectorAll("[data-trans]").forEach(b => b.classList.toggle("active", b === btn));
+      render();
+    };
+  });
+
+  document.querySelectorAll("[data-anim]").forEach(btn => {
+    btn.onclick = () => {
+      slides[curIdx].anim = btn.dataset.anim;
+      document.querySelectorAll("[data-anim]").forEach(b => b.classList.toggle("active", b === btn));
+      render();
+    };
+  });
+
+  // Slayt Gösterisi (Gerçek Geçiş, Animasyon, Ses ve Kum Saati)
+  const showOverlay = document.getElementById("show-overlay");
+  const showStage = document.getElementById("show-stage");
+  const hgHud = document.getElementById("hg-hud");
+  const hgSecEl = document.getElementById("hg-sec");
+
+  function stopHourglass(){
+    if (hgTimer) { clearInterval(hgTimer); hgTimer = null; }
+  }
+
+  function startHourglass(){
+    stopHourglass();
+    if (!autoSec || showOverlay.hidden) {
+      hgHud.hidden = true;
+      return;
+    }
+    hgHud.hidden = false;
+    hgLeft = autoSec;
+    hgSecEl.textContent = `${hgLeft} sn`;
+    hgTimer = setInterval(() => {
+      hgLeft--;
+      if (hgLeft <= 0) {
+        if (showIdx < slides.length - 1) {
+          showIdx++;
+          renderShowSlide();
+        } else {
+          stopHourglass();
+          hgSecEl.textContent = "Bitti";
+        }
+      } else {
+        hgSecEl.textContent = `${hgLeft} sn`;
+      }
+    }, 1000);
+  }
+
+  function renderShowSlide(){
+    const s = slides[showIdx];
+    const transCls = s.transition && s.transition !== "Yok" ? " trans-" + s.transition : "";
+    const animCls = s.anim && s.anim !== "Yok" ? " anim-" + s.anim : "";
+
+    showStage.className = "show-stage slide-canvas";
+    void showStage.offsetWidth; // Animasyonu her slayt değişiminde yeniden tetikle
+    showStage.className = "show-stage slide-canvas" +
+      (activeTheme !== "default" ? " theme-" + activeTheme : "") +
+      (s.layout === "title" ? " layout-title" : "") +
+      transCls + animCls;
+
+    showStage.innerHTML = `
+      <div class="s-title">${s.title}</div>
+      <div class="s-body" style="white-space:pre-line">${s.body}</div>
+      <div class="s-extras">${s.extras.map(ex => {
+        if (ex.type === "img") return `<img class="s-img" src="${ex.src}">`;
+        if (ex.type === "badge") return `<span class="s-badge">${ex.text}</span>`;
+        if (ex.type === "sound") return `<span class="s-badge" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1">${SOUND_LABELS[ex.soundId] || "🔊 Ses"}</span>`;
+        return "";
+      }).join("")}</div>
+    `;
+    document.getElementById("show-count").textContent = `${showIdx+1} / ${slides.length}`;
+    const snd = s.extras.find(x => x.type === "sound");
+    if (snd) playSound(snd.soundId);
+    startHourglass();
+  }
+
+  document.getElementById("btn-start-show").onclick = () => {
+    saveCurrentText();
+    showIdx = 0;
+    showStarted = true;
+    showOverlay.hidden = false;
+    renderShowSlide();
+  };
+  document.getElementById("show-prev").onclick = () => { if (showIdx > 0) { showIdx--; renderShowSlide(); } };
+  document.getElementById("show-next").onclick = () => { if (showIdx < slides.length - 1) { showIdx++; renderShowSlide(); } };
+  document.getElementById("show-exit").onclick = () => { stopHourglass(); showOverlay.hidden = true; };
+
+  // Kullanım Rehberi (Büyük Puntolu, Adım Adım Kartlar)
+  const GUIDE_STEPS = [
+    { title: "1. Slayt Nedir?", text: "Sunum, bir konuyu anlatmak için hazırlanan slaytlar bütünüdür. Giriş sekmesinden '➕ Yeni Slayt' ile yeni sayfalar ekleyebilirsin." },
+    { title: "2. Tema ve Düzen", text: "Tasarım sekmesinden seçtiğin tema tüm slaytlara tek seferde uygulanır; böylece sunumun düzenli ve tutarlı görünür." },
+    { title: "3. Geçiş ve Animasyon Farkı", text: "Bir slayttan diğerine geçerken yapılan harekete 'Geçiş', slayt içindeki yazı/resme verilen harekete ise 'Animasyon' denir." },
+    { title: "4. Ses ve Kum Saati", text: "Ekle sekmesinden slaytına örnek ses ekleyebilir, Slayt Gösterisi sekmesinden ⏳ Kum Saati ile slaytların otomatik ilerlemesini sağlayabilirsin." },
+    { title: "5. Telif Hakkı ve Dosya Biçimi", text: "Başkasına ait görsellerde Creative Commons / kaynakça belirtmelisin. Düzenlenebilir sunumlar .pptx veya .odp uzantısıyla kaydedilir." },
+  ];
+  let guideIdx = 0;
+  const guideCard = document.getElementById("guide-card");
+  function renderGuide(){
+    const g = GUIDE_STEPS[guideIdx];
+    document.getElementById("guide-title").textContent = "📖 " + g.title;
+    document.getElementById("guide-stage").textContent = g.text;
+    document.getElementById("guide-dots").innerHTML = GUIDE_STEPS.map((_, i) => `<span class="gdot ${i===guideIdx?"active":""}"></span>`).join("");
+    document.getElementById("guide-prev").disabled = guideIdx === 0;
+    document.getElementById("guide-next").textContent = guideIdx === GUIDE_STEPS.length - 1 ? "Başa Dön ↺" : "İleri ▶";
+  }
+  document.getElementById("btn-guide").onclick = () => {
+    guideCard.hidden = !guideCard.hidden;
+    if (!guideCard.hidden) renderGuide();
+  };
+  document.getElementById("close-guide").onclick = () => { guideCard.hidden = true; };
+  document.getElementById("guide-prev").onclick = () => { if (guideIdx > 0) { guideIdx--; renderGuide(); } };
+  document.getElementById("guide-next").onclick = () => { guideIdx = (guideIdx + 1) % GUIDE_STEPS.length; renderGuide(); };
+
+  // Görev Kontrolü
+  const TASKS = {
+    intro: {
+      desc: "En az 3 slaytlık bir sunum oluştur, Tasarım sekmesinden tema seç ve Slayt Gösterisi'ni başlat.",
+      checks: [
+        { label: "En az 3 slayt oluşturulmuş", test: () => slides.length >= 3 },
+        { label: "Tasarım sekmesinden bir tema seçilmiş", test: () => activeTheme !== "default" },
+        { label: "Slayt Gösterisi başlatılmış", test: () => showStarted },
+      ]
+    },
+    create: {
+      desc: "Sunuma görsel veya şekil ekle, bir tema seç, Geçiş efekti uygula ve Kaynakça/Telif notu ekle.",
+      checks: [
+        { label: "En az 1 görsel veya şekil eklenmiş", test: () => slides.some(s => s.extras.length > 0) },
+        { label: "Geçiş veya Animasyon uygulanmış", test: () => slides.some(s => s.transition !== "Yok" || s.anim !== "Yok") },
+        { label: "Tema seçilmiş", test: () => activeTheme !== "default" },
+      ]
+    }
+  };
+
+  const drawer = document.getElementById("task-drawer");
+  document.getElementById("btn-tasks").onclick = () => { drawer.hidden = !drawer.hidden; };
+  document.getElementById("close-drawer").onclick = () => { drawer.hidden = true; };
+
+  function renderTasks(evalNow){
+    const t = TASKS[MODE === "create" ? "create" : "intro"];
+    document.getElementById("task-desc").textContent = t.desc;
+    let okCount = 0;
+    document.getElementById("task-checklist").innerHTML = t.checks.map(c => {
+      const ok = evalNow ? c.test() : false;
+      if (ok) okCount++;
+      return `<div class="chk-item ${ok?"done":""}"><span>${ok?"✅":"⬜"}</span><span>${c.label}</span></div>`;
+    }).join("");
+    const resEl = document.getElementById("task-result");
+    if (evalNow) {
+      const all = okCount === t.checks.length;
+      resEl.className = "check-result" + (all ? " done" : "");
+      resEl.textContent = all ? `🎉 Harika! Tüm kriterler tamam (${okCount}/${t.checks.length})` : `Tamamlanan: ${okCount}/${t.checks.length}`;
+      document.getElementById("btn-tasks").classList.toggle("done", all);
+    }
+  }
+  document.getElementById("run-check").onclick = () => renderTasks(true);
+
+  render();
+  renderTasks(false);
+})();
+</script>
+</body>
+</html>
