@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Güneş Sistemi ve Tutulmalar 3B</title>
+<style>
+:root {
+  --hud-bg: rgba(15, 23, 42, 0.82);
+  --hud-bg-solid: #0f172a;
+  --hud-border: rgba(148, 163, 184, 0.24);
+  --hud-text: #f8fafc;
+  --hud-muted: #94a3b8;
+  --pill-bg: rgba(255, 255, 255, 0.1);
+  --pill-hover: rgba(255, 255, 255, 0.18);
+  --accent: #38bdf8;
+  --accent-bg: rgba(56, 189, 248, 0.2);
+  --accent-text: #e0f2fe;
+  --ok: #22c55e;
+  --ok-bg: rgba(34, 197, 94, 0.18);
+  --warn: #f59e0b;
+  --warn-bg: rgba(245, 158, 11, 0.18);
+  --card-shadow: 0 18px 40px rgba(2, 6, 23, 0.55);
+}
+
+:root[data-theme="light"] {
+  --hud-bg: rgba(255, 255, 255, 0.9);
+  --hud-bg-solid: #ffffff;
+  --hud-border: rgba(148, 163, 184, 0.35);
+  --hud-text: #0f172a;
+  --hud-muted: #475569;
+  --pill-bg: rgba(15, 23, 42, 0.06);
+  --pill-hover: rgba(15, 23, 42, 0.12);
+  --accent: #2563eb;
+  --accent-bg: rgba(37, 99, 235, 0.12);
+  --accent-text: #1d4ed8;
+  --ok: #15803d;
+  --ok-bg: rgba(21, 128, 61, 0.12);
+  --warn: #b45309;
+  --warn-bg: rgba(180, 83, 9, 0.12);
+  --card-shadow: 0 14px 34px rgba(15, 23, 42, 0.18);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --hud-bg: rgba(255, 255, 255, 0.9);
+    --hud-bg-solid: #ffffff;
+    --hud-border: rgba(148, 163, 184, 0.35);
+    --hud-text: #0f172a;
+    --hud-muted: #475569;
+    --pill-bg: rgba(15, 23, 42, 0.06);
+    --pill-hover: rgba(15, 23, 42, 0.12);
+    --accent: #2563eb;
+    --accent-bg: rgba(37, 99, 235, 0.12);
+    --accent-text: #1d4ed8;
+    --ok: #15803d;
+    --ok-bg: rgba(21, 128, 61, 0.12);
+    --warn: #b45309;
+    --warn-bg: rgba(180, 83, 9, 0.12);
+    --card-shadow: 0 14px 34px rgba(15, 23, 42, 0.18);
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #030712;
+  color: var(--hud-text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  user-select: none;
+}
+
+#scene-wrap {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+#scene-wrap:active { cursor: grabbing; }
+
+/* Üst HUD Çubuğu */
+.top-bar {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--card-shadow);
+}
+
+.top-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.app-title {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.mode-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--hud-border);
+  background: var(--pill-bg);
+  color: var(--hud-text);
+  font: 700 12px/1 inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+}
+.btn:hover { background: var(--pill-hover); }
+.btn:active { transform: scale(0.97); }
+.btn.active {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.btn.ok {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.btn.icon-only {
+  width: 32px;
+  padding: 0;
+  font-size: 15px;
+}
+
+/* Sağ Bilgi Kartı */
+.info-card {
+  position: fixed;
+  top: 66px;
+  right: 12px;
+  z-index: 25;
+  width: min(330px, calc(100vw - 24px));
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--card-shadow);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.info-card[hidden] { display: none; }
+.info-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.info-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.info-sub {
+  margin-top: 3px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+.close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--hud-border);
+  background: var(--pill-bg);
+  color: var(--hud-text);
+  font-weight: 800;
+  cursor: pointer;
+  flex: none;
+}
+.info-stage {
+  margin-top: 12px;
+  min-height: 122px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.info-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.stat-box {
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: var(--pill-bg);
+  border: 1px solid var(--hud-border);
+}
+.stat-k { font-size: 10.5px; font-weight: 700; color: var(--hud-muted); text-transform: uppercase; }
+.stat-v { font-size: 13.5px; font-weight: 800; margin-top: 3px; }
+.info-slide-text {
+  margin: 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--pill-bg);
+  border: 1px solid var(--hud-border);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--hud-text);
+}
+.info-slide-text.fact {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+.info-nav {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.info-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.info-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--hud-border);
+  transition: width 0.15s ease, background 0.15s ease;
+}
+.info-dot.active {
+  width: 20px;
+  background: var(--accent);
+}
+
+/* Görev / Soru Çekmecesi */
+.task-drawer {
+  position: fixed;
+  top: 66px;
+  left: 12px;
+  z-index: 26;
+  width: min(390px, calc(100vw - 24px));
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--card-shadow);
+}
+.task-drawer[hidden] { display: none; }
+.task-list { display: grid; gap: 8px; margin-top: 12px; }
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--pill-bg);
+  border: 1px solid var(--hud-border);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.task-item.done {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+}
+.quiz-box {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hud-border);
+}
+.quiz-q { font-size: 15px; font-weight: 800; line-height: 1.4; margin-bottom: 10px; }
+.quiz-opts { display: grid; gap: 8px; }
+.quiz-opt {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--hud-border);
+  background: var(--pill-bg);
+  color: var(--hud-text);
+  font: 700 14px/1.35 inherit;
+  cursor: pointer;
+}
+.quiz-opt:hover { background: var(--pill-hover); }
+.quiz-opt.correct { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.quiz-opt.wrong { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+.quiz-fb { margin-top: 9px; font-size: 14px; font-weight: 700; line-height: 1.4; min-height: 20px; }
+
+/* Karşılaştırma Modalı (7. Sınıf Space Modu) */
+.compare-panel {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  width: min(680px, calc(100vw - 24px));
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--card-shadow);
+}
+.compare-panel[hidden] { display: none; }
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.compare-col {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--pill-bg);
+  border: 1px solid var(--hud-border);
+}
+.compare-sel {
+  width: 100%;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--hud-border);
+  background: var(--hud-bg-solid);
+  color: var(--hud-text);
+  font: 800 14px/1 inherit;
+  padding: 0 10px;
+  margin-bottom: 10px;
+}
+.cmp-desc {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+.cmp-stat {
+  font-size: 13.5px;
+  line-height: 1.4;
+  padding: 7px 10px;
+  margin-top: 6px;
+  border-radius: 10px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+}
+
+/* Alt Kontrol Çubuğu */
+.bottom-bar {
+  position: fixed;
+  bottom: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.bottom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--card-shadow);
+  pointer-events: auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.bottom-row::-webkit-scrollbar { display: none; }
+
+.eclipse-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--card-shadow);
+  pointer-events: auto;
+}
+.eclipse-controls[hidden] { display: none; }
+
+.slider-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.slider-group input[type="range"] {
+  width: 130px;
+  height: 24px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.step-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--hud-border);
+  background: var(--pill-bg);
+  color: var(--hud-text);
+  font: 800 14px/1 inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.step-btn:hover { background: var(--pill-hover); }
+.preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--hud-border);
+}
+.pip-view {
+  position: fixed;
+  top: 66px;
+  left: 12px;
+  z-index: 22;
+  width: 184px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--card-shadow);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.pip-view:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
+.pip-hint {
+  margin-top: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--accent-text);
+}
+.pip-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent-text);
+  margin-bottom: 6px;
+}
+.pip-canvas {
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  border: 2px solid var(--hud-border);
+  display: block;
+  margin: 0 auto;
+  background: #020617;
+}
+.pip-caption {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.pip-sub {
+  margin-top: 3px;
+  font-size: 10px;
+  color: var(--hud-muted);
+  line-height: 1.3;
+}
+.eclipse-status {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.eclipse-status.active-eclipse {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.eclipse-status.no-eclipse {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.hint-toast {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--hud-muted);
+  pointer-events: none;
+  white-space: nowrap;
+  opacity: 0.92;
+}
+
+/* Fallback Hata Ekranı */
+.fallback-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #0f172a;
+  color: #f8fafc;
+  text-align: center;
+}
+.fallback-screen[hidden] { display: none; }
+.fallback-box {
+  max-width: 420px;
+  padding: 24px;
+  border-radius: 18px;
+  background: #1e293b;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+/* Sağ Alt Sahne Zoom Kontrolleri */
+.zoom-fab {
+  position: fixed;
+  right: 12px;
+  bottom: 72px;
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--card-shadow);
+}
+.zoom-fab .btn.icon-only {
+  width: 38px;
+  height: 38px;
+  font-size: 18px;
+}
+
+@media (max-width: 640px) {
+  .app-title { font-size: 13px; }
+  .hint-toast { display: none; }
+  .pip-view { width: 132px; padding: 8px; top: 62px; left: 8px; }
+  .pip-canvas { width: 88px; height: 88px; }
+  .info-card {
+    top: auto;
+    bottom: 72px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-height: 46vh;
+  }
+  .compare-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div id="scene-wrap" aria-label="3 boyutlu Güneş Sistemi sahnesi"></div>
+
+<header class="top-bar">
+  <div class="top-left">
+    <span class="app-title">🪐 Güneş Sistemi 3B</span>
+    <span class="mode-badge" id="mode-badge">Yükleniyor…</span>
+  </div>
+  <div class="top-actions">
+    <button type="button" class="btn" id="btn-info">📖 Bilgi Kartı</button>
+    <button type="button" class="btn" id="btn-tasks">🎯 Keşif Görevleri</button>
+    <button type="button" class="btn" id="btn-compare" hidden>⚖️ Karşılaştır</button>
+    <button type="button" class="btn" id="btn-play">⏸ Durdur</button>
+    <button type="button" class="btn" id="btn-reset">↺ Sıfırla</button>
+  </div>
+</header>
+
+<div class="hint-toast" id="hint-toast">Sürükle: Döndür · Kaydır/İki Parmak: Yakınlaştır · Cisme Tıkla: Bilgi Kartı</div>
+
+<aside class="pip-view" id="pip-view" hidden role="button" tabindex="0" aria-label="Dünya'dan bakış açıklamasını aç">
+  <div class="pip-title" id="pip-title">🌍 Dünya'dan Bakış</div>
+  <canvas class="pip-canvas" id="pip-canvas" width="120" height="120"></canvas>
+  <div class="pip-caption" id="pip-caption">—</div>
+  <div class="pip-sub" id="pip-sub"></div>
+  <div class="pip-hint">ℹ️ Açıklama için tıkla</div>
+</aside>
+
+<aside class="task-drawer" id="task-drawer" hidden>
+  <div class="info-head">
+    <div>
+      <h2 class="info-title" id="task-drawer-title">Keşif Görevleri</h2>
+      <div class="info-sub" id="task-progress">0 / 3 Tamamlandı</div>
+    </div>
+    <button type="button" class="close-btn" id="close-tasks" aria-label="Görevleri kapat">✕</button>
+  </div>
+  <div class="task-list" id="task-list"></div>
+  <div class="quiz-box" id="quiz-box"></div>
+</aside>
+
+<aside class="info-card" id="info-card" hidden>
+  <div class="info-head">
+    <div>
+      <h2 class="info-title" id="info-title">—</h2>
+      <div class="info-sub" id="info-sub">—</div>
+    </div>
+    <button type="button" class="close-btn" id="close-info" aria-label="Bilgi kartını kapat">✕</button>
+  </div>
+  <div class="info-stage" id="info-stage"></div>
+  <div class="info-nav">
+    <button type="button" class="btn" id="info-prev">◀ Geri</button>
+    <div class="info-dots" id="info-dots"></div>
+    <button type="button" class="btn" id="info-next">İleri ▶</button>
+  </div>
+</aside>
+
+<section class="compare-panel" id="compare-panel" hidden>
+  <div class="info-head">
+    <div>
+      <h2 class="info-title">⚖️ Gök Cisimleri Karşılaştırma</h2>
+      <div class="info-sub">7. Sınıf · Uzayda Neler Var?</div>
+    </div>
+    <button type="button" class="close-btn" id="close-compare" aria-label="Karşılaştırmayı kapat">✕</button>
+  </div>
+  <div class="compare-grid">
+    <div class="compare-col">
+      <select class="compare-sel" id="cmp-a" aria-label="Birinci gök cismi"></select>
+      <div id="cmp-body-a"></div>
+    </div>
+    <div class="compare-col">
+      <select class="compare-sel" id="cmp-b" aria-label="İkinci gök cismi"></select>
+      <div id="cmp-body-b"></div>
+    </div>
+  </div>
+</section>
+
+<div class="zoom-fab" aria-label="Yakınlaştırma kontrolleri">
+  <button type="button" class="btn icon-only" id="btn-zoom-in" title="Yakınlaştır" aria-label="Yakınlaştır">+</button>
+  <button type="button" class="btn icon-only" id="btn-zoom-out" title="Uzaklaştır" aria-label="Uzaklaştır">−</button>
+  <button type="button" class="btn icon-only" id="btn-zoom-wide" title="Geniş Açı (Tüm Uzay)" aria-label="Geniş Açı">🔭</button>
+</div>
+
+<div class="bottom-bar">
+  <div class="eclipse-controls" id="eclipse-controls" hidden>
+    <div class="preset-bar">
+      <button type="button" class="btn active" id="btn-solar-eclipse">🌑 Güneş Tutulması</button>
+      <button type="button" class="btn" id="btn-lunar-eclipse">🌕 Ay Tutulması</button>
+      <span style="opacity:.35">|</span>
+      <button type="button" class="btn active" id="preset-align">🎯 Tam Hiza (0°)</button>
+      <button type="button" class="btn" id="preset-partial">🌗 Kısmi Kayma (12°)</button>
+      <button type="button" class="btn" id="preset-tilt">↗️ Gerçek Eğiklik (5°)</button>
+    </div>
+    <div class="slider-group">
+      <span>Ay Konumu:</span>
+      <button type="button" class="step-btn" id="ang-dec" aria-label="Ay konumunu azalt">−</button>
+      <input type="range" id="moon-angle" min="-45" max="45" step="1" value="0">
+      <button type="button" class="step-btn" id="ang-inc" aria-label="Ay konumunu artır">+</button>
+      <span id="moon-angle-val" style="min-width:34px">0°</span>
+    </div>
+    <div class="slider-group">
+      <span>Yörünge Eğikliği:</span>
+      <button type="button" class="step-btn" id="tilt-dec" aria-label="Eğikliği azalt">−</button>
+      <input type="range" id="moon-tilt" min="0" max="10" step="0.5" value="0">
+      <button type="button" class="step-btn" id="tilt-inc" aria-label="Eğikliği artır">+</button>
+      <span id="moon-tilt-val" style="min-width:30px">0°</span>
+    </div>
+    <span class="eclipse-status active-eclipse" id="eclipse-status">Tam Tutulma Hizası</span>
+  </div>
+
+  <div class="bottom-row" id="bottom-controls"></div>
+</div>
+
+<div class="fallback-screen" id="fallback-screen" hidden>
+  <div class="fallback-box">
+    <h2 style="margin:0 0 8px">3B Motoru Yüklenemedi</h2>
+    <p style="margin:0 0 14px;font-size:14px;line-height:1.5;color:#cbd5e1">
+      Three.js kütüphanesi (<code>/vendor/three.min.js</code>) yüklenemediği veya tarayıcınız WebGL'i desteklemediği için 3 boyutlu sahne başlatılamadı.
+    </p>
+    <button type="button" class="btn" onclick="location.reload()">↻ Sayfayı Yenile</button>
+  </div>
+</div>
+
+<script src="/vendor/three.min.js"></script>
+<script>
+(function () {
+  const qs = new URLSearchParams(location.search);
+  const rawTheme = qs.get("theme");
+  if (rawTheme === "light" || rawTheme === "dark") {
+    document.documentElement.setAttribute("data-theme", rawTheme);
+  }
+
+  const rawMode = qs.get("mode");
+  const rawLevel = qs.get("level");
+  const GRADE = qs.get("grade") || "";
+
+  let MODE = "full";
+  if (["basic", "full", "eclipse", "space"].includes(rawMode)) {
+    MODE = rawMode;
+  } else if (rawLevel === "basic") {
+    MODE = "basic";
+  } else if (rawLevel === "advanced") {
+    MODE = "space";
+  }
+
+  const MODE_META = {
+    basic: {
+      badge: (GRADE || "5") + ". Sınıf · Güneş, Dünya ve Ay",
+      title: "Güneş, Dünya ve Ay 3B",
+    },
+    full: {
+      badge: (GRADE || "6") + ". Sınıf · Güneş Sistemi (8 Gezegen)",
+      title: "Güneş Sistemi 3B",
+    },
+    eclipse: {
+      badge: (GRADE || "6") + ". Sınıf · Güneş ve Ay Tutulmaları",
+      title: "Tutulmalar 3B",
+    },
+    space: {
+      badge: (GRADE || "7") + ". Sınıf · Uzayda Neler Var?",
+      title: "Uzayda Neler Var? 3B",
+    },
+  };
+
+  document.getElementById("mode-badge").textContent = MODE_META[MODE].badge;
+  document.title = MODE_META[MODE].title;
+
+  if (typeof THREE === "undefined") {
+    document.getElementById("fallback-screen").hidden = false;
+    return;
+  }
+
+  // WebGL Desteği Kontrolü
+  let renderer;
+  const wrap = document.getElementById("scene-wrap");
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  } catch (e) {
+    document.getElementById("fallback-screen").hidden = false;
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  wrap.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x030712);
+
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 1200);
+
+  // Işıklandırma
+  const ambientLight = new THREE.AmbientLight(0x94a3b8, MODE === "eclipse" ? 0.35 : 0.45);
+  scene.add(ambientLight);
+
+  const sunLight = new THREE.PointLight(0xfff7ed, 2.2, 500, 0.4);
+  sunLight.position.set(0, 0, 0);
+  scene.add(sunLight);
+
+  // Prosedürel Canvas Doku Üreticisi (Dış görsel URL'si gerektirmez)
+  function makePlanetTexture(baseHex, bandHex, spotHex, style) {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 128;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 256, 128);
+
+    if (style === "sun") {
+      for (let i = 0; i < 180; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 128;
+        const r = 3 + Math.random() * 14;
+        ctx.fillStyle = i % 2 === 0 ? "rgba(254,240,138,0.28)" : "rgba(234,88,12,0.28)";
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (style === "earth") {
+      ctx.fillStyle = bandHex; // kıtalar
+      const blobs = [[40,45,28,18],[95,35,34,24],[165,52,32,26],[215,75,24,18],[70,88,20,16]];
+      blobs.forEach(([x,y,rx,ry]) => {
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.fillRect(0, 0, 256, 10);
+      ctx.fillRect(0, 118, 256, 10);
+      for (let i = 0; i < 18; i++) {
+        ctx.beginPath();
+        ctx.ellipse(Math.random()*256, 16+Math.random()*96, 18, 4, 0, 0, Math.PI*2);
+        ctx.fill();
+      }
+    } else if (style === "moon" || style === "rocky") {
+      for (let i = 0; i < 55; i++) {
+        ctx.fillStyle = i % 2 === 0 ? bandHex : spotHex;
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.arc(Math.random()*256, Math.random()*128, 2 + Math.random()*9, 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else if (style === "gas") {
+      for (let y = 0; y < 128; y += 8) {
+        ctx.fillStyle = (y / 8) % 2 === 0 ? bandHex : spotHex;
+        ctx.globalAlpha = 0.42;
+        ctx.fillRect(0, y, 256, 5 + Math.random() * 4);
+      }
+      ctx.globalAlpha = 1;
+      if (spotHex === "#dc2626") {
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath();
+        ctx.ellipse(140, 74, 18, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  // Arka Plan Yıldız Alanı
+  function createStarField(count, spread, size, opacity) {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    const cols = new Float32Array(count * 3);
+    const palette = [new THREE.Color(0xffffff), new THREE.Color(0xbae6fd), new THREE.Color(0xfef08a), new THREE.Color(0xfbcfe8)];
+    for (let i = 0; i < count; i++) {
+      const r = spread * (0.35 + Math.random() * 0.65);
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      pos[i * 3 + 2] = r * Math.cos(phi);
+      const c = palette[i % palette.length];
+      cols[i * 3] = c.r;
+      cols[i * 3 + 1] = c.g;
+      cols[i * 3 + 2] = c.b;
+    }
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+    return new THREE.Points(geo, new THREE.PointsMaterial({
+      size,
+      vertexColors: true,
+      transparent: true,
+      opacity,
+    }));
+  }
+  scene.add(createStarField(MODE === "space" ? 2600 : 1200, 340, MODE === "space" ? 1.15 : 0.85, 0.9));
+
+  // 7. Sınıf Space Modu: Galaksi Sarmalı & Bulutsu Vurgusu
+  const spaceObjectsGroup = new THREE.Group();
+  scene.add(spaceObjectsGroup);
+  if (MODE === "space") {
+    // Uzak Samanyolu Sarmal Galaksi Diski
+    const galGeo = new THREE.BufferGeometry();
+    const gCount = 1800;
+    const gPos = new Float32Array(gCount * 3);
+    const gCol = new Float32Array(gCount * 3);
+    for (let i = 0; i < gCount; i++) {
+      const arm = i % 3;
+      const rad = 6 + Math.pow(Math.random(), 0.7) * 58;
+      const angle = rad * 0.16 + arm * ((Math.PI * 2) / 3) + (Math.random() - 0.5) * 0.6;
+      gPos[i * 3] = Math.cos(angle) * rad;
+      gPos[i * 3 + 1] = (Math.random() - 0.5) * 3.5;
+      gPos[i * 3 + 2] = Math.sin(angle) * rad;
+      const c = new THREE.Color().setHSL(0.58 + (rad / 70) * 0.18, 0.8, 0.65);
+      gCol[i * 3] = c.r; gCol[i * 3 + 1] = c.g; gCol[i * 3 + 2] = c.b;
+    }
+    galGeo.setAttribute("position", new THREE.BufferAttribute(gPos, 3));
+    galGeo.setAttribute("color", new THREE.BufferAttribute(gCol, 3));
+    const galaxy = new THREE.Points(galGeo, new THREE.PointsMaterial({ size: 0.9, vertexColors: true, transparent: true, opacity: 0.72 }));
+    galaxy.position.set(-75, 28, -95);
+    galaxy.rotation.set(0.45, 0.2, -0.25);
+    galaxy.userData = { spaceKey: "galaksi" };
+    spaceObjectsGroup.add(galaxy);
+
+    // Renkli Bulutsu (Nebula) Kümesi
+    const nebGroup = new THREE.Group();
+    const nebColors = [0xec4899, 0x8b5cf6, 0x06b6d4];
+    nebColors.forEach((col, idx) => {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(8 + idx * 2.5, 20, 20),
+        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.16, depthWrite: false })
+      );
+      m.position.set(idx * 4 - 4, (idx - 1) * 2.5, idx * -2);
+      nebGroup.add(m);
+    });
+    nebGroup.position.set(80, 18, -80);
+    nebGroup.userData = { spaceKey: "bulutsu" };
+    spaceObjectsGroup.add(nebGroup);
+  }
+
+  // Gök Cisimleri Veri Sözlüğü (Ders Notlarıyla Uyumlu)
+  const BODY_DATA = {
+    sun: {
+      name: "Güneş",
+      emoji: "☀️",
+      sub: "Orta Büyüklükte Yıldız",
+      category: "star",
+      radius: MODE === "eclipse" ? 4.4 : 4.2,
+      orbit: 0,
+      speed: 0,
+      stats: [["Tür", "Sarı Cüce Yıldız"], ["Yapı", "Katmanlı Sıcak Gazlar"], ["Hareket Yönü", "Saat Yönünün Tersi"], ["Hacim Modeli", "Karpuz (En Büyük)"]],
+      desc: "Çevresine ısı ve ışık yayan dev bir yıldızdır. Milyarlarca yıldız arasında Dünya'ya en yakın olan gök cismidir ve Dünya'nın temel ısı ile ışık kaynağıdır.",
+      fact: "💡 Ders Notu: Geometrik şekli küreye benzer; tıpkı Dünya gibi farklı katmanlardan oluşur. Hacim modelinde Güneş (karpuz), Dünya (elma) ve Ay (erik) ile temsil edilir."
+    },
+    mercury: {
+      name: "Merkür",
+      emoji: "🪨",
+      sub: "1. Gezegen · Karasal Gezegen",
+      category: "inner",
+      radius: 0.55,
+      orbit: 7.5,
+      speed: 1.65,
+      stats: [["Sıra", "1. Gezegen"], ["Yapı", "Karasal (Kayalık)"], ["Uydu ve Halka", "Yok / Yok"], ["Hacim Sırası", "En Küçük (8.)"]],
+      desc: "Güneş'e en yakın ve hacim bakımından Güneş sisteminin en küçük gezegenidir. Uydusu ve halkası bulunmayan Merkür, karasal yapıdadır.",
+      fact: "💡 Ders Notu: Güneş'e yakın olan ilk dört gezegen (Merkür, Venüs, Dünya, Mars) karasal gezegenler grubundadır."
+    },
+    venus: {
+      name: "Venüs",
+      emoji: "🟡",
+      sub: "2. Gezegen · Karasal Gezegen",
+      category: "inner",
+      radius: 0.85,
+      orbit: 10.5,
+      speed: 1.18,
+      stats: [["Sıra", "2. Gezegen"], ["Yapı", "Karasal (En Sıcak)"], ["Uydu ve Halka", "Yok / Yok"], ["Hacim Sırası", "6. Büyük"]],
+      desc: "Güneş'e yakınlık bakımından ikinci sıradadır ve Güneş sisteminin en sıcak gezegenidir. Hacimce altıncı büyük gezegen olan Venüs'ün uydusu ve halkası yoktur.",
+      fact: "💡 Ders Notu: Kalın atmosferi sera etkisi oluşturduğu için Merkür'den daha uzakta olmasına rağmen en sıcak gezegendir."
+    },
+    earth: {
+      name: "Dünya",
+      emoji: "🌍",
+      sub: "3. Gezegen · Karasal Gezegen",
+      category: "inner",
+      radius: MODE === "eclipse" ? 1.55 : 0.95,
+      orbit: MODE === "basic" ? 13 : 14.5,
+      speed: 0.92,
+      stats: [["Dönme Süresi", "24 Saat"], ["Dolanma Süresi", "365 Gün 6 Saat"], ["Uydu / Halka", "1 (Ay) / Yok"], ["Hacim Sırası", "5. Büyük (Elma)"]],
+      desc: "Güneş'e yakınlık bakımından üçüncü sırada yer alır ve canlı yaşamının olduğu bilinen tek gezegendir. Kendi etrafında 24 saatte, Güneş etrafında 365 gün 6 saatte dolanır.",
+      fact: "💡 Ders Notu: Güneş, Dünya ve Ay'ın tüm dönme ve dolanma hareketlerinin yönü saatin dönme yönünün tersine gerçekleşir."
+    },
+    moon: {
+      name: "Ay",
+      emoji: "🌙",
+      sub: "Dünya'nın Doğal Uydusu",
+      category: "moon",
+      radius: MODE === "eclipse" ? 0.55 : 0.34,
+      orbit: MODE === "basic" ? 2.4 : 1.9,
+      speed: 3.4,
+      stats: [["Dönme Süresi", "27,3 Gün"], ["Dolanma Süresi", "27,3 Gün"], ["Işık Kaynağı", "Güneş'ten Yansıtır"], ["Hacim Modeli", "Erik (En Küçük)"]],
+      desc: "Dünya'nın tek doğal uydusudur. Kendi ve Dünya etrafındaki hareketini 27,3 günde bitirir; bu yüzden Dünya'dan bakıldığında hep aynı yüzünü görürüz.",
+      fact: "💡 Ders Notu: Tutulma modellerinde pinpon topu ile temsil edilir. Güneş ışığını yansıttığı için evreleri görülür."
+    },
+    mars: {
+      name: "Mars",
+      emoji: "🔴",
+      sub: "4. Gezegen · Karasal Gezegen",
+      category: "inner",
+      radius: 0.72,
+      orbit: 19,
+      speed: 0.72,
+      stats: [["Sıra", "4. Gezegen"], ["Yapı", "Karasal (Kızıl)"], ["Uydu / Halka", "2 / Yok"], ["Komşu Bölge", "Asteroit Kuşağı"]],
+      desc: "Karasal gezegenlerin sonuncusudur. Mars ve Jüpiter gezegenlerinin arasında kaya ve metal parçalarından oluşan asteroit kuşağı bulunur.",
+      fact: "💡 Ders Notu: Çoğunluğu asteroitlerden kopmuş kaya parçalarına gök taşı; Dünya atmosferine girene meteor; yeryüzüne ulaşana meteorit denir."
+    },
+    jupiter: {
+      name: "Jüpiter",
+      emoji: "🟠",
+      sub: "5. Gezegen · Gazsal Gezegen",
+      category: "outer",
+      radius: 2.15,
+      orbit: 26,
+      speed: 0.44,
+      stats: [["Sıra", "5. Gezegen"], ["Yapı", "Gazsal Gezegen"], ["Hacim Sırası", "En Büyük (1.)"], ["Uydu / Halka", "Çok Sayıda / İnce"]],
+      desc: "Dış kısımda yer alan ilk gazsal gezegendir ve Güneş sisteminin hacim bakımından en büyük gezegenidir. Mars ile arasında asteroit kuşağı yer alır.",
+      fact: "💡 Ders Notu: Jüpiter, Satürn, Uranüs ve Neptün gazsal yapıdaki dış gezegenler sınıfında yer alır."
+    },
+    saturn: {
+      name: "Satürn",
+      emoji: "🪐",
+      sub: "6. Gezegen · Halkalı Gazsal Gezegen",
+      category: "outer",
+      radius: 1.78,
+      orbit: 34,
+      speed: 0.33,
+      hasRing: true,
+      stats: [["Sıra", "6. Gezegen"], ["Yapı", "Gazsal Gezegen"], ["Hacim Sırası", "2. Büyük"], ["Özel Özellik", "Belirgin Halkalar"]],
+      desc: "Güneş'e uzaklıkta altıncı, hacimde ikinci büyük gazsal gezegendir. Buz ve kaya parçalarından oluşan belirgin halka sistemiyle tanınır.",
+      fact: "💡 Ders Notu: Gazsal gezegenlerin tamamında halka bulunur ancak en belirgin halkalar Satürn'dedir."
+    },
+    uranus: {
+      name: "Uranüs",
+      emoji: "🔵",
+      sub: "7. Gezegen · Gazsal Gezegen",
+      category: "outer",
+      radius: 1.25,
+      orbit: 42,
+      speed: 0.24,
+      stats: [["Sıra", "7. Gezegen"], ["Yapı", "Gazsal Gezegen"], ["Hacim Sırası", "3. Büyük"], ["Dönüş", "Yan Yatmış Eksen"]],
+      desc: "Güneş'e yakınlık bakımından yedinci sırada yer alan gazsal gezegendir. Eksen eğikliği çok fazla olduğu için yuvarlanan bir varil gibi döner.",
+      fact: "💡 Ders Notu: Güneş'ten uzaklaştıkça gezegenlerin Güneş etrafındaki dolanma süresi uzar."
+    },
+    neptune: {
+      name: "Neptün",
+      emoji: "🔷",
+      sub: "8. Gezegen · En Uzak Gazsal Gezegen",
+      category: "outer",
+      radius: 1.2,
+      orbit: 49,
+      speed: 0.19,
+      stats: [["Sıra", "8. Gezegen"], ["Yapı", "Gazsal Gezegen"], ["Hacim Sırası", "4. Büyük"], ["Konum", "En Uzak Gezegen"]],
+      desc: "Güneş'e en uzak sekizinci gezegendir. Gazsal yapıdadır ve Güneş etrafındaki dolanma süresi en uzun gezegendir.",
+      fact: "💡 Ders Notu: Hacimce büyükten küçüğe sıralama: Jüpiter > Satürn > Uranüs > Neptün > Dünya > Venüs > Mars > Merkür."
+    }
+  };
+
+  // 7. Sınıf Karşılaştırma ve Ek Uzay Kartları (Ders Notlarıyla Uyumlu)
+  const SPACE_CARDS = {
+    yildiz: {
+      name: "Yıldız (Örn: Güneş)",
+      emoji: "🌟",
+      sub: "Isı ve Işık Saçan Küresel Gök Cismi",
+      stats: [["Sıcak Renkler", "Mavi veya Beyaz"], ["Orta Sıcaklık", "Sarı (Güneş)"], ["Soğuk Renkler", "Turuncu veya Kırmızı"], ["Ömür", "Kütle Belirler"]],
+      desc: "Sıcak gaz ve toz bulutlarının sıkışmasıyla oluşan, etrafına ısı ve ışık saçan küresel gök cisimleridir. Büyük kütleli yıldızlar enerjilerini hızlı tükettiği için daha kısa yaşar.",
+      fact: "💡 Ders Notu: Yıldızların yüzey sıcaklığı rengini belirler. Güneş'ten sonra bize en yakın yıldız Proxima Centauri'dir."
+    },
+    gezegen: {
+      name: "Gezegen ve Takımyıldız",
+      emoji: "🪐",
+      sub: "Yıldız Etrafında Dolanan Gök Cismi",
+      stats: [["Işık Kaynağı", "Yıldızdan Yansıtır"], ["Takımyıldız", "Görünür Yıldız Grubu"], ["Örnekler", "Büyükayı, Küçükayı, Avcı"], ["Yön Bulma", "Kutup Yıldızı (Küçükayı)"]],
+      desc: "Yıldız etrafında dolanan gezegenler kendi ışığını üretmez. Dünya'dan bakıldığında bir aradaymış gibi görünen yıldız gruplarına takımyıldız, kütle çekimiyle bağlı gerçek gruplara yıldız kümesi denir.",
+      fact: "💡 Ders Notu: Küçükayı takımyıldızında yer alan Kutup Yıldızı her zaman kuzeyi gösterir."
+    },
+    bulutsu: {
+      name: "Bulutsu (Nebula)",
+      emoji: "☁️",
+      sub: "Yıldız Oluşum Bölgeleri",
+      stats: [["İçerik", "Hidrojen Gazı ve Toz"], ["İlk Aşama", "Ön Yıldız"], ["Bilinen Örnekler", "Orion, Atbaşı, Tarantula"], ["Görevi", "Yıldız Doğumu"]],
+      desc: "Yıldızlar, hidrojen gazı, toz ve diğer materyallerden oluşan bulutsu (nebula) adı verilen bölgelerde doğar. Gaz ve toz bulutunun kütle çekimiyle çöküp ısınması sonucu ön yıldız oluşur.",
+      fact: "💡 Ders Notu: Atbaşı Bulutsusu, Orion Bulutsusu ve Tarantula Bulutsusu en bilinen bulutsu örnekleridir."
+    },
+    galaksi: {
+      name: "Galaksi (Gök Ada)",
+      emoji: "🌌",
+      sub: "Milyarlarca Yıldızdan Oluşan Dev Sistem",
+      stats: [["Bizim Galaksimiz", "Samanyolu (Avcı Kolu)"], ["En Yakın Komşu", "Andromeda (Sarmal)"], ["Sınıflandıran", "Edwin Hubble"], ["Mesafe Birimi", "Işık Yılı (~9,46 Trilyon km)"]],
+      desc: "Milyarlarca yıldız, gaz ve toz bulutları, gezegenler ve gök taşlarından oluşan dev sistemlere galaksi (gök ada) denir. Güneş Sistemi, Samanyolu galaksisinin Avcı kolunda yer alır.",
+      fact: "💡 Ders Notu: Işık yılı zaman birimi değil, ışığın boşlukta 1 yılda aldığı mesafe birimidir!"
+    },
+    kuyruklu: {
+      name: "Kuyruklu Yıldız & Asteroit",
+      emoji: "☄️",
+      sub: "Küçük Güneş Sistemi Cisimleri",
+      stats: [["Asteroit Kuşağı", "Mars – Jüpiter Arası"], ["Gök Taşı", "Uzaydaki Kaya Parçası"], ["Meteor", "Atmosfere Giren"], ["Meteorit", "Yeryüzüne Ulaşan"]],
+      desc: "Asteroitlerden kopmuş kaya parçaları uzayda serbest dolanırken gök taşı adını alır; Dünya atmosferine girip ışık çizgisi oluşturduğunda meteor, yeryüzüne düşerse meteorit olur.",
+      fact: "💡 Ders Notu: Kuyruklu yıldızlar buz ve tozdan oluşur, isimlerine rağmen yıldız değildir."
+    }
+  };
+
+  // Sahnedeki Objeleri Oluştur
+  const clickableMeshes = [];
+  const planetMeshes = {};
+  const orbitLines = {};
+  const solarGroup = new THREE.Group();
+  scene.add(solarGroup);
+
+  // Güneş
+  const sunTex = makePlanetTexture("#f97316", "#facc15", "#ea580c", "sun");
+  const sunMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(BODY_DATA.sun.radius, 36, 36),
+    new THREE.MeshBasicMaterial({ map: sunTex })
+  );
+  sunMesh.userData = { key: "sun" };
+  solarGroup.add(sunMesh);
+  clickableMeshes.push(sunMesh);
+  planetMeshes.sun = sunMesh;
+
+  // Güneş Korona Halesi
+  const corona = new THREE.Mesh(
+    new THREE.SphereGeometry(BODY_DATA.sun.radius * 1.18, 32, 32),
+    new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.22, side: THREE.BackSide })
+  );
+  sunMesh.add(corona);
+
+  function addOrbitRing(radius, parent) {
+    const pts = [];
+    for (let i = 0; i <= 96; i++) {
+      const a = (i / 96) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+    }
+    const line = new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.55 })
+    );
+    parent.add(line);
+    return line;
+  }
+
+  // Modlara Göre Gezegen Seçimi
+  let activePlanetKeys = [];
+  if (MODE === "basic") activePlanetKeys = ["earth"];
+  else if (MODE === "eclipse") activePlanetKeys = []; // Tutulma modu özel sahne kullanır
+  else activePlanetKeys = ["mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune"];
+
+  const TEXTURE_CFG = {
+    mercury: ["#94a3b8", "#64748b", "#475569", "rocky"],
+    venus: ["#eab308", "#ca8a04", "#fef08a", "gas"],
+    earth: ["#1d4ed8", "#16a34a", "#ffffff", "earth"],
+    mars: ["#dc2626", "#991b1b", "#ea580c", "rocky"],
+    jupiter: ["#d97706", "#fed7aa", "#dc2626", "gas"],
+    saturn: ["#eab308", "#fde68a", "#a16207", "gas"],
+    uranus: ["#38bdf8", "#7dd3fc", "#0284c7", "gas"],
+    neptune: ["#2563eb", "#1d4ed8", "#60a5fa", "gas"],
+  };
+
+  const orbitAngles = {};
+  activePlanetKeys.forEach((key, idx) => {
+    const d = BODY_DATA[key];
+    const [b, bd, sp, st] = TEXTURE_CFG[key];
+    const mat = new THREE.MeshStandardMaterial({
+      map: makePlanetTexture(b, bd, sp, st),
+      roughness: 0.72,
+      metalness: 0.08,
+    });
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(d.radius, 32, 32), mat);
+    mesh.userData = { key };
+    orbitAngles[key] = idx * 0.95;
+    mesh.position.set(Math.cos(orbitAngles[key]) * d.orbit, 0, Math.sin(orbitAngles[key]) * d.orbit);
+    solarGroup.add(mesh);
+    clickableMeshes.push(mesh);
+    planetMeshes[key] = mesh;
+    orbitLines[key] = addOrbitRing(d.orbit, solarGroup);
+
+    if (d.hasRing) {
+      const ringGeo = new THREE.RingGeometry(d.radius * 1.35, d.radius * 2.25, 48);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xfde68a,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.72,
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = Math.PI / 2.4;
+      mesh.add(ring);
+    }
+
+    if (key === "earth") {
+      const md = BODY_DATA.moon;
+      const moonMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(md.radius, 24, 24),
+        new THREE.MeshStandardMaterial({ map: makePlanetTexture("#cbd5e1", "#94a3b8", "#64748b", "moon"), roughness: 0.85 })
+      );
+      moonMesh.userData = { key: "moon" };
+      mesh.add(moonMesh);
+      clickableMeshes.push(moonMesh);
+      planetMeshes.moon = moonMesh;
+      addOrbitRing(md.orbit, mesh);
+    }
+  });
+
+  // TUTULMA MODU ÖZEL SAHNESİ (mode === "eclipse")
+  let eclipseState = {
+    type: "solar", // "solar" | "lunar"
+    angleDeg: 0,
+    tiltDeg: 0,
+  };
+  let eclEarth, eclMoon, eclUmbra, eclPenumbra, eclAlignLine;
+
+  if (MODE === "eclipse") {
+    document.getElementById("eclipse-controls").hidden = false;
+    sunMesh.position.set(-16, 0, 0);
+    sunLight.position.set(-16, 0, 0);
+
+    eclEarth = new THREE.Mesh(
+      new THREE.SphereGeometry(BODY_DATA.earth.radius, 36, 36),
+      new THREE.MeshStandardMaterial({ map: makePlanetTexture("#1d4ed8", "#16a34a", "#ffffff", "earth"), roughness: 0.7 })
+    );
+    eclEarth.userData = { key: "earth" };
+    eclEarth.receiveShadow = true;
+    eclEarth.castShadow = true;
+    solarGroup.add(eclEarth);
+    clickableMeshes.push(eclEarth);
+    planetMeshes.earth = eclEarth;
+
+    eclMoon = new THREE.Mesh(
+      new THREE.SphereGeometry(BODY_DATA.moon.radius, 28, 28),
+      new THREE.MeshStandardMaterial({ map: makePlanetTexture("#cbd5e1", "#94a3b8", "#64748b", "moon"), roughness: 0.85 })
+    );
+    eclMoon.userData = { key: "moon" };
+    eclMoon.receiveShadow = true;
+    eclMoon.castShadow = true;
+    solarGroup.add(eclMoon);
+    clickableMeshes.push(eclMoon);
+    planetMeshes.moon = eclMoon;
+
+    // Tam Gölge (Umbra) ve Yarı Gölge (Penumbra) Konileri
+    eclUmbra = new THREE.Mesh(
+      new THREE.ConeGeometry(0.6, 8, 28, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
+    );
+    eclUmbra.rotation.z = Math.PI / 2;
+    solarGroup.add(eclUmbra);
+
+    eclPenumbra = new THREE.Mesh(
+      new THREE.ConeGeometry(1.5, 8.5, 28, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
+    );
+    eclPenumbra.rotation.z = -Math.PI / 2;
+    solarGroup.add(eclPenumbra);
+
+    // Hizalama Çizgisi
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-16, 0, 0), new THREE.Vector3(16, 0, 0)]);
+    eclAlignLine = new THREE.Line(lineGeo, new THREE.LineDashedMaterial({ color: 0x38bdf8, dashSize: 0.5, gapSize: 0.35, transparent: true, opacity: 0.6 }));
+    eclAlignLine.computeLineDistances();
+    solarGroup.add(eclAlignLine);
+  }
+
+  function updateEclipseGeometry() {
+    if (MODE !== "eclipse") return;
+    const rad = (eclipseState.angleDeg * Math.PI) / 180;
+    const tiltRad = (eclipseState.tiltDeg * Math.PI) / 180;
+    const moonDist = 5.4;
+
+    if (eclipseState.type === "solar") {
+      // Güneş(-16) -- Ay -- Dünya(+6)
+      eclEarth.position.set(6, 0, 0);
+      const mx = 6 - Math.cos(rad) * moonDist;
+      const mz = Math.sin(rad) * moonDist;
+      const my = Math.sin(tiltRad) * moonDist * 0.7;
+      eclMoon.position.set(mx, my, mz);
+
+      // Ay'dan Dünya'ya Tam Gölge Konisi (sivri uç Dünya'ya / +X'e bakar)
+      eclUmbra.position.set(mx + 2.8, my, mz);
+      eclUmbra.scale.set(0.95, 0.72, 0.95);
+      eclUmbra.rotation.z = -Math.PI / 2;
+
+      // Yarı Gölge Konisi (Dünya'ya doğru genişler, sivri uç -X'e bakar)
+      eclPenumbra.position.set(mx + 2.8, my, mz);
+      eclPenumbra.scale.set(1.15, 0.72, 1.15);
+      eclPenumbra.rotation.z = Math.PI / 2;
+    } else {
+      // Güneş(-16) -- Dünya(0) -- Ay(+6)
+      eclEarth.position.set(0, 0, 0);
+      const mx = Math.cos(rad) * moonDist;
+      const mz = Math.sin(rad) * moonDist;
+      const my = Math.sin(tiltRad) * moonDist * 0.7;
+      eclMoon.position.set(mx, my, mz);
+
+      // Dünya'dan Ay'a Tam Gölge Konisi (sivri uç +X'e bakar)
+      eclUmbra.position.set(4.0, 0, 0);
+      eclUmbra.scale.set(2.5, 1.05, 2.5);
+      eclUmbra.rotation.z = -Math.PI / 2;
+
+      eclPenumbra.position.set(4.0, 0, 0);
+      eclPenumbra.scale.set(2.2, 1.05, 2.2);
+      eclPenumbra.rotation.z = Math.PI / 2;
+    }
+
+    const aligned = Math.abs(eclipseState.angleDeg) <= 6 && eclipseState.tiltDeg <= 2;
+    const partial = !aligned && Math.abs(eclipseState.angleDeg) <= 16 && eclipseState.tiltDeg <= 4;
+    const stEl = document.getElementById("eclipse-status");
+    if (aligned) {
+      stEl.className = "eclipse-status active-eclipse";
+      stEl.textContent = eclipseState.type === "solar"
+        ? "✅ Tam Güneş Tutulması! (Yeni Ay · Gündüz · Kısa sürer)"
+        : "✅ Tam Ay Tutulması! (Dolunay · Gece · Uzun sürer)";
+      if (typeof markTask === "function" && eclipseReady) markTask("eclipse_align");
+    } else if (partial) {
+      stEl.className = "eclipse-status";
+      stEl.textContent = "🌗 Parçalı Tutulma (Yarı gölge / kısmi hiza)";
+    } else {
+      stEl.className = "eclipse-status no-eclipse";
+      stEl.textContent = "⚠️ Tutulma Yok (Ay gölge konisinin dışında)";
+      if (typeof markTask === "function" && eclipseReady && eclipseState.tiltDeg >= 4) markTask("eclipse_tilt");
+    }
+    if (typeof drawEclipsePip === "function") drawEclipsePip();
+  }
+  // Dünya'dan Bakış Canlı Penceresi (PiP)
+  const pipView = document.getElementById("pip-view");
+  const pipCanvas = document.getElementById("pip-canvas");
+  const pipCtx = pipCanvas.getContext("2d");
+  const pipTitle = document.getElementById("pip-title");
+  const pipCaption = document.getElementById("pip-caption");
+  const pipSub = document.getElementById("pip-sub");
+
+  if (MODE === "eclipse" || MODE === "basic") {
+    pipView.hidden = false;
+  }
+
+  let eclipseReady = false;
+  updateEclipseGeometry();
+  eclipseReady = true;
+
+  function drawEclipsePip() {
+    if (MODE !== "eclipse") return;
+    pipTitle.textContent = eclipseState.type === "solar"
+      ? "🌍 Dünya'dan Güneş'e Bakış"
+      : "🌍 Dünya'dan Ay'a Bakış";
+    const w = pipCanvas.width;
+    const h = pipCanvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    pipCtx.clearRect(0, 0, w, h);
+
+    const aligned = Math.abs(eclipseState.angleDeg) <= 6 && eclipseState.tiltDeg <= 2;
+    const ox = (eclipseState.angleDeg / 45) * 44;
+    const oy = -(eclipseState.tiltDeg / 10) * 38;
+
+    if (eclipseState.type === "solar") {
+      // Gökyüzü (tam tutulmada kararır)
+      pipCtx.fillStyle = aligned ? "#020617" : "#0ea5e9";
+      pipCtx.fillRect(0, 0, w, h);
+
+      if (aligned) {
+        // Korona parıltısı
+        const grad = pipCtx.createRadialGradient(cx, cy, 18, cx, cy, 42);
+        grad.addColorStop(0, "rgba(254, 240, 138, 0.95)");
+        grad.addColorStop(1, "rgba(254, 240, 138, 0)");
+        pipCtx.fillStyle = grad;
+        pipCtx.beginPath();
+        pipCtx.arc(cx, cy, 42, 0, Math.PI * 2);
+        pipCtx.fill();
+      }
+
+      // Güneş Diski
+      pipCtx.fillStyle = "#facc15";
+      pipCtx.beginPath();
+      pipCtx.arc(cx, cy, 22, 0, Math.PI * 2);
+      pipCtx.fill();
+
+      // Ay Diski (karartıcı)
+      pipCtx.fillStyle = "#0f172a";
+      pipCtx.beginPath();
+      pipCtx.arc(cx + ox, cy + oy, 22, 0, Math.PI * 2);
+      pipCtx.fill();
+
+      pipCaption.textContent = aligned ? "🌑 Tam Güneş Tutulması" : Math.hypot(ox, oy) < 40 ? "🌗 Parçalı Güneş Tutulması" : "☀️ Normal Gündüz";
+      pipSub.textContent = "Evre: Yeni Ay · Vakit: Gündüz";
+    } else {
+      // Gece Gökyüzü
+      pipCtx.fillStyle = "#020617";
+      pipCtx.fillRect(0, 0, w, h);
+      pipCtx.fillStyle = "#e2e8f0";
+      [[20,24],[94,28],[28,92],[98,86],[62,16]].forEach(([sx,sy])=>{
+        pipCtx.fillRect(sx, sy, 2, 2);
+      });
+
+      // Dünya'nın Gölge Konisi Dairesi
+      pipCtx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+      pipCtx.setLineDash([4, 3]);
+      pipCtx.beginPath();
+      pipCtx.arc(cx, cy, 28, 0, Math.PI * 2);
+      pipCtx.stroke();
+      pipCtx.setLineDash([]);
+
+      // Ay (gölgeye girdikçe kızarır)
+      const dist = Math.hypot(ox, oy);
+      const inShadow = dist < 24;
+      pipCtx.fillStyle = inShadow ? "#b91c1c" : dist < 38 ? "#94a3b8" : "#f1f5f9";
+      pipCtx.beginPath();
+      pipCtx.arc(cx + ox, cy + oy, 16, 0, Math.PI * 2);
+      pipCtx.fill();
+
+      pipCaption.textContent = inShadow ? "🌕 Tam Ay Tutulması" : dist < 38 ? "🌗 Parçalı Ay Tutulması" : "🌕 Normal Dolunay";
+      pipSub.textContent = "Evre: Dolunay · Vakit: Gece";
+    }
+  }
+
+  function drawBasicPip(earthAng, mAng) {
+    if (MODE !== "basic") return;
+    pipTitle.textContent = "🌍 Dünya'dan Ay'a Bakış";
+    const w = pipCanvas.width;
+    const h = pipCanvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    pipCtx.fillStyle = "#020617";
+    pipCtx.fillRect(0, 0, w, h);
+
+    // Normalize moon angle [0, 2PI)
+    const norm = ((mAng % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const phase = norm / (Math.PI * 2); // 0..1
+
+    // Ay diski
+    pipCtx.fillStyle = "#1e293b";
+    pipCtx.beginPath();
+    pipCtx.arc(cx, cy, 28, 0, Math.PI * 2);
+    pipCtx.fill();
+
+    // Aydınlık kısım yaklaşımı
+    const lit = Math.cos(norm);
+    pipCtx.fillStyle = "#e2e8f0";
+    pipCtx.beginPath();
+    pipCtx.arc(cx, cy, 28, -Math.PI / 2, Math.PI / 2, phase > 0.5);
+    pipCtx.ellipse(cx, cy, Math.abs(lit) * 28, 28, 0, Math.PI / 2, -Math.PI / 2, (phase < 0.25 || phase > 0.75) ? (phase <= 0.5) : (phase > 0.5));
+    pipCtx.fill();
+
+    let phaseName = "Yeni Ay";
+    if (phase > 0.06 && phase < 0.19) phaseName = "Hilal";
+    else if (phase >= 0.19 && phase < 0.31) phaseName = "İlk Dördün";
+    else if (phase >= 0.31 && phase < 0.44) phaseName = "Şişkin Ay";
+    else if (phase >= 0.44 && phase < 0.56) phaseName = "Dolunay";
+    else if (phase >= 0.56 && phase < 0.69) phaseName = "Şişkin Ay";
+    else if (phase >= 0.69 && phase < 0.81) phaseName = "Son Dördün";
+    else if (phase >= 0.81 && phase < 0.94) phaseName = "Hilal";
+
+    const dayNum = Math.floor((((earthAng % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2) * 365) + 1;
+    const moonTours = Math.floor(mAng / (Math.PI * 2));
+    pipCaption.textContent = phaseName;
+    pipSub.textContent = `Dünya Günü: ${dayNum}/365 · Ay Turu: ${moonTours}`;
+  }
+  drawEclipsePip();
+
+  // Kamera Orbit Kontrolcüsü (Fare + Dokunmatik Pinch/Sürükleme)
+  const camState = {
+    theta: MODE === "eclipse" ? 0.28 : 0.65,
+    phi: MODE === "eclipse" ? 1.15 : 0.92,
+    radius: MODE === "basic" ? 26 : MODE === "eclipse" ? 29 : 52,
+    target: new THREE.Vector3(MODE === "eclipse" ? -3 : 0, 0, 0),
+    minR: 6,
+    maxR: 260,
+  };
+  const defaultCam = { theta: camState.theta, phi: camState.phi, radius: camState.radius, target: camState.target.clone() };
+
+  function updateCamera() {
+    const sinP = Math.sin(camState.phi);
+    camera.position.set(
+      camState.target.x + camState.radius * sinP * Math.sin(camState.theta),
+      camState.target.y + camState.radius * Math.cos(camState.phi),
+      camState.target.z + camState.radius * sinP * Math.cos(camState.theta)
+    );
+    camera.lookAt(camState.target);
+  }
+  updateCamera();
+
+  // Pointer & Pinch Etkileşimi
+  const activePointers = new Map();
+  let lastPinchDist = null;
+  let dragStart = null;
+  let movedPx = 0;
+
+  wrap.addEventListener("pointerdown", (e) => {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) {
+      dragStart = { x: e.clientX, y: e.clientY };
+      movedPx = 0;
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+
+  wrap.addEventListener("pointermove", (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    const prev = activePointers.get(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 1 && dragStart) {
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      movedPx += Math.hypot(dx, dy);
+      camState.theta -= dx * 0.0065;
+      camState.phi = Math.max(0.18, Math.min(Math.PI - 0.18, camState.phi - dy * 0.0065));
+      updateCamera();
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinchDist != null) {
+        const delta = lastPinchDist - dist;
+        camState.radius = Math.max(camState.minR, Math.min(camState.maxR, camState.radius + delta * 0.12));
+        updateCamera();
+      }
+      lastPinchDist = dist;
+    }
+  });
+
+  function onPointerEnd(e) {
+    const wasSingleTap = activePointers.size === 1 && movedPx < 8;
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) lastPinchDist = null;
+    if (wasSingleTap) handleTap(e.clientX, e.clientY);
+  }
+  wrap.addEventListener("pointerup", onPointerEnd);
+  wrap.addEventListener("pointercancel", onPointerEnd);
+
+  wrap.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    camState.radius = Math.max(camState.minR, Math.min(camState.maxR, camState.radius + e.deltaY * 0.04));
+    updateCamera();
+  }, { passive: false });
+
+  // Raycasting ile Cisme Tıklama
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+
+  function handleTap(clientX, clientY) {
+    pointerNdc.x = (clientX / window.innerWidth) * 2 - 1;
+    pointerNdc.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    const hits = raycaster.intersectObjects(clickableMeshes, false);
+    if (hits.length > 0) {
+      const key = hits[0].object.userData.key;
+      if (key && BODY_DATA[key]) {
+        focusAndShowBody(key);
+      }
+    }
+  }
+
+  // Bilgi Kartı Gösterme (Adım Adım Küçük Büyük-Puntolu Kartlar)
+  const infoCard = document.getElementById("info-card");
+  const infoStage = document.getElementById("info-stage");
+  const infoDots = document.getElementById("info-dots");
+  const infoPrev = document.getElementById("info-prev");
+  const infoNext = document.getElementById("info-next");
+  const btnInfo = document.getElementById("btn-info");
+  let infoSlides = [];
+  let infoSlideIdx = 0;
+  let currentInfoData = BODY_DATA.sun;
+
+  function selectInfoData(data, openNow) {
+    if (!data) return;
+    currentInfoData = data;
+    btnInfo.textContent = `📖 Bilgi: ${data.name.split(" ")[0]}`;
+    if (openNow || !infoCard.hidden) {
+      showInfoCard(data);
+    }
+  }
+
+  btnInfo.onclick = () => {
+    if (infoCard.hidden) {
+      showInfoCard(currentInfoData);
+    } else {
+      infoCard.hidden = true;
+    btnInfo.classList.remove("active");
+    }
+    btnInfo.classList.toggle("active", !infoCard.hidden);
+  };
+
+  function renderInfoSlide() {
+    if (!infoSlides.length) return;
+    infoStage.innerHTML = infoSlides[infoSlideIdx];
+    infoDots.innerHTML = infoSlides.map((_, i) =>
+      `<span class="info-dot ${i === infoSlideIdx ? "active" : ""}"></span>`
+    ).join("");
+    infoPrev.disabled = infoSlideIdx === 0;
+    infoPrev.style.opacity = infoSlideIdx === 0 ? "0.45" : "1";
+    infoNext.textContent = infoSlideIdx === infoSlides.length - 1 ? "Başa Dön ↺" : "İleri ▶";
+  }
+
+  infoPrev.onclick = () => {
+    if (infoSlideIdx > 0) {
+      infoSlideIdx--;
+      renderInfoSlide();
+    }
+  };
+  infoNext.onclick = () => {
+    infoSlideIdx = (infoSlideIdx + 1) % infoSlides.length;
+    renderInfoSlide();
+  };
+
+  function showInfoCard(data) {
+    document.getElementById("info-title").textContent = `${data.emoji} ${data.name}`;
+    document.getElementById("info-sub").textContent = data.sub;
+
+    const statsHtml = `<div class="info-stats">${data.stats.map(
+      ([k, v]) => `<div class="stat-box"><div class="stat-k">${k}</div><div class="stat-v">${v}</div></div>`
+    ).join("")}</div>`;
+
+    // Uzun açıklamayı cümlelere bölüp küçük, büyük-puntolu kartlara ayır
+    const sentences = data.desc.split(/(?<=[.!?])\s+/).filter(Boolean);
+    infoSlides = [statsHtml];
+    sentences.forEach((s) => {
+      infoSlides.push(`<p class="info-slide-text">${s}</p>`);
+    });
+    if (data.fact) {
+      infoSlides.push(`<div class="info-slide-text fact">${data.fact}</div>`);
+    }
+
+    infoSlideIdx = 0;
+    renderInfoSlide();
+    infoCard.hidden = false;
+    btnInfo.classList.add("active");
+  }
+
+  document.getElementById("close-info").onclick = () => {
+    infoCard.hidden = true;
+    btnInfo.classList.remove("active");
+    btnInfo.classList.remove("active");
+  };
+
+  function focusAndShowBody(key) {
+    const data = BODY_DATA[key];
+    if (!data) return;
+    selectInfoData(data, false);
+    markTask("inspect_" + key);
+    markTask("inspect_any");
+
+    const mesh = planetMeshes[key];
+    if (mesh) {
+      const worldPos = new THREE.Vector3();
+      mesh.getWorldPosition(worldPos);
+      camState.target.copy(worldPos);
+      camState.radius = Math.max(camState.minR, Math.min(22, data.radius * 5.2 + 6));
+      updateCamera();
+    }
+  }
+
+  // Alt Kontrol Çubuğu Oluşturma
+  const bottomRow = document.getElementById("bottom-controls");
+  let speedMult = 1;
+  let isPlaying = true;
+  let activeFilter = "all";
+
+  function buildBottomControls() {
+    if (MODE === "basic") {
+      const items = [["sun", "☀️ Güneş"], ["earth", "🌍 Dünya"], ["moon", "🌙 Ay"]];
+      bottomRow.innerHTML =
+        items.map(([k, lbl]) => `<button type="button" class="btn" data-focus="${k}">${lbl}</button>`).join("") +
+        `<span style="opacity:.4">|</span>` +
+        `<button type="button" class="btn" data-spd="0.5">0.5×</button>` +
+        `<button type="button" class="btn active" data-spd="1">1×</button>` +
+        `<button type="button" class="btn" data-spd="2">2×</button>`;
+    } else if (MODE === "full") {
+      const planets = [["sun","☀️ Güneş"],["mercury","Merkür"],["venus","Venüs"],["earth","🌍 Dünya"],["mars","Mars"],["jupiter","Jüpiter"],["saturn","🪐 Satürn"],["uranus","Uranüs"],["neptune","Neptün"]];
+      bottomRow.innerHTML =
+        `<button type="button" class="btn active" data-filter="all">Tümü</button>` +
+        `<button type="button" class="btn" data-filter="inner">🪨 Karasal (İç)</button>` +
+        `<button type="button" class="btn" data-filter="outer">🪐 Gazsal (Dış)</button>` +
+        `<span style="opacity:.4">|</span>` +
+        planets.map(([k, lbl]) => `<button type="button" class="btn" data-focus="${k}">${lbl}</button>`).join("");
+    } else if (MODE === "eclipse") {
+      const items = [["sun", "☀️ Güneş"], ["earth", "🌍 Dünya"], ["moon", "🌙 Ay"]];
+      bottomRow.innerHTML =
+        items.map(([k, lbl]) => `<button type="button" class="btn" data-focus="${k}">${lbl}</button>`).join("") +
+        `<span style="font-size:12px;color:var(--hud-muted);margin-left:6px">İpucu: Yörünge eğikliğini 5° yapıp neden her ay tutulma olmadığını keşfet!</span>`;
+    } else if (MODE === "space") {
+      const order = [
+        ["moon", "1. 🌙 Uydu (Ay)", "focus"],
+        ["earth", "2. 🌍 Gezegen (Dünya)", "focus"],
+        ["yildiz", "3. ☀️ Yıldız (Güneş)", "space"],
+        ["bulutsu", "4. ☁️ Bulutsu", "space"],
+        ["galaksi", "5. 🌌 Galaksi", "space"],
+        ["kuyruklu", "☄️ Kuyruklu Yıldız", "space"],
+      ];
+      bottomRow.innerHTML =
+        `<span style="font-size:11px;font-weight:800;color:var(--accent-text);white-space:nowrap">Küçükten Büyüğe:</span>` +
+        order.map(([k, lbl, kind]) =>
+          kind === "focus"
+            ? `<button type="button" class="btn" data-focus="${k}">${lbl}</button>`
+            : `<button type="button" class="btn" data-space="${k}">${lbl}</button>`
+        ).join("");
+    }
+
+    bottomRow.querySelectorAll("[data-focus]").forEach((btn) => {
+      btn.onclick = () => focusAndShowBody(btn.dataset.focus);
+    });
+
+    bottomRow.querySelectorAll("[data-spd]").forEach((btn) => {
+      btn.onclick = () => {
+        speedMult = Number(btn.dataset.spd);
+        bottomRow.querySelectorAll("[data-spd]").forEach((b) => b.classList.toggle("active", b === btn));
+        if (speedMult >= 2) markTask("speed_2x");
+      };
+    });
+
+    bottomRow.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.onclick = () => {
+        activeFilter = btn.dataset.filter;
+        bottomRow.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+        if (activeFilter !== "all") markTask("filter_used");
+        activePlanetKeys.forEach((k) => {
+          const cat = BODY_DATA[k].category;
+          const match = activeFilter === "all" || cat === activeFilter;
+          if (planetMeshes[k]) planetMeshes[k].material.opacity = match ? 1 : 0.22;
+          if (planetMeshes[k]) planetMeshes[k].material.transparent = !match;
+          if (orbitLines[k]) orbitLines[k].material.opacity = match ? 0.65 : 0.14;
+        });
+      };
+    });
+
+    bottomRow.querySelectorAll("[data-space]").forEach((btn) => {
+      btn.onclick = () => {
+        const key = btn.dataset.space;
+        selectInfoData(SPACE_CARDS[key], false);
+        markTask("space_" + key);
+        if (key === "galaksi") {
+          camState.target.set(-75, 28, -95);
+          camState.radius = 85;
+          updateCamera();
+        } else if (key === "bulutsu") {
+          camState.target.set(80, 18, -80);
+          camState.radius = 36;
+          updateCamera();
+        } else {
+          camState.target.set(0, 0, 0);
+          camState.radius = 48;
+          updateCamera();
+        }
+      };
+    });
+  }
+  buildBottomControls();
+
+  // Tutulma Kontrolleri (Hazır Senaryolar + İnce Ayar + Manyetik Snap)
+  if (MODE === "eclipse") {
+    const btnSol = document.getElementById("btn-solar-eclipse");
+    const btnLun = document.getElementById("btn-lunar-eclipse");
+    const angEl = document.getElementById("moon-angle");
+    const tiltEl = document.getElementById("moon-tilt");
+    const pAlign = document.getElementById("preset-align");
+    const pPartial = document.getElementById("preset-partial");
+    const pTilt = document.getElementById("preset-tilt");
+
+    function applyEclipseValues(ang, tilt, snap) {
+      if (snap && Math.abs(ang) <= 2) ang = 0;
+      eclipseState.angleDeg = Math.max(-45, Math.min(45, ang));
+      eclipseState.tiltDeg = Math.max(0, Math.min(10, tilt));
+      angEl.value = String(eclipseState.angleDeg);
+      tiltEl.value = String(eclipseState.tiltDeg);
+      document.getElementById("moon-angle-val").textContent = eclipseState.angleDeg + "°";
+      document.getElementById("moon-tilt-val").textContent = eclipseState.tiltDeg + "°";
+      pAlign.classList.toggle("active", eclipseState.angleDeg === 0 && eclipseState.tiltDeg === 0);
+      pPartial.classList.toggle("active", eclipseState.angleDeg === 12 && eclipseState.tiltDeg === 0);
+      pTilt.classList.toggle("active", eclipseState.tiltDeg === 5);
+      updateEclipseGeometry();
+    }
+
+    btnSol.onclick = () => {
+      eclipseState.type = "solar";
+      btnSol.classList.add("active");
+      btnLun.classList.remove("active");
+      updateEclipseGeometry();
+      markTask("eclipse_switch");
+    };
+    btnLun.onclick = () => {
+      eclipseState.type = "lunar";
+      btnLun.classList.add("active");
+      btnSol.classList.remove("active");
+      updateEclipseGeometry();
+      markTask("eclipse_switch");
+    };
+    pAlign.onclick = () => applyEclipseValues(0, 0, false);
+    pPartial.onclick = () => applyEclipseValues(12, 0, false);
+    pTilt.onclick = () => applyEclipseValues(0, 5, false);
+
+    angEl.oninput = () => applyEclipseValues(Number(angEl.value), eclipseState.tiltDeg, true);
+    tiltEl.oninput = () => applyEclipseValues(eclipseState.angleDeg, Number(tiltEl.value), false);
+    document.getElementById("ang-dec").onclick = () => applyEclipseValues(eclipseState.angleDeg - 2, eclipseState.tiltDeg, false);
+    document.getElementById("ang-inc").onclick = () => applyEclipseValues(eclipseState.angleDeg + 2, eclipseState.tiltDeg, false);
+    document.getElementById("tilt-dec").onclick = () => applyEclipseValues(eclipseState.angleDeg, eclipseState.tiltDeg - 0.5, false);
+    document.getElementById("tilt-inc").onclick = () => applyEclipseValues(eclipseState.angleDeg, eclipseState.tiltDeg + 0.5, false);
+  }
+
+  // 7. Sınıf Karşılaştırma Paneli
+  if (MODE === "space") {
+    const cmpBtn = document.getElementById("btn-compare");
+    const cmpPanel = document.getElementById("compare-panel");
+    const selA = document.getElementById("cmp-a");
+    const selB = document.getElementById("cmp-b");
+    cmpBtn.hidden = false;
+
+    const optsHtml = Object.entries(SPACE_CARDS).map(([k, v]) => `<option value="${k}">${v.emoji} ${v.name}</option>`).join("");
+    selA.innerHTML = optsHtml;
+    selB.innerHTML = optsHtml;
+    selA.value = "yildiz";
+    selB.value = "gezegen";
+
+    function renderCompare() {
+      const a = SPACE_CARDS[selA.value];
+      const b = SPACE_CARDS[selB.value];
+      const fmt = (d) => {
+        const firstSentence = d.desc.split(/(?<=[.!?])\s+/)[0] || d.desc;
+        return `<div class="cmp-desc">${firstSentence}</div>` +
+          d.stats.map(([k, v]) => `<div class="cmp-stat"><b>${k}:</b> ${v}</div>`).join("");
+      };
+      document.getElementById("cmp-body-a").innerHTML = fmt(a);
+      document.getElementById("cmp-body-b").innerHTML = fmt(b);
+    }
+    renderCompare();
+
+    cmpBtn.onclick = () => {
+      cmpPanel.hidden = !cmpPanel.hidden;
+      if (!cmpPanel.hidden) markTask("compare_used");
+    };
+    document.getElementById("close-compare").onclick = () => { cmpPanel.hidden = true; };
+    selA.onchange = renderCompare;
+    selB.onchange = renderCompare;
+  }
+
+  // Dünya'dan Bakış PiP Penceresine Tıklayınca Ders Notu Açıklaması Aç
+  function openPipExplanation() {
+    if (MODE === "eclipse") {
+      if (eclipseState.type === "solar") {
+        showInfoCard({
+          name: "Güneş Tutulması (Dünya'dan Güneş'e Bakış)",
+          emoji: "🌑",
+          sub: "6. Sınıf Ders Notu · Güneş ve Ay Tutulmaları",
+          stats: [
+            ["Dizilim", "Güneş – Ay – Dünya"],
+            ["Ay Evresi", "Yeni Ay"],
+            ["Gözlem Vakti", "Gündüz"],
+            ["Gözlem Alanı", "Dar Bir Bölge"]
+          ],
+          desc: "Güneş ile Dünya'nın arasına Ay girdiğinde Güneş tutulması olayı meydana gelir. Bu konumda Ay'ın gölgesi Dünya üzerinde belirli, dar bir bölgeye düşer ve Güneş kısa süreliğine kapanır.",
+          fact: "💡 Ders Notu: Güneş tutulması gündüz gerçekleşir ve Ay'ın yeni ay evresinde yaşanır; ancak Ay'ın yörünge eğikliği nedeniyle her yeni ayda Güneş tutulması olmaz."
+        });
+      } else {
+        showInfoCard({
+          name: "Ay Tutulması (Dünya'dan Ay'a Bakış)",
+          emoji: "🌕",
+          sub: "6. Sınıf Ders Notu · Güneş ve Ay Tutulmaları",
+          stats: [
+            ["Dizilim", "Güneş – Dünya – Ay"],
+            ["Ay Evresi", "Dolunay"],
+            ["Gözlem Vakti", "Gece"],
+            ["Gözlem Alanı", "Geniş Bir Bölge"]
+          ],
+          desc: "Güneş, Dünya ve Ay aynı doğrultuda sıralandığında Güneş ile Ay'ın arasında Dünya yer alır. Ay, Dünya'nın tam gölgesinde kalır ve bu süre boyunca parlak görünümünü kaybeder.",
+          fact: "💡 Ders Notu: Ay tutulması gece vakti, Ay'ın dolunay evresinde gerçekleşir; ancak her dolunay evresinde Ay tutulması meydana gelmez."
+        });
+      }
+    } else if (MODE === "basic") {
+      showInfoCard({
+        name: "Ay'ın Evreleri ve Hareketleri",
+        emoji: "🌙",
+        sub: "5. Sınıf Ders Notu · Gökyüzündeki Komşularımız",
+        stats: [
+          ["Dönme / Dolanma", "27,3 Gün"],
+          ["Dünya Günü", "24 Saat"],
+          ["Dünya Yılı", "365 Gün 6 Saat"],
+          ["Hareket Yönü", "Saat Yönünün Tersi"]
+        ],
+        desc: "Ay kendi ışığını üretmez; Güneş'ten aldığı ışığı Dünya'ya yansıtır. Dünya etrafındaki dolanımı sırasında Güneş'e göre konumu değiştikçe Yeni Ay, İlk Dördün, Dolunay ve Son Dördün evreleri görülür.",
+        fact: "💡 Ders Notu: Ay kendi ve Dünya etrafındaki hareketini 27,3 günde tamamladığı için Dünya'dan bakıldığında hep aynı yüzünü görürüz."
+      });
+    }
+  }
+  pipView.addEventListener("click", openPipExplanation);
+  pipView.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPipExplanation(); }
+  });
+
+  // Görevler ve Mini Kontrol Soruları
+  const TASK_CONFIG = {
+    basic: {
+      tasks: [
+        { id: "inspect_sun", label: "Güneş'e tıkla ve özellik kartını incele" },
+        { id: "inspect_earth", label: "Dünya'ya tıkla ve su/kara oranını gör" },
+        { id: "inspect_moon", label: "Ay'ı seç ve Dünya etrafındaki dolanmasını izle" },
+      ],
+      quiz: {
+        q: "Soru: Kendi ısı ve ışığını üretebilen gök cismi hangisidir?",
+        options: ["Dünya", "Güneş", "Ay"],
+        correctIdx: 1,
+        fbOk: "🎉 Doğru! Güneş bir yıldızdır; kendi ısı ve ışığını üretir.",
+        fbNo: "Tekrar düşün: Dünya ve Ay ışığı Güneş'ten yansıtır.",
+      },
+    },
+    full: {
+      tasks: [
+        { id: "filter_used", label: "Karasal (İç) veya Gazsal (Dış) gezegen filtresini dene" },
+        { id: "inspect_saturn", label: "Halkalı gazsal gezegen Satürn'ü seç ve incele" },
+        { id: "inspect_jupiter", label: "En büyük gezegen Jüpiter'in bilgi kartını aç" },
+      ],
+      quiz: {
+        q: "Soru: Aşağıdakilerden hangisi karasal gezegenler grubunda yer alır?",
+        options: ["Jüpiter", "Mars", "Neptün"],
+        correctIdx: 1,
+        fbOk: "🎉 Doğru! Merkür, Venüs, Dünya ve Mars karasal gezegenlerdir.",
+        fbNo: "İpucu: Jüpiter, Satürn, Uranüs ve Neptün gazsal gezegenlerdir.",
+      },
+    },
+    eclipse: {
+      tasks: [
+        { id: "eclipse_switch", label: "Güneş Tutulması ve Ay Tutulması arasında geçiş yap" },
+        { id: "eclipse_tilt", label: "Yörünge eğikliğini 4° üzerine çıkarıp tutulmanın bozulmasını gözlemle" },
+        { id: "eclipse_align", label: "Sürgüleri 0°'a getirerek tam tutulma hizasını yakala" },
+      ],
+      quiz: {
+        q: "Soru: Ay, Güneş ile Dünya'nın arasına girdiğinde hangi tutulma gerçekleşir?",
+        options: ["Güneş Tutulması", "Ay Tutulması", "Yıldız Kayması"],
+        correctIdx: 0,
+        fbOk: "🎉 Doğru! Ay araya girip Dünya'ya gölge düşürdüğünde Güneş Tutulması olur.",
+        fbNo: "İpucu: Güneş'ten gelen ışığı Dünya'ya ulaşmadan kesen cisim Ay'dır.",
+      },
+    },
+    space: {
+      tasks: [
+        { id: "space_bulutsu", label: "Bulutsu (Nebula) kartını ve sahnedeki bulut kümesini incele" },
+        { id: "space_galaksi", label: "Galaksi kartına tıklayıp Samanyolu sarmalını gözlemle" },
+        { id: "compare_used", label: "Karşılaştır butonuna basıp Yıldız ve Gezegen farkını incele" },
+      ],
+      quiz: {
+        q: "Soru: Yıldızların doğduğu dev gaz ve toz bulutlarına ne ad verilir?",
+        options: ["Asteroit", "Bulutsu (Nebula)", "Uydu"],
+        correctIdx: 1,
+        fbOk: "🎉 Tebrikler! Yıldızlar bulutsuların (nebula) içinde oluşur.",
+        fbNo: "İpucu: Alt şeritteki ☁️ Bulutsu kartına göz atabilirsin.",
+      },
+    },
+  };
+
+  const completedTasks = new Set();
+  const cfg = TASK_CONFIG[MODE];
+
+  function renderTasks() {
+    const listEl = document.getElementById("task-list");
+    listEl.innerHTML = cfg.tasks.map((t) => {
+      const ok = completedTasks.has(t.id);
+      return `<div class="task-item ${ok ? "done" : ""}"><span>${ok ? "✅" : "⬜"}</span><span>${t.label}</span></div>`;
+    }).join("");
+    const doneCount = cfg.tasks.filter((t) => completedTasks.has(t.id)).length;
+    document.getElementById("task-progress").textContent = `${doneCount} / ${cfg.tasks.length} Tamamlandı`;
+    document.getElementById("btn-tasks").classList.toggle("ok", doneCount === cfg.tasks.length);
+  }
+
+  function markTask(id) {
+    if (!cfg.tasks.some((t) => t.id === id)) return;
+    if (!completedTasks.has(id)) {
+      completedTasks.add(id);
+      renderTasks();
+    }
+  }
+
+  function renderQuiz() {
+    const qz = cfg.quiz;
+    const box = document.getElementById("quiz-box");
+    box.innerHTML = `
+      <div class="quiz-q">${qz.q}</div>
+      <div class="quiz-opts">
+        ${qz.options.map((opt, idx) => `<button type="button" class="quiz-opt" data-qidx="${idx}">${opt}</button>`).join("")}
+      </div>
+      <div class="quiz-fb" id="quiz-fb"></div>
+    `;
+    box.querySelectorAll("[data-qidx]").forEach((btn) => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.qidx);
+        const isOk = idx === qz.correctIdx;
+        box.querySelectorAll("[data-qidx]").forEach((b) => b.classList.remove("correct", "wrong"));
+        btn.classList.add(isOk ? "correct" : "wrong");
+        const fb = document.getElementById("quiz-fb");
+        fb.textContent = isOk ? qz.fbOk : qz.fbNo;
+        fb.style.color = isOk ? "var(--ok)" : "var(--warn)";
+      };
+    });
+  }
+  renderTasks();
+  renderQuiz();
+
+  const taskDrawer = document.getElementById("task-drawer");
+  document.getElementById("btn-tasks").onclick = () => {
+    taskDrawer.hidden = !taskDrawer.hidden;
+    if (MODE === "eclipse" || MODE === "basic") pipView.hidden = !taskDrawer.hidden;
+  };
+  document.getElementById("close-tasks").onclick = () => {
+    taskDrawer.hidden = true;
+    if (MODE === "eclipse" || MODE === "basic") pipView.hidden = false;
+  };
+
+  // Üst Bar Kontrolleri
+  const playBtn = document.getElementById("btn-play");
+  playBtn.onclick = () => {
+    isPlaying = !isPlaying;
+    playBtn.textContent = isPlaying ? "⏸ Durdur" : "▶ Devam Et";
+    playBtn.classList.toggle("active", !isPlaying);
+  };
+
+  function zoomStep(delta) {
+    camState.radius = Math.max(camState.minR, Math.min(camState.maxR, camState.radius + delta));
+    updateCamera();
+  }
+  function bindHoldZoom(btn, delta) {
+    let timer = null;
+    const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+    btn.addEventListener("pointerdown", () => {
+      zoomStep(delta);
+      stop();
+      timer = setInterval(() => zoomStep(delta * 0.6), 70);
+    });
+    btn.addEventListener("pointerup", stop);
+    btn.addEventListener("pointerleave", stop);
+    btn.addEventListener("pointercancel", stop);
+  }
+  bindHoldZoom(document.getElementById("btn-zoom-in"), -10);
+  bindHoldZoom(document.getElementById("btn-zoom-out"), 10);
+  document.getElementById("btn-zoom-wide").onclick = () => {
+    camState.target.set(0, 0, 0);
+    camState.radius = 155;
+    camState.phi = 0.85;
+    updateCamera();
+  };
+  document.getElementById("btn-reset").onclick = () => {
+    camState.theta = defaultCam.theta;
+    camState.phi = defaultCam.phi;
+    camState.radius = defaultCam.radius;
+    camState.target.copy(defaultCam.target);
+    infoCard.hidden = true;
+    btnInfo.classList.remove("active");
+    if (MODE === "eclipse") {
+      eclipseState = { type: "solar", angleDeg: 0, tiltDeg: 0 };
+      document.getElementById("moon-angle").value = "0";
+      document.getElementById("moon-angle-val").textContent = "0°";
+      document.getElementById("moon-tilt").value = "0";
+      document.getElementById("moon-tilt-val").textContent = "0°";
+      document.getElementById("btn-solar-eclipse").classList.add("active");
+      document.getElementById("btn-lunar-eclipse").classList.remove("active");
+      updateEclipseGeometry();
+    }
+    updateCamera();
+  };
+
+  // Animasyon Döngüsü
+  let lastTime = performance.now();
+  let moonAngle = 0;
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (isPlaying) {
+      sunMesh.rotation.y += dt * 0.25;
+      if (MODE !== "eclipse") {
+        activePlanetKeys.forEach((k) => {
+          const d = BODY_DATA[k];
+          const m = planetMeshes[k];
+          if (!m) return;
+          orbitAngles[k] += dt * d.speed * 0.28 * speedMult;
+          m.position.set(Math.cos(orbitAngles[k]) * d.orbit, 0, Math.sin(orbitAngles[k]) * d.orbit);
+          m.rotation.y += dt * 0.7 * speedMult;
+        });
+
+        if (planetMeshes.moon) {
+          moonAngle += dt * BODY_DATA.moon.speed * 0.45 * speedMult;
+          planetMeshes.moon.position.set(
+            Math.cos(moonAngle) * BODY_DATA.moon.orbit,
+            0,
+            Math.sin(moonAngle) * BODY_DATA.moon.orbit
+          );
+          if (MODE === "basic") drawBasicPip(orbitAngles.earth || 0, moonAngle);
+        }
+      } else {
+        eclEarth.rotation.y += dt * 0.5;
+      }
+    }
+
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(animate);
+
+  window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+})();
+</script>
+</body>
+</html>

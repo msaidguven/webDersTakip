@@ -6,13 +6,14 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Calculator, CalendarRange, ChevronRight, LogOut, Menu, MessageSquareHeart, MessageSquarePlus, Moon, Sun, Table2, UserRound, X, type LucideIcon } from 'lucide-react';
+import { Calculator, CalendarRange, ChevronRight, LogOut, Menu, MessageSquareHeart, MessageSquarePlus, MonitorPlay, Moon, Sun, Table2, UserRound, X, type LucideIcon } from 'lucide-react';
 import { useThemeMode } from './ThemeToggle';
 import { BottomSheet } from './ui/BottomSheet';
 import { FeedbackSheet } from './feedback/FeedbackSheet';
 import r from './robotic/robotic.module.css';
 
 const TOOLS: { href: string; label: string; Icon: LucideIcon }[] = [
+  { href: '/simulasyonlar', label: 'Etkileşimli Simülasyonlar', Icon: MonitorPlay },
   { href: '/ders-takip-cizelgesi', label: 'Ders Takip Çizelgesi', Icon: Table2 },
   { href: '/takdir-tesekkur-hesaplama', label: 'Takdir-Teşekkür Hesaplama', Icon: Calculator },
   { href: '/yillik-plan', label: 'Yıllık Plan', Icon: CalendarRange },

@@ -4,7 +4,12 @@
 // kaybolurdu (çocuk için kötü deneyim); o bilgi konu haritasında. Ayrı bir tablo gerekmez.
 import { addDays, istanbulToday, summarizeActivity, type DailyActivity, type ProgressSummary } from './progressActivity';
 
-export type BadgeIcon = 'first' | 'questions' | 'streak' | 'days';
+export type BadgeIcon = 'first' | 'questions' | 'streak' | 'days' | 'top10' | 'podium';
+
+export interface PodiumStats {
+  podiumCount: number;
+  top10Count: number;
+}
 
 export interface Badge {
   id: string;
@@ -17,9 +22,9 @@ export interface Badge {
   remainingLabel: string; // "188 soru" (kazanılmamışlar için)
 }
 
-type Metric = 'totalAnswered' | 'longestStreak' | 'activeDays';
+type Metric = 'totalAnswered' | 'longestStreak' | 'activeDays' | 'top10Count' | 'podiumCount';
 
-const DEFINITIONS: { id: string; title: string; description: string; icon: BadgeIcon; metric: Metric; target: number; unit: string }[] = [
+const DEFINITIONS: { id: string; title: string; description: string; multiDescription?: (n: number) => string; icon: BadgeIcon; metric: Metric; target: number; unit: string }[] = [
   { id: 'first-question', title: 'İlk adım', description: 'İlk sorunu çözdün', icon: 'first', metric: 'totalAnswered', target: 1, unit: 'soru' },
   { id: 'questions-100', title: '100 soru', description: 'Toplam 100 soru çözdün', icon: 'questions', metric: 'totalAnswered', target: 100, unit: 'soru' },
   { id: 'questions-500', title: '500 soru', description: 'Toplam 500 soru çözdün', icon: 'questions', metric: 'totalAnswered', target: 500, unit: 'soru' },
@@ -28,16 +33,45 @@ const DEFINITIONS: { id: string; title: string; description: string; icon: Badge
   { id: 'streak-7', title: '7 günlük seri', description: '7 gün üst üste çalıştın', icon: 'streak', metric: 'longestStreak', target: 7, unit: 'gün' },
   { id: 'streak-30', title: '30 günlük seri', description: '30 gün üst üste çalıştın', icon: 'streak', metric: 'longestStreak', target: 30, unit: 'gün' },
   { id: 'days-30', title: '30 gün', description: 'Toplam 30 farklı gün çalıştın', icon: 'days', metric: 'activeDays', target: 30, unit: 'gün' },
+  {
+    id: 'weekly-top10',
+    title: 'İlk 10',
+    description: "Haftayı ilk 10'da bitirdin",
+    multiDescription: (n) => `${n} kez haftayı ilk 10'da bitirdin`,
+    icon: 'top10',
+    metric: 'top10Count',
+    target: 1,
+    unit: 'hafta',
+  },
+  {
+    id: 'weekly-podium',
+    title: 'Haftalık Podyum',
+    description: "Haftayı ilk 3'te bitirdin",
+    multiDescription: (n) => `${n} kez haftayı ilk 3'te bitirdin`,
+    icon: 'podium',
+    metric: 'podiumCount',
+    target: 1,
+    unit: 'hafta',
+  },
 ];
 
-export function computeBadges(summary: ProgressSummary): Badge[] {
+export function computeBadges(summary: ProgressSummary, podium?: PodiumStats | null): Badge[] {
+  const metrics: Record<Metric, number> = {
+    totalAnswered: summary.totalAnswered,
+    longestStreak: summary.longestStreak,
+    activeDays: summary.activeDays,
+    top10Count: podium?.top10Count ?? 0,
+    podiumCount: podium?.podiumCount ?? 0,
+  };
+
   return DEFINITIONS.map((d) => {
-    const value = summary[d.metric];
+    const value = metrics[d.metric];
     const earned = value >= d.target;
+    const description = earned && value > 1 && d.multiDescription ? d.multiDescription(value) : d.description;
     return {
       id: d.id,
       title: d.title,
-      description: d.description,
+      description,
       icon: d.icon,
       earned,
       progress: earned ? 100 : Math.floor((value / d.target) * 100),

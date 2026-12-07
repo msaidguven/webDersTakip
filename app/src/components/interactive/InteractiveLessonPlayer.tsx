@@ -5,15 +5,18 @@
 // - version === 3 → PlayerV3 (Atom Keşif Dünyası)
 // - version === 2 → PlayerV2 (oyunlaştırılmış yeni deneyim)
 // - version === 1 (veya tanımsız) → InteractiveLessonPlayerV1 (mevcut v1 oynatıcı, hiç bozulmadan)
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Loader2, X } from 'lucide-react';
+import { Loader2, MonitorPlay, X } from 'lucide-react';
 import { retryDynamicImport } from '@/app/src/lib/dynamicRetry';
 import type { HydratedLesson } from '@/app/src/lib/interactiveLesson/types';
 import { isHydratedV2, type HydratedLessonV2 } from '@/app/src/lib/interactiveLesson/typesV2';
 import { isHydratedV3, type HydratedLessonV3 } from '@/app/src/lib/interactiveLesson/typesV3';
+import { resolveTopicSimulation } from '@/app/src/lib/topicSimulations';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
 import { InteractiveLessonErrorBoundary } from './InteractiveLessonErrorBoundary';
+
+const SimulationModal = dynamic(() => import('@/app/src/components/SimulationModal'), { ssr: false });
 
 function PlayerChunkLoading() {
   return (
@@ -44,14 +47,20 @@ const PlayerV3 = dynamic(() => retryDynamicImport(() => import('./v3/PlayerV3'))
   loading: PlayerChunkLoading,
 });
 
-type Props = { topicId: number; adminPreview?: boolean; onClose: () => void };
+type Props = { topicId: number; topicTitle?: string; eyebrowText?: string; adminPreview?: boolean; onClose: () => void };
 type LoadedLesson = (HydratedLesson & { version?: 1 }) | HydratedLessonV2 | HydratedLessonV3;
 
-export default function InteractiveLessonPlayer({ topicId, adminPreview = false, onClose }: Props) {
+export default function InteractiveLessonPlayer({ topicId, topicTitle, eyebrowText, adminPreview = false, onClose }: Props) {
   useDismissOnBack(true, onClose);
   const [lesson, setLesson] = useState<LoadedLesson | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
+  const [simOpen, setSimOpen] = useState(false);
+
+  const simulation = useMemo(
+    () => resolveTopicSimulation({ topicId, topicTitle: topicTitle ?? '', eyebrowText }),
+    [topicId, topicTitle, eyebrowText],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,15 +83,36 @@ export default function InteractiveLessonPlayer({ topicId, adminPreview = false,
 
   if (lesson) {
     return (
-      <InteractiveLessonErrorBoundary onClose={onClose} resetKey={`${topicId}-${reloadTick}`}>
-        {isHydratedV3(lesson) ? (
-          <PlayerV3 lesson={lesson} onClose={onClose} />
-        ) : isHydratedV2(lesson) ? (
-          <PlayerV2 lesson={lesson} onClose={onClose} />
-        ) : (
-          <PlayerV1 topicId={topicId} onClose={onClose} initialLesson={lesson} />
+      <>
+        <InteractiveLessonErrorBoundary onClose={onClose} resetKey={`${topicId}-${reloadTick}`}>
+          {isHydratedV3(lesson) ? (
+            <PlayerV3 lesson={lesson} onClose={onClose} />
+          ) : isHydratedV2(lesson) ? (
+            <PlayerV2 lesson={lesson} onClose={onClose} />
+          ) : (
+            <PlayerV1 topicId={topicId} onClose={onClose} initialLesson={lesson} />
+          )}
+        </InteractiveLessonErrorBoundary>
+        {simulation && (
+          <button
+            type="button"
+            onClick={() => setSimOpen(true)}
+            title={`${simulation.title} (${simulation.subtitle})`}
+            className="fixed bottom-4 right-4 z-[130] inline-flex items-center gap-2 rounded-full border border-indigo-300/60 bg-indigo-600/95 px-3.5 py-2 text-xs font-black text-white shadow-lg backdrop-blur transition-transform hover:scale-105 hover:bg-indigo-700"
+          >
+            <MonitorPlay className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{simulation.title}</span>
+          </button>
         )}
-      </InteractiveLessonErrorBoundary>
+        {simOpen && simulation && (
+          <SimulationModal
+            title={simulation.title}
+            subtitle={simulation.subtitle}
+            src={simulation.src}
+            onClose={() => setSimOpen(false)}
+          />
+        )}
+      </>
     );
   }
 

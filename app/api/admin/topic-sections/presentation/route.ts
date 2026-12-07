@@ -59,6 +59,17 @@ function addEyebrowAndCounter(slide: PptxGenJS.Slide, eyebrowText: string, count
   });
 }
 
+function toPptxTextRuns(text: string): PptxGenJS.TextProps[] {
+  return text
+    .split(/(\*\*[^*]+\*\*)/g)
+    .filter(Boolean)
+    .map((part) =>
+      part.startsWith('**') && part.endsWith('**')
+        ? { text: part.slice(2, -2), options: { bold: true, color: HEADING_COLOR } }
+        : { text: part, options: { color: BODY_COLOR } },
+    );
+}
+
 function addBulletChips(slide: PptxGenJS.Slide, bullets: string[], x: number, y: number, w: number, h: number) {
   if (!bullets.length) {
     slide.addText('(İçerik özetlenemedi — admin panelden kontrol edin)', {
@@ -74,8 +85,8 @@ function addBulletChips(slide: PptxGenJS.Slide, bullets: string[], x: number, y:
       x, y: rowY, w, h: rowH, rectRadius: 0.09, fill: { color: 'F9FAFB' }, line: { color: CARD_BORDER, width: 0.75 },
     });
     slide.addShape('ellipse', { x: x + 0.15, y: rowY + rowH / 2 - 0.06, w: 0.12, h: 0.12, fill: { color: ACCENT_COLOR } });
-    slide.addText(bullet, {
-      x: x + 0.42, y: rowY, w: w - 0.55, h: rowH, fontSize: 14, color: BODY_COLOR, valign: 'middle',
+    slide.addText(toPptxTextRuns(bullet), {
+      x: x + 0.42, y: rowY, w: w - 0.55, h: rowH, fontSize: 14, valign: 'middle',
     });
   });
 }

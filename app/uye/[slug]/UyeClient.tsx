@@ -52,6 +52,8 @@ type PublicProfile = {
   fire_count?: number | null;
   rival_count?: number | null;
   my_reaction?: ReactionKey | null;
+  weekly_podium_count?: number | null;
+  weekly_top10_count?: number | null;
   is_public: boolean;
   is_me: boolean;
 };
@@ -141,17 +143,28 @@ export default function UyeClient({ slug }: { slug: string }) {
     };
   }, [loading, user, supabase, slug, validSlug]);
 
+  const podiumStats = useMemo(
+    () =>
+      card && card !== 'auth_required'
+        ? { podiumCount: card.weekly_podium_count ?? 0, top10Count: card.weekly_top10_count ?? 0 }
+        : null,
+    [card]
+  );
+
   const badges = useMemo(() => {
     if (!card || card === 'auth_required') return null;
-    return computeBadges({
-      last7: { answered: 0, accuracy: null },
-      prev7: { answered: 0, accuracy: null },
-      totalAnswered: card.total_questions,
-      activeDays: card.active_days ?? (card.total_questions > 0 ? 1 : 0),
-      currentStreak: card.current_streak,
-      longestStreak: Math.max(card.longest_streak ?? 0, card.current_streak),
-    });
-  }, [card]);
+    return computeBadges(
+      {
+        last7: { answered: 0, accuracy: null },
+        prev7: { answered: 0, accuracy: null },
+        totalAnswered: card.total_questions,
+        activeDays: card.active_days ?? (card.total_questions > 0 ? 1 : 0),
+        currentStreak: card.current_streak,
+        longestStreak: Math.max(card.longest_streak ?? 0, card.current_streak),
+      },
+      podiumStats
+    );
+  }, [card, podiumStats]);
 
   const shell = (body: React.ReactNode) => (
     <div className={`${roboticFontVars} ${r.root}`}>
@@ -405,6 +418,16 @@ export default function UyeClient({ slug }: { slug: string }) {
               </li>
             )}
             {since && <li className={r.badge}>{since} üyesi</li>}
+            {(card.weekly_podium_count ?? 0) > 0 && (
+              <li className={r.badge} title="Haftayı ilk 3'te bitirme sayısı">
+                🏆 {card.weekly_podium_count}× Podyum
+              </li>
+            )}
+            {(card.weekly_top10_count ?? 0) > 0 && (
+              <li className={r.badge} title="Haftayı ilk 10'da bitirme sayısı">
+                🏅 {card.weekly_top10_count}× İlk 10
+              </li>
+            )}
           </ul>
         </div>
 
@@ -702,6 +725,7 @@ export default function UyeClient({ slug }: { slug: string }) {
         title={card.is_me ? 'Rozetlerim' : 'Rozetler'}
         headingId="uye-rozetler"
         hideLockedProgress={!card.is_me}
+        podiumStats={podiumStats}
       />
     </>
   );

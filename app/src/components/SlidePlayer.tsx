@@ -1,11 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Clock, ListChecks, Maximize2, PartyPopper, Trophy, X, ZoomIn } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Clock, ListChecks, Maximize2, MonitorPlay, PartyPopper, Ruler, Trophy, X, ZoomIn } from 'lucide-react';
 import { sanitizeMathSvg } from '@/app/src/lib/sanitizeSvg';
-import type { SlideDeck } from '@/app/src/lib/topicSlideDeck';
+import type { SlideDeck, SlideKind } from '@/app/src/lib/topicSlideDeck';
+import { resolveTopicSimulation } from '@/app/src/lib/topicSimulations';
 import { trackContentEvent } from '@/app/src/lib/contentUsage';
-import { ClassroomSlideView, revealStepsLeft } from '@/app/src/components/SlideKindViews';
+import { ClassroomSlideView, RichSlideText, revealStepsLeft } from '@/app/src/components/SlideKindViews';
+import {
+  SMART_VISUAL_LABELS,
+  SmartSlideVisual,
+  type SmartVisualKind,
+  type SmartVisualSpec,
+} from '@/app/src/components/slideVisuals/SmartSlideVisuals';
 import { useViewportRemScale } from '@/app/src/hooks/useViewportRemScale';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
 import {
@@ -24,38 +31,15 @@ import {
 
 // Renk paleti, yazı büyütme ve çerçeve test oynatıcısıyla ORTAK — bkz. questionPlayer/QuestionPlayerParts.tsx.
 
-// Görsel/diyagram olmayan section slaytları için dekoratif, konu-nötr bir desen — her slayt
-// bomboş/yazı-yığını gibi hissetmesin diye. Rastgele değil (SSR/hydration'da tutarlı olsun
-// diye slaytKey'e göre deterministik), gerçek bir görselin yerine geçmiyor ama boşluğu
-// renkli/canlı tutuyor.
-function DecorativePattern({ seed, from, to }: { seed: number; from: string; to: string }) {
-  const rings = [0.9, 0.65, 0.4];
-  const rotate = (seed * 37) % 360;
-  return (
-    <svg viewBox="0 0 200 200" className="h-full w-full" style={{ transform: `rotate(${rotate}deg)` }}>
-      <defs>
-        <linearGradient id={`slide-decor-${seed}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={from} />
-          <stop offset="100%" stopColor={to} />
-        </linearGradient>
-      </defs>
-      {rings.map((r, i) => (
-        <circle
-          key={i}
-          cx="100"
-          cy="100"
-          r={80 * r}
-          fill="none"
-          stroke={`url(#slide-decor-${seed})`}
-          strokeWidth={i === rings.length - 1 ? 10 : 3}
-          strokeDasharray={i % 2 === 0 ? '2 10' : undefined}
-          opacity={0.55 - i * 0.12}
-        />
-      ))}
-      <circle cx="100" cy="100" r="22" fill={`url(#slide-decor-${seed})`} opacity={0.85} />
-    </svg>
-  );
-}
+const SLIDE_KIND_LABELS: Record<SlideKind, string> = {
+  cover: 'Kapak',
+  objectives: 'Kazanımlar',
+  concepts: 'Kavramlar',
+  section: 'Konu',
+  activity: 'Etkinlik',
+  summary: 'Özet',
+  discussion: 'Tartışma',
+};
 
 type SlidePlayerProps = {
   deck: SlideDeck;
@@ -83,21 +67,31 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
   // <img src>, diğeri dangerouslySetInnerHTML) lightbox'ın ikisini de büyütebilmesi için tip
   // ayrımı gerekiyor.
   const [lightbox, setLightbox] = useState<{ kind: 'image'; src: string } | { kind: 'svg'; html: string } | null>(null);
-  const [animKey, setAnimKey] = useState(0);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [manualTool, setManualTool] = useState<SmartVisualKind | null>(null);
+  const [simOpen, setSimOpen] = useState(false);
+  const [visualTab, setVisualTab] = useState<'image' | 'svg'>('image');
   const [fontScale, setFontScale] = useState(1);
   const containerRef = useRef<HTMLDivElement>(null);
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen(containerRef);
 
   // Slaytlar bitince ('outro') tebrik ekranı; oradan "Soruları Çöz" konunun testini açar (onStartTest).
   const [phase, setPhase] = useState<'slides' | 'outro'>('slides');
+  const [prevTopicId, setPrevTopicId] = useState(topicId);
   // Deck/konu değişince (embedded SlidePlayer sayfada sabit kalıp deck prop'u değiştiği için)
   // her şeyi baştan başlat — aksi halde önceki konunun ortasında kalınırdı.
-  useEffect(() => {
+  if (topicId !== prevTopicId) {
+    setPrevTopicId(topicId);
     setIndex(0);
     setRevealedCount(1);
     setPhase('slides');
-    setAnimKey((k) => k + 1);
-  }, [topicId]);
+    setOutlineOpen(false);
+    setToolsOpen(false);
+    setManualTool(null);
+    setSimOpen(false);
+    setVisualTab('image');
+  }
 
   // Kullanım ölçümü (admin anasayfası "Slayt ve sesli anlatım kullanımı"): açılış ve sonuna kadar gelme.
   useEffect(() => {
@@ -117,17 +111,18 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
 
 
   const goPrev = useCallback(() => {
+    setOutlineOpen(false);
     if (phase === 'outro') {
       setPhase('slides');
-      setAnimKey((k) => k + 1);
       return;
     }
     setIndex((i) => Math.max(0, i - 1));
     setRevealedCount(1);
-    setAnimKey((k) => k + 1);
+    setVisualTab('image');
   }, [phase]);
 
   const goNext = useCallback(() => {
+    setOutlineOpen(false);
     if (phase === 'outro') {
       onStartTest?.();
       return;
@@ -139,17 +134,18 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
     if (index < total - 1) {
       setIndex((i) => i + 1);
       setRevealedCount(1);
-      setAnimKey((k) => k + 1);
+      setVisualTab('image');
       return;
     }
     setPhase('outro');
-    setAnimKey((k) => k + 1);
   }, [phase, bulletsLeft, index, total, onStartTest]);
 
   const jumpTo = useCallback((i: number) => {
+    setPhase('slides');
     setIndex(i);
     setRevealedCount(1);
-    setAnimKey((k) => k + 1);
+    setVisualTab('image');
+    setOutlineOpen(false);
   }, []);
 
   // Kilitli (henüz açılmamış) bir maddeye tıklayınca o maddeye kadar hepsini aç — "İleri"ye
@@ -167,7 +163,7 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
   // gösteriliyor (kullanıcının 2026-09-22 isteği), bu yüzden swipe da tıklama/"İleri" ile
   // AYNI tek-adım mantığına (goNext) bağlandı; aksi halde bir kaydırma mobildeki tüm madde
   // sayfalarını atlayıp doğrudan slaydın sonuna zıplardı.
-  const { onTouchStart: handleTouchStart, onTouchEnd: handleTouchEnd } = useSwipe(goNext, goPrev, !!lightbox);
+  const { onTouchStart: handleTouchStart, onTouchEnd: handleTouchEnd } = useSwipe(goNext, goPrev, !!lightbox || simOpen);
 
   const isOverlay = variant === 'overlay';
   // Tam ekranda her şey ekran boyutuna orantılı büyür (akıllı tahta); sayfaya gömülü kartta değil.
@@ -205,10 +201,16 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (lightbox) return; // ayrı bir click-outside/X ile kapanıyor, aşağıda ele alınıyor
+        if (simOpen) {
+          setSimOpen(false);
+          return;
+        }
         // Tam ekrandaysak Escape'i tarayıcı zaten fullscreen'den çıkmak için kullanır —
         // sunumu da kapatırsak öğretmen tek Escape'te hem tam ekrandan hem sunumdan çıkar,
         // bu şaşırtıcı olur. Sadece tam ekran değilken sunumu kapat.
         if (!document.fullscreenElement) onClose?.();
+      } else if (simOpen) {
+        return;
       } else if (e.key === 'ArrowLeft') goPrev();
       else if (e.key === 'ArrowRight' || e.key === ' ') goNext();
     };
@@ -217,7 +219,7 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
       document.body.style.overflow = '';
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isOverlay, onClose, goPrev, goNext, lightbox]);
+  }, [isOverlay, onClose, goPrev, goNext, lightbox, simOpen]);
 
   useDismissOnBack(Boolean(lightbox), () => setLightbox(null));
   useEffect(() => {
@@ -231,6 +233,17 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
 
 
   const cleanSvg = useMemo(() => (slide.diagramSvg ? sanitizeMathSvg(slide.diagramSvg) : null), [slide.diagramSvg]);
+  const isMathDeck = useMemo(() => deck.eyebrowText.toLocaleLowerCase('tr-TR').includes('matematik'), [deck.eyebrowText]);
+  const simulation = useMemo(
+    () => resolveTopicSimulation({ topicId, topicTitle: deck.topicTitle, eyebrowText: deck.eyebrowText }),
+    [topicId, deck.topicTitle, deck.eyebrowText],
+  );
+  const manualSmartSpec: SmartVisualSpec | null = useMemo(() => {
+    if (!manualTool) return null;
+    if (manualTool === 'fraction') return { kind: 'fraction', num: 3, den: 4 };
+    if (manualTool === 'numberLine') return { kind: 'numberLine', focus: 2, min: -6, max: 6 };
+    return { kind: 'angle', degrees: 60 };
+  }, [manualTool]);
   const imageOnRight = index % 2 === 0;
   const visualSrc = slide.imageUrl;
 
@@ -251,7 +264,8 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
         variant={variant}
         accent={accent}
         containerRef={containerRef}
-        cardKey={animKey}
+        cardKey={topicId}
+        progress={phase === 'outro' ? 100 : ((index + 1) / total) * 100}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         headerResetKey={`${phase}-${index}`}
@@ -262,7 +276,7 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
             <div className="min-w-0 w-full sm:w-auto">
               {deck.eyebrowText && <PlayerEyebrow text={deck.eyebrowText} accent={accent} fontScale={fontScale} />}
             </div>
-            <div className="flex shrink-0 items-center justify-end gap-1.5">
+            <div className="relative flex shrink-0 items-center justify-end gap-1.5">
               {phase !== 'outro' && (
                 <>
                   {/* Slaytların tamamını izlemeden doğrudan teste geçmek için kısayol
@@ -283,9 +297,56 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
                     </button>
                   )}
                   <FontScaleControl fontScale={fontScale} onChange={setFontScale} badgeStyle={smallBadgeStyle(10)} />
-                  <div className={`text-slate-500 ${PLAYER_BADGE_CLASS}`} style={smallBadgeStyle(11)}>
-                    {index + 1}/{total}
-                  </div>
+                  {simulation && (
+                    <button
+                      type="button"
+                      onClick={() => { setSimOpen((s) => !s); setOutlineOpen(false); setToolsOpen(false); }}
+                      aria-pressed={simOpen}
+                      aria-label={simOpen ? 'Slayta dön' : simulation.title}
+                      title={`${simulation.title} (${simulation.subtitle})`}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2 sm:px-2.5 py-1.5 text-[0.625rem] sm:text-[0.6875rem] font-black shadow-sm transition-colors ${
+                        simOpen
+                          ? 'border-indigo-300 bg-indigo-600 text-white hover:bg-indigo-700'
+                          : 'border-indigo-200 bg-indigo-50/90 text-indigo-700 hover:bg-indigo-100'
+                      }`}
+                    >
+                      {simOpen ? <ArrowLeft className="h-3.5 w-3.5 shrink-0" /> : <MonitorPlay className="h-3.5 w-3.5 shrink-0" />}
+                      <span className="hidden sm:inline" style={smallBadgeStyle(11)}>
+                        {simOpen ? 'Slayta Dön' : simulation.title}
+                      </span>
+                    </button>
+                  )}
+                  {slide.kind === 'section' && isMathDeck && !simOpen && (
+                    <button
+                      type="button"
+                      onClick={() => { setToolsOpen((t) => !t); setOutlineOpen(false); }}
+                      aria-expanded={toolsOpen}
+                      aria-label="Tahta araçları"
+                      title="İnteraktif tahta aracı"
+                      className={`hidden sm:inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-[0.6875rem] font-black shadow-sm transition-colors ${
+                        manualTool
+                          ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 bg-white/90 text-slate-500 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Ruler className="h-3.5 w-3.5 shrink-0" />
+                      <span className="hidden md:inline" style={smallBadgeStyle(11)}>
+                        {manualTool ? SMART_VISUAL_LABELS[manualTool] : 'Araçlar'}
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => { setOutlineOpen((o) => !o); setToolsOpen(false); }}
+                    aria-expanded={outlineOpen}
+                    aria-label="Slayt içindekiler"
+                    title="Slayt listesini aç"
+                    className={`inline-flex items-center gap-1 text-slate-600 transition-colors hover:bg-slate-100 ${PLAYER_BADGE_CLASS}`}
+                    style={smallBadgeStyle(11)}
+                  >
+                    <span>{index + 1}/{total}</span>
+                    <ChevronDown className={`h-3 w-3 transition-transform ${outlineOpen ? 'rotate-180' : ''}`} />
+                  </button>
                 </>
               )}
               {isOverlay ? (
@@ -300,6 +361,70 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
                 >
                   <Maximize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </button>
+              )}
+
+              {toolsOpen && phase !== 'outro' && (
+                <div className="absolute right-0 top-full z-40 mt-2 w-52 rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-xl backdrop-blur-md">
+                  {(Object.keys(SMART_VISUAL_LABELS) as SmartVisualKind[]).map((kind) => {
+                    const active = manualTool === kind;
+                    return (
+                      <button
+                        key={kind}
+                        type="button"
+                        onClick={() => {
+                          setManualTool(active ? null : kind);
+                          setToolsOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition-colors ${
+                          active ? 'font-black text-slate-900' : 'font-semibold text-slate-600 hover:bg-slate-100/80'
+                        }`}
+                        style={active ? { background: accent.soft } : undefined}
+                      >
+                        <span>{SMART_VISUAL_LABELS[kind]}</span>
+                        {active && <span className="text-[0.625rem] font-black" style={{ color: accent.bar }}>Açık</span>}
+                      </button>
+                    );
+                  })}
+                  {manualTool && (
+                    <button
+                      type="button"
+                      onClick={() => { setManualTool(null); setToolsOpen(false); }}
+                      className="mt-1 w-full rounded-xl border-t border-slate-100 px-3 py-1.5 text-left text-[0.6875rem] font-bold text-slate-400 hover:text-slate-600"
+                    >
+                      Aracı kapat
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {outlineOpen && phase !== 'outro' && (
+                <div className="absolute right-0 top-full z-40 mt-2 w-72 max-h-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-xl backdrop-blur-md">
+                  {deck.slides.map((sl, i) => {
+                    const active = i === index;
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => jumpTo(i)}
+                        className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors ${
+                          active ? 'font-black text-slate-900' : 'font-semibold text-slate-600 hover:bg-slate-100/80'
+                        }`}
+                        style={active ? { background: accent.soft } : undefined}
+                      >
+                        <span
+                          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[0.625rem] font-black text-white"
+                          style={{ background: active ? `linear-gradient(135deg, ${accent.from}, ${accent.to})` : 'rgb(148 163 184)' }}
+                        >
+                          {i + 1}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate">{sl.heading}</span>
+                        <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[0.5625rem] font-bold text-slate-500">
+                          {SLIDE_KIND_LABELS[sl.kind]}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </div>
           </div>
@@ -318,196 +443,288 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
               zaten vardı ama görünürlüğü zayıftı). Artık mobilde iki ayrı, ferah satır:
               rozet KENDİ satırında tek satıra kırpılıyor (truncate), kontroller altında tam
               genişlikte kendi satırını kaplıyor. sm+ ekranda eskisi gibi tek satır. */}
-          {phase === 'outro' ? (
-            <div className="relative flex flex-1 min-h-0 flex-col items-center justify-center gap-4 overflow-y-auto px-6 py-4 text-center" style={{ background: `linear-gradient(135deg, ${accent.from}22, white 55%)` }}>
-              <div
-                className="relative z-[1] flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full shadow-lg shrink-0"
-                style={{ background: `linear-gradient(135deg, ${accent.from}, ${accent.to})` }}
-              >
-                <Trophy className="h-8 w-8 sm:h-10 sm:w-10 text-white" />
-              </div>
-              <h2 className="relative z-[1] text-xl sm:text-3xl font-black text-slate-800" style={slideTextStyle(1.875, 1.2)}>
-                <PartyPopper className="mr-2 inline h-5 w-5 sm:h-7 sm:w-7 text-amber-500" />
-                Tebrikler, konuyu tamamladın!
-              </h2>
-              <p className="relative z-[1] max-w-md text-sm sm:text-base font-medium text-slate-500" style={slideTextStyle(1, 1.4)}>
-                {deck.topicTitle} konusunu baştan sona bitirdin. Şimdi öğrendiklerini sorularla pekiştirmeye ne dersin?
-              </p>
-              {onStartTest && (
-                <button
-                  type="button"
-                  onClick={onStartTest}
-                  className="relative z-[1] mt-1 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-black text-white shadow-lg transition-transform hover:scale-105"
-                  style={{ background: `linear-gradient(135deg, ${accent.from}, ${accent.to})` }}
-                >
-                  Soruları Çöz →
-                </button>
-              )}
-            </div>
-          ) : slide.kind === 'cover' ? (
-            <div
-              className="relative flex flex-1 min-h-0 items-center gap-6 overflow-y-auto px-6 sm:px-12 py-4 sm:py-2"
-              style={{ background: `linear-gradient(135deg, ${accent.from}22, white 55%)` }}
-            >
-              <div className={slide.imageUrl ? 'relative z-[1] flex-1 min-w-0' : 'relative z-[1] w-full'}>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-800 leading-tight" style={slideTextStyle(1.875, 1.15)}>{slide.heading}</h1>
-                {slide.subtitle && <p className="mt-3 text-base text-slate-500 font-medium max-w-xl" style={slideTextStyle(1, 1.4)}>{slide.subtitle}</p>}
-                {deck.estimatedMinutes ? (
-                  <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/80 px-3 py-1 text-xs font-black text-slate-500 shadow-sm" style={slideTextStyle(0.75, 1.3)}>
-                    <Clock className="h-3.5 w-3.5" /> Yaklaşık {deck.estimatedMinutes} dk · {total} slayt
-                  </p>
-                ) : null}
-              </div>
-              {slide.imageUrl ? (
-                <button
-                  type="button"
-                  onClick={() => setLightbox({ kind: 'image', src: slide.imageUrl! })}
-                  className="group relative z-[1] hidden sm:flex h-[72%] aspect-square shrink-0 items-center justify-center rounded-2xl p-1.5 shadow-lg cursor-zoom-in"
-                  style={{ background: `linear-gradient(135deg, ${accent.from}, ${accent.to})` }}
-                >
-                  <div className="flex h-full w-full items-center justify-center rounded-xl bg-white p-3">
-                    <img src={slide.imageUrl} alt={slide.heading} className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105" />
-                  </div>
-                  <ZoomIn className="absolute bottom-2 right-2 h-6 w-6 rounded-md bg-black/40 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100" />
-                </button>
-              ) : (
-                <div className="animate-float-slow relative z-[1] hidden sm:flex h-[65%] aspect-square shrink-0 items-center justify-center opacity-90">
-                  <DecorativePattern seed={index + 1} from={accent.from} to={accent.to} />
+          {simOpen && simulation ? (
+            <div className="flex flex-1 min-h-0 flex-col bg-slate-50">
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <MonitorPlay className="h-4 w-4 shrink-0" style={{ color: accent.bar }} />
+                  <span className="truncate font-black text-slate-800">{simulation.title}</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[0.6875rem] font-bold text-slate-600">
+                    {simulation.subtitle}
+                  </span>
                 </div>
-              )}
+                <button
+                  type="button"
+                  onClick={() => setSimOpen(false)}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[0.6875rem] font-black text-slate-600 hover:bg-slate-100"
+                >
+                  <ArrowLeft className="h-3 w-3" /> Slayta Dön
+                </button>
+              </div>
+              <iframe
+                src={simulation.src}
+                title={`${simulation.title} — ${simulation.subtitle}`}
+                sandbox="allow-scripts allow-same-origin allow-modals"
+                className="w-full flex-1 min-h-0 border-0 bg-white"
+              />
             </div>
-          ) : slide.kind !== 'section' ? (
-            <ClassroomSlideView slide={slide} accent={accent} revealedCount={revealedCount} onReveal={revealToStep} textStyle={slideTextStyle} />
           ) : (
-            <div className="relative flex flex-1 min-h-0 flex-col px-4 sm:px-8 pt-2 pb-4 sm:pb-8">
-              <h2 className="text-lg sm:text-2xl font-black text-slate-800 mb-3 sm:mb-5 shrink-0" style={slideTextStyle(1.5, 1.25)}>{slide.heading}</h2>
-              <div className={`relative z-[1] flex flex-1 min-h-0 gap-4 ${!imageOnRight ? 'flex-row-reverse' : ''}`}>
-                {/* Madde listesi büyük font'ta sığmayabilir — eskiden zoom kartın dışına taşırıp
-                    kırpıyordu, artık kendi içinde dikey kayabiliyor (kullanıcının 2026-09-21
-                    "scroll ekle" isteği). */}
-                {/* justify-center + overflow-y-auto birlikte kullanılınca taşan ilk madde(ler)
-                    scroll alanının ÜSTÜNE (görünmeyen tarafa) denk geliyordu — kullanıcı ilk
-                    maddenin "kaybolduğunu" düşünüyordu (2026-09-21). justify-start ile liste
-                    her zaman baştan görünür, kısa listelerde de üstte başlaması kabul edilebilir
-                    bir görünüm. Bu liste artık sadece MASAÜSTÜ (sm+) — mobil için aşağıdaki
-                    tek-madde görünümüne bakın. */}
-                <div className="hidden sm:flex flex-1 min-w-0 flex-col gap-2.5 justify-start overflow-y-auto py-1">
-                  {slide.bullets.length ? (
-                    slide.bullets.map((bullet, i) => {
-                      const revealed = i < revealedCount;
-                      const isNextUp = i === revealedCount;
-                      return (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => revealUpTo(i)}
-                          disabled={revealed}
-                          className={`flex items-center gap-3 rounded-2xl border px-4 py-2.5 text-left transition-all duration-300 ${
-                            revealed
-                              ? 'opacity-100 translate-y-0 shadow-sm'
-                              : isNextUp
-                                ? 'opacity-40 cursor-pointer hover:opacity-70'
-                                : 'opacity-0 -translate-y-1.5 pointer-events-none'
-                          }`}
-                          style={{
-                            borderColor: revealed ? `${accent.bar}33` : 'transparent',
-                            background: revealed ? `linear-gradient(90deg, ${accent.soft}, white)` : 'transparent',
-                          }}
-                        >
-                          <span
-                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-black text-white shadow"
-                            style={{ background: `linear-gradient(135deg, ${accent.from}, ${accent.to})` }}
-                          >
-                            {i + 1}
-                          </span>
-                          <span className="text-sm font-medium text-slate-700 leading-snug" style={slideTextStyle(0.875, 1.4)}>{bullet}</span>
-                        </button>
-                      );
-                    })
-                  ) : (
-                    <p className="text-sm italic text-slate-400">İçerik özetlenemedi</p>
-                  )}
-                </div>
-
-                {/* Mobil: maddeler artık alt alta BİRİKMİYOR — her dokunuşta ("İleri"/swipe,
-                    ikisi de goNext'e bağlı) sadece o an açık olan TEK madde, büyük ve
-                    ortalanmış yazıyla tam ekran gösteriliyor. revealedCount zaten "kaçıncı
-                    madde açıldı" sayacı (masaüstündeki kademeli açılmayla AYNI state) — burada
-                    "şu an gösterilecek madde" olarak yeniden kullanılıyor. Bu, tek maddelik
-                    slaytlarda ekranın bomboş/yazının cılız görünmesi sorununu da çözüyor
-                    (kullanıcının 2026-09-22 şikayeti): artık kaç madde olursa olsun mobilde
-                    her zaman TEK bir madde, ekranı dolduracak boyutta gösteriliyor. */}
-                <div className="flex sm:hidden flex-1 min-w-0 flex-col items-center justify-center gap-4 px-2 text-center">
-                  {slide.bullets.length ? (
-                    (() => {
-                      const i = Math.min(revealedCount - 1, slide.bullets.length - 1);
-                      return (
-                        <>
-                          <span
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-black text-white shadow"
-                            style={{ background: `linear-gradient(135deg, ${accent.from}, ${accent.to})` }}
-                          >
-                            {i + 1}
-                          </span>
-                          <p className="text-lg font-bold leading-snug text-slate-700" style={slideTextStyle(1.25, 1.5)}>
-                            {slide.bullets[i]}
-                          </p>
-                          {slide.bullets.length > 1 && (
-                            <span className="text-[0.6875rem] font-black uppercase tracking-wide text-slate-400">
-                              {i + 1} / {slide.bullets.length}
-                            </span>
-                          )}
-                        </>
-                      );
-                    })()
-                  ) : (
-                    <p className="text-sm italic text-slate-400">İçerik özetlenemedi</p>
-                  )}
-                </div>
-
+          <div key={`${phase}-${index}`} className="animate-slide-content-in flex flex-1 min-h-0 flex-col">
+            {phase === 'outro' ? (
+              <div className="relative flex flex-1 min-h-0 flex-col items-center justify-center gap-4 overflow-y-auto px-6 py-4 text-center" style={{ background: `radial-gradient(circle at 50% 25%, ${accent.soft}90, transparent 70%)` }}>
                 <div
-                  className="hidden sm:flex w-[38%] shrink-0 items-center justify-center rounded-2xl p-1.5 overflow-hidden shadow-sm"
-                  style={{ background: `linear-gradient(135deg, ${accent.from}30, ${accent.to}18)` }}
+                  className="relative z-[1] flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full shadow-lg shrink-0"
+                  style={{ background: `linear-gradient(135deg, ${accent.from}, ${accent.to})` }}
                 >
-                  {visualSrc ? (
-                    <button
-                      type="button"
-                      onClick={() => setLightbox({ kind: 'image', src: visualSrc })}
-                      className="light group relative h-full w-full flex items-center justify-center rounded-xl bg-white p-3 cursor-zoom-in overflow-hidden"
-                    >
-                      <img src={visualSrc} alt={slide.heading} className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105" />
-                      <ZoomIn className="absolute bottom-2 right-2 h-5 w-5 rounded-md bg-black/40 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100" />
-                    </button>
-                  ) : cleanSvg ? (
-                    <button
-                      type="button"
-                      onClick={() => setLightbox({ kind: 'svg', html: cleanSvg })}
-                      className="group relative h-full w-full flex items-center justify-center rounded-xl bg-white p-3 cursor-zoom-in overflow-hidden"
-                    >
-                      <div
-                        className="h-full w-full transition-transform duration-300 group-hover:scale-105 [&_svg]:h-full [&_svg]:w-full"
-                        dangerouslySetInnerHTML={{ __html: cleanSvg }}
-                      />
-                      <ZoomIn className="absolute bottom-2 right-2 h-5 w-5 rounded-md bg-black/40 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100" />
-                    </button>
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center p-4 opacity-80">
-                      <DecorativePattern seed={index + 1} from={accent.from} to={accent.to} />
-                    </div>
-                  )}
+                  <Trophy className="h-8 w-8 sm:h-10 sm:w-10 text-white" />
                 </div>
+                <h2 className="relative z-[1] text-xl sm:text-3xl font-black text-slate-800" style={slideTextStyle(1.875, 1.2)}>
+                  <PartyPopper className="mr-2 inline h-5 w-5 sm:h-7 sm:w-7 text-amber-500" />
+                  Tebrikler, konuyu tamamladın!
+                </h2>
+                <p className="relative z-[1] max-w-md text-sm sm:text-base font-medium text-slate-500" style={slideTextStyle(1, 1.4)}>
+                  {deck.topicTitle} konusunu baştan sona bitirdin. Şimdi öğrendiklerini sorularla pekiştirmeye ne dersin?
+                </p>
+                {onStartTest && (
+                  <button
+                    type="button"
+                    onClick={onStartTest}
+                    className="relative z-[1] mt-1 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-black text-white shadow-lg transition-transform hover:scale-105"
+                    style={{ background: `linear-gradient(135deg, ${accent.from}, ${accent.to})` }}
+                  >
+                    Soruları Çöz →
+                  </button>
+                )}
               </div>
-              {showTip && deck.tip && (
-                <div className="relative z-[1] mt-3 shrink-0 rounded-xl border border-[#F5C453] bg-gradient-to-r from-[#FFF7E6] to-[#FFEFC9] px-3 sm:px-4 py-2 sm:py-3 text-xs shadow-sm" style={slideTextStyle(0.75, 1.35)}>
-                  <span className="font-black text-amber-800">💡 {deck.tip.title}: </span>
-                  <span className="text-amber-900">{deck.tip.content}</span>
+            ) : slide.kind === 'cover' ? (
+              <div
+                className={`relative flex flex-1 min-h-0 items-center gap-6 overflow-y-auto px-6 sm:px-12 py-4 sm:py-2 ${
+                  slide.imageUrl ? '' : 'justify-center text-center'
+                }`}
+                style={{ background: `radial-gradient(circle at 20% 25%, ${accent.soft}95, transparent 65%)` }}
+              >
+                <div className={slide.imageUrl ? 'relative z-[1] flex-1 min-w-0' : 'relative z-[1] max-w-3xl'}>
+                  <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-800 leading-tight" style={slideTextStyle(1.875, 1.15)}>{slide.heading}</h1>
+                  {slide.subtitle && (
+                    <p className={`mt-3 text-base text-slate-500 font-medium ${slide.imageUrl ? 'max-w-xl' : 'mx-auto max-w-2xl'}`} style={slideTextStyle(1, 1.45)}>
+                      {slide.subtitle}
+                    </p>
+                  )}
+                  {deck.estimatedMinutes ? (
+                    <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1.5 text-xs font-black text-slate-600 shadow-sm" style={slideTextStyle(0.75, 1.3)}>
+                      <Clock className="h-3.5 w-3.5" style={{ color: accent.bar }} /> Yaklaşık {deck.estimatedMinutes} dk · {total} slayt
+                    </p>
+                  ) : null}
                 </div>
-              )}
-            </div>
+                {slide.imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setLightbox({ kind: 'image', src: slide.imageUrl! })}
+                    className="light group relative z-[1] hidden sm:flex h-[74%] aspect-square shrink-0 items-center justify-center rounded-2xl border bg-white p-3 shadow-md cursor-zoom-in overflow-hidden"
+                    style={{ borderColor: `${accent.bar}26` }}
+                  >
+                    <img src={slide.imageUrl} alt={slide.heading} className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105" />
+                    <ZoomIn className="absolute bottom-2.5 right-2.5 h-6 w-6 rounded-md bg-black/45 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100" />
+                  </button>
+                )}
+              </div>
+            ) : slide.kind !== 'section' ? (
+              <ClassroomSlideView slide={slide} accent={accent} revealedCount={revealedCount} onReveal={revealToStep} textStyle={slideTextStyle} />
+            ) : (() => {
+              const activeSmartSpec = manualSmartSpec;
+              const hasVisual = Boolean(visualSrc || cleanSvg || activeSmartSpec);
+              const hasBothVisuals = Boolean(!activeSmartSpec && visualSrc && cleanSvg);
+              const showSvg = Boolean(cleanSvg && (!visualSrc || visualTab === 'svg'));
+              const useTwoColCards = !hasVisual && slide.bullets.length >= 3;
+              const recapBanner = !showTip ? (slide.recap?.warning || slide.recap?.note || null) : null;
+              const isWarningBanner = !showTip && Boolean(slide.recap?.warning);
+              return (
+                <div className="relative flex flex-1 min-h-0 flex-col px-4 sm:px-8 pt-2 pb-4 sm:pb-6">
+                  <div className="mb-3 sm:mb-4 flex shrink-0 flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg sm:text-2xl font-black tracking-tight text-slate-800" style={slideTextStyle(1.5, 1.25)}>{slide.heading}</h2>
+                    {slide.recap?.tags?.length ? (
+                      <div className="hidden sm:flex flex-wrap items-center gap-1.5">
+                        {slide.recap.tags.map((tag, ti) => (
+                          <span
+                            key={ti}
+                            className="rounded-full border px-2.5 py-0.5 text-[0.6875rem] font-bold text-slate-600"
+                            style={{ borderColor: `${accent.bar}30`, background: `${accent.soft}80` }}
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                  <div className={`relative z-[1] flex flex-1 min-h-0 gap-4 sm:gap-6 ${hasVisual && !imageOnRight ? 'flex-row-reverse' : ''}`}>
+                    {/* Madde listesi büyük font'ta sığmayabilir — kendi içinde dikey kayabiliyor. */}
+                    <div
+                      className={`hidden sm:flex flex-1 min-w-0 flex-col justify-start overflow-y-auto py-1 ${
+                        useTwoColCards ? '' : hasVisual ? 'gap-2.5' : 'gap-3 max-w-4xl'
+                      }`}
+                    >
+                      {slide.bullets.length ? (
+                        <div className={useTwoColCards ? 'grid grid-cols-2 gap-3' : 'flex flex-col gap-2.5'}>
+                          {slide.bullets.map((bullet, i) => {
+                            const revealed = i < revealedCount;
+                            const isCurrent = i === revealedCount - 1;
+                            const isNextUp = i === revealedCount;
+                            return (
+                              <button
+                                key={i}
+                                type="button"
+                                onClick={() => revealUpTo(i)}
+                                disabled={revealed}
+                                className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-left transition-all duration-300 ${
+                                  revealed
+                                    ? isCurrent
+                                      ? 'opacity-100 translate-y-0 shadow-md'
+                                      : 'opacity-90 translate-y-0 shadow-sm'
+                                    : isNextUp
+                                      ? 'opacity-45 cursor-pointer hover:opacity-75'
+                                      : 'opacity-0 -translate-y-1.5 pointer-events-none'
+                                }`}
+                                style={{
+                                  borderColor: revealed ? (isCurrent ? `${accent.bar}55` : `${accent.bar}24`) : 'transparent',
+                                  borderLeftWidth: revealed && isCurrent ? '4px' : undefined,
+                                  borderLeftColor: revealed && isCurrent ? accent.bar : undefined,
+                                  background: revealed
+                                    ? isCurrent
+                                      ? `linear-gradient(120deg, ${accent.soft}90, white 70%)`
+                                      : 'rgba(255,255,255,0.92)'
+                                    : 'transparent',
+                                }}
+                              >
+                                <span
+                                  className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[0.6875rem] font-black text-white shadow-sm"
+                                  style={{ background: `linear-gradient(135deg, ${accent.from}, ${accent.to})` }}
+                                >
+                                  {i + 1}
+                                </span>
+                                <span className="text-sm sm:text-[0.9375rem] font-medium text-slate-700 leading-snug" style={slideTextStyle(0.9375, 1.45)}>
+                                  <RichSlideText text={bullet} accentColor={accent.bar} />
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="text-sm italic text-slate-400">İçerik özetlenemedi</p>
+                      )}
+                    </div>
+
+                    {/* Mobil: her dokunuşta tek madde tam ekran odak */}
+                    <div className="flex sm:hidden flex-1 min-w-0 flex-col items-center justify-center gap-4 px-2 text-center">
+                      {slide.bullets.length ? (
+                        (() => {
+                          const i = Math.min(revealedCount - 1, slide.bullets.length - 1);
+                          return (
+                            <>
+                              <span
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black text-white shadow"
+                                style={{ background: `linear-gradient(135deg, ${accent.from}, ${accent.to})` }}
+                              >
+                                {i + 1}
+                              </span>
+                              <p className="text-lg font-bold leading-snug text-slate-700" style={slideTextStyle(1.25, 1.5)}>
+                                <RichSlideText text={slide.bullets[i]} accentColor={accent.bar} />
+                              </p>
+                              {slide.bullets.length > 1 && (
+                                <span className="text-[0.6875rem] font-black uppercase tracking-wide text-slate-400">
+                                  {i + 1} / {slide.bullets.length}
+                                </span>
+                              )}
+                            </>
+                          );
+                        })()
+                      ) : (
+                        <p className="text-sm italic text-slate-400">İçerik özetlenemedi</p>
+                      )}
+                    </div>
+
+                    {hasVisual && (
+                      <div
+                        className="hidden sm:flex w-[38%] shrink-0 flex-col rounded-2xl border bg-white shadow-sm overflow-hidden"
+                        style={{ borderColor: `${accent.bar}26` }}
+                      >
+                        {hasBothVisuals && (
+                          <div className="flex shrink-0 items-center justify-center gap-1 border-b border-slate-100 bg-slate-50/70 px-2 py-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setVisualTab('image')}
+                              className={`rounded-lg px-2.5 py-1 text-[0.6875rem] font-black transition-colors ${
+                                !showSvg ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                              }`}
+                            >
+                              Görsel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setVisualTab('svg')}
+                              className={`rounded-lg px-2.5 py-1 text-[0.6875rem] font-black transition-colors ${
+                                showSvg ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                              }`}
+                            >
+                              Diyagram
+                            </button>
+                          </div>
+                        )}
+                        <div className="flex flex-1 min-h-0 items-center justify-center">
+                          {activeSmartSpec ? (
+                            <SmartSlideVisual spec={activeSmartSpec} accent={accent} />
+                          ) : showSvg && cleanSvg ? (
+                            <button
+                              type="button"
+                              onClick={() => setLightbox({ kind: 'svg', html: cleanSvg })}
+                              className="light group relative h-full w-full flex items-center justify-center bg-white p-3 cursor-zoom-in overflow-hidden"
+                            >
+                              <div
+                                className="h-full w-full transition-transform duration-300 group-hover:scale-105 [&_svg]:h-full [&_svg]:w-full"
+                                dangerouslySetInnerHTML={{ __html: cleanSvg }}
+                              />
+                              <ZoomIn className="absolute bottom-2.5 right-2.5 h-5 w-5 rounded-md bg-black/45 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100" />
+                            </button>
+                          ) : visualSrc ? (
+                            <button
+                              type="button"
+                              onClick={() => setLightbox({ kind: 'image', src: visualSrc })}
+                              className="light group relative h-full w-full flex items-center justify-center bg-white p-3 cursor-zoom-in overflow-hidden"
+                            >
+                              <img src={visualSrc} alt={slide.heading} className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105" />
+                              <ZoomIn className="absolute bottom-2.5 right-2.5 h-5 w-5 rounded-md bg-black/45 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100" />
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  {showTip && deck.tip ? (
+                    <div className="relative z-[1] mt-3 shrink-0 rounded-xl border border-[#F5C453] bg-gradient-to-r from-[#FFF7E6] to-[#FFEFC9] px-3 sm:px-4 py-2 sm:py-2.5 text-xs shadow-sm" style={slideTextStyle(0.75, 1.35)}>
+                      <span className="font-black text-amber-800">💡 {deck.tip.title}: </span>
+                      <span className="text-amber-900">{deck.tip.content}</span>
+                    </div>
+                  ) : recapBanner ? (
+                    <div
+                      className={`relative z-[1] mt-3 shrink-0 rounded-xl border px-3 sm:px-4 py-2 sm:py-2.5 text-xs shadow-sm ${
+                        isWarningBanner
+                          ? 'border-rose-200 bg-rose-50/90 text-rose-900'
+                          : 'border-sky-200 bg-sky-50/90 text-sky-900'
+                      }`}
+                      style={slideTextStyle(0.75, 1.35)}
+                    >
+                      <span className="font-black">{isWarningBanner ? '⚠️ Dikkat: ' : '📌 Not: '}</span>
+                      <RichSlideText text={recapBanner} />
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })()}
+          </div>
           )}
 
           {/* İleri/geri okları artık ekranın kenarlarında havada değil, slaydın kendi alt
               çubuğunda — nokta göstergesiyle aynı satırda (kullanıcının 2026-09-21 isteği). */}
+          {!simOpen && (
           <div className={PLAYER_NAV_ROW_CLASS}>
             <button
               type="button"
@@ -520,20 +737,25 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
             </button>
 
             {phase !== 'outro' ? (
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                {deck.slides.map((_, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => jumpTo(i)}
-                    aria-label={`${i + 1}. slayta git`}
-                    className="h-1.5 rounded-full transition-all duration-300"
-                    style={{
-                      width: i === index ? '1.75rem' : '0.5rem',
-                      background: i === index ? `linear-gradient(90deg, ${accent.from}, ${accent.to})` : inactiveDotColor,
-                    }}
-                  />
-                ))}
+              <div className="flex items-center gap-2.5">
+                <span className="hidden sm:inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[0.625rem] font-black uppercase tracking-wider text-slate-500">
+                  {SLIDE_KIND_LABELS[slide.kind]}
+                </span>
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  {deck.slides.map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => jumpTo(i)}
+                      aria-label={`${i + 1}. slayta git`}
+                      className="h-1.5 rounded-full transition-all duration-300"
+                      style={{
+                        width: i === index ? '1.75rem' : '0.5rem',
+                        background: i === index ? `linear-gradient(90deg, ${accent.from}, ${accent.to})` : inactiveDotColor,
+                      }}
+                    />
+                  ))}
+                </div>
               </div>
             ) : null}
 
@@ -548,6 +770,7 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
               <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
             </button>
           </div>
+          )}
       </PlayerFrame>
 
       {lightbox && (

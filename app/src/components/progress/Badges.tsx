@@ -3,13 +3,22 @@
 // Rozetler (İlerlemem ve Üye Profil Kartı için TEK ortak bileşen — bkz. GEMINI.md Kural 5).
 // Kurallar lib/badges.ts'te; mobilde 4 sütun kompakt ızgara, masaüstünde açıklamalı kartlar.
 import { useMemo } from 'react';
-import { CalendarCheck, Flame, Footprints, Lock, Trophy, type LucideIcon } from 'lucide-react';
+import useSWR from 'swr';
+import { CalendarCheck, Crown, Flame, Footprints, Lock, Medal, Trophy, type LucideIcon } from 'lucide-react';
+import { useAuth } from '@/app/src/context/AuthContext';
 import { useProgressActivity } from '@/app/src/hooks/useProgressActivity';
 import { summarizeActivity } from '@/app/src/lib/progressActivity';
-import { computeBadges, type Badge, type BadgeIcon } from '@/app/src/lib/badges';
+import { computeBadges, type Badge, type BadgeIcon, type PodiumStats } from '@/app/src/lib/badges';
 import r from '../robotic/robotic.module.css';
 
-const ICONS: Record<BadgeIcon, LucideIcon> = { first: Footprints, questions: Trophy, streak: Flame, days: CalendarCheck };
+const ICONS: Record<BadgeIcon, LucideIcon> = {
+  first: Footprints,
+  questions: Trophy,
+  streak: Flame,
+  days: CalendarCheck,
+  top10: Medal,
+  podium: Crown,
+};
 
 // Kazanılan rozetler her biri farklı renkte; kazanılmamışlar sakin gri.
 const EARNED: Record<BadgeIcon, string> = {
@@ -17,6 +26,8 @@ const EARNED: Record<BadgeIcon, string> = {
   questions: 'from-amber-400 to-orange-500 shadow-orange-500/30',
   streak: 'from-rose-500 to-fuchsia-600 shadow-rose-500/30',
   days: 'from-emerald-400 to-teal-500 shadow-emerald-500/30',
+  top10: 'from-sky-400 to-cyan-600 shadow-sky-500/30',
+  podium: 'from-yellow-400 via-amber-500 to-orange-500 shadow-amber-500/35',
 };
 
 export interface BadgesListProps {
@@ -25,6 +36,7 @@ export interface BadgesListProps {
   headingId?: string;
   /** Başka bir üyenin kartında kilitli rozetlerin ham eksik sayıları gizlenir, kendi ekranında ilerleme çubuğu gösterilir. */
   hideLockedProgress?: boolean;
+  podiumStats?: PodiumStats | null;
 }
 
 export function BadgesList({
@@ -32,6 +44,7 @@ export function BadgesList({
   title = 'Rozetlerim',
   headingId = 'rozetlerim',
   hideLockedProgress = false,
+  podiumStats = null,
 }: BadgesListProps) {
   const earnedCount = badges?.filter((b) => b.earned).length ?? 0;
 
@@ -41,17 +54,29 @@ export function BadgesList({
         <h2 id={headingId} className={`scroll-mt-28 text-lg font-bold tracking-tight text-default uppercase sm:text-xl ${r.display}`}>
           {title}
         </h2>
-        {badges && (
-          <span className={r.badge}>
-            {earnedCount} / {badges.length} kazanıldı
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {podiumStats && podiumStats.podiumCount > 0 && (
+            <span className={r.badge} title="Haftayı ilk 3'te bitirme sayısı">
+              🏆 {podiumStats.podiumCount}× Podyum
+            </span>
+          )}
+          {podiumStats && podiumStats.top10Count > 0 && (
+            <span className={r.badge} title="Haftayı ilk 10'da bitirme sayısı">
+              🏅 {podiumStats.top10Count}× İlk 10
+            </span>
+          )}
+          {badges && (
+            <span className={r.badge}>
+              {earnedCount} / {badges.length} kazanıldı
+            </span>
+          )}
+        </div>
       </div>
 
       {!badges ? (
         <div aria-busy="true" aria-label="Rozetler yükleniyor" className="h-40 animate-pulse rounded-2xl bg-surface-elevated" />
       ) : (
-        <ul className="grid grid-cols-4 gap-2 sm:gap-3">
+        <ul className="grid grid-cols-4 gap-2 sm:grid-cols-5 sm:gap-3">
           {badges.map((b) => {
             const Icon = ICONS[b.icon];
             return (
@@ -100,10 +125,28 @@ export function BadgesList({
 }
 
 export function Badges() {
+  const { user, supabase } = useAuth();
   const { data, error } = useProgressActivity();
-  const badges = useMemo(() => (data ? computeBadges(summarizeActivity(data)) : null), [data]);
+  const { data: podiumStats } = useSWR<PodiumStats | null>(
+    user ? ['my-podium-stats', user.id] : null,
+    async () => {
+      const { data: rows, error: rpcErr } = await supabase.rpc('get_my_podium_stats');
+      if (rpcErr || !Array.isArray(rows) || rows.length === 0) return null;
+      const row = rows[0] as { podium_count?: number; top10_count?: number };
+      return {
+        podiumCount: row.podium_count ?? 0,
+        top10Count: row.top10_count ?? 0,
+      };
+    },
+    { revalidateOnFocus: false }
+  );
+
+  const badges = useMemo(
+    () => (data ? computeBadges(summarizeActivity(data), podiumStats) : null),
+    [data, podiumStats]
+  );
 
   if (error) return null;
 
-  return <BadgesList badges={badges} title="Rozetlerim" headingId="rozetlerim" />;
+  return <BadgesList badges={badges} title="Rozetlerim" headingId="rozetlerim" podiumStats={podiumStats} />;
 }

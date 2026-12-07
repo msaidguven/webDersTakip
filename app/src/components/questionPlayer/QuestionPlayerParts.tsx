@@ -176,10 +176,10 @@ export function PlayerFrame({
             // grid-rows 1fr→0fr: yüksekliği bilinmeyen içeriği yumuşakça daraltmanın CSS yolu.
             <div
               data-player-header="1"
-              className={`relative z-10 grid shrink-0 transition-[grid-template-rows,opacity] duration-300 ease-out ${headerHidden ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}
+              className={`relative z-30 grid shrink-0 transition-[grid-template-rows,opacity] duration-300 ease-out ${headerHidden ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}
               aria-hidden={headerHidden || undefined}
             >
-              <div className={`min-h-0 overflow-hidden ${headerHidden ? 'pointer-events-none' : ''}`}>{header}</div>
+              <div className={`min-h-0 ${headerHidden ? 'overflow-hidden pointer-events-none' : 'overflow-visible'}`}>{header}</div>
             </div>
           )}
           {children}

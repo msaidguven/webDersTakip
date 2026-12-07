@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 import { refreshAllPages } from '@/app/src/lib/scheduledCacheRefresh';
+import { snapshotMissingClosedWeeks } from '@/app/src/lib/weeklyPodiumSnapshot';
 
 // Haftalık tüm sayfa yenilemesi — pg_cron pazartesi 00:00 UTC (03:00 TR) çağırır
 // (bkz. supabase/migrations/weekly_cache_refresh_cron.sql, scheduledCacheRefresh.ts).
@@ -12,10 +13,18 @@ export async function POST(request: NextRequest) {
   }
   refreshAllPages();
 
-  const { error } = await createServiceClient().from('weekly_cache_refresh_runs').insert({});
+  const serviceClient = createServiceClient();
+  let podiumSnapshot: { weeksProcessed: number; totalRows: number } | null = null;
+  try {
+    podiumSnapshot = await snapshotMissingClosedWeeks(serviceClient, 4);
+  } catch (err) {
+    console.error('weekly-cache-refresh: podium snapshot hatası', err instanceof Error ? err.message : err);
+  }
+
+  const { error } = await serviceClient.from('weekly_cache_refresh_runs').insert({});
   if (error) {
     console.error('weekly-cache-refresh: kayıt yazılamadı', error.message);
     return NextResponse.json({ error: 'Kayıt yazılamadı' }, { status: 500 });
   }
-  return NextResponse.json({ refreshed: true });
+  return NextResponse.json({ refreshed: true, podiumSnapshot });
 }

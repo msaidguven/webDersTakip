@@ -25,6 +25,7 @@ import {
   ListChecks,
   ListTree,
   MessageCircle,
+  MonitorPlay,
   Presentation,
   Share2,
   Sparkles,
@@ -40,6 +41,7 @@ import { formatWeekDateRangeLabel, type CurriculumBreak } from '@/app/src/lib/ro
 import AdminTopicToolsHost, { preloadAdminTopicTools, ADMIN_TOOLS_MENU, SECTION_ADMIN_TOOLS_MENU, type AdminToolRequest } from '../AdminTopicToolsHost';
 import SlidePlayer from '@/app/src/components/SlidePlayer';
 import type { SlideDeck } from '@/app/src/lib/topicSlideDeck';
+import { resolveTopicSimulation } from '@/app/src/lib/topicSimulations';
 import UnitDiscussion from '@/app/src/components/UnitDiscussion';
 import QuizWithAsk from '@/app/src/components/QuizWithAsk';
 import { useAuth } from '@/app/src/context/AuthContext';
@@ -81,6 +83,7 @@ export interface DersClientProps {
 const NarrationPlayer = dynamic(() => import('@/app/src/components/narration/NarrationPlayer'), { ssr: false });
 const InteractiveLessonPlayer = dynamic(() => import('@/app/src/components/interactive/InteractiveLessonPlayer'), { ssr: false });
 const GuestTopicTest = dynamic(() => import('@/app/src/components/questionPlayer/GuestTopicTest'), { ssr: false });
+const SimulationModal = dynamic(() => import('@/app/src/components/SimulationModal'), { ssr: false });
 
 // Başlık yazı tipi Onest (2026-10-23): Space Grotesk'te uzun Türkçe başlıklar zor okunuyordu.
 // Variable font (weight belirtilmeden) kullanılır: hem 500–800 tek dosyada gelir hem Google Fonts
@@ -363,8 +366,13 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week }: D
   const [slidesState, setSlidesState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [narrationOpen, setNarrationOpen] = useState(false);
   const [interactiveOpen, setInteractiveOpen] = useState(false);
+  const [simOpen, setSimOpen] = useState(false);
   const hasNarration = !!topic?.hasNarration;
   const topicId = topic?.id;
+  const topicSimulation = useMemo(
+    () => (topic ? resolveTopicSimulation({ topicId: Number(topic.id), topicTitle: topic.title, eyebrowText: `${gradeName} · ${lessonName}` }) : null),
+    [topic, gradeName, lessonName],
+  );
 
   useEffect(() => {
     if (!user || topicId == null) return;
@@ -614,6 +622,14 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week }: D
         lessonSound().unlock();
         setInteractiveOpen(true);
       },
+    },
+    topicSimulation && {
+      key: 'simulation',
+      group: 'learn',
+      label: topicSimulation.title,
+      hint: topicSimulation.subtitle,
+      icon: <MonitorPlay size={18} aria-hidden="true" />,
+      onClick: () => setSimOpen(true),
     },
     hasNarration && { key: 'listen', group: 'learn', label: 'Sesli anlatım', hint: 'Video / ses', icon: <Headphones size={18} aria-hidden="true" />, onClick: () => setNarrationOpen(true) },
     sections.length > 0 && { key: 'slides', group: 'learn', label: 'Slaytlar', hint: slidesState === 'loading' ? 'Yükleniyor…' : slidesState === 'error' ? 'Açılamadı, tekrar dene' : slideDeck ? `${slideDeck.slides.length} slayt` : 'Tam ekran sunum', icon: <Presentation size={18} aria-hidden="true" />, onClick: () => void openSlides(), disabled: slidesState === 'loading' },
@@ -1525,8 +1541,19 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week }: D
       {interactiveOpen && canOpenInteractive && createPortal(
         <InteractiveLessonPlayer
           topicId={Number(topic.id)}
+          topicTitle={topic.title}
+          eyebrowText={`${gradeName} · ${lessonName}`}
           adminPreview={isAdminInteractivePreview}
           onClose={() => setInteractiveOpen(false)}
+        />,
+        document.body
+      )}
+      {simOpen && topicSimulation && createPortal(
+        <SimulationModal
+          title={topicSimulation.title}
+          subtitle={topicSimulation.subtitle}
+          src={topicSimulation.src}
+          onClose={() => setSimOpen(false)}
         />,
         document.body
       )}

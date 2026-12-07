@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { normalizeRecapCard } from '@/app/src/lib/recapCards';
 
 const MAX_BULLETS = 5;
 const MAX_OBJECTIVES = 5;
@@ -27,6 +28,8 @@ export type SlideDeckSlide = {
   // activity: çerçeve etiketi ("Sen Olsan?" vb.) ve tıklayınca açılan örnek yaklaşım.
   label?: string | null;
   reveal?: string | null;
+  // section: recap_card'dan gelen kısa tahta notu / sınav tuzağı uyarısı ve etiketler.
+  recap?: { note?: string | null; warning?: string | null; tags?: string[] } | null;
   // Sınıf içi tahmini süre (dk) — bkz. SLIDE_MINUTES / fitToTimeBudget.
   minutes?: number;
 };
@@ -58,6 +61,7 @@ type SectionRow = {
   review_summary: string | null;
   image_url: string | null;
   diagram_svg: string | null;
+  recap_card: unknown;
 };
 type TipRow = { title: string; content: string };
 type ActivityRow = { activity_prompt_markdown: string | null; activity_example_markdown: string | null };
@@ -65,18 +69,20 @@ type HighlightRow = { title: string; description: string };
 type OutcomeRow = { description: string };
 type TopicWrapRow = { summary_markdown: string | null; discussion_prompt_markdown: string | null };
 
-function stripMarkdown(text: string): string {
-  return text
+function stripMarkdown(text: string, keepEmphasis = false): string {
+  const cleaned = text
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[#>*_`~-]/g, ' ')
+    .replace(/^\s*#{1,6}\s+/gm, '')
+    .replace(/[>`~]/g, ' ');
+  return (keepEmphasis ? cleaned.replace(/(?<!\*)\*(?!\*)|_/g, ' ') : cleaned.replace(/[*_]/g, ' '))
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 function fallbackBullets(bodyMarkdown: string | null): string[] {
-  const text = stripMarkdown(bodyMarkdown || '');
+  const text = stripMarkdown(bodyMarkdown || '', true);
   if (!text) return [];
   return text
     .split(/(?<=[.!?])\s+/)
@@ -96,11 +102,11 @@ function fallbackBullets(bodyMarkdown: string | null): string[] {
 function splitReviewSummary(reviewSummary: string): string[] {
   const lines = reviewSummary
     .split(/\n+/)
-    .map((l) => stripMarkdown(l.replace(/^[\s*•-]+/, '')))
+    .map((l) => stripMarkdown(l.replace(/^\s*(?:[-•]|\*(?!\*))\s*/, ''), true))
     .filter(Boolean);
   if (lines.length >= 2) return lines.slice(0, MAX_BULLETS);
 
-  const text = stripMarkdown(reviewSummary);
+  const text = stripMarkdown(reviewSummary, true);
   if (!text) return [];
   return text
     .split(/(?<=[.!?])\s+/)
@@ -123,7 +129,7 @@ function deriveBullets(section: SectionRow): { bullets: string[]; stale: boolean
 const ACTIVITY_FRAMES = ['Günlük Hayattan Bul', 'Sen Olsan?', 'Karşılaştır', 'Hayal Et', 'Düşün', 'Dene'];
 
 function parseActivity(promptMarkdown: string): { label: string; text: string } {
-  const text = stripMarkdown(promptMarkdown);
+  const text = stripMarkdown(promptMarkdown, true);
   for (const frame of ACTIVITY_FRAMES) {
     if (text.toLocaleLowerCase('tr-TR').startsWith(frame.toLocaleLowerCase('tr-TR'))) {
       const rest = text.slice(frame.length).replace(/^\s*[:：]\s*/, '').trim();
@@ -138,9 +144,9 @@ function parseActivity(promptMarkdown: string): { label: string; text: string } 
 function parseSummary(summaryMarkdown: string): { bullets: string[]; items?: SlideConcept[] } {
   const lines = summaryMarkdown.split(/\n+/).map((l) => l.replace(/^\s*(?:[-•]|\*(?!\*))\s*/, '').trim()).filter(Boolean);
   const pairs = lines.map((l) => /^\*\*(.+?)\*\*\s*[:：]\s*(.+)$/.exec(l));
-  const bullets = lines.map((l) => stripMarkdown(l)).filter(Boolean).slice(0, MAX_BULLETS + 1);
+  const bullets = lines.map((l) => stripMarkdown(l, true)).filter(Boolean).slice(0, MAX_BULLETS + 1);
   if (pairs.length && pairs.every(Boolean)) {
-    const items = pairs.slice(0, MAX_BULLETS + 1).map((m) => ({ term: stripMarkdown(m![1]), description: stripMarkdown(m![2]) }));
+    const items = pairs.slice(0, MAX_BULLETS + 1).map((m) => ({ term: stripMarkdown(m![1]), description: stripMarkdown(m![2], true) }));
     return { bullets: items.map((i) => `${i.term}: ${i.description}`), items };
   }
   return { bullets };
@@ -220,7 +226,7 @@ export async function generateSlideDeck(supabase: SupabaseClient<any>, topicId: 
   const [{ data: sectionsData }, { data: tipData }, { data: highlightsData }, { data: outcomesData }, { data: wrapData }] = await Promise.all([
     supabase
       .from('topic_content_sections')
-      .select('id, order_no, heading, body_markdown, review_summary, image_url, diagram_svg, activity_prompt_markdown, activity_example_markdown')
+      .select('id, order_no, heading, body_markdown, review_summary, image_url, diagram_svg, recap_card, activity_prompt_markdown, activity_example_markdown')
       .eq('topic_content_id', topicContentRow.id)
       .order('order_no', { ascending: true }),
     supabase.from('topic_content_tips').select('title, content').eq('topic_content_id', topicContentRow.id).maybeSingle(),
@@ -290,14 +296,25 @@ export async function generateSlideDeck(supabase: SupabaseClient<any>, topicId: 
   for (const section of sections) {
     const { bullets, stale } = deriveBullets(section);
     if (stale) hasStaleSections = true;
+    const recapCard = normalizeRecapCard(section.recap_card);
+    const effectiveSvg = section.diagram_svg || recapCard?.example?.figure_svg || null;
+    const recap = recapCard && (recapCard.note || recapCard.warnings.length || recapCard.tags.length)
+      ? {
+          note: recapCard.note ? stripMarkdown(recapCard.note, true) : null,
+          warning: recapCard.warnings[0] ? stripMarkdown(recapCard.warnings[0], true) : null,
+          tags: recapCard.tags.length ? recapCard.tags : undefined,
+        }
+      : null;
+
     slides.push({
       kind: 'section',
       heading: section.heading,
       subtitle: null,
       bullets,
       imageUrl: section.image_url,
-      diagramSvg: section.diagram_svg,
-      minutes: SLIDE_MINUTES.section(bullets.length, !!(section.image_url || section.diagram_svg)),
+      diagramSvg: effectiveSvg,
+      recap,
+      minutes: SLIDE_MINUTES.section(bullets.length, !!(section.image_url || effectiveSvg)),
     });
 
     if (section.activity_prompt_markdown?.trim()) {

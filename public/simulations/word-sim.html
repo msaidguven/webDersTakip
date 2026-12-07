@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word Simülasyonu</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
+<style>
+:root{
+  --bg:#e9edf5;
+  --bar:#1b365d;
+  --bar-2:#24477a;
+  --ribbon:#f8fafc;
+  --paper:#ffffff;
+  --tx:#1e293b;
+  --mu:#64748b;
+  --ln:#cbd5e1;
+  --ac:#2563eb;
+  --ac-bg:rgba(37,99,235,.12);
+  --ok:#15803d;
+  --ok-bg:rgba(21,128,61,.12);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f172a;
+    --bar:#0b192c;
+    --bar-2:#162b49;
+    --ribbon:#1e293b;
+    --paper:#ffffff;
+    --tx:#f1f5f9;
+    --mu:#94a3b8;
+    --ln:#334155;
+    --ac:#60a5fa;
+    --ac-bg:rgba(96,165,250,.18);
+    --ok:#4ade80;
+    --ok-bg:rgba(74,222,128,.14);
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  display:flex;
+  flex-direction:column;
+  background:var(--bg);
+  color:var(--tx);
+  font:600 14px/1.4 Nunito,system-ui,-apple-system,sans-serif;
+  overflow:hidden;
+}
+
+.app-top{background:var(--bar);color:#fff;flex:none}
+.title-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:6px 14px;
+  font-size:13px;
+  background:rgba(0,0,0,.2);
+}
+.title-left{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.title-left b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.level-pill{
+  padding:2px 9px;
+  border-radius:99px;
+  background:rgba(255,255,255,.16);
+  color:#e2e8f0;
+  font:800 11px/1.2 inherit;
+  white-space:nowrap;
+}
+.task-pill{
+  padding:3px 10px;
+  border-radius:99px;
+  border:1px solid rgba(255,255,255,.3);
+  background:rgba(255,255,255,.12);
+  color:#fff;
+  font:800 12px/1.2 inherit;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.task-pill.done{background:#16a34a;border-color:#4ade80;color:#fff}
+.doc-status{font-size:12px;opacity:.88;white-space:nowrap}
+
+.menu-tabs{display:flex;gap:2px;padding:0 10px;overflow-x:auto}
+.mtab{
+  padding:7px 14px;
+  border:none;
+  border-radius:8px 8px 0 0;
+  background:transparent;
+  color:rgba(255,255,255,.82);
+  font:700 13px/1.2 inherit;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.mtab:hover{background:var(--bar-2);color:#fff}
+.mtab[aria-selected="true"]{
+  background:var(--ribbon);
+  color:var(--tx);
+  font-weight:800;
+}
+
+.ribbon{
+  background:var(--ribbon);
+  border-bottom:1.5px solid var(--ln);
+  padding:7px 12px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  flex:none;
+}
+.rgroup{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px;
+  padding-right:10px;
+  border-right:1px solid var(--ln);
+}
+.rgroup:last-child{border-right:none;padding-right:0}
+.rbtn{
+  padding:6px 10px;
+  border-radius:7px;
+  border:1px solid transparent;
+  background:transparent;
+  color:var(--tx);
+  font:700 13px/1.2 inherit;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.rbtn:hover{background:var(--ac-bg);border-color:var(--ln)}
+.rbtn.active{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:800;box-shadow:0 1px 4px rgba(37,99,235,.3)}
+
+select.rsel{
+  padding:6px 8px;
+  border-radius:7px;
+  border:1px solid var(--ln);
+  background:var(--bg);
+  color:var(--tx);
+  font:700 13px/1.2 inherit;
+  cursor:pointer;
+}
+.split-wrap{
+  position:relative;
+  display:inline-flex;
+  align-items:stretch;
+}
+.split-btn{
+  display:inline-flex;
+  align-items:stretch;
+  border-radius:7px;
+  border:1px solid var(--ln);
+  background:var(--bg);
+  overflow:hidden;
+}
+.split-main{
+  display:inline-flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:3px 7px 2px;
+  border:none;
+  background:transparent;
+  color:var(--tx);
+  font:800 13px/1 inherit;
+  cursor:pointer;
+}
+.split-main:hover,.split-arrow:hover{background:var(--ac-bg)}
+.split-bar{
+  width:18px;
+  height:3.5px;
+  border-radius:2px;
+  margin-top:2px;
+}
+.split-arrow{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0 4px;
+  border:none;
+  border-left:1px solid var(--ln);
+  background:transparent;
+  color:var(--mu);
+  font-size:10px;
+  cursor:pointer;
+}
+.color-popover{
+  position:absolute;
+  top:calc(100% + 5px);
+  left:0;
+  z-index:50;
+  width:196px;
+  padding:8px;
+  border-radius:10px;
+  border:1px solid var(--ln);
+  background:var(--ribbon);
+  box-shadow:0 10px 26px rgba(15,23,42,.22);
+}
+.pop-title{
+  font-size:11px;
+  font-weight:800;
+  color:var(--mu);
+  margin:0 0 6px;
+}
+.pop-grid{
+  display:grid;
+  grid-template-columns:repeat(5, 1fr);
+  gap:5px;
+}
+.swatch{
+  width:100%;
+  aspect-ratio:1;
+  border-radius:4px;
+  border:1px solid rgba(15,23,42,.22);
+  padding:0;
+  cursor:pointer;
+  transition:transform .1s;
+}
+.swatch:hover{transform:scale(1.12)}
+.swatch.active{outline:2px solid var(--ac);outline-offset:1.5px}
+.swatch-none{
+  grid-column:1 / -1;
+  aspect-ratio:auto;
+  padding:5px 8px;
+  margin-top:4px;
+  font:700 11px/1.2 inherit;
+  color:var(--tx);
+  background:var(--bg);
+  border-radius:6px;
+}
+
+.main-area{
+  flex:1;
+  min-height:0;
+  display:flex;
+  position:relative;
+  overflow:hidden;
+}
+.workspace{
+  flex:1;
+  min-width:0;
+  overflow-y:auto;
+  padding:20px 12px 40px;
+  display:flex;
+  justify-content:center;
+}
+.page{
+  width:100%;
+  max-width:780px;
+  min-height:540px;
+  height:fit-content;
+  background:var(--paper);
+  color:#111827;
+  border-radius:4px;
+  box-shadow:0 10px 30px rgba(0,0,0,.16);
+  padding:40px 46px;
+  outline:none;
+  font-family:"Nunito",sans-serif;
+  font-size:16px;
+  font-weight:400;
+  line-height:1.6;
+}
+.page b, .page strong{font-weight:800;color:#0f172a}
+.page.pad-narrow{padding:26px 26px}
+.page.pad-wide{padding:52px 68px}
+.page.cols-2{column-count:2;column-gap:28px;column-rule:1px solid #e2e8f0}
+.page.cols-2 > h1,
+.page.cols-2 > table,
+.page.cols-2 > .note-callout,
+.page.cols-2 > .shape-box{column-span:all}
+
+.page h1{margin:0 0 12px;font-size:24px;font-weight:800}
+.page p{margin:0 0 12px}
+.page ul{margin:0 0 12px;padding-left:24px}
+.page hr{border:none;border-top:1.5px solid #cbd5e1;margin:16px 0}
+.page img{max-width:100%;height:auto;border-radius:6px;margin:10px 0;display:block}
+.page table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+.page th,.page td{border:1px solid #94a3b8;padding:7px 10px;text-align:left;min-width:60px}
+.page th{background:#f1f5f9;font-weight:800}
+
+.note-callout{
+  background:#eff6ff;
+  border-left:4px solid #2563eb;
+  padding:10px 14px;
+  border-radius:0 8px 8px 0;
+  margin:12px 0;
+  color:#1e3a8a;
+}
+.shape-box{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:10px 16px;
+  margin:10px 6px 10px 0;
+  border-radius:12px;
+  background:#fef3c7;
+  border:2px solid #d97706;
+  color:#78350f;
+  font-weight:800;
+}
+
+.task-drawer{
+  width:320px;
+  max-width:92vw;
+  background:var(--ribbon);
+  border-left:1.5px solid var(--ln);
+  padding:14px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  flex:none;
+  box-shadow:-6px 0 24px rgba(0,0,0,.12);
+  z-index:10;
+}
+.drawer-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.drawer-top h2{margin:0;font-size:16px;font-weight:800}
+.close-btn{
+  border:1px solid var(--ln);
+  background:var(--bg);
+  color:var(--tx);
+  border-radius:7px;
+  padding:4px 9px;
+  font:800 12px/1 inherit;
+  cursor:pointer;
+}
+.task-scenario{
+  background:var(--bg);
+  border:1px solid var(--ln);
+  border-radius:10px;
+  padding:10px;
+  font-size:13px;
+}
+.chk-item{
+  padding:8px 10px;
+  border-radius:9px;
+  border:1px solid var(--ln);
+  background:var(--bg);
+  font-size:13px;
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+}
+.chk-item.done{border-color:var(--ok);background:var(--ok-bg);color:var(--ok);font-weight:700}
+.check-action{
+  padding:9px 12px;
+  border-radius:9px;
+  border:none;
+  background:var(--ac);
+  color:#fff;
+  font:800 13px/1.2 inherit;
+  cursor:pointer;
+}
+.check-result{
+  padding:9px 10px;
+  border-radius:9px;
+  font-size:13px;
+  font-weight:700;
+  background:var(--ac-bg);
+}
+.check-result.done{background:var(--ok-bg);color:var(--ok)}
+
+.statusbar{
+  flex:none;
+  background:var(--ribbon);
+  border-top:1px solid var(--ln);
+  padding:5px 14px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  font-size:12px;
+  color:var(--mu);
+}
+
+[hidden]{display:none!important}
+
+@media (max-width:720px){
+  .task-drawer{position:absolute;right:0;top:0;bottom:0;height:100%}
+  .page{padding:22px 18px;min-height:440px}
+  .page.pad-narrow{padding:16px 12px}
+  .page.pad-wide{padding:28px 22px}
+  .page.cols-2{column-count:1}
+}
+@media print{
+  .app-top,.ribbon,.statusbar,.task-drawer{display:none!important}
+  .workspace{padding:0;overflow:visible}
+  .page{box-shadow:none;max-width:none;width:100%;column-count:1}
+}
+</style>
+</head>
+<body>
+
+<div class="app-top">
+  <div class="title-row">
+    <div class="title-left">
+      <b>📝 Belge1 — Word Simülasyonu</b>
+      <span class="level-pill" id="level-badge">Temel Seviye</span>
+      <button class="task-pill" id="btn-tasks">✅ Görev Kontrolü</button>
+    </div>
+    <span class="doc-status" id="toast">Hazır</span>
+  </div>
+  <div class="menu-tabs" role="tablist">
+    <button class="mtab" role="tab" aria-selected="true" data-menu="giris">Giriş</button>
+    <button class="mtab" role="tab" aria-selected="false" data-menu="dosya">Dosya</button>
+    <button class="mtab" role="tab" aria-selected="false" data-menu="ekle" id="tab-ekle">Ekle</button>
+    <button class="mtab" role="tab" aria-selected="false" data-menu="duzen" id="tab-duzen">Düzen</button>
+  </div>
+</div>
+
+<!-- ŞERİT: GİRİŞ -->
+<div class="ribbon" id="rib-giris">
+  <div class="rgroup">
+    <button class="rbtn" data-cmd="undo" title="Geri Al">↶ Geri Al</button>
+    <button class="rbtn" data-cmd="redo" title="Yinele">↷ Yinele</button>
+  </div>
+
+  <div class="rgroup">
+    <select class="rsel" id="font-family" aria-label="Yazı tipi">
+      <option value="'Nunito', sans-serif">Nunito</option>
+      <option value="Arial, sans-serif">Arial</option>
+      <option value="Georgia, serif">Georgia</option>
+      <option value="'Courier New', monospace">Monospace</option>
+    </select>
+    <select class="rsel" id="font-size" aria-label="Yazı boyutu">
+      <option value="2">14 px</option>
+      <option value="3" selected>16 px</option>
+      <option value="4">18 px</option>
+      <option value="5">24 px</option>
+      <option value="6">32 px</option>
+    </select>
+  </div>
+
+  <div class="rgroup">
+    <button class="rbtn" data-cmd="bold" title="Kalın"><b>K</b></button>
+    <button class="rbtn" data-cmd="italic" title="İtalik"><i>İ</i></button>
+    <button class="rbtn" data-cmd="underline" title="Altı Çizili"><u>A</u></button>
+    <button class="rbtn" data-cmd="strikeThrough" title="Üstü Çizili" id="btn-strike"><s>abc</s></button>
+  </div>
+
+  <div class="rgroup">
+    <div class="split-wrap" id="fore-wrap">
+      <div class="split-btn" title="Yazı Tipi Rengi">
+        <button type="button" class="split-main" id="fore-apply" aria-label="Yazı tipi rengi uygula">
+          <span>A</span>
+          <span class="split-bar" id="fore-bar" style="background:#dc2626"></span>
+        </button>
+        <button type="button" class="split-arrow" id="fore-toggle" aria-label="Yazı tipi renklerini aç" aria-expanded="false">▾</button>
+      </div>
+      <div class="color-popover" id="fore-pop" hidden>
+        <p class="pop-title">Yazı Tipi Rengi</p>
+        <div class="pop-grid" id="fore-swatches">
+          <button type="button" class="swatch" data-color="#000000" style="background:#000000" title="Siyah"></button>
+          <button type="button" class="swatch" data-color="#475569" style="background:#475569" title="Koyu Gri"></button>
+          <button type="button" class="swatch" data-color="#1e3a8a" style="background:#1e3a8a" title="Lacivert"></button>
+          <button type="button" class="swatch active" data-color="#dc2626" style="background:#dc2626" title="Kırmızı"></button>
+          <button type="button" class="swatch" data-color="#ea580c" style="background:#ea580c" title="Turuncu"></button>
+          <button type="button" class="swatch" data-color="#ca8a04" style="background:#ca8a04" title="Sarı"></button>
+          <button type="button" class="swatch" data-color="#16a34a" style="background:#16a34a" title="Yeşil"></button>
+          <button type="button" class="swatch" data-color="#0891b2" style="background:#0891b2" title="Turkuaz"></button>
+          <button type="button" class="swatch" data-color="#2563eb" style="background:#2563eb" title="Mavi"></button>
+          <button type="button" class="swatch" data-color="#7c3aed" style="background:#7c3aed" title="Mor"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="split-wrap" id="hilite-wrap">
+      <div class="split-btn" title="Metin Vurgu Rengi">
+        <button type="button" class="split-main" id="hilite-apply" aria-label="Metin vurgu rengi uygula">
+          <span style="font-size:11px;line-height:1">ab</span>
+          <span class="split-bar" id="hilite-bar" style="background:#fef08a"></span>
+        </button>
+        <button type="button" class="split-arrow" id="hilite-toggle" aria-label="Vurgu renklerini aç" aria-expanded="false">▾</button>
+      </div>
+      <div class="color-popover" id="hilite-pop" hidden>
+        <p class="pop-title">Metin Vurgu Rengi</p>
+        <div class="pop-grid" id="hilite-swatches">
+          <button type="button" class="swatch active" data-color="#fef08a" style="background:#fef08a" title="Sarı"></button>
+          <button type="button" class="swatch" data-color="#bbf7d0" style="background:#bbf7d0" title="Açık Yeşil"></button>
+          <button type="button" class="swatch" data-color="#a5f3fc" style="background:#a5f3fc" title="Turkuaz"></button>
+          <button type="button" class="swatch" data-color="#fbcfe8" style="background:#fbcfe8" title="Pembe"></button>
+          <button type="button" class="swatch" data-color="#bfdbfe" style="background:#bfdbfe" title="Açık Mavi"></button>
+          <button type="button" class="swatch" data-color="#fed7aa" style="background:#fed7aa" title="Turuncu"></button>
+          <button type="button" class="swatch" data-color="#e9d5ff" style="background:#e9d5ff" title="Mor"></button>
+          <button type="button" class="swatch" data-color="#fecaca" style="background:#fecaca" title="Kırmızı"></button>
+          <button type="button" class="swatch" data-color="#e2e8f0" style="background:#e2e8f0" title="Gri"></button>
+          <button type="button" class="swatch" data-color="#cbd5e1" style="background:#cbd5e1" title="Koyu Gri"></button>
+          <button type="button" class="swatch swatch-none" data-color="transparent" title="Renk Yok">✕ Renk Yok</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rgroup">
+    <button class="rbtn" data-cmd="justifyLeft" title="Sola Hizala">≡ Sol</button>
+    <button class="rbtn" data-cmd="justifyCenter" title="Ortala">≣ Orta</button>
+    <button class="rbtn" data-cmd="justifyRight" title="Sağa Hizala">≡ Sağ</button>
+    <button class="rbtn" data-cmd="insertUnorderedList" title="Madde Listesi">• Liste</button>
+    <button class="rbtn" id="btn-clear" title="Biçimi Temizle">🧹 Temizle</button>
+  </div>
+</div>
+
+<!-- ŞERİT: DOSYA -->
+<div class="ribbon" id="rib-dosya" hidden>
+  <div class="rgroup">
+    <button class="rbtn" id="act-new">📄 Yeni Belge</button>
+    <button class="rbtn" id="act-sample">📋 Görev Metni Yükle</button>
+    <button class="rbtn" id="act-copy">📑 Tümünü Kopyala</button>
+    <button class="rbtn" id="act-print">🖨️ Yazdır</button>
+  </div>
+</div>
+
+<!-- ŞERİT: EKLE -->
+<div class="ribbon" id="rib-ekle" hidden>
+  <div class="rgroup">
+    <button class="rbtn" id="ins-img-file">🖼️ Bilgisayardan Resim</button>
+    <button class="rbtn" id="ins-img-demo">🎨 Örnek Görsel</button>
+    <input type="file" id="img-file-input" accept="image/*" hidden>
+  </div>
+  <div class="rgroup">
+    <button class="rbtn" id="ins-table">▦ Tablo Ekle (3×3)</button>
+    <button class="rbtn" id="ins-shape">⭐ Şekil / Rozet</button>
+    <button class="rbtn" id="ins-box">💡 Bilgi Kutusu</button>
+  </div>
+  <div class="rgroup">
+    <button class="rbtn" id="ins-date">📅 Tarih</button>
+    <button class="rbtn" id="ins-hr">➖ Ayırıcı Çizgi</button>
+  </div>
+</div>
+
+<!-- ŞERİT: DÜZEN -->
+<div class="ribbon" id="rib-duzen" hidden>
+  <div class="rgroup">
+    <span style="font-size:12px;color:var(--mu)">Sütun:</span>
+    <button class="rbtn active" data-cols="1">1 Sütun</button>
+    <button class="rbtn" data-cols="2">2 Sütun</button>
+  </div>
+  <div class="rgroup">
+    <span style="font-size:12px;color:var(--mu)">Satır Aralığı:</span>
+    <button class="rbtn" data-lh="1.3">1.3</button>
+    <button class="rbtn active" data-lh="1.6">1.6</button>
+    <button class="rbtn" data-lh="2.0">2.0</button>
+  </div>
+  <div class="rgroup">
+    <span style="font-size:12px;color:var(--mu)">Kenar Boşluğu:</span>
+    <button class="rbtn" data-pad="pad-narrow">Dar</button>
+    <button class="rbtn active" data-pad="">Normal</button>
+    <button class="rbtn" data-pad="pad-wide">Geniş</button>
+  </div>
+</div>
+
+<!-- ÇALIŞMA ALANI + GÖREV PANELİ -->
+<div class="main-area">
+  <main class="workspace">
+    <div class="page" id="editor" contenteditable="true" spellcheck="false"></div>
+  </main>
+
+  <aside class="task-drawer" id="task-drawer" hidden>
+    <div class="drawer-top">
+      <h2>✅ Görev Kontrolü</h2>
+      <button class="close-btn" id="close-drawer">✕</button>
+    </div>
+
+    <select class="rsel" id="task-select" aria-label="Hazır görev seç"></select>
+
+    <div class="task-scenario" id="task-desc"></div>
+    <div id="task-checklist" style="display:grid;gap:6px"></div>
+    <button class="check-action" id="run-check">Belgeyi Kontrol Et</button>
+    <div class="check-result" id="task-result">Henüz kontrol edilmedi.</div>
+  </aside>
+</div>
+
+<footer class="statusbar">
+  <span id="counts">0 kelime · 0 karakter</span>
+  <span id="status-level">Word Simülasyonu</span>
+</footer>
+
+<script>
+const qs = new URLSearchParams(location.search);
+const LEVEL = ["basic", "intermediate", "advanced"].includes(qs.get("level")) ? qs.get("level") : "advanced";
+const GRADE = qs.get("grade") || "";
+const THEME = qs.get("theme");
+if (THEME === "light" || THEME === "dark") {
+  document.documentElement.setAttribute("data-theme", THEME);
+}
+
+const LEVEL_CONFIG = {
+  basic: {
+    badge: (GRADE ? GRADE + ". Sınıf · " : "") + "Temel Seviye",
+    menus: ["giris", "dosya"],
+    hideShape: true,
+    hideStrike: true,
+    initialHtml: `
+      <h1>İlk Belgem</h1>
+      <p>Bu alana doğrudan yazabilir, yazıyı <b>kalın</b> ya da <i>italik</i> yapabilir, hizalama ve liste araçlarını deneyebilirsin.</p>
+      <ul>
+        <li>Başlığı seçip ortalamayı dene</li>
+        <li>Önemli kelimeleri kalın yap</li>
+        <li>Sağ üstteki <b>Görev Kontrolü</b> ile adımlarını denetle</li>
+      </ul>
+    `,
+    taskIds: ["duyuru"]
+  },
+  intermediate: {
+    badge: (GRADE ? GRADE + ". Sınıf · " : "") + "Belge Geliştirme",
+    menus: ["giris", "dosya", "ekle"],
+    hideShape: true,
+    hideStrike: false,
+    initialHtml: `
+      <h1>Haftalık Çalışma Planı</h1>
+      <p>Bu belgede temel biçimlendirmenin yanında <b>Ekle</b> sekmesinden tablo, görsel ve bilgi kutusu ekleyerek belgeni geliştirebilirsin.</p>
+      <ul>
+        <li>Başlığı kalın yapıp ortalamayı dene</li>
+        <li>Bir tablo veya bilgi kutusu ekle</li>
+        <li>Sağ üstteki <b>Görev Kontrolü</b> ile adımlarını denetle</li>
+      </ul>
+    `,
+    taskIds: ["duyuru", "rapor"]
+  },
+  advanced: {
+    badge: (GRADE ? GRADE + ". Sınıf · " : "") + "İleri Seviye",
+    menus: ["giris", "dosya", "ekle", "duzen"],
+    hideShape: false,
+    hideStrike: false,
+    initialHtml: `
+      <h1>Okul Bülteni Taslağı</h1>
+      <p>Bu seviyede tüm biçimlendirme, <b>Ekle</b> (tablo, şekil, görsel) ve <b>Düzen</b> (2 sütun, satır aralığı, kenar boşluğu) araçlarını birlikte kullanabilirsin.</p>
+      <ul>
+        <li>Belgeye bir tablo ve bilgi kutusu ekle</li>
+        <li><b>Düzen</b> sekmesinden 2 sütunlu görünümü dene</li>
+        <li><b>Görev Kontrolü</b> ile çalışmanı test et</li>
+      </ul>
+    `,
+    taskIds: ["duyuru", "rapor", "bulten"]
+  }
+};
+
+const cfg = LEVEL_CONFIG[LEVEL];
+const editor = document.getElementById("editor");
+const toast = document.getElementById("toast");
+const counts = document.getElementById("counts");
+
+document.getElementById("level-badge").textContent = cfg.badge;
+document.getElementById("status-level").textContent = "Word Simülasyonu · " + cfg.badge;
+editor.innerHTML = cfg.initialHtml;
+
+if (!cfg.menus.includes("ekle")) document.getElementById("tab-ekle").hidden = true;
+if (!cfg.menus.includes("duzen")) document.getElementById("tab-duzen").hidden = true;
+if (cfg.hideShape) document.getElementById("ins-shape").hidden = true;
+if (cfg.hideStrike) document.getElementById("btn-strike").hidden = true;
+
+function notify(msg){
+  toast.textContent = msg;
+  clearTimeout(notify._t);
+  notify._t = setTimeout(()=>{ toast.textContent = "Hazır"; }, 2200);
+}
+
+function updateCounts(){
+  const txt = (editor.innerText || "").trim();
+  const words = txt ? txt.split(/\s+/).length : 0;
+  counts.textContent = `${words} kelime · ${txt.length} karakter`;
+}
+
+// Menü sekmeleri
+const menus = ["giris","dosya","ekle","duzen"];
+document.querySelectorAll(".mtab").forEach(tab=>{
+  tab.onclick = ()=>{
+    const m = tab.dataset.menu;
+    document.querySelectorAll(".mtab").forEach(t=>t.setAttribute("aria-selected", String(t === tab)));
+    menus.forEach(name=>{
+      document.getElementById("rib-"+name).hidden = (name !== m);
+    });
+  };
+});
+
+// Giriş komutları
+const CMD_NAMES = {
+  bold: "Kalın",
+  italic: "İtalik",
+  underline: "Altı Çizili",
+  strikeThrough: "Üstü Çizili",
+  justifyLeft: "Sola Hizala",
+  justifyCenter: "Ortala",
+  justifyRight: "Sağa Hizala",
+  insertUnorderedList: "Madde Listesi",
+  undo: "Geri Al",
+  redo: "Yinele"
+};
+document.querySelectorAll("#rib-giris [data-cmd]").forEach(btn=>{
+  btn.onclick = ()=>{
+    editor.focus();
+    document.execCommand(btn.dataset.cmd, false, null);
+    refreshActiveMarks();
+    updateCounts();
+    if (CMD_NAMES[btn.dataset.cmd]) notify(CMD_NAMES[btn.dataset.cmd]);
+  };
+});
+
+document.getElementById("font-family").onchange = e=>{
+  editor.style.fontFamily = e.target.value;
+  notify("Yazı tipi değişti");
+};
+
+document.getElementById("font-size").onchange = e=>{
+  editor.focus();
+  document.execCommand("fontSize", false, e.target.value);
+  updateCounts();
+  notify("Yazı boyutu değişti");
+};
+
+let activeForeColor = "#dc2626";
+let activeHiliteColor = "#fef08a";
+const forePop = document.getElementById("fore-pop");
+const hilitePop = document.getElementById("hilite-pop");
+const foreToggle = document.getElementById("fore-toggle");
+const hiliteToggle = document.getElementById("hilite-toggle");
+
+function closeColorPops(){
+  forePop.hidden = true;
+  hilitePop.hidden = true;
+  foreToggle.setAttribute("aria-expanded", "false");
+  hiliteToggle.setAttribute("aria-expanded", "false");
+}
+
+function applyForeColor(col, label){
+  activeForeColor = col;
+  document.getElementById("fore-bar").style.background = col;
+  editor.focus();
+  document.execCommand("foreColor", false, col);
+  closeColorPops();
+  notify(label ? "Yazı rengi: " + label : "Yazı rengi uygulandı");
+}
+
+function applyHiliteColor(col, label){
+  activeHiliteColor = col;
+  document.getElementById("hilite-bar").style.background = col === "transparent" ? "#e2e8f0" : col;
+  editor.focus();
+  try { document.execCommand("hiliteColor", false, col); }
+  catch { document.execCommand("backColor", false, col); }
+  closeColorPops();
+  notify(col === "transparent" ? "Vurgu kaldırıldı" : (label ? "Vurgu: " + label : "Vurgu uygulandı"));
+}
+
+// Mousedown'da preventDefault ile editördeki metin seçimi kaybolmaz
+[foreToggle, hiliteToggle, document.getElementById("fore-apply"), document.getElementById("hilite-apply")].forEach(el=>{
+  el.addEventListener("mousedown", e => e.preventDefault());
+});
+
+document.getElementById("fore-apply").onclick = ()=> applyForeColor(activeForeColor);
+document.getElementById("hilite-apply").onclick = ()=> applyHiliteColor(activeHiliteColor);
+
+foreToggle.onclick = e=>{
+  e.stopPropagation();
+  const next = forePop.hidden;
+  closeColorPops();
+  forePop.hidden = !next;
+  foreToggle.setAttribute("aria-expanded", String(next));
+};
+
+hiliteToggle.onclick = e=>{
+  e.stopPropagation();
+  const next = hilitePop.hidden;
+  closeColorPops();
+  hilitePop.hidden = !next;
+  hiliteToggle.setAttribute("aria-expanded", String(next));
+};
+
+document.querySelectorAll("#fore-swatches .swatch").forEach(btn=>{
+  btn.addEventListener("mousedown", e => e.preventDefault());
+  btn.onclick = ()=>{
+    document.querySelectorAll("#fore-swatches .swatch").forEach(b=>b.classList.toggle("active", b === btn));
+    applyForeColor(btn.dataset.color, btn.title);
+  };
+});
+
+document.querySelectorAll("#hilite-swatches .swatch").forEach(btn=>{
+  btn.addEventListener("mousedown", e => e.preventDefault());
+  btn.onclick = ()=>{
+    document.querySelectorAll("#hilite-swatches .swatch").forEach(b=>b.classList.toggle("active", b === btn));
+    applyHiliteColor(btn.dataset.color, btn.title);
+  };
+});
+
+document.addEventListener("click", e=>{
+  if (!e.target.closest("#fore-wrap") && !e.target.closest("#hilite-wrap")) closeColorPops();
+});
+
+document.getElementById("btn-clear").onclick = ()=>{
+  editor.focus();
+  document.execCommand("removeFormat", false, null);
+  refreshActiveMarks();
+  notify("Biçim temizlendi");
+};
+
+function refreshActiveMarks(){
+  document.querySelectorAll("#rib-giris [data-cmd]").forEach(btn=>{
+    const cmd = btn.dataset.cmd;
+    if(cmd === "undo" || cmd === "redo") return;
+    let isOn = false;
+    try { isOn = document.queryCommandState(cmd); } catch {}
+    btn.classList.toggle("active", Boolean(isOn));
+  });
+}
+
+// Dosya işlemleri
+document.getElementById("act-new").onclick = ()=>{
+  editor.innerHTML = "<p><br></p>";
+  editor.focus();
+  updateCounts();
+  notify("Yeni boş belge açıldı");
+};
+
+document.getElementById("act-sample").onclick = ()=>{
+  editor.innerHTML = `
+    <h1>Kodlama ve Robotik Kulübü Duyurusu</h1>
+    <p>Bu hafta sonu laboratuvarda algoritma ve sunum çalışması yapılacaktır. Katılım için aşağıdaki listeyi inceleyiniz.</p>
+    <ul>
+      <li>Gün: Cumartesi, Saat 10.00</li>
+      <li>Yer: Bilişim Laboratuvarı</li>
+      <li>Not: Defter ve kalem getirilmelidir</li>
+    </ul>
+  `;
+  updateCounts();
+  notify("Görev metni yüklendi");
+};
+
+document.getElementById("act-copy").onclick = ()=>{
+  navigator.clipboard?.writeText(editor.innerText || "").then(
+    ()=>notify("Metin panoya kopyalandı"),
+    ()=>notify("Kopyalama desteklenmedi")
+  );
+};
+
+document.getElementById("act-print").onclick = ()=>window.print();
+
+// Ekle işlemleri
+const imgFileInput = document.getElementById("img-file-input");
+document.getElementById("ins-img-file").onclick = ()=>imgFileInput.click();
+imgFileInput.onchange = e=>{
+  const file = e.target.files?.[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    editor.focus();
+    document.execCommand("insertHTML", false, `<img src="${ev.target.result}" alt="Eklenen görsel"><p><br></p>`);
+    updateCounts();
+    notify("Resim eklendi");
+  };
+  reader.readAsDataURL(file);
+  imgFileInput.value = "";
+};
+
+document.getElementById("ins-img-demo").onclick = ()=>{
+  const svg = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="140"><rect width="420" height="140" rx="14" fill="#dbeafe"/><text x="210" y="64" font-family="sans-serif" font-size="22" font-weight="bold" fill="#1e3a8a" text-anchor="middle">Bilişim Laboratuvarı</text><text x="210" y="96" font-family="sans-serif" font-size="15" fill="#2563eb" text-anchor="middle">Örnek Belge Görseli</text></svg>`);
+  editor.focus();
+  document.execCommand("insertHTML", false, `<img src="data:image/svg+xml,${svg}" alt="Örnek görsel"><p><br></p>`);
+  updateCounts();
+  notify("Örnek görsel eklendi");
+};
+
+document.getElementById("ins-table").onclick = ()=>{
+  const tblHtml = `
+    <table>
+      <thead><tr><th>Ders / Konu</th><th>Gün</th><th>Süre</th></tr></thead>
+      <tbody>
+        <tr><td>Kelime İşlemci</td><td>Pazartesi</td><td>2 Ders</td></tr>
+        <tr><td>Elektronik Tablo</td><td>Çarşamba</td><td>2 Ders</td></tr>
+      </tbody>
+    </table><p><br></p>
+  `;
+  editor.focus();
+  document.execCommand("insertHTML", false, tblHtml);
+  updateCounts();
+  notify("Tablo eklendi");
+};
+
+document.getElementById("ins-shape").onclick = ()=>{
+  editor.focus();
+  document.execCommand("insertHTML", false, `<span class="shape-box" contenteditable="true">⭐ Önemli Adım</span> `);
+  updateCounts();
+  notify("Şekil eklendi");
+};
+
+document.getElementById("ins-box").onclick = ()=>{
+  editor.focus();
+  document.execCommand("insertHTML", false, `<div class="note-callout"><b>Bilgi Notu:</b> Buraya özet veya hatırlatma yazabilirsin.</div><p><br></p>`);
+  updateCounts();
+  notify("Bilgi kutusu eklendi");
+};
+
+document.getElementById("ins-date").onclick = ()=>{
+  editor.focus();
+  document.execCommand("insertText", false, new Date().toLocaleDateString("tr-TR"));
+  updateCounts();
+  notify("Tarih eklendi");
+};
+
+document.getElementById("ins-hr").onclick = ()=>{
+  editor.focus();
+  document.execCommand("insertHorizontalRule", false, null);
+  updateCounts();
+  notify("Ayırıcı çizgi eklendi");
+};
+
+// Düzen işlemleri
+document.querySelectorAll("[data-cols]").forEach(btn=>{
+  btn.onclick = ()=>{
+    const c = btn.dataset.cols;
+    editor.classList.toggle("cols-2", c === "2");
+    document.querySelectorAll("[data-cols]").forEach(b=>b.classList.toggle("active", b === btn));
+    notify(c === "2" ? "2 sütun düzeni aktif" : "Tek sütun düzeni aktif");
+  };
+});
+
+document.querySelectorAll("[data-lh]").forEach(btn=>{
+  btn.onclick = ()=>{
+    editor.style.lineHeight = btn.dataset.lh;
+    document.querySelectorAll("[data-lh]").forEach(b=>b.classList.toggle("active", b === btn));
+    notify("Satır aralığı: " + btn.dataset.lh);
+  };
+});
+
+document.querySelectorAll("[data-pad]").forEach(btn=>{
+  btn.onclick = ()=>{
+    editor.classList.remove("pad-narrow","pad-wide");
+    if(btn.dataset.pad) editor.classList.add(btn.dataset.pad);
+    document.querySelectorAll("[data-pad]").forEach(b=>b.classList.toggle("active", b === btn));
+    notify("Kenar boşluğu: " + btn.textContent);
+  };
+});
+
+// Hazır Görev Kontrolü
+const TASKS = {
+  duyuru:{
+    title:"Görev 1: Kulüp Duyurusu Düzenleme",
+    desc:"Belgede en az 1 başlık (H1), 1 madde listesi (UL/LI) ve kalın/italik biçimlendirme bulunmalı.",
+    checks:[
+      { label:"Başlık eklenmiş veya düzenlenmiş (H1)", test:()=>Boolean(editor.querySelector("h1")) },
+      { label:"Madde listesi oluşturulmuş", test:()=>Boolean(editor.querySelector("ul li")) },
+      { label:"Kalın veya italik vurgu kullanılmış", test:()=>Boolean(editor.querySelector("b, strong, i, em")) },
+      { label:"En az 15 kelimelik içerik yazılmış", test:()=>(editor.innerText.trim().split(/\s+/).filter(Boolean).length >= 15) }
+    ]
+  },
+  rapor:{
+    title:"Görev 2: Tablolu ve Görselli Sunum Notu",
+    desc:"Belgede hem bir tablo hem de bir görsel veya bilgi kutusu bulunmalı.",
+    checks:[
+      { label:"Tablo eklenmiş", test:()=>Boolean(editor.querySelector("table")) },
+      { label:"Görsel veya bilgi kutusu eklenmiş", test:()=>Boolean(editor.querySelector("img, .note-callout, .shape-box")) },
+      { label:"Başlık mevcut", test:()=>Boolean(editor.querySelector("h1")) }
+    ]
+  },
+  bulten:{
+    title:"Görev 3: 2 Sütunlu ve Tablolu Bülten",
+    desc:"Düzen sekmesinden 2 sütunlu sayfa yapısını aç, başlık, tablo ve bilgi kutusu/şekil kullan.",
+    checks:[
+      { label:"2 sütunlu sayfa düzeni aktif", test:()=>editor.classList.contains("cols-2") },
+      { label:"Tablo eklenmiş", test:()=>Boolean(editor.querySelector("table")) },
+      { label:"Bilgi kutusu veya şekil/rozet eklenmiş", test:()=>Boolean(editor.querySelector(".note-callout, .shape-box")) },
+      { label:"Başlık mevcut", test:()=>Boolean(editor.querySelector("h1")) }
+    ]
+  }
+};
+
+const drawer = document.getElementById("task-drawer");
+const taskSelect = document.getElementById("task-select");
+taskSelect.innerHTML = cfg.taskIds.map(id => `<option value="${id}">${TASKS[id].title}</option>`).join("");
+
+document.getElementById("btn-tasks").onclick = ()=>{
+  drawer.hidden = !drawer.hidden;
+  if(!drawer.hidden) renderTaskUI(false);
+};
+document.getElementById("close-drawer").onclick = ()=>{ drawer.hidden = true; };
+taskSelect.onchange = ()=>renderTaskUI(false);
+
+function renderTaskUI(evaluate){
+  const t = TASKS[taskSelect.value];
+  document.getElementById("task-desc").textContent = t.desc;
+  const listEl = document.getElementById("task-checklist");
+  const resEl = document.getElementById("task-result");
+  const pill = document.getElementById("btn-tasks");
+
+  let passedCount = 0;
+  listEl.innerHTML = t.checks.map(item=>{
+    const ok = evaluate ? item.test() : false;
+    if(ok) passedCount++;
+    return `<div class="chk-item ${ok?"done":""}"><span>${ok?"✅":"⬜"}</span><span>${item.label}</span></div>`;
+  }).join("");
+
+  if(!evaluate){
+    resEl.className = "check-result";
+    resEl.textContent = "Adımları tamamladıktan sonra 'Belgeyi Kontrol Et'e bas.";
+    return;
+  }
+
+  const allOk = passedCount === t.checks.length;
+  resEl.className = "check-result" + (allOk?" done":"");
+  resEl.textContent = allOk
+    ? `🎉 Tebrikler! Tüm kriterler tamamlandı (${passedCount}/${t.checks.length}).`
+    : `Tamamlanan ölçüt: ${passedCount}/${t.checks.length}. Eksik adımları düzenleyip tekrar dene.`;
+  pill.classList.toggle("done", allOk);
+}
+
+document.getElementById("run-check").onclick = ()=>renderTaskUI(true);
+
+editor.addEventListener("input", updateCounts);
+editor.addEventListener("keyup", refreshActiveMarks);
+editor.addEventListener("mouseup", refreshActiveMarks);
+document.addEventListener("selectionchange", ()=>{
+  if (document.activeElement === editor) refreshActiveMarks();
+});
+
+updateCounts();
+renderTaskUI(false);
+</script>
+</body>
+</html>
