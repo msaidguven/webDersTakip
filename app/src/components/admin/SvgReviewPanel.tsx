@@ -21,7 +21,6 @@ export default function SvgReviewPanel() {
   const [error, setError] = useState<string | null>(null);
   const [interactive, setInteractive] = useState(false);
   const [busyIds, setBusyIds] = useState<Set<number>>(new Set());
-  const [bulkBusy, setBulkBusy] = useState(false);
   const [editQuestionId, setEditQuestionId] = useState<number | null>(null);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
@@ -105,25 +104,6 @@ export default function SvgReviewPanel() {
     if (!ok) load();
   }
 
-  async function handleBulkApprove() {
-    if (!items?.length) return;
-    const ids = items.map((it) => it.id);
-    setBulkBusy(true);
-    const res = await fetch('/api/admin/manage/questions', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ids, patch: { is_active: true } }),
-    });
-    const data = await res.json().catch(() => null);
-    setBulkBusy(false);
-    if (!res.ok) {
-      showNotice('error', data?.error || 'Toplu onay başarısız');
-      return;
-    }
-    showNotice('success', `${ids.length} soru onaylandı ve yayına alındı`);
-    setItems([]);
-  }
-
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
@@ -147,16 +127,6 @@ export default function SvgReviewPanel() {
           >
             {interactive ? 'Mod: Öğrenci Deneyimi' : 'Mod: Cevap Anahtarı'}
           </button>
-          {items && items.length > 1 && (
-            <button
-              type="button"
-              onClick={handleBulkApprove}
-              disabled={bulkBusy}
-              className="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
-            >
-              {bulkBusy ? 'Onaylanıyor...' : `Tümünü Onayla (${items.length})`}
-            </button>
-          )}
         </div>
       </div>
 
