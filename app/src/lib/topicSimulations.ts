@@ -249,6 +249,37 @@ const SIMULATIONS: SimulationRule[] = [
       return null;
     },
   },
+  {
+    id: 'force-lab',
+    title: 'Kuvvet, Sürtünme ve Vektör Laboratuvarı',
+    lesson: 'Fen Bilimleri / Fizik',
+    description: 'Dinamometre ile kuvvet ölçme, farklı yüzeylerde sürtünme, bileşke kuvvet + sürat-zaman grafiği ve 2B vektör bileşkesini uygulamalı keşfet.',
+    variants: [
+      { label: '5. Sınıf · Dinamometre ve Sürtünme', grade: 5, level: 'basic', mode: 'friction' },
+      { label: '6. Sınıf · Bileşke Kuvvet ve Sabit Sürat', grade: 6, level: 'intermediate', mode: 'net_force' },
+      { label: '9. Sınıf · 2B Vektörler ve Bileşke', grade: 9, level: 'advanced', mode: 'vectors' },
+    ],
+    topicLevels: {
+      795: { level: 'basic', grade: 5, mode: 'friction', subtitle: 'Kuvvet ve Dinamometre' },
+      797: { level: 'basic', grade: 5, mode: 'friction', subtitle: 'Sürtünme Kuvveti' },
+      706: { level: 'intermediate', grade: 6, mode: 'net_force', subtitle: 'Bileşke Kuvvet' },
+      707: { level: 'intermediate', grade: 6, mode: 'net_force', subtitle: 'Sabit Süratli ve Sabit Hızlı Hareket' },
+      977: { level: 'advanced', grade: 9, mode: 'vectors', subtitle: '2B Vektörler' },
+    },
+    matchByText: ({ grade, lessonCtx, titleLower }) => {
+      if (lessonCtx && !/(fen|fizik)/.test(lessonCtx)) return null;
+      if (/(vektör)/.test(titleLower)) {
+        return { level: 'advanced', grade: grade ?? 9, mode: 'vectors', subtitle: '2B Vektörler' };
+      }
+      if (/(bileşke kuvvet|sabit sürat|sabit hızlı)/.test(titleLower)) {
+        return { level: 'intermediate', grade: grade ?? 6, mode: 'net_force', subtitle: 'Bileşke Kuvvet ve Hareket' };
+      }
+      if (/(sürtünme|dinamometre|kuvvetin ölçülmesi)/.test(titleLower)) {
+        return { level: 'basic', grade: grade ?? 5, mode: 'friction', subtitle: 'Dinamometre ve Sürtünme' };
+      }
+      return null;
+    },
+  },
 ];
 
 export const SIMULATION_CATALOG: SimulationCatalogItem[] = SIMULATIONS.map((sim) => ({

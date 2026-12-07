@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kuvvet, Sürtünme ve Vektör Laboratuvarı</title>
+<style>
+:root{
+  --bg:#f8fafc;
+  --bar:#c2410c;
+  --bar-2:#9a3412;
+  --panel:#ffffff;
+  --tx:#0f172a;
+  --mu:#64748b;
+  --ln:#cbd5e1;
+  --ac:#ea580c;
+  --ac-bg:rgba(234,88,12,.12);
+  --ok:#15803d;
+  --ok-bg:rgba(21,128,61,.12);
+  --fs-h2: clamp(19px, 1.3vw + 6px, 38px);
+  --fs-body: clamp(14.5px, 0.9vw + 5.5px, 30px);
+  --fs-sm: clamp(13px, 0.72vw + 4.5px, 24px);
+  --fs-xs: clamp(11.5px, 0.56vw + 4px, 20px);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{
+  display:flex;flex-direction:column;background:var(--bg);color:var(--tx);
+  font:500 var(--fs-body)/1.42 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow:hidden;
+}
+
+.app-top{background:var(--bar);color:#fff;flex:none}
+.title-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:clamp(7px,0.7vw,14px) clamp(12px,1.2vw,24px);flex-wrap:wrap;background:rgba(0,0,0,.15);
+}
+.title-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:var(--fs-body)}
+.level-pill{padding:2px 10px;border-radius:99px;background:rgba(255,255,255,.2);font:700 var(--fs-xs)/1.2 inherit}
+.task-pill{
+  padding:5px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.4);
+  background:rgba(255,255,255,.15);color:#fff;font:800 var(--fs-xs)/1.2 inherit;cursor:pointer;
+}
+.task-pill.done{background:#16a34a;border-color:#86efac}
+
+.mode-tabs{display:flex;gap:3px;padding:0 12px;overflow-x:auto}
+.mtab{
+  padding:clamp(8px,0.7vw,14px) clamp(12px,1.1vw,22px);border:none;border-radius:8px 8px 0 0;background:transparent;
+  color:rgba(255,255,255,.85);font:700 var(--fs-sm)/1.2 inherit;cursor:pointer;white-space:nowrap;
+}
+.mtab:hover{background:var(--bar-2);color:#fff}
+.mtab[aria-selected="true"]{background:var(--panel);color:var(--tx);font-weight:800}
+
+.main{flex:1;min-height:0;display:flex;overflow:hidden;position:relative}
+.controls{
+  width:clamp(270px,24vw,430px);background:var(--panel);border-right:1.5px solid var(--ln);
+  padding:clamp(12px,1.1vw,24px);overflow-y:auto;display:flex;flex-direction:column;gap:clamp(10px,1vw,18px);flex:none;
+}
+.c-group{display:flex;flex-direction:column;gap:8px;padding-bottom:10px;border-bottom:1px solid #e2e8f0}
+.c-group:last-child{border-bottom:none}
+.c-title{font-size:var(--fs-xs);font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}
+.btn-row{display:flex;flex-wrap:wrap;gap:6px}
+.cbtn{
+  padding:clamp(6px,0.55vw,12px) clamp(10px,0.9vw,18px);border-radius:9px;border:1px solid var(--ln);background:#fff;color:var(--tx);
+  font:700 var(--fs-sm)/1.25 inherit;cursor:pointer;
+}
+.cbtn:hover{border-color:var(--ac);color:var(--ac)}
+.cbtn.active{background:var(--ac-bg);border-color:var(--ac);color:var(--ac)}
+.cbtn.primary{background:var(--ac);border-color:var(--ac);color:#fff}
+.stat-card{
+  padding:clamp(10px,1vw,18px);border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;
+  display:flex;flex-direction:column;gap:5px;font-size:var(--fs-sm);
+}
+.stat-big{font-size:var(--fs-h2);font-weight:900;color:var(--bar)}
+
+.stage{
+  flex:1;min-width:0;display:flex;align-items:center;justify-content:center;
+  padding:14px;overflow:hidden;background:
+    radial-gradient(#cbd5e1 1px, transparent 1px) 0 0 / 22px 22px,
+    #f8fafc;
+}
+svg#board{
+  width:100%;height:100%;max-width:780px;max-height:540px;
+  background:#fff;border-radius:14px;border:1.5px solid var(--ln);
+  box-shadow:0 12px 32px rgba(15,23,42,.10);touch-action:none;user-select:none;
+}
+.handle{cursor:grab}
+.handle:active{cursor:grabbing}
+
+.task-drawer{
+  position:absolute;top:10px;right:10px;width:310px;max-width:calc(100% - 20px);
+  background:#fff;border:1.5px solid var(--ln);border-radius:14px;padding:14px;
+  box-shadow:0 16px 38px rgba(15,23,42,.22);z-index:20;display:flex;flex-direction:column;gap:8px;
+}
+.t-item{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-radius:9px;background:#f8fafc;font-size:12.5px}
+.t-item.done{background:var(--ok-bg);color:var(--ok)}
+.toast{
+  position:fixed;bottom:14px;left:50%;transform:translateX(-50%);
+  background:#0f172a;color:#fff;padding:8px 15px;border-radius:99px;font-weight:700;font-size:12.5px;z-index:30;
+}
+
+@media (max-width: 820px){
+  .main{flex-direction:column-reverse}
+  .controls{width:100%;max-height:40%;border-right:none;border-top:1.5px solid var(--ln);padding:10px}
+  .stage{padding:8px}
+}
+</style>
+</head>
+<body>
+
+<header class="app-top">
+  <div class="title-row">
+    <div class="title-left">
+      <span class="brand">⚡ Kuvvet, Sürtünme ve Vektör Lab</span>
+      <span id="gradePill" class="level-pill">5–9. Sınıf · Fen &amp; Fizik</span>
+    </div>
+    <button id="taskPill" class="task-pill" type="button">Görevler: 0 / 4</button>
+  </div>
+  <nav class="mode-tabs" role="tablist">
+    <button class="mtab" role="tab" data-mode="friction" aria-selected="true" type="button">1. Dinamometre &amp; Sürtünme</button>
+    <button class="mtab" role="tab" data-mode="net_force" aria-selected="false" type="button">2. Bileşke Kuvvet &amp; Hareket</button>
+    <button class="mtab" role="tab" data-mode="vectors" aria-selected="false" type="button">3. 2B Vektörler (9. Sınıf)</button>
+  </nav>
+</header>
+
+<div class="main">
+  <aside id="controls" class="controls"></aside>
+  <div class="stage">
+    <svg id="board" viewBox="0 0 700 480" aria-label="Kuvvet ve vektör laboratuvarı"></svg>
+  </div>
+
+  <aside id="taskDrawer" class="task-drawer" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>🎯 Deney Görevleri</strong>
+      <button id="closeTaskBtn" class="cbtn" type="button" style="padding:3px 8px">✕</button>
+    </div>
+    <div id="taskList" style="display:flex;flex-direction:column;gap:6px"></div>
+  </aside>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const initMode = params.get('mode') || 'friction';
+  const grade = params.get('grade');
+  if (grade) document.getElementById('gradePill').textContent = `${grade}. Sınıf · ${Number(grade) >= 9 ? 'Fizik' : 'Fen Bilimleri'}`;
+
+  let mode = ['friction', 'net_force', 'vectors'].includes(initMode) ? initMode : 'friction';
+  const board = document.getElementById('board');
+  const controls = document.getElementById('controls');
+
+  // Mod 1: Sürtünme & Dinamometre
+  const SURFACES = {
+    ice: { label: '❄️ Buz', mu: 0.08, color: '#bae6fd', stroke: '#0284c7' },
+    wood: { label: '🪵 Tahta', mu: 0.25, color: '#fde68a', stroke: '#b45309' },
+    carpet: { label: '🧶 Halı', mu: 0.50, color: '#fecdd3', stroke: '#be123c' },
+    sand: { label: '🪨 Zımpara', mu: 0.72, color: '#e2e8f0', stroke: '#475569' },
+  };
+  let surface = 'wood';
+  let massKg = 2;
+  let pullForce = 12; // N
+  let boxX = 120;
+  let boxVel = 0;
+  let frictionTried = new Set(['wood']);
+
+  // Mod 2: Bileşke Kuvvet & Hız-Zaman Grafiği
+  let forceRight = 20;
+  let forceLeft = 10;
+  let netBoxX = 300;
+  let netVel = 0;
+  let netRunning = false;
+  let speedHistory = [0];
+
+  // Mod 3: 2B Vektörler (merkez: 350, 240; 1 birim = 25px)
+  const OX = 350, OY = 240, SCALE = 25;
+  let vecA = { x: 4, y: 3 };
+  let vecB = { x: -2, y: 4 };
+  let showParallelogram = true;
+  let dragTarget = null;
+  let rafId = null;
+
+  const tasks = [
+    { id: 'surfaces', mode: 'friction', prompt: '1. Adım: Buz ve Halı gibi en az 2 farklı yüzey seçip "İt / Kaydır" butonuyla sürtünme farkını gözlemle.', takeaway: 'Harika! Pürüzlü yüzeylerde (halı/zımpara) sürtünme kuvveti büyür ve cisim daha çabuk durur.', label: 'Sürtünme deneyinde en az 2 farklı yüzey (ör. Buz ve Halı) dene', done: false },
+    { id: 'balanced', mode: 'net_force', prompt: '2. Adım: Sol ve Sağ kuvvetleri birbirine eşitleyip Bileşke Kuvveti 0 N yap.', takeaway: 'Süper! Bileşke kuvvet 0 N olduğunda cisim Dengelenmiş Kuvvetlerin etkisindedir.', label: 'Bileşke kuvveti 0 N yap (Dengelenmiş Kuvvetler)', done: false },
+    { id: 'net_run', mode: 'net_force', prompt: '3. Adım: Kuvvetlerden birini büyük yapıp "Başlat"a bas ve Sürat–Zaman grafiğini izle.', takeaway: 'Çok iyi! Dengelenmemiş kuvvet altında cisim bileşke kuvvet yönünde hızlanır.', label: 'Dengelenmemiş kuvvetle sandığı hareket ettir ve hız grafiğini gör', done: false },
+    { id: 'vec_drag', mode: 'vectors', prompt: '4. Adım: 2B Vektörler tahtasında A (mavi) veya B (yeşil) vektörünün ucunu sürükleyerek R bileşkesini değiştir.', takeaway: 'Mükemmel! İki vektörün bileşkesi x ve y bileşenlerinin ayrı ayrı toplanmasıyla bulunur.', label: '2B Vektörler tahtasında A veya B vektörünü sürükle', done: false },
+  ];
+
+  const orderedTasks = mode === 'friction' ? tasks : [...tasks.filter((t) => t.mode === mode), ...tasks.filter((t) => t.mode !== mode)];
+  window.parent?.postMessage({
+    type: 'dt-sim-guide-init',
+    steps: orderedTasks.map((t) => ({ id: t.id, prompt: t.prompt, takeaway: t.takeaway, mode: t.mode })),
+  }, '*');
+  window.addEventListener('message', (e) => {
+    if (e.data?.type === 'dt-sim-set-mode' && e.data.mode) setMode(e.data.mode);
+  });
+  if (window.parent && window.parent !== window) {
+    document.getElementById('taskPill').hidden = true;
+  }
+
+  function playSuccess() {
+    window.parent?.postMessage({ type: 'dt-sim-sfx', kind: 'success' }, '*');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => { t.hidden = true; }, 2500);
+  }
+
+  function completeTask(id) {
+    const t = tasks.find((x) => x.id === id);
+    if (t && !t.done) {
+      t.done = true;
+      renderTasks();
+      playSuccess();
+      window.parent?.postMessage({ type: 'dt-sim-guide-complete', stepId: id }, '*');
+      showToast('🎉 Görev tamamlandı: ' + t.label);
+    }
+  }
+
+  function renderTasks() {
+    const done = tasks.filter((t) => t.done).length;
+    const pill = document.getElementById('taskPill');
+    pill.textContent = `Görevler: ${done} / ${tasks.length}`;
+    pill.classList.toggle('done', done === tasks.length);
+    document.getElementById('taskList').innerHTML = tasks
+      .map((t) => `<div class="t-item ${t.done ? 'done' : ''}"><span>${t.done ? '✅' : '⬜'}</span><span>${t.label}</span></div>`)
+      .join('');
+  }
+
+  function setMode(m) {
+    mode = m;
+    netRunning = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    document.querySelectorAll('.mtab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
+    render();
+  }
+
+  document.querySelectorAll('.mtab').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.getElementById('taskPill').addEventListener('click', () => {
+    const d = document.getElementById('taskDrawer');
+    d.hidden = !d.hidden;
+  });
+  document.getElementById('closeTaskBtn').addEventListener('click', () => {
+    document.getElementById('taskDrawer').hidden = true;
+  });
+
+  function renderFrictionMode() {
+    const surf = SURFACES[surface];
+    const frictionN = Math.round(massKg * 10 * surf.mu * 10) / 10;
+    const netN = Math.max(0, Math.round((pullForce - frictionN) * 10) / 10);
+    const springStretch = Math.min(80, pullForce * 2.4);
+
+    board.innerHTML = `
+      <!-- Zemin -->
+      <rect x="40" y="320" width="620" height="34" rx="6" fill="${surf.color}" stroke="${surf.stroke}" stroke-width="2"/>
+      <text x="60" y="342" font-size="13" font-weight="800" fill="#0f172a">${surf.label} (Sürtünme ≈ ${frictionN} N)</text>
+
+      <!-- Kutu -->
+      <rect x="${boxX}" y="${320 - (46 + massKg * 10)}" width="${64 + massKg * 10}" height="${46 + massKg * 10}" rx="8" fill="#ea580c" stroke="#9a3412" stroke-width="2.5"/>
+      <text x="${boxX + (64 + massKg * 10) / 2}" y="${320 - (20 + massKg * 5)}" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">${massKg} kg</text>
+
+      <!-- Dinamometre yayı ve gövdesi -->
+      <line x1="${boxX + 64 + massKg * 10}" y1="286" x2="${boxX + 86 + massKg * 10 + springStretch}" y2="286" stroke="#475569" stroke-width="4" stroke-dasharray="5 3"/>
+      <rect x="${boxX + 86 + massKg * 10 + springStretch}" y="270" width="115" height="32" rx="8" fill="#f1f5f9" stroke="#334155" stroke-width="2"/>
+      <text x="${boxX + 143 + massKg * 10 + springStretch}" y="291" text-anchor="middle" font-size="13" font-weight="900" fill="#0f172a">${pullForce} N</text>
+
+      <!-- Kuvvet okları -->
+      ${pullForce > 0 ? `<line x1="${boxX + 32}" y1="220" x2="${boxX + 32 + pullForce * 4.5}" y2="220" stroke="#16a34a" stroke-width="4"/><polygon points="${boxX + 32 + pullForce * 4.5},213 ${boxX + 44 + pullForce * 4.5},220 ${boxX + 32 + pullForce * 4.5},227" fill="#16a34a"/><text x="${boxX + 36}" y="210" font-size="12" font-weight="800" fill="#15803d">Çekme: ${pullForce} N</text>` : ''}
+      ${frictionN > 0 ? `<line x1="${boxX + 20}" y1="305" x2="${Math.max(50, boxX + 20 - frictionN * 4)}" y2="305" stroke="#dc2626" stroke-width="3.5"/><text x="${Math.max(50, boxX - 20)}" y="295" font-size="12" font-weight="800" fill="#dc2626">fₛ: ${frictionN} N</text>` : ''}
+    `;
+
+    controls.innerHTML = `
+      <div class="stat-card">
+        <span class="c-title">Dinamometre &amp; Sonuç</span>
+        <span class="stat-big">${netN > 0 ? `Hareket Ediyor! (Net: ${netN} N)` : 'Cisim Duruyor (fₛ yetti)'}</span>
+        <span>Çekme (${pullForce} N) ${pullForce > frictionN ? '>' : '≤'} Sürtünme (${frictionN} N)</span>
+      </div>
+      <div class="c-group">
+        <span class="c-title">Yüzey Türü</span>
+        <div class="btn-row">
+          ${Object.entries(SURFACES).map(([k, v]) => `<button class="cbtn ${surface === k ? 'active' : ''}" data-surf="${k}" type="button">${v.label}</button>`).join('')}
+        </div>
+      </div>
+      <div class="c-group">
+        <span class="c-title">Kütle (${massKg} kg)</span>
+        <div class="btn-row">
+          ${[1, 2, 3].map((m) => `<button class="cbtn ${massKg === m ? 'active' : ''}" data-mass="${m}" type="button">${m} kg</button>`).join('')}
+        </div>
+      </div>
+      <div class="c-group">
+        <span class="c-title">Çekme Kuvveti: ${pullForce} N</span>
+        <input id="pullRange" type="range" min="0" max="28" step="1" value="${pullForce}">
+      </div>
+      <div class="btn-row">
+        <button class="cbtn primary" id="pushTestBtn" type="button">▶ İt / Kaydır</button>
+        <button class="cbtn" id="resetFricBtn" type="button">↺ Sıfırla</button>
+      </div>
+    `;
+
+    controls.querySelectorAll('[data-surf]').forEach((b) => {
+      b.addEventListener('click', () => {
+        surface = b.dataset.surf;
+        frictionTried.add(surface);
+        if (frictionTried.size >= 2) completeTask('surfaces');
+        render();
+      });
+    });
+    controls.querySelectorAll('[data-mass]').forEach((b) => {
+      b.addEventListener('click', () => { massKg = Number(b.dataset.mass); render(); });
+    });
+    controls.querySelector('#pullRange').addEventListener('input', (e) => {
+      pullForce = Number(e.target.value);
+      render();
+    });
+    controls.querySelector('#resetFricBtn').addEventListener('click', () => {
+      boxX = 120;
+      render();
+    });
+    controls.querySelector('#pushTestBtn').addEventListener('click', () => {
+      boxX = 120;
+      const net = pullForce - massKg * 10 * SURFACES[surface].mu;
+      if (net <= 0) {
+        showToast('Sürtünme kuvveti büyük olduğu için cisim hareket etmedi!');
+        return;
+      }
+      boxVel = Math.min(8, 1.5 + net * 0.3);
+      const stepAnim = () => {
+        if (mode !== 'friction') return;
+        boxX += boxVel;
+        boxVel *= 0.96 - SURFACES[surface].mu * 0.06;
+        renderFrictionMode();
+        if (boxVel > 0.25 && boxX < 430) {
+          rafId = requestAnimationFrame(stepAnim);
+        }
+      };
+      rafId = requestAnimationFrame(stepAnim);
+    });
+  }
+
+  function renderNetForceMode() {
+    const net = forceRight - forceLeft;
+    const isBalanced = net === 0;
+
+    // Hız-zaman mini grafiği
+    const gPts = speedHistory.slice(-30).map((v, i) => {
+      const gx = 460 + i * 7;
+      const gy = 140 - Math.min(80, Math.abs(v) * 12);
+      return `${gx},${gy}`;
+    }).join(' ');
+
+    board.innerHTML = `
+      <!-- Mini Hız-Zaman Grafiği -->
+      <rect x="440" y="35" width="230" height="125" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+      <text x="454" y="55" font-size="11.5" font-weight="800" fill="#334155">Sürat – Zaman Grafiği</text>
+      <line x1="458" y1="140" x2="655" y2="140" stroke="#94a3b8" stroke-width="1.5"/>
+      <line x1="458" y1="65" x2="458" y2="140" stroke="#94a3b8" stroke-width="1.5"/>
+      ${speedHistory.length > 1 ? `<polyline points="${gPts}" fill="none" stroke="#ea580c" stroke-width="2.5"/>` : ''}
+
+      <!-- Zemin -->
+      <line x1="40" y1="340" x2="660" y2="340" stroke="#334155" stroke-width="3"/>
+      <!-- Sandık -->
+      <rect x="${netBoxX}" y="270" width="90" height="70" rx="10" fill="#2563eb" stroke="#1e40af" stroke-width="2.5"/>
+      <text x="${netBoxX + 45}" y="310" text-anchor="middle" font-size="14" font-weight="900" fill="#fff">Sandık</text>
+
+      <!-- Sol kuvvet oku -->
+      ${forceLeft > 0 ? `<line x1="${netBoxX}" y1="305" x2="${Math.max(45, netBoxX - forceLeft * 4)}" y2="305" stroke="#dc2626" stroke-width="4"/><text x="${Math.max(45, netBoxX - forceLeft * 4)}" y="295" font-size="12" font-weight="800" fill="#dc2626">← ${forceLeft} N</text>` : ''}
+      <!-- Sağ kuvvet oku -->
+      ${forceRight > 0 ? `<line x1="${netBoxX + 90}" y1="305" x2="${Math.min(655, netBoxX + 90 + forceRight * 4)}" y2="305" stroke="#16a34a" stroke-width="4"/><text x="${Math.min(610, netBoxX + 95 + forceRight * 2)}" y="295" font-size="12" font-weight="800" fill="#15803d">${forceRight} N →</text>` : ''}
+
+      <text x="350" y="405" text-anchor="middle" font-size="15" font-weight="900" fill="${isBalanced ? '#0d9488' : '#ea580c'}">
+        Bileşke Kuvvet (R) = ${Math.abs(net)} N ${net > 0 ? '(Sağa →)' : net < 0 ? '(← Sola)' : '(Dengelenmiş Kuvvet)'}
+      </text>
+    `;
+
+    controls.innerHTML = `
+      <div class="stat-card">
+        <span class="c-title">Bileşke Kuvvet</span>
+        <span class="stat-big">R = ${Math.abs(net)} N</span>
+        <span>${isBalanced ? 'Dengelenmiş kuvvetler: Cisim duruyorsa durur, hareketliyse sabit süratle gider!' : 'Dengelenmemiş kuvvet: Cisim bileşke yönünde hızlanır!'}</span>
+      </div>
+      <div class="c-group">
+        <span class="c-title">Sol Kuvvet (F₁): ${forceLeft} N</span>
+        <input id="fLeft" type="range" min="0" max="40" step="5" value="${forceLeft}">
+      </div>
+      <div class="c-group">
+        <span class="c-title">Sağ Kuvvet (F₂): ${forceRight} N</span>
+        <input id="fRight" type="range" min="0" max="40" step="5" value="${forceRight}">
+      </div>
+      <div class="btn-row">
+        <button class="cbtn primary" id="runNetBtn" type="button">${netRunning ? '⏸ Duraklat' : '▶ Başlat'}</button>
+        <button class="cbtn" id="resetNetBtn" type="button">↺ Sıfırla</button>
+      </div>
+    `;
+
+    controls.querySelector('#fLeft').addEventListener('input', (e) => {
+      forceLeft = Number(e.target.value);
+      if (forceLeft === forceRight) completeTask('balanced');
+      renderNetForceMode();
+    });
+    controls.querySelector('#fRight').addEventListener('input', (e) => {
+      forceRight = Number(e.target.value);
+      if (forceLeft === forceRight) completeTask('balanced');
+      renderNetForceMode();
+    });
+    controls.querySelector('#resetNetBtn').addEventListener('click', () => {
+      netRunning = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      netBoxX = 300;
+      netVel = 0;
+      speedHistory = [0];
+      renderNetForceMode();
+    });
+    controls.querySelector('#runNetBtn').addEventListener('click', () => {
+      netRunning = !netRunning;
+      if (netRunning) {
+        if (forceRight !== forceLeft) completeTask('net_run');
+        const loop = () => {
+          if (!netRunning || mode !== 'net_force') return;
+          const acc = (forceRight - forceLeft) * 0.015;
+          netVel += acc;
+          netBoxX += netVel;
+          speedHistory.push(netVel);
+          if (netBoxX < 50 || netBoxX > 560) {
+            netRunning = false;
+          }
+          renderNetForceMode();
+          if (netRunning) rafId = requestAnimationFrame(loop);
+        };
+        rafId = requestAnimationFrame(loop);
+      } else {
+        renderNetForceMode();
+      }
+    });
+  }
+
+  function renderVectorsMode() {
+    const rVec = { x: vecA.x + vecB.x, y: vecA.y + vecB.y };
+    const magA = Math.hypot(vecA.x, vecA.y).toFixed(1);
+    const magB = Math.hypot(vecB.x, vecB.y).toFixed(1);
+    const magR = Math.hypot(rVec.x, rVec.y).toFixed(1);
+
+    const toPx = (v) => ({ x: OX + v.x * SCALE, y: OY - v.y * SCALE });
+    const pA = toPx(vecA), pB = toPx(vecB), pR = toPx(rVec);
+
+    let grid = '';
+    for (let x = 50; x <= 650; x += SCALE) {
+      grid += `<line x1="${x}" y1="20" x2="${x}" y2="460" stroke="#e2e8f0" stroke-width="1"/>`;
+    }
+    for (let y = 15; y <= 465; y += SCALE) {
+      grid += `<line x1="25" y1="${y}" x2="675" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+    }
+
+    board.innerHTML = `
+      ${grid}
+      <line x1="25" y1="${OY}" x2="675" y2="${OY}" stroke="#64748b" stroke-width="2"/>
+      <line x1="${OX}" y1="15" x2="${OX}" y2="465" stroke="#64748b" stroke-width="2"/>
+
+      ${showParallelogram ? `
+        <line x1="${pA.x}" y1="${pA.y}" x2="${pR.x}" y2="${pR.y}" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>
+        <line x1="${pB.x}" y1="${pB.y}" x2="${pR.x}" y2="${pR.y}" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>
+      ` : ''}
+
+      <!-- Bileşke R -->
+      <line x1="${OX}" y1="${OY}" x2="${pR.x}" y2="${pR.y}" stroke="#ea580c" stroke-width="4"/>
+      <circle cx="${pR.x}" cy="${pR.y}" r="5.5" fill="#ea580c"/>
+      <text x="${pR.x + 10}" y="${pR.y - 8}" font-size="13" font-weight="900" fill="#ea580c">R (${rVec.x}, ${rVec.y})</text>
+
+      <!-- Vektör A -->
+      <line x1="${OX}" y1="${OY}" x2="${pA.x}" y2="${pA.y}" stroke="#2563eb" stroke-width="3.5"/>
+      <circle class="handle" data-drag="vecA" cx="${pA.x}" cy="${pA.y}" r="11" fill="#2563eb" stroke="#fff" stroke-width="3"/>
+      <text x="${pA.x + 12}" y="${pA.y + 4}" font-size="13" font-weight="800" fill="#2563eb">A (${vecA.x}, ${vecA.y})</text>
+
+      <!-- Vektör B -->
+      <line x1="${OX}" y1="${OY}" x2="${pB.x}" y2="${pB.y}" stroke="#16a34a" stroke-width="3.5"/>
+      <circle class="handle" data-drag="vecB" cx="${pB.x}" cy="${pB.y}" r="11" fill="#16a34a" stroke="#fff" stroke-width="3"/>
+      <text x="${pB.x + 12}" y="${pB.y + 4}" font-size="13" font-weight="800" fill="#16a34a">B (${vecB.x}, ${vecB.y})</text>
+    `;
+
+    controls.innerHTML = `
+      <div class="stat-card">
+        <span class="c-title">2B Bileşke Vektör (R = A + B)</span>
+        <span class="stat-big">|R| = ${magR} br</span>
+        <span><b>A:</b> (${vecA.x}, ${vecA.y}) · |A| = ${magA} br</span>
+        <span><b>B:</b> (${vecB.x}, ${vecB.y}) · |B| = ${magB} br</span>
+        <span><b>R:</b> (${rVec.x}, ${rVec.y})</span>
+      </div>
+      <div class="c-group">
+        <button class="cbtn ${showParallelogram ? 'active' : ''}" id="paraBtn" type="button">${showParallelogram ? 'Paralelkenarı Gizle' : 'Paralelkenarı Göster'}</button>
+        <p style="margin:4px 0 0;font-size:12px;color:var(--mu)">Mavi (A) ve Yeşil (B) vektör uçlarını sürükleyerek bileşkeyi keşfet.</p>
+      </div>
+    `;
+    controls.querySelector('#paraBtn').addEventListener('click', () => { showParallelogram = !showParallelogram; render(); });
+  }
+
+  function render() {
+    if (mode === 'friction') renderFrictionMode();
+    else if (mode === 'net_force') renderNetForceMode();
+    else renderVectorsMode();
+  }
+
+  board.addEventListener('pointerdown', (e) => {
+    const h = e.target.closest('.handle');
+    if (!h) return;
+    dragTarget = h.dataset.drag;
+    board.setPointerCapture(e.pointerId);
+  });
+
+  board.addEventListener('pointermove', (e) => {
+    if (!dragTarget) return;
+    const pt = board.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    const ctm = board.getScreenCTM();
+    const p = ctm ? pt.matrixTransform(ctm.inverse()) : { x: OX, y: OY };
+    const gx = Math.max(-10, Math.min(10, Math.round((p.x - OX) / SCALE)));
+    const gy = Math.max(-8, Math.min(8, Math.round((OY - p.y) / SCALE)));
+    if (dragTarget === 'vecA') vecA = { x: gx, y: gy };
+    if (dragTarget === 'vecB') vecB = { x: gx, y: gy };
+    completeTask('vec_drag');
+    renderVectorsMode();
+  });
+
+  const endDrag = () => { dragTarget = null; };
+  board.addEventListener('pointerup', endDrag);
+  board.addEventListener('pointercancel', endDrag);
+
+  renderTasks();
+  setMode(mode);
+})();
+</script>
+</body>
+</html>

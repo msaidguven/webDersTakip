@@ -36,9 +36,9 @@
    - **5. Sınıf Mat (`785`):** Çokgenler, açı ölçme (sanal iletki).
    - **6. Sınıf Mat (`695, 696, 697`):** Paralel doğrular (Z/U kuralı), üçgen ve dörtgen iç açılarının ($180^\circ$ / $360^\circ$) canlı keşfi.
    - **7. Sınıf Mat (`909, 915`):** Orta dikme, açıortay, kenarortay, yükseklik inşası.
-5. **Kuvvet, Sürtünme ve Vektör Laboratuvarı**
-   - **5. Sınıf Fen (`795, 797`):** Kuvvet ve sürtünme (buz, tahta, halı yüzeyler).
-   - **6. Sınıf Fen (`706, 707`):** Bileşke kuvvet & sabit süratli hareket (kuvvet okları + hız–zaman grafiği).
+5. [x] **Kuvvet, Sürtünme ve Vektör Laboratuvarı (`force-lab.html`)**
+   - **5. Sınıf Fen (`795, 797`):** Dinamometre, kuvvet ve sürtünme (buz, tahta, halı, zımpara yüzeyler).
+   - **6. Sınıf Fen (`706, 707`):** Bileşke kuvvet & sabit süratli hareket (kuvvet okları + sürat–zaman grafiği).
    - **9. Sınıf Fizik (`977`):** 2B vektörler ve bileşke vektör.
 6. **Yoğunluk, Basınç ve Kaldırma Kuvveti**
    - **6. Sınıf Fen (`715`):** Yoğunluk (farklı sıvılarda batma/yüzme deneyi).
