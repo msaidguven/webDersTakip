@@ -217,9 +217,9 @@ Hüküm: artılar ağır basıyor. En büyük eksi (elle iş) yalnız gerçekten
    - PDF cevap anahtarında.
    - Sitede "Cevabı göster" altında, diğer cevaplarla aynı yerde.
 
-### Uygulama listesi
+### Uygulama listesi *(Tamamlandı — 2026-12-07 doğrulandı)*
 
-Bu oturumda dosyalar incelendi, ilgili yerler bunlar.
+Tüm adımlar kodlandı ve canlı veritabanında (`question_classical_answer_svg.sql`) doğrulandı (`answer_svg_prompt`, `answer_svg_content`, `YaziliPanel.tsx`, `SvgQuestionsPanel.tsx`, `QuizQuestionEditModal.tsx`, `paperPdfHtml.ts`, `paperDocx.ts`, herkese açık sayfa). Canlıda `answer_svg_prompt` dolu sorular admin SVG Soruları ekranından üretilmeyi bekliyor.
 
 1. **Migration**
    - `question_classical`'a `answer_svg_prompt text` ve `answer_svg_content text` eklenecek.

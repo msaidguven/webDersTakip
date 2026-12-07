@@ -10,7 +10,7 @@
 //       * Klasik Soru: "Örnek cevabı gör" (açılır/kapanır, sıfır AI maliyeti) + "Soruyu çöz →"
 //       * Konu: Modern önizleme (embed) kartı
 import Link from 'next/link';
-import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -22,10 +22,14 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Heart,
   HelpCircle,
+  Loader2,
   Lock,
+  MessageCircle,
   Repeat2,
   RotateCcw,
+  Send,
   Share2,
   Sparkles,
   Trash2,
@@ -33,6 +37,15 @@ import {
 } from 'lucide-react';
 import MathText from '@/app/src/components/MathText';
 import { useAuth } from '@/app/src/context/AuthContext';
+import {
+  deleteSavedItemComment,
+  fetchSavedItemComments,
+  fetchSavedItemsSocialSummary,
+  postSavedItemComment,
+  toggleSavedItemLike,
+  type SavedItemComment,
+  type SavedItemSocialSummary,
+} from '@/app/src/lib/savedItemSocial';
 import {
   submitProfileQuestionAnswer,
   type SavedItemKind,
@@ -626,6 +639,201 @@ export interface StudyNotesCardProps {
   onTogglePublic?: (id: number, nextPublic: boolean) => void;
 }
 
+function SavedItemCommentsDrawer({
+  itemId,
+  onCountChange,
+}: {
+  itemId: number;
+  onCountChange: (itemId: number, nextCount: number) => void;
+}) {
+  const { user } = useAuth();
+  const [comments, setComments] = useState<SavedItemComment[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void fetchSavedItemComments(itemId).then((res) => {
+      if (!active) return;
+      if ('error' in res) {
+        setLoadError(res.error);
+        setComments([]);
+      } else {
+        setLoadError(null);
+        setComments(res.comments);
+        onCountChange(itemId, res.comments.length);
+      }
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [itemId, onCountChange]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = draft.trim();
+    if (trimmed.length < 2 || submitting) return;
+
+    setSubmitting(true);
+    setSubmitError(null);
+    const res = await postSavedItemComment(itemId, trimmed);
+    setSubmitting(false);
+
+    if ('error' in res) {
+      setSubmitError(res.error);
+      return;
+    }
+
+    setDraft('');
+    setComments((prev) => {
+      const next = [...(prev ?? []), res.comment];
+      onCountChange(itemId, next.length);
+      return next;
+    });
+  };
+
+  const handleDelete = async (commentId: number) => {
+    if (deletingId !== null) return;
+    setDeletingId(commentId);
+    const res = await deleteSavedItemComment(itemId, commentId);
+    setDeletingId(null);
+
+    if ('error' in res) {
+      setSubmitError(res.error);
+      return;
+    }
+
+    setComments((prev) => {
+      const next = (prev ?? []).filter((c) => c.id !== commentId);
+      onCountChange(itemId, next.length);
+      return next;
+    });
+  };
+
+  return (
+    <div className="mt-1 flex flex-col gap-2.5 rounded-xl border border-[var(--edge)] bg-[var(--bg)]/55 p-3 sm:p-3.5">
+      {loading ? (
+        <div className="flex items-center gap-2 py-2 text-xs text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          <span>Yorumlar yükleniyor...</span>
+        </div>
+      ) : loadError ? (
+        <p className="text-xs text-rose-500">{loadError}</p>
+      ) : !comments || comments.length === 0 ? (
+        <p className="text-xs text-muted-foreground">Henüz yorum yok. İlk yorumu sen bırakabilirsin.</p>
+      ) : (
+        <ul className="flex flex-col gap-2.5">
+          {comments.map((c) => (
+            <li
+              key={c.id}
+              className="flex items-start gap-2.5 rounded-lg border border-[var(--edge)]/70 bg-[var(--panel-solid)]/80 px-2.5 py-2"
+            >
+              <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-full border border-[var(--edge)] bg-[var(--bg)] text-[10px] font-extrabold text-default">
+                {c.author.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={c.author.avatarUrl}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  c.author.initials
+                )}
+              </span>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-1.5 text-[11.5px]">
+                    {c.author.profileHref ? (
+                      <Link
+                        href={c.author.profileHref}
+                        className="truncate font-bold text-default hover:underline"
+                      >
+                        {c.author.displayName}
+                      </Link>
+                    ) : (
+                      <span className="truncate font-bold text-default">{c.author.displayName}</span>
+                    )}
+                    <span className="text-muted-foreground" aria-hidden="true">
+                      ·
+                    </span>
+                    <time dateTime={c.createdAt} className="whitespace-nowrap text-[11px] text-muted-foreground">
+                      {formatRelativeTime(c.createdAt)}
+                    </time>
+                  </div>
+
+                  {c.canDelete && (
+                    <button
+                      type="button"
+                      disabled={deletingId === c.id}
+                      onClick={() => void handleDelete(c.id)}
+                      title="Yorumu sil"
+                      aria-label="Yorumu sil"
+                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-500 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+
+                <p className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-default sm:text-[13px]">
+                  {c.body}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {user ? (
+        <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              maxLength={400}
+              placeholder="Soru veya not hakkında kısa bir yorum yaz..."
+              aria-label="Yorum yaz"
+              className="h-9 min-w-0 flex-1 rounded-xl border border-[var(--edge)] bg-[var(--panel-solid)] px-3 text-xs text-default placeholder:text-muted-foreground focus:border-[var(--neon)] focus:outline-none sm:text-[13px]"
+            />
+            <button
+              type="submit"
+              disabled={submitting || draft.trim().length < 2}
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-opacity disabled:opacity-45 ${r.btnNeon} ${r.btnText}`}
+            >
+              {submitting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">Gönder</span>
+            </button>
+          </div>
+          {draft.length > 320 && (
+            <span className="text-right text-[10.5px] text-muted-foreground">{draft.length}/400</span>
+          )}
+          {submitError && <p className="text-[11.5px] font-medium text-rose-500">{submitError}</p>}
+        </form>
+      ) : (
+        <p className="text-[11.5px] text-muted-foreground">
+          Yorum yazmak için{' '}
+          <Link href="/login" className={`font-bold hover:underline ${r.accent}`}>
+            giriş yap
+          </Link>
+          .
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function StudyNotesCard({
   items,
   isOwner,
@@ -636,11 +844,95 @@ export function StudyNotesCard({
   onDelete,
   onTogglePublic,
 }: StudyNotesCardProps) {
+  const { user } = useAuth();
   const [tab, setTab] = useState<FilterTab>('all');
   const [lessonFilter, setLessonFilter] = useState<string>('all');
   const [expandedIds, setExpandedIds] = useState<Set<number>>(() => new Set());
+  const [openCommentIds, setOpenCommentIds] = useState<Set<number>>(() => new Set());
+  const [socialMap, setSocialMap] = useState<Record<number, SavedItemSocialSummary>>({});
+  const [likePendingId, setLikePendingId] = useState<number | null>(null);
+  const [likeAuthNoticeId, setLikeAuthNoticeId] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [failedAvatar, setFailedAvatar] = useState(false);
+
+  const itemIdsKey = useMemo(
+    () => (items ?? []).map((it) => it.id).join(','),
+    [items]
+  );
+
+  useEffect(() => {
+    if (!items || items.length === 0) return;
+    let active = true;
+    const ids = items.map((it) => it.id);
+    void fetchSavedItemsSocialSummary(ids).then((map) => {
+      if (!active) return;
+      setSocialMap((prev) => ({ ...prev, ...map }));
+    });
+    return () => {
+      active = false;
+    };
+  }, [itemIdsKey, items]);
+
+  const handleToggleComments = (id: number) => {
+    setOpenCommentIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleCommentCountChange = useCallback((itemId: number, nextCount: number) => {
+    setSocialMap((prev) => {
+      const cur = prev[itemId] ?? { savedItemId: itemId, likeCount: 0, commentCount: 0, likedByMe: false };
+      if (cur.commentCount === nextCount) return prev;
+      return {
+        ...prev,
+        [itemId]: { ...cur, commentCount: nextCount },
+      };
+    });
+  }, []);
+
+  const handleToggleLike = async (itemId: number) => {
+    if (!user) {
+      setLikeAuthNoticeId(itemId);
+      window.setTimeout(() => setLikeAuthNoticeId((cur) => (cur === itemId ? null : cur)), 2800);
+      return;
+    }
+    if (likePendingId === itemId) return;
+
+    const prevSummary = socialMap[itemId] ?? {
+      savedItemId: itemId,
+      likeCount: 0,
+      commentCount: 0,
+      likedByMe: false,
+    };
+    const optimisticLiked = !prevSummary.likedByMe;
+    const optimisticCount = Math.max(0, prevSummary.likeCount + (optimisticLiked ? 1 : -1));
+
+    setLikePendingId(itemId);
+    setSocialMap((prev) => ({
+      ...prev,
+      [itemId]: { ...prevSummary, likedByMe: optimisticLiked, likeCount: optimisticCount },
+    }));
+
+    const res = await toggleSavedItemLike(itemId);
+    setLikePendingId(null);
+
+    if ('error' in res) {
+      setSocialMap((prev) => ({ ...prev, [itemId]: prevSummary }));
+      return;
+    }
+
+    setSocialMap((prev) => ({
+      ...prev,
+      [itemId]: {
+        ...(prev[itemId] ?? prevSummary),
+        likedByMe: res.liked,
+        likeCount: res.likeCount,
+      },
+    }));
+  };
 
   const counts = useMemo(() => {
     const base = { all: 0, note: 0, question: 0, topic: 0 };
@@ -1010,33 +1302,98 @@ export function StudyNotesCard({
                       </div>
 
                       {/* 3. SADE SOSYAL AKSİYON ÇUBUĞU (Footer) */}
-                      <div className="flex items-center justify-between gap-2 pt-0.5">
-                        <button
-                          type="button"
-                          onClick={() => void handleShareItem(it)}
-                          className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-[color-mix(in_srgb,var(--neon)_10%,transparent)] hover:text-default"
-                        >
-                          {isCopied ? (
-                            <>
-                              <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
-                              <span className="text-emerald-600 dark:text-emerald-400">Bağlantı kopyalandı</span>
-                            </>
-                          ) : (
-                            <>
-                              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Paylaş</span>
-                            </>
-                          )}
-                        </button>
+                      {(() => {
+                        const social = socialMap[it.id];
+                        const likeCount = social?.likeCount ?? 0;
+                        const commentCount = social?.commentCount ?? 0;
+                        const likedByMe = social?.likedByMe ?? false;
+                        const commentsOpen = openCommentIds.has(it.id);
 
-                        <Link
-                          href={it.href}
-                          className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border border-transparent px-3 py-1 text-xs font-bold transition-colors hover:border-[var(--neon)] hover:bg-[color-mix(in_srgb,var(--neon)_10%,transparent)] ${r.accent}`}
-                        >
-                          {questionActionLabel}
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
-                      </div>
+                        return (
+                          <>
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={likePendingId === it.id}
+                                  onClick={() => void handleToggleLike(it.id)}
+                                  aria-pressed={likedByMe}
+                                  title={likedByMe ? 'Beğeniyi geri al' : 'Faydalı buldum / Beğen'}
+                                  className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+                                    likedByMe
+                                      ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
+                                      : 'text-muted-foreground hover:bg-rose-500/10 hover:text-rose-500'
+                                  }`}
+                                >
+                                  <Heart
+                                    className={`h-3.5 w-3.5 ${likedByMe ? 'fill-current' : ''}`}
+                                    aria-hidden="true"
+                                  />
+                                  <span>{likeCount > 0 ? likeCount : 'Beğen'}</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleComments(it.id)}
+                                  aria-expanded={commentsOpen}
+                                  title="Yorumları aç/kapat"
+                                  className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+                                    commentsOpen
+                                      ? `${r.tint} text-default`
+                                      : 'text-muted-foreground hover:bg-[color-mix(in_srgb,var(--neon)_10%,transparent)] hover:text-default'
+                                  }`}
+                                >
+                                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>{commentCount > 0 ? commentCount : 'Yorum'}</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => void handleShareItem(it)}
+                                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-[color-mix(in_srgb,var(--neon)_10%,transparent)] hover:text-default"
+                                >
+                                  {isCopied ? (
+                                    <>
+                                      <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+                                      <span className="text-emerald-600 dark:text-emerald-400">Kopyalandı</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                      <span className="hidden sm:inline">Paylaş</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+
+                              <Link
+                                href={it.href}
+                                className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border border-transparent px-3 py-1 text-xs font-bold transition-colors hover:border-[var(--neon)] hover:bg-[color-mix(in_srgb,var(--neon)_10%,transparent)] ${r.accent}`}
+                              >
+                                {questionActionLabel}
+                                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                              </Link>
+                            </div>
+
+                            {likeAuthNoticeId === it.id && (
+                              <p className="text-[11.5px] text-muted-foreground">
+                                Beğenmek için{' '}
+                                <Link href="/login" className={`font-bold hover:underline ${r.accent}`}>
+                                  giriş yap
+                                </Link>
+                                .
+                              </p>
+                            )}
+
+                            {commentsOpen && (
+                              <SavedItemCommentsDrawer
+                                itemId={it.id}
+                                onCountChange={handleCommentCountChange}
+                              />
+                            )}
+                          </>
+                        );
+                      })()}
                     </article>
                   </li>
                 );

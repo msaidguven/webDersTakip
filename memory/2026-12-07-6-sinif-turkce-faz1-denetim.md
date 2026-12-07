@@ -2,12 +2,13 @@
 
 ## Bağlam
 - Karşılaştırılan referans: `https://www.turkcedersi.net/6-sinif-turkce/` (11 beceri bölümü / 16 alt başlık) ile `https://www.derstakip.net/6-sinif/turkce` (MEB 2026-2027 TYMM, 6 Ünite, 28 Konu).
-- DB Envanteri (2026-12-07):
-  - Toplam aktif konu: **28**
-  - Konu anlatımı (`topic_contents`): **28 / 28**
-  - Sesli/görselli anlatım (`topic_narrations`): **28 / 28**
-  - Etkileşimli ders (`interactive_lessons`): **14 / 28** (3. Ünite son 5 konu, 4. ve 6. Ünite tamamı, 5. Ünite 5/6 konu eksik)
-  - Soru bankası (`questions`): **972** soru kaydı (canlı sayfada 683 soru sayacı)
+- DB Envanteri (2026-12-07, Faz 3 Sonrası Güncel):
+  - Toplam aktif konu: **31** (Faz 1 öncesi 28 + Faz 3'te eklenen 3 yeni konu)
+  - Konu anlatımı (`topic_contents`): **31 / 31**
+  - Sunum slaytları (`topic_content_slides`): **31 / 31**
+  - Sesli/görselli anlatım (`topic_narrations`): **28 / 31** (yeni 3 konu için henüz üretilmedi)
+  - Etkileşimli ders (`interactive_lessons`): **14 / 31** (Faz 2 kapsamında kalan 17 konu)
+  - Soru bankası (`questions`): **972** soru kaydı (yeni 3 konunun `topic_content_section_outcomes` ve `outcome_weeks` bağları kurulduğu için otomatik soru üretim kuyruğuna hazırdır)
 
 ## Faz 1: Tamamlanan Güncellemeler (2026-12-07)
 
@@ -36,9 +37,41 @@
 
 > **Not:** Güncellenen bu 6 konunun eski sesli/görselli anlatım (`topic_narrations`) kayıtları önceki bölüm sayısına göre üretilmiş durumdadır; ihtiyaç halinde yeniden üretilebilir.
 
-## Faz 2 ve Faz 3 (Sonraki Adımlar)
-- **Faz 2:** `interactive_lessons` olmayan 14 konuya etkileşimli ders üretilmesi.
-- **Faz 3 (Yeni Konular):**
-  1. Büyük Harflerin ve Temel Sözcüklerin Yazımı
-  2. Temel Noktalama İşaretleri (Nokta, Üç Nokta, Soru, Ünlem, Uzun Çizgi, Kesme)
-  3. Sözel Mantık ve Muhakeme (Tablo, Sıralama, Yer-Yön, Şifreleme)
+## Faz 3: Tamamlanan Yeni Konular (2026-12-07) ✅
+
+### 1. Büyük Harflerin ve Temel Sözcüklerin Yazımı (`topic_id: 1055`, `content_id: 873`) ✅
+- **Yerleşim:** 4. Ünite — *İletişim ve Sosyal İlişkiler* (`unit_id: 1629`), `order_no: 2`, **21. hafta** (`T.Y.6.21`).
+  - *(4. Ünitenin `key_concepts` listesinde yer alan "yazım kuralları" kazanımını karşılar; 19–20. haftadaki Öznel/Nesnel Yargı ile 22. haftadaki Geçiş ve Bağlantı İfadeleri arasındaki boş 21. haftaya yerleştirildi. Mevcut `956` `order_no: 3`, `955` `order_no: 4` olarak güncellendi.)*
+- **Alt Başlıklar (`sections: #2248–#2252`, `source = 'manual'`):**
+  1. `Cümle, Kişi Adları ve Unvanlarda Büyük Harf`
+  2. `Yer, Kurum, Millet ve Eser Adlarının Yazımı`
+  3. `Gezegen, Yön, Tarih ve Özel Gün Adlarının Yazımı`
+  4. `Sayıların Yazımı`
+  5. `Birleşik Sözcüklerin Yazımı`
+- **Ek Kayıtlar:** 6 `topic_content_highlights`, `topic_learning_outcomes` + `outcomes` + `outcome_weeks` (21. hafta), `topic_content_section_outcomes` ve 11 slaytlık `topic_content_slides` oluşturuldu.
+
+### 2. Temel Noktalama İşaretleri (`topic_id: 1056`, `content_id: 874`) ✅
+- **Yerleşim:** 4. Ünite — *İletişim ve Sosyal İlişkiler* (`unit_id: 1629`), `order_no: 5`, **24. hafta** (`T.Y.6.21`).
+  - *(4. Ünitenin boş olan 24. haftasını doldurur; Virgül [`939`], İki Nokta [`949`] ve Kısa/Eğik Çizgi [`959`] konularıyla çakışmadan tamamlayıcı olarak kurgulandı ve 5. Ünitedeki Kısaltmaların Yazımı [`958`, 28. hafta] öncesinde Kesme İşareti temelini verir.)*
+- **Alt Başlıklar (`sections: #2253–#2258`, `source = 'manual'`):**
+  1. `Nokta (.)`
+  2. `Üç Nokta (...)`
+  3. `Soru İşareti (?)`
+  4. `Ünlem İşareti (!)`
+  5. `Uzun Çizgi / Konuşma Çizgisi (—)`
+  6. `Kesme İşareti (')`
+- **Ek Kayıtlar:** 6 `topic_content_highlights`, `topic_learning_outcomes` + `outcomes` + `outcome_weeks` (24. hafta), `topic_content_section_outcomes` ve 11 slaytlık `topic_content_slides` oluşturuldu.
+
+### 3. Sözel Mantık ve Muhakeme (`topic_id: 1057`, `content_id: 875`) ✅
+- **Yerleşim:** 6. Ünite — *Lider Ruhlar* (`unit_id: 1631`), `order_no: 2`, **36. hafta** (`T.O.6.26`).
+  - *(Tek konusu bulunan 6. Ünitenin "planlama, zaman yönetimi, probleme çözüm üretebilme" anahtar kavramlarıyla doğrudan örtüşür ve 35. haftada biten Türkçe takvimini diğer 6. sınıf ana dersleriyle uyumlu biçimde 36. haftaya tamamlar.)*
+- **Alt Başlıklar (`sections: #2259–#2263`, `source = 'manual'`, örnek soru + adım adım çözümlü):**
+  1. `Adım Adım Çözüm Stratejileri`
+  2. `Tablo ve Eşleştirme Soruları`
+  3. `Sıralama Soruları`
+  4. `Yer ve Yön Belirleme Soruları`
+  5. `Şifreleme ve Kural Uygulama Soruları`
+- **Ek Kayıtlar:** 5 `topic_content_highlights`, `topic_learning_outcomes` + `outcomes` + `outcome_weeks` (36. hafta), `topic_content_section_outcomes` ve 12 slaytlık `topic_content_slides` oluşturuldu.
+
+## Faz 2 (Kalan Adımlar)
+- **Faz 2:** `interactive_lessons` olmayan 17 konuya etkileşimli ders üretilmesi (ve yeni eklenen 3 konu için soru bankası / sesli anlatım üretimi).

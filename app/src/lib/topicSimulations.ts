@@ -196,6 +196,59 @@ const SIMULATIONS: SimulationRule[] = [
       return { level: 'intermediate', grade: grade ?? 5, mode: 'create', subtitle: 'Sunum Dosyası Oluşturma' };
     },
   },
+  {
+    id: 'email-sim',
+    title: 'E-Posta (Webmail) Simülasyonu',
+    lesson: 'Bilişim Teknolojileri ve Yazılım',
+    description: 'Gelen kutusu, e-posta gönderme, CC/BCC kullanımı, dosya ekleme, taslak kaydetme ve şüpheli oltalama postalarını Spam olarak işaretlemeyi uygulamalı öğren.',
+    variants: [
+      { label: '6. Sınıf · Etkileşimli Web Araçları (E-Posta)', grade: 6, level: 'basic', mode: 'webmail' },
+    ],
+    topicLevels: {
+      579: { level: 'basic', grade: 6, mode: 'webmail', subtitle: 'Etkileşimli Web Araçları' },
+    },
+    matchByText: ({ grade, lessonCtx, titleLower }) => {
+      if (lessonCtx && !lessonCtx.includes('bilişim')) return null;
+      if (!/(etkileşimli web|e-posta|eposta|elektronik posta)/.test(titleLower)) return null;
+      return { level: 'basic', grade: grade ?? 6, mode: 'webmail', subtitle: 'Etkileşimli Web Araçları' };
+    },
+  },
+  {
+    id: 'geometry-lab',
+    title: 'Dinamik Geometri & Açı Keşif Tahtası',
+    lesson: 'Matematik',
+    description: 'İletkiyle açı ölçme, çokgenler, paralel doğrular (Z/U kuralları), üçgen-dörtgen iç açıları ile yükseklik, kenarortay, açıortay ve orta dikmeyi sürükleyerek keşfet.',
+    variants: [
+      { label: '5. Sınıf · Açı Ölçme ve Çokgenler', grade: 5, level: 'basic', mode: 'angles' },
+      { label: '6. Sınıf · Paralel Doğrular ve Açılar', grade: 6, level: 'intermediate', mode: 'parallel' },
+      { label: '6. Sınıf · Üçgen ve Dörtgen Açıları', grade: 6, level: 'intermediate', mode: 'triangle_angles' },
+      { label: '7. Sınıf · Yükseklik, Açıortay, Kenarortay', grade: 7, level: 'advanced', mode: 'triangle_lines' },
+    ],
+    topicLevels: {
+      785: { level: 'basic', grade: 5, mode: 'angles', subtitle: 'Açı Ölçme ve Çokgenler' },
+      695: { level: 'intermediate', grade: 6, mode: 'parallel', subtitle: 'Paralel Doğrular ve Açılar' },
+      696: { level: 'intermediate', grade: 6, mode: 'triangle_angles', subtitle: 'Üçgenin Açıları' },
+      697: { level: 'intermediate', grade: 6, mode: 'triangle_angles', subtitle: 'Dörtgenin Açıları' },
+      909: { level: 'advanced', grade: 7, mode: 'triangle_lines', subtitle: 'Orta Dikme ve Açıortay' },
+      915: { level: 'advanced', grade: 7, mode: 'triangle_lines', subtitle: 'Kenarortay, Açıortay, Yükseklik' },
+    },
+    matchByText: ({ grade, lessonCtx, titleLower }) => {
+      if (lessonCtx && !lessonCtx.includes('matematik')) return null;
+      if (/(orta dikme|açıortay|kenarortay|yükseklik)/.test(titleLower)) {
+        return { level: 'advanced', grade: grade ?? 7, mode: 'triangle_lines', subtitle: 'Üçgende Yardımcı Elemanlar' };
+      }
+      if (/(paralel doğru|kesen)/.test(titleLower)) {
+        return { level: 'intermediate', grade: grade ?? 6, mode: 'parallel', subtitle: 'Paralel Doğrular ve Açılar' };
+      }
+      if (/(üçgenin açıları|dörtgen|paralelkenar|yamuk|eşkenar dörtgen)/.test(titleLower)) {
+        return { level: 'intermediate', grade: grade ?? 6, mode: 'triangle_angles', subtitle: 'Üçgen ve Dörtgen Açıları' };
+      }
+      if (/(açı ölçme|çokgenler)/.test(titleLower)) {
+        return { level: 'basic', grade: grade ?? 5, mode: 'angles', subtitle: 'Açı Ölçme ve Çokgenler' };
+      }
+      return null;
+    },
+  },
 ];
 
 export const SIMULATION_CATALOG: SimulationCatalogItem[] = SIMULATIONS.map((sim) => ({

@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>E-Posta Simülasyonu — DersTakip Webmail</title>
+<style>
+:root{
+  --bg:#f1f5f9;
+  --bar:#1d4ed8;
+  --bar-2:#1e40af;
+  --panel:#ffffff;
+  --side:#f8fafc;
+  --tx:#0f172a;
+  --mu:#64748b;
+  --ln:#cbd5e1;
+  --ac:#2563eb;
+  --ac-bg:rgba(37,99,235,.10);
+  --ok:#15803d;
+  --ok-bg:rgba(21,128,61,.12);
+  --warn:#b45309;
+  --warn-bg:rgba(245,158,11,.14);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{
+  display:flex;flex-direction:column;background:var(--bg);color:var(--tx);
+  font:500 13.5px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow:hidden;
+}
+
+/* Üst çubuk */
+.app-top{background:var(--bar);color:#fff;flex:none;box-shadow:0 2px 8px rgba(15,23,42,.15)}
+.title-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 14px;flex-wrap:wrap;
+}
+.title-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:14px;letter-spacing:-.01em}
+.level-pill{padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.18);font:700 11px/1.2 inherit}
+.title-right{display:flex;align-items:center;gap:8px}
+.search-box{
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+  border-radius:8px;padding:4px 10px;color:#fff;font:inherit;font-size:12.5px;width:190px;
+}
+.search-box::placeholder{color:rgba(255,255,255,.75)}
+.task-pill{
+  padding:5px 11px;border-radius:99px;border:1px solid rgba(255,255,255,.4);
+  background:rgba(255,255,255,.15);color:#fff;font:800 12px/1.2 inherit;cursor:pointer;
+}
+.task-pill.done{background:#16a34a;border-color:#86efac}
+
+/* Ana çalışma alanı */
+.workspace{flex:1;min-height:0;display:flex;overflow:hidden;position:relative}
+
+/* Sol klasörler */
+.sidebar{
+  width:205px;background:var(--side);border-right:1.5px solid var(--ln);
+  padding:12px 10px;display:flex;flex-direction:column;gap:8px;flex:none;overflow-y:auto;
+}
+.compose-btn{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  padding:10px 12px;border:none;border-radius:12px;background:var(--ac);color:#fff;
+  font:800 13.5px/1.2 inherit;cursor:pointer;box-shadow:0 4px 12px rgba(37,99,235,.28);
+}
+.compose-btn:hover{background:var(--bar-2)}
+.folder-list{display:flex;flex-direction:column;gap:3px;margin-top:4px}
+.folder-btn{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 10px;border:none;border-radius:9px;background:transparent;color:var(--tx);
+  font:700 13px/1.2 inherit;cursor:pointer;text-align:left;
+}
+.folder-btn:hover{background:var(--ac-bg)}
+.folder-btn.active{background:var(--ac-bg);color:var(--ac);font-weight:800}
+.f-left{display:flex;align-items:center;gap:8px}
+.f-count{
+  font-size:11px;font-weight:800;padding:1px 7px;border-radius:99px;
+  background:rgba(100,116,139,.14);color:var(--mu);
+}
+.folder-btn.active .f-count{background:var(--ac);color:#fff}
+
+.tip-card{
+  margin-top:auto;padding:10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;
+  font-size:11.5px;color:#1e3a8a;line-height:1.4;
+}
+
+/* Orta liste */
+.mail-list-col{
+  width:320px;background:var(--panel);border-right:1.5px solid var(--ln);
+  display:flex;flex-direction:column;flex:none;min-height:0;
+}
+.list-head{
+  padding:10px 14px;border-bottom:1px solid var(--ln);display:flex;align-items:center;justify-content:space-between;
+  font-weight:800;font-size:13px;background:var(--side);
+}
+.mail-list{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.mail-item{
+  padding:11px 14px;border-bottom:1px solid #e2e8f0;cursor:pointer;text-align:left;
+  background:var(--panel);border-left:3px solid transparent;display:flex;flex-direction:column;gap:3px;
+}
+.mail-item:hover{background:#f8fafc}
+.mail-item.active{background:#eff6ff;border-left-color:var(--ac)}
+.mail-item.unread .m-from,.mail-item.unread .m-subj{font-weight:800}
+.m-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.m-from{font-size:12.5px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-time{font-size:11px;color:var(--mu);flex:none}
+.m-subj{font-size:12.5px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-prev{font-size:11.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-badges{display:flex;gap:5px;align-items:center;margin-top:2px}
+.mini-tag{font-size:10px;font-weight:800;padding:1px 6px;border-radius:5px;background:#e2e8f0;color:#334155}
+.mini-tag.warn{background:var(--warn-bg);color:var(--warn)}
+
+/* Sağ okuma / yazma alanı */
+.reader-col{flex:1;min-width:0;background:var(--panel);display:flex;flex-direction:column;overflow-y:auto}
+.empty-state{
+  margin:auto;text-align:center;padding:30px;color:var(--mu);max-width:340px;
+}
+.reader-head{
+  padding:16px 20px;border-bottom:1px solid var(--ln);display:flex;flex-direction:column;gap:8px;
+}
+.reader-actions{display:flex;flex-wrap:wrap;gap:6px}
+.abtn{
+  padding:6px 11px;border-radius:8px;border:1px solid var(--ln);background:#fff;
+  color:var(--tx);font:700 12px/1.2 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:5px;
+}
+.abtn:hover{background:var(--side);border-color:#94a3b8}
+.abtn.primary{background:var(--ac);border-color:var(--ac);color:#fff}
+.abtn.warn{border-color:#f59e0b;color:#b45309;background:#fffbeb}
+.abtn.star.active{background:#fef9c3;border-color:#eab308;color:#a16207}
+.reader-subj{font-size:18px;font-weight:800;margin:4px 0 0}
+.reader-meta{font-size:12px;color:var(--mu);display:flex;flex-wrap:wrap;gap:6px 14px}
+.reader-body{padding:18px 20px;font-size:14px;line-height:1.6;white-space:pre-wrap;flex:1}
+.attach-box{
+  margin:0 20px 18px;padding:10px 12px;border:1px dashed var(--ln);border-radius:10px;
+  background:var(--side);display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+}
+.attach-chip{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;
+  background:#fff;border:1px solid var(--ln);font-size:12px;font-weight:700;
+}
+
+/* E-Posta Yazma (Compose) */
+.compose-pane{padding:16px 20px;display:flex;flex-direction:column;gap:10px;height:100%}
+.compose-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--ln)}
+.field-row{display:flex;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding:5px 0;flex-wrap:wrap}
+.field-lbl{width:62px;font-size:12px;font-weight:800;color:var(--mu);flex:none}
+.field-inp{
+  flex:1;min-width:140px;border:none;outline:none;background:transparent;
+  font:inherit;font-size:13.5px;color:var(--tx);padding:4px 0;
+}
+.cc-toggle{
+  border:none;background:var(--side);color:var(--ac);font:700 11.5px/1.2 inherit;
+  padding:4px 8px;border-radius:6px;cursor:pointer;
+}
+.quick-contacts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.q-chip{
+  border:1px solid var(--ln);background:var(--side);border-radius:99px;
+  padding:3px 9px;font:700 11.5px/1.2 inherit;cursor:pointer;color:var(--tx);
+}
+.q-chip:hover{border-color:var(--ac);color:var(--ac)}
+.compose-body{
+  flex:1;min-height:150px;border:1px solid var(--ln);border-radius:10px;padding:12px;
+  font:inherit;font-size:13.5px;resize:none;outline:none;
+}
+.compose-body:focus{border-color:var(--ac)}
+.compose-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.send-btn{
+  padding:9px 18px;border:none;border-radius:10px;background:var(--ac);color:#fff;
+  font:800 13.5px/1.2 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+}
+.send-btn:hover{background:var(--bar-2)}
+
+/* Görev Drawer */
+.task-drawer{
+  position:absolute;top:10px;right:10px;width:320px;max-width:calc(100% - 20px);
+  background:#fff;border:1.5px solid var(--ln);border-radius:14px;padding:14px;
+  box-shadow:0 16px 38px rgba(15,23,42,.22);z-index:20;display:flex;flex-direction:column;gap:8px;
+}
+.t-item{
+  display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-radius:9px;
+  background:var(--side);font-size:12.5px;
+}
+.t-item.done{background:var(--ok-bg);color:var(--ok)}
+.toast{
+  position:fixed;bottom:16px;left:50%;transform:translateX(-50%);
+  background:#0f172a;color:#fff;padding:9px 16px;border-radius:99px;font-weight:700;font-size:12.5px;
+  box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:30;
+}
+
+.back-list-btn{display:none}
+@media (max-width: 820px){
+  .sidebar{width:100%;flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1.5px solid var(--ln);padding:8px}
+  .folder-list{flex-direction:row;margin-top:0}
+  .tip-card{display:none}
+  .workspace{flex-direction:column}
+  .mail-list-col{width:100%;flex:1;border-right:none}
+  .reader-col{display:none;flex:1}
+  .workspace.mobile-detail .mail-list-col{display:none}
+  .workspace.mobile-detail .reader-col{display:flex}
+  .back-list-btn{display:inline-flex}
+  .search-box{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="app-top">
+  <div class="title-row">
+    <div class="title-left">
+      <span class="brand">✉️ DersTakip Webmail</span>
+      <span class="level-pill">6. Sınıf · Etkileşimli Web Araçları</span>
+    </div>
+    <div class="title-right">
+      <input id="searchInput" class="search-box" type="search" placeholder="E-postalarda ara…">
+      <button id="taskPill" class="task-pill" type="button">Görevler: 0 / 5</button>
+    </div>
+  </div>
+</header>
+
+<div id="workspace" class="workspace">
+  <aside class="sidebar">
+    <button id="composeBtn" class="compose-btn" type="button">✏️ E-Posta Yaz</button>
+    <nav class="folder-list" aria-label="Klasörler">
+      <button class="folder-btn active" data-folder="inbox" type="button">
+        <span class="f-left">📥 Gelen Kutusu</span>
+        <span class="f-count" id="cnt-inbox">0</span>
+      </button>
+      <button class="folder-btn" data-folder="sent" type="button">
+        <span class="f-left">📤 Gönderilenler</span>
+        <span class="f-count" id="cnt-sent">0</span>
+      </button>
+      <button class="folder-btn" data-folder="drafts" type="button">
+        <span class="f-left">📝 Taslaklar</span>
+        <span class="f-count" id="cnt-drafts">0</span>
+      </button>
+      <button class="folder-btn" data-folder="spam" type="button">
+        <span class="f-left">⚠️ Spam</span>
+        <span class="f-count" id="cnt-spam">0</span>
+      </button>
+      <button class="folder-btn" data-folder="trash" type="button">
+        <span class="f-left">🗑️ Çöp Kutusu</span>
+        <span class="f-count" id="cnt-trash">0</span>
+      </button>
+    </nav>
+    <div class="tip-card">
+      <b>💡 İpucu:</b>
+      <br>• <b>CC (Bilgi):</b> Herkesin gördüğü kopya.
+      <br>• <b>BCC (Gizli):</b> Diğer alıcılar adresini görmez.
+      <br>• Şüpheli ödül/şifre maillerini mutlaka <b>Spam</b>'a taşı!
+    </div>
+  </aside>
+
+  <section class="mail-list-col" aria-label="E-posta listesi">
+    <div class="list-head">
+      <span id="folderTitle">📥 Gelen Kutusu</span>
+      <span id="folderSub" style="font-size:11.5px;color:var(--mu)"></span>
+    </div>
+    <div id="mailList" class="mail-list"></div>
+  </section>
+
+  <section id="readerCol" class="reader-col" aria-label="E-posta içeriği">
+    <div id="emptyReader" class="empty-state">
+      <div style="font-size:38px;margin-bottom:8px">📬</div>
+      <div style="font-weight:800;font-size:15px;color:var(--tx)">Bir e-posta seç veya yeni bir tane yaz</div>
+      <p style="margin:6px 0 0;font-size:12.5px">Sağ üstteki <b>Görevler</b> butonundan pratik adımlarını takip edebilirsin.</p>
+    </div>
+
+    <div id="mailReader" hidden style="display:flex;flex-direction:column;height:100%">
+      <div class="reader-head">
+        <div class="reader-actions">
+          <button id="backListBtn" class="abtn back-list-btn" type="button">← Listeye dön</button>
+          <button id="replyBtn" class="abtn primary" type="button">↩️ Yanıtla</button>
+          <button id="forwardBtn" class="abtn" type="button">↪️ İlet</button>
+          <button id="starBtn" class="abtn star" type="button">☆ Yıldızla</button>
+          <button id="spamBtn" class="abtn warn" type="button">⚠️ Spam</button>
+          <button id="deleteBtn" class="abtn" type="button">🗑️ Sil</button>
+        </div>
+        <h2 id="rSubj" class="reader-subj"></h2>
+        <div id="rMeta" class="reader-meta"></div>
+      </div>
+      <div id="rBody" class="reader-body"></div>
+      <div id="rAttach" class="attach-box" hidden></div>
+    </div>
+
+    <div id="composePane" class="compose-pane" hidden>
+      <div class="compose-head">
+        <strong style="font-size:15px">✉️ Yeni E-Posta</strong>
+        <div style="display:flex;gap:6px">
+          <button id="saveDraftBtn" class="abtn" type="button">📝 Taslağa Kaydet</button>
+          <button id="cancelComposeBtn" class="abtn" type="button">✕ Kapat</button>
+        </div>
+      </div>
+
+      <div class="quick-contacts">
+        <span style="font-size:11.5px;font-weight:700;color:var(--mu)">Hızlı kişi:</span>
+        <button class="q-chip" data-email="ayse.ogretmen@okul.edu.tr" type="button">Ayşe Öğretmen</button>
+        <button class="q-chip" data-email="ali.kaya@okul.edu.tr" type="button">Ali Kaya</button>
+        <button class="q-chip" data-email="zeynep.demir@okul.edu.tr" type="button">Zeynep Demir</button>
+      </div>
+
+      <div class="field-row">
+        <span class="field-lbl">Kime:</span>
+        <input id="cTo" class="field-inp" type="email" placeholder="ornek@okul.edu.tr">
+        <button id="toggleCcBtn" class="cc-toggle" type="button">+ CC / BCC</button>
+      </div>
+
+      <div id="ccRow" class="field-row" hidden>
+        <span class="field-lbl">CC (Bilgi):</span>
+        <input id="cCc" class="field-inp" type="email" placeholder="Bilgi verilecek adres (isteğe bağlı)">
+      </div>
+
+      <div id="bccRow" class="field-row" hidden>
+        <span class="field-lbl">BCC (Gizli):</span>
+        <input id="cBcc" class="field-inp" type="email" placeholder="Gizli alıcı adresi (isteğe bağlı)">
+      </div>
+
+      <div class="field-row">
+        <span class="field-lbl">Konu:</span>
+        <input id="cSubj" class="field-inp" type="text" placeholder="E-postanın konusunu yaz…">
+      </div>
+
+      <textarea id="cBody" class="compose-body" placeholder="Merhaba, mesajını buraya yazabilirsin…"></textarea>
+
+      <div class="compose-foot">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+          <span style="font-size:12px;font-weight:700;color:var(--mu)">📎 Dosya Ekle:</span>
+          <button class="q-chip attach-pick" data-file="odev_sunum.pptx (1.4 MB)" type="button">+ odev_sunum.pptx</button>
+          <button class="q-chip attach-pick" data-file="deney_raporu.pdf (420 KB)" type="button">+ deney_raporu.pdf</button>
+          <span id="cAttachList" style="font-size:12px;font-weight:700;color:var(--ac)"></span>
+        </div>
+        <button id="sendBtn" class="send-btn" type="button">📤 Gönder</button>
+      </div>
+    </div>
+  </section>
+
+  <aside id="taskDrawer" class="task-drawer" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>🎯 E-Posta Görevleri</strong>
+      <button id="closeTaskBtn" class="abtn" type="button" style="padding:3px 8px">✕</button>
+    </div>
+    <div id="taskList" style="display:flex;flex-direction:column;gap:6px"></div>
+  </aside>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(() => {
+  const AudioEngine = {
+    playSuccess() { window.parent?.postMessage({ type: 'dt-sim-sfx', kind: 'success' }, '*'); },
+  };
+
+  const FOLDER_NAMES = {
+    inbox: '📥 Gelen Kutusu',
+    sent: '📤 Gönderilenler',
+    drafts: '📝 Taslaklar',
+    spam: '⚠️ Spam',
+    trash: '🗑️ Çöp Kutusu',
+  };
+
+  let nextId = 10;
+  let folder = 'inbox';
+  let activeId = null;
+  let composing = false;
+  let draftAttachments = [];
+
+  const mails = [
+    {
+      id: 1,
+      folder: 'inbox',
+      from: 'Ayşe Öğretmen <ayse.ogretmen@okul.edu.tr>',
+      to: 'ogrenci@okul.edu.tr',
+      cc: '',
+      bcc: '',
+      subject: 'Haftalık Bilişim Proje Ödevi Hakkında',
+      body: 'Merhaba,\n\nBu haftaki konumuz "Etkileşimli Web Araçları". Lütfen ekteki yönergeyi inceleyip hazırladığın sunumu bana e-posta ile gönder.\n\nBaşarılar dilerim!\nAyşe Öğretmen',
+      time: '10:15',
+      unread: true,
+      starred: false,
+      attachments: ['proje_yonergesi.pdf (310 KB)'],
+      suspicious: false,
+    },
+    {
+      id: 2,
+      folder: 'inbox',
+      from: 'BEDAVA ÖDÜL <hediye-kazandin@sahte-odul.xyz>',
+      to: 'ogrenci@okul.edu.tr',
+      cc: '',
+      bcc: '',
+      subject: 'TEBRİKLER! Tablet Kazandın — Hemen Şifreni Gir!',
+      body: 'ACİL! Çekilişten tablet kazandın. Ödülünü almak için okul e-posta şifreni ve kimlik bilgilerini hemen bize yanıtla!\n\n(Dikkat: Bu bir oltalama / phishing örneğidir. Gerçek hayatta şifreni asla paylaşma ve bu tür postaları Spam olarak işaretle!)',
+      time: '09:40',
+      unread: true,
+      starred: false,
+      attachments: [],
+      suspicious: true,
+    },
+    {
+      id: 3,
+      folder: 'inbox',
+      from: 'Okul Kütüphanesi <kutuphane@okul.edu.tr>',
+      to: 'ogrenci@okul.edu.tr',
+      cc: '',
+      bcc: '',
+      subject: 'Ödünç Kitap Hatırlatması',
+      body: 'Sevgili öğrencimiz,\n\nÖdünç aldığın "Bilim ve Teknoloji Tarihi" kitabının teslim tarihi Cuma günüdür. İyi okumalar!',
+      time: 'Dün',
+      unread: false,
+      starred: false,
+      attachments: [],
+      suspicious: false,
+    },
+  ];
+
+  const tasks = [
+    { id: 'reply_or_star', label: 'Öğretmenin e-postasını yanıtla veya yıldızla', done: false },
+    { id: 'mark_spam', label: 'Şüpheli ödül e-postasını Spam olarak işaretle', done: false },
+    { id: 'send_mail', label: 'Kime ve Konu yazarak yeni bir e-posta gönder', done: false },
+    { id: 'use_cc_bcc', label: 'E-posta gönderirken CC veya BCC alanını kullan', done: false },
+    { id: 'send_attach', label: 'Bir e-postaya dosya eki (📎) ekleyip gönder', done: false },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const workspace = $('workspace');
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => { t.hidden = true; }, 2600);
+  }
+
+  function completeTask(id) {
+    const t = tasks.find((x) => x.id === id);
+    if (t && !t.done) {
+      t.done = true;
+      renderTasks();
+      AudioEngine.playSuccess();
+      showToast('🎉 Görev tamamlandı: ' + t.label);
+    }
+  }
+
+  function renderTasks() {
+    const doneCnt = tasks.filter((t) => t.done).length;
+    const pill = $('taskPill');
+    pill.textContent = `Görevler: ${doneCnt} / ${tasks.length}`;
+    pill.classList.toggle('done', doneCnt === tasks.length);
+    $('taskList').innerHTML = tasks
+      .map((t) => `<div class="t-item ${t.done ? 'done' : ''}"><span>${t.done ? '✅' : '⬜'}</span><span>${t.label}</span></div>`)
+      .join('');
+  }
+
+  function updateCounts() {
+    for (const f of Object.keys(FOLDER_NAMES)) {
+      const list = mails.filter((m) => m.folder === f);
+      const val = f === 'inbox' ? list.filter((m) => m.unread).length || list.length : list.length;
+      $('cnt-' + f).textContent = String(val);
+    }
+  }
+
+  function renderList() {
+    updateCounts();
+    const q = $('searchInput').value.trim().toLowerCase();
+    const list = mails.filter((m) => m.folder === folder && (!q || (m.subject + m.from + m.body).toLowerCase().includes(q)));
+    $('folderTitle').textContent = FOLDER_NAMES[folder];
+    $('folderSub').textContent = `${list.length} ileti`;
+
+    if (list.length === 0) {
+      $('mailList').innerHTML = `<div style="padding:26px;text-align:center;color:var(--mu);font-size:12.5px">Bu klasörde ileti yok.</div>`;
+      return;
+    }
+
+    $('mailList').innerHTML = list.map((m) => {
+      const cls = [
+        'mail-item',
+        m.id === activeId && !composing ? 'active' : '',
+        m.unread ? 'unread' : '',
+      ].filter(Boolean).join(' ');
+      const tags = [
+        m.starred ? '<span class="mini-tag">⭐</span>' : '',
+        m.attachments.length ? '<span class="mini-tag">📎 Ek</span>' : '',
+        m.suspicious && m.folder === 'inbox' ? '<span class="mini-tag warn">Şüpheli</span>' : '',
+      ].filter(Boolean).join('');
+      return `<button class="${cls}" data-id="${m.id}" type="button">
+        <div class="m-top">
+          <span class="m-from">${m.folder === 'sent' ? 'Kime: ' + m.to : m.from.split('<')[0].trim()}</span>
+          <span class="m-time">${m.time}</span>
+        </div>
+        <div class="m-subj">${m.subject || '(Konusuz)'}</div>
+        <div class="m-prev">${m.body.replace(/\n+/g, ' ')}</div>
+        ${tags ? `<div class="m-badges">${tags}</div>` : ''}
+      </button>`;
+    }).join('');
+  }
+
+  function showReader(id) {
+    const m = mails.find((x) => x.id === id);
+    if (!m) return;
+    composing = false;
+    activeId = id;
+    m.unread = false;
+    workspace.classList.add('mobile-detail');
+    $('emptyReader').hidden = true;
+    $('composePane').hidden = true;
+    $('mailReader').hidden = false;
+
+    $('rSubj').textContent = m.subject || '(Konusuz)';
+    $('rMeta').innerHTML = `
+      <span><b>Kimden:</b> ${m.from}</span>
+      <span><b>Kime:</b> ${m.to}</span>
+      ${m.cc ? `<span><b>CC:</b> ${m.cc}</span>` : ''}
+      ${m.bcc ? `<span><b>BCC:</b> ${m.bcc}</span>` : ''}
+      <span><b>Saat:</b> ${m.time}</span>
+    `;
+    $('rBody').textContent = m.body;
+    const starBtn = $('starBtn');
+    starBtn.classList.toggle('active', m.starred);
+    starBtn.textContent = m.starred ? '⭐ Yıldızlı' : '☆ Yıldızla';
+
+    if (m.attachments.length) {
+      $('rAttach').hidden = false;
+      $('rAttach').innerHTML = '<span style="font-size:12px;font-weight:800;color:var(--mu)">Ekler:</span>' +
+        m.attachments.map((a) => `<span class="attach-chip">📎 ${a}</span>`).join('');
+    } else {
+      $('rAttach').hidden = true;
+    }
+    renderList();
+  }
+
+  function openCompose(prefill = {}) {
+    composing = true;
+    workspace.classList.add('mobile-detail');
+    $('emptyReader').hidden = true;
+    $('mailReader').hidden = true;
+    $('composePane').hidden = false;
+
+    $('cTo').value = prefill.to || '';
+    $('cCc').value = prefill.cc || '';
+    $('cBcc').value = prefill.bcc || '';
+    $('cSubj').value = prefill.subject || '';
+    $('cBody').value = prefill.body || '';
+    $('ccRow').hidden = !prefill.cc;
+    $('bccRow').hidden = !prefill.bcc;
+    draftAttachments = prefill.attachments ? [...prefill.attachments] : [];
+    renderDraftAttachments();
+    renderList();
+  }
+
+  function renderDraftAttachments() {
+    $('cAttachList').textContent = draftAttachments.length ? draftAttachments.join(', ') : '';
+  }
+
+  function isValidEmail(val) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
+  }
+
+  // Olaylar
+  document.querySelectorAll('.folder-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.folder-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      folder = btn.dataset.folder;
+      composing = false;
+      activeId = null;
+      workspace.classList.remove('mobile-detail');
+      $('composePane').hidden = true;
+      $('mailReader').hidden = true;
+      $('emptyReader').hidden = false;
+      renderList();
+    });
+  });
+
+  $('mailList').addEventListener('click', (e) => {
+    const item = e.target.closest('.mail-item');
+    if (!item) return;
+    const id = Number(item.dataset.id);
+    const m = mails.find((x) => x.id === id);
+    if (m && m.folder === 'drafts') {
+      openCompose({ to: m.to, cc: m.cc, bcc: m.bcc, subject: m.subject, body: m.body, attachments: m.attachments });
+      return;
+    }
+    showReader(id);
+  });
+
+  $('searchInput').addEventListener('input', renderList);
+  $('composeBtn').addEventListener('click', () => openCompose());
+  $('backListBtn').addEventListener('click', () => workspace.classList.remove('mobile-detail'));
+  $('cancelComposeBtn').addEventListener('click', () => {
+    composing = false;
+    workspace.classList.remove('mobile-detail');
+    $('composePane').hidden = true;
+    $('emptyReader').hidden = false;
+  });
+
+  $('toggleCcBtn').addEventListener('click', () => {
+    const show = $('ccRow').hidden;
+    $('ccRow').hidden = !show;
+    $('bccRow').hidden = !show;
+  });
+
+  document.querySelectorAll('.q-chip[data-email]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      $('cTo').value = chip.dataset.email;
+    });
+  });
+
+  document.querySelectorAll('.attach-pick').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const f = btn.dataset.file;
+      if (!draftAttachments.includes(f)) {
+        draftAttachments.push(f);
+        renderDraftAttachments();
+      }
+    });
+  });
+
+  $('saveDraftBtn').addEventListener('click', () => {
+    mails.unshift({
+      id: nextId++,
+      folder: 'drafts',
+      from: 'Ben <ogrenci@okul.edu.tr>',
+      to: $('cTo').value.trim(),
+      cc: $('cCc').value.trim(),
+      bcc: $('cBcc').value.trim(),
+      subject: $('cSubj').value.trim() || '(Taslak)',
+      body: $('cBody').value,
+      time: 'Az önce',
+      unread: false,
+      starred: false,
+      attachments: [...draftAttachments],
+      suspicious: false,
+    });
+    composing = false;
+    $('composePane').hidden = true;
+    $('emptyReader').hidden = false;
+    workspace.classList.remove('mobile-detail');
+    showToast('📝 Taslaklar klasörüne kaydedildi');
+    renderList();
+  });
+
+  $('sendBtn').addEventListener('click', () => {
+    const to = $('cTo').value.trim();
+    const cc = $('cCc').value.trim();
+    const bcc = $('cBcc').value.trim();
+    const subject = $('cSubj').value.trim();
+    const body = $('cBody').value.trim();
+
+    if (!isValidEmail(to)) {
+      showToast('⚠️ Geçerli bir alıcı e-posta adresi gir (ör. ayse.ogretmen@okul.edu.tr)');
+      return;
+    }
+    if (!subject) {
+      showToast('⚠️ Konu satırını boş bırakma');
+      return;
+    }
+
+    const sentMail = {
+      id: nextId++,
+      folder: 'sent',
+      from: 'Ben <ogrenci@okul.edu.tr>',
+      to,
+      cc,
+      bcc,
+      subject,
+      body: body || '(Mesaj metni yok)',
+      time: 'Şimdi',
+      unread: false,
+      starred: false,
+      attachments: [...draftAttachments],
+      suspicious: false,
+    };
+    mails.unshift(sentMail);
+    completeTask('send_mail');
+    if (to.includes('ayse.ogretmen') && subject.startsWith('Ynt:')) completeTask('reply_or_star');
+    if (cc || bcc) completeTask('use_cc_bcc');
+    if (draftAttachments.length > 0) completeTask('send_attach');
+
+    composing = false;
+    $('composePane').hidden = true;
+    $('emptyReader').hidden = false;
+    workspace.classList.remove('mobile-detail');
+    showToast('📤 E-posta gönderildi!');
+    renderList();
+
+    // 2 saniye sonra otomatik örnek yanıt düşsün
+    setTimeout(() => {
+      mails.unshift({
+        id: nextId++,
+        folder: 'inbox',
+        from: to.includes('ayse') ? 'Ayşe Öğretmen <ayse.ogretmen@okul.edu.tr>' : `${to.split('@')[0]} <${to}>`,
+        to: 'ogrenci@okul.edu.tr',
+        cc: '',
+        bcc: '',
+        subject: `Ynt: ${subject}`,
+        body: 'Merhaba,\n\nGönderdiğin e-posta elime ulaştı, teşekkür ederim!\n\nİyi çalışmalar.',
+        time: 'Şimdi',
+        unread: true,
+        starred: false,
+        attachments: [],
+        suspicious: false,
+      });
+      renderList();
+      showToast('📥 Gelen Kutuna yeni bir yanıt geldi!');
+    }, 2000);
+  });
+
+  $('replyBtn').addEventListener('click', () => {
+    const m = mails.find((x) => x.id === activeId);
+    if (!m) return;
+    const addrMatch = m.from.match(/<([^>]+)>/);
+    const replyTo = addrMatch ? addrMatch[1] : m.from;
+    if (m.id === 1) completeTask('reply_or_star');
+    openCompose({
+      to: replyTo,
+      subject: m.subject.startsWith('Ynt:') ? m.subject : `Ynt: ${m.subject}`,
+      body: `\n\n--- Önceki İleti ---\n${m.body}`,
+    });
+  });
+
+  $('forwardBtn').addEventListener('click', () => {
+    const m = mails.find((x) => x.id === activeId);
+    if (!m) return;
+    openCompose({
+      subject: `İlt: ${m.subject}`,
+      body: `\n\n--- İletilen İleti ---\nKimden: ${m.from}\n${m.body}`,
+      attachments: m.attachments,
+    });
+  });
+
+  $('starBtn').addEventListener('click', () => {
+    const m = mails.find((x) => x.id === activeId);
+    if (!m) return;
+    m.starred = !m.starred;
+    if (m.id === 1 && m.starred) completeTask('reply_or_star');
+    showReader(m.id);
+  });
+
+  $('spamBtn').addEventListener('click', () => {
+    const m = mails.find((x) => x.id === activeId);
+    if (!m) return;
+    m.folder = 'spam';
+    if (m.suspicious) completeTask('mark_spam');
+    activeId = null;
+    workspace.classList.remove('mobile-detail');
+    $('mailReader').hidden = true;
+    $('emptyReader').hidden = false;
+    showToast('⚠️ E-posta Spam klasörüne taşındı');
+    renderList();
+  });
+
+  $('deleteBtn').addEventListener('click', () => {
+    const m = mails.find((x) => x.id === activeId);
+    if (!m) return;
+    m.folder = 'trash';
+    activeId = null;
+    workspace.classList.remove('mobile-detail');
+    $('mailReader').hidden = true;
+    $('emptyReader').hidden = false;
+    showToast('🗑️ Çöp kutusuna taşındı');
+    renderList();
+  });
+
+  $('taskPill').addEventListener('click', () => {
+    $('taskDrawer').hidden = !$('taskDrawer').hidden;
+  });
+  $('closeTaskBtn').addEventListener('click', () => {
+    $('taskDrawer').hidden = true;
+  });
+
+  renderTasks();
+  renderList();
+})();
+</script>
+</body>
+</html>

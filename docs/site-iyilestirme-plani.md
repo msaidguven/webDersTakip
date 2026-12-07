@@ -9,18 +9,13 @@ Kullanıcı "EğitimApp" adlı örnek bir panel tasarımı paylaştı. Karşıla
 - Global header'ın panel/profil sayfalarının üstüne binip çift navigasyon çubuğu oluşturduğu bir hata bulunup düzeltildi (`MainLayout.tsx`, `hideHeader`).
 - Sidebar'daki "Ana Sayfa" artık `/panel`'e gidiyor (önceden genel siteye gidip kafa karıştırıyordu); genel siteye dönüş ayrı bir "Siteye Dön" linkiyle yapılıyor.
 
-Aşağıdakiler ise **kapsamı büyük olduğu için ertelendi** — hangisiyle başlanacağı ayrıca konuşulmalı, hiçbiri şu an istenmedi:
+Aşağıdakiler ise **sonradan büyük ölçüde tamamlandı** (yalnız Denemeler ve XP/seviye sistemi ileride değerlendirilmek üzere açık):
 
-1. **Çoklu ders özeti** — referans görselde tek ünite listesi değil, sınıftaki TÜM derslerin (Matematik/Türkçe/Fen/Sosyal/İngilizce...) her biri için ayrı bir ilerleme kartı var. Panelimiz şu an sadece kullanıcının en son çalıştığı tek dersi gösteriyor. Gerekli: sınıftaki tüm dersleri listeleyip her biri için `units` + `user_unit_summary`'den ilerleme yüzdesi hesaplamak.
-2. **Konu bazlı "Devam Edilen Konular" detayı** — referans görsel aktif ünitenin içindeki konuları tek tek, durumlarıyla (tamamlandı/kilitli/devam ediyor) ve "Konu Anlatımı"/"Soru Çöz" butonlarıyla gösteriyor. Şemada bunun için `user_topic_content_progress` tablosu zaten var ama hiç kullanılmadı.
-3. **Haftalık performans grafiği** (Pzt–Paz çizgi grafik) — projede şu an hiçbir chart kütüphanesi yok, önce bir bağımlılık kararı (recharts/chart.js vb.) gerekiyor.
-4. **"Bu Haftanın Planı" — kişisel haftalık çalışma programı** — hangi gün hangi ders/konu çalışılacağını gösteren bir program. Otomatik mi üretilecek (müfredat hızına göre) yoksa kullanıcı mı elle düzenleyecek, netleşmesi gereken ayrı bir tasarım kararı.
-5. **Yeni sayfalar (şu an hiçbiri yok)**: Denemeler (deneme sınavları), Rozetlerim (başarım/rozet sistemi), Favorilerim (favori soru işaretleme — DB'de karşılık gelen bir tablo yok), Raporlarım (mevcut `/progress`'in genişletilmiş hali olabilir), Ayarlar (hesap ayarları sayfası), Takvimim (kişisel takvim — sadece `/admin/takvim` var, o da müfredat takvimi ayarlamak için, kişisel değil).
-6. **XP/seviye sistemi** (görselde "1260/2000 XP") — streak'ten ayrı, yeni bir puan/seviye (gamification) katmanı, yeni şema gerektirir.
-7. **Hızlı Erişim kısayolları** (Ünite Seç, Konu Seç, Soru Bankası, Favori Sorularım) — çoğu yukarıdaki maddelere (özellikle 2 ve 5) bağlı, onlar bittikçe eklenebilir.
-
-## Diğer notlar
-- Liderlik tablosunda takma ad (`profiles.username`) gösteriliyor ama profil sayfasından hâlâ düzenlenemiyor — bu yüzden çoğu kullanıcı şimdilik "Öğrenci" olarak görünecek. İstenirse `/profil`'e bir kullanıcı adı alanı eklenebilir.
+1. [x] **Çoklu ders özeti:** `LessonList.tsx` ve `/ilerlemem/[ders]` ile sınıftaki tüm derslerin ilerleme kartları eklendi.
+2. [x] **Konu bazlı ilerleme detayı:** `useTopicContentProgress` + `useTopicMastery` ile `/ilerlemem/[ders]` altında konu durumu ve yönlendirmeler eklendi.
+3. [x] **Haftalık performans grafiği & çalışma programı:** `WeeklyChart.tsx` ve `WeeklyStudyPlanCard.tsx` eklendi.
+4. [x] **Yeni sayfalar:** Soru Defterim (`/ilerlemem/defterim`), Haftalık Sıralama (`/ilerlemem/siralama`), Rozetlerim (`Badges.tsx`), Ayarlar (`/profil/ayarlar`) eklendi. *(Denemeler ve XP/seviye sistemi şimdilik ertelendi.)*
+5. [x] **Takma ad düzenleme:** `ProfilClient.tsx` / `AccountCards.tsx` / `AyarlarClient.tsx` içine `nickname` / `use_nickname` alanı eklendi.
 
 ## Öğretmen özellikleri (2026-12-07 güncellendi)
 Tamamlanan öğretmen özellikleri:

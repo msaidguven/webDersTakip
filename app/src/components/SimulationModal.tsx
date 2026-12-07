@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
-import { MonitorPlay, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { MonitorPlay, Music, VolumeX, X } from 'lucide-react';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
+import { SimAudioPlayer } from '@/app/src/lib/simMusic';
 
 type Props = {
   title: string;
@@ -13,17 +14,48 @@ type Props = {
 
 /**
  * Full-screen isolated modal wrapper for interactive topic simulations.
+ * Tüm simülasyonlar için ortak hafif Web Audio oyun müziği kontrolü içerir.
  */
 export default function SimulationModal({ title, subtitle, src, onClose }: Props) {
   useDismissOnBack(true, onClose);
+  const audioRef = useRef<SimAudioPlayer | null>(null);
+  const [musicOn, setMusicOn] = useState(false);
 
   useEffect(() => {
+    const player = new SimAudioPlayer();
+    audioRef.current = player;
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
+    const onMessage = (e: MessageEvent) => {
+      const data = e.data as { type?: string; kind?: string } | null;
+      if (data?.type === 'dt-sim-sfx' && (data.kind === 'success' || data.kind === 'snap')) {
+        player.playSfx(data.kind);
+      }
+    };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('message', onMessage);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('message', onMessage);
+      player.destroy();
+      audioRef.current = null;
+    };
   }, [onClose]);
+
+  const toggleMusic = () => {
+    const player = audioRef.current;
+    if (!player) return;
+    if (musicOn) {
+      player.stop();
+      setMusicOn(false);
+    } else {
+      player.start();
+      setMusicOn(true);
+    }
+  };
 
   return (
     <div
@@ -43,14 +75,30 @@ export default function SimulationModal({ title, subtitle, src, onClose }: Props
               </span>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Kapat"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-colors hover:bg-slate-200"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleMusic}
+              aria-pressed={musicOn}
+              title="Hafif oyun müziğini aç veya kapat"
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${
+                musicOn
+                  ? 'border-amber-300 bg-amber-100 text-amber-900'
+                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              {musicOn ? <Music className="h-3.5 w-3.5" aria-hidden="true" /> : <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />}
+              <span className="hidden sm:inline">{musicOn ? 'Müzik Açık' : 'Müzik'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Kapat"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-colors hover:bg-slate-200"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
         <iframe
           src={src}

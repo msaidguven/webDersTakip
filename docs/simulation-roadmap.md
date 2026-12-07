@@ -32,9 +32,9 @@
    - **6. Sınıf Fen (`716, 717`):** *Elektriğin İletimi ve Direnç* → İletken/yalıtkan madde, tel uzunluğu ve kalınlığı testi.
 
 ## Faz 2 — Soyut Kavramları Somutlaştıran Fen & Matematik Simülasyonları
-4. **Dinamik Geometri & Açı Keşif Tahtası**
-   - **5. Sınıf Mat (`785`):** Çokgenler, açı ölçme.
-   - **6. Sınıf Mat (`695, 696, 697`):** Paralel doğrular, üçgende iç/dış açıların ($180^\circ$ / $360^\circ$) canlı keşfi.
+4. [x] **Dinamik Geometri & Açı Keşif Tahtası (`geometry-lab.html`)**
+   - **5. Sınıf Mat (`785`):** Çokgenler, açı ölçme (sanal iletki).
+   - **6. Sınıf Mat (`695, 696, 697`):** Paralel doğrular (Z/U kuralı), üçgen ve dörtgen iç açılarının ($180^\circ$ / $360^\circ$) canlı keşfi.
    - **7. Sınıf Mat (`909, 915`):** Orta dikme, açıortay, kenarortay, yükseklik inşası.
 5. **Kuvvet, Sürtünme ve Vektör Laboratuvarı**
    - **5. Sınıf Fen (`795, 797`):** Kuvvet ve sürtünme (buz, tahta, halı yüzeyler).
@@ -52,6 +52,8 @@
 8. [x] **Sunum (PowerPoint) ve Görsel Düzenleme Simülasyonu**
    - **5. Sınıf Bilişim (`824, 825`):** Sunum programlarına giriş ve dosya oluşturma (`powerpoint-sim.html`).
    - **5. Sınıf Bilişim (`819–821`):** Görsel düzenleme (kırpma, filtre, metin ekleme).
+8b. [x] **E-Posta (Webmail) Simülasyonu (`email-sim.html`)**
+   - **6. Sınıf Bilişim (`579`):** *Etkileşimli Web Araçları* — Gelen kutusu, e-posta gönderme, CC/BCC, dosya eki, taslak ve oltalama/Spam farkındalığı.
 9. **Algoritma & Blok Kodlama Stüdyosu**
    - **5. Sınıf Bilişim (`833–836`)** & **6. Sınıf Bilişim (`587, 588`)**: Labirentte hedefe götüren blok/akış şeması simülatörü.
 10. **Sosyal Bilgiler Deneyimleme Simülasyonları**

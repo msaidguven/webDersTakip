@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dinamik Geometri & Açı Keşif Tahtası</title>
+<style>
+:root{
+  --bg:#f8fafc;
+  --bar:#0f766e;
+  --bar-2:#115e59;
+  --panel:#ffffff;
+  --tx:#0f172a;
+  --mu:#64748b;
+  --ln:#cbd5e1;
+  --ac:#0d9488;
+  --ac-bg:rgba(13,148,136,.12);
+  --ok:#15803d;
+  --ok-bg:rgba(21,128,61,.12);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{
+  display:flex;flex-direction:column;background:var(--bg);color:var(--tx);
+  font:500 13.5px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow:hidden;
+}
+
+.app-top{background:var(--bar);color:#fff;flex:none}
+.title-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 14px;flex-wrap:wrap;background:rgba(0,0,0,.15);
+}
+.title-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.title-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:14px}
+.level-pill{padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.2);font:700 11px/1.2 inherit}
+.top-btn{
+  padding:5px 11px;border-radius:99px;border:1px solid rgba(255,255,255,.38);
+  background:rgba(255,255,255,.14);color:#fff;font:800 12px/1.2 inherit;cursor:pointer;
+}
+.top-btn:hover{background:rgba(255,255,255,.24)}
+.top-btn.on{background:#f59e0b;border-color:#fde68a;color:#0f172a}
+.top-btn.done{background:#16a34a;border-color:#86efac}
+
+.mode-tabs{display:flex;gap:3px;padding:0 12px;overflow-x:auto}
+.mtab{
+  padding:8px 14px;border:none;border-radius:8px 8px 0 0;background:transparent;
+  color:rgba(255,255,255,.85);font:700 12.5px/1.2 inherit;cursor:pointer;white-space:nowrap;
+}
+.mtab:hover{background:var(--bar-2);color:#fff}
+.mtab[aria-selected="true"]{background:var(--panel);color:var(--tx);font-weight:800}
+
+.main{flex:1;min-height:0;display:flex;overflow:hidden;position:relative}
+.controls{
+  width:285px;background:var(--panel);border-right:1.5px solid var(--ln);
+  padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;flex:none;
+}
+.c-group{display:flex;flex-direction:column;gap:7px;padding-bottom:10px;border-bottom:1px solid #e2e8f0}
+.c-group:last-child{border-bottom:none}
+.c-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}
+.btn-row{display:flex;flex-wrap:wrap;gap:6px}
+.cbtn{
+  padding:6px 10px;border-radius:8px;border:1px solid var(--ln);background:#fff;color:var(--tx);
+  font:700 12px/1.2 inherit;cursor:pointer;
+}
+.cbtn:hover{border-color:var(--ac);color:var(--ac)}
+.cbtn.active{background:var(--ac-bg);border-color:var(--ac);color:var(--ac)}
+.stat-card{
+  padding:10px 12px;border-radius:10px;background:#f0fdfa;border:1px solid #99f6e4;
+  display:flex;flex-direction:column;gap:4px;font-size:12.5px;
+}
+.stat-big{font-size:19px;font-weight:900;color:var(--bar)}
+
+.stage{
+  flex:1;min-width:0;display:flex;align-items:center;justify-content:center;
+  padding:14px;overflow:hidden;background:
+    radial-gradient(#cbd5e1 1px, transparent 1px) 0 0 / 22px 22px,
+    #f8fafc;
+}
+svg#board{
+  width:100%;height:100%;max-width:780px;max-height:540px;
+  background:#fff;border-radius:14px;border:1.5px solid var(--ln);
+  box-shadow:0 12px 32px rgba(15,23,42,.10);touch-action:none;user-select:none;
+}
+.handle{cursor:grab}
+.handle:active{cursor:grabbing}
+
+.task-drawer{
+  position:absolute;top:10px;right:10px;width:320px;max-width:calc(100% - 20px);
+  background:#fff;border:1.5px solid var(--ln);border-radius:14px;padding:14px;
+  box-shadow:0 16px 38px rgba(15,23,42,.22);z-index:20;display:flex;flex-direction:column;gap:8px;
+}
+.t-item{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-radius:9px;background:#f8fafc;font-size:12.5px}
+.t-item.done{background:var(--ok-bg);color:var(--ok)}
+.toast{
+  position:fixed;bottom:14px;left:50%;transform:translateX(-50%);
+  background:#0f172a;color:#fff;padding:8px 15px;border-radius:99px;font-weight:700;font-size:12.5px;z-index:30;
+}
+
+@media (max-width: 820px){
+  .main{flex-direction:column-reverse}
+  .controls{width:100%;max-height:40%;border-right:none;border-top:1.5px solid var(--ln);padding:10px}
+  .stage{padding:8px}
+}
+</style>
+</head>
+<body>
+
+<header class="app-top">
+  <div class="title-row">
+    <div class="title-left">
+      <span class="brand">📐 Dinamik Geometri &amp; Açı Tahtası</span>
+      <span id="gradePill" class="level-pill">5–7. Sınıf · Matematik</span>
+    </div>
+    <div class="title-right">
+      <button id="taskPill" class="top-btn" type="button">Görevler: 0 / 5</button>
+    </div>
+  </div>
+  <nav class="mode-tabs" role="tablist">
+    <button class="mtab" role="tab" data-mode="angles" aria-selected="true" type="button">1. Açı, Çokgen &amp; Çember</button>
+    <button class="mtab" role="tab" data-mode="parallel" aria-selected="false" type="button">2. Paralel Doğrular (Z/U/Yöndeş)</button>
+    <button class="mtab" role="tab" data-mode="triangle_angles" aria-selected="false" type="button">3. Üçgen &amp; Özel Dörtgenler</button>
+    <button class="mtab" role="tab" data-mode="triangle_lines" aria-selected="false" type="button">4. Yükseklik, Açıortay, Kenarortay</button>
+  </nav>
+</header>
+
+<div class="main">
+  <aside id="controls" class="controls"></aside>
+  <div class="stage">
+    <svg id="board" viewBox="0 0 700 480" aria-label="Etkileşimli geometri tahtası"></svg>
+  </div>
+
+  <aside id="taskDrawer" class="task-drawer" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>🎯 Keşif Görevleri</strong>
+      <button id="closeTaskBtn" class="cbtn" type="button" style="padding:3px 8px">✕</button>
+    </div>
+    <div id="taskList" style="display:flex;flex-direction:column;gap:6px"></div>
+  </aside>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(() => {
+  // Ses efektleri ortak SimulationModal müzik/ses altyapısına iletilir
+  const AudioEngine = {
+    playSuccess() { window.parent?.postMessage({ type: 'dt-sim-sfx', kind: 'success' }, '*'); },
+    playSnap() { window.parent?.postMessage({ type: 'dt-sim-sfx', kind: 'snap' }, '*'); },
+  };
+
+  const params = new URLSearchParams(location.search);
+  const initMode = params.get('mode') || 'angles';
+  const grade = params.get('grade');
+  if (grade) document.getElementById('gradePill').textContent = `${grade}. Sınıf · Matematik`;
+
+  const MODE_MAP = {
+    angles: 'angles',
+    parallel_triangle: 'parallel',
+    parallel: 'parallel',
+    triangle_angles: 'triangle_angles',
+    triangle_lines: 'triangle_lines',
+  };
+
+  let mode = MODE_MAP[initMode] || 'angles';
+  const board = document.getElementById('board');
+  const controls = document.getElementById('controls');
+
+  // Mod 1: 5. Sınıf (Açı, İletki, Çokgen, Çember Kesişimi)
+  let m1Sub = 'angle'; // 'angle' | 'polygon' | 'circles'
+  let angleDeg = 55;
+  let showProtractor = true;
+  let showSupp = false; // Bütünler açı (180 - deg) gösterimi
+  let polygonSides = 5;
+  let circleDist = 130; // İki çemberin merkezleri arası mesafe (r=110)
+
+  // Mod 2: 6. Sınıf (Paralel Doğrular + Z/U/Yöndeş)
+  let kesenSlope = 0.6;
+  let angleRelation = 'z'; // 'z' (iç ters) | 'u' (karşı durumlu) | 'yondes'
+
+  // Mod 3: 6. Sınıf (Üçgen & Özel Dörtgenler + Köşegenler)
+  let polyKind = 'triangle'; // 'triangle' | 'quad'
+  let showDiagonals = true;
+  let triPts = [{ x: 350, y: 95 }, { x: 170, y: 375 }, { x: 530, y: 375 }];
+  let quadPts = [{ x: 210, y: 120 }, { x: 490, y: 120 }, { x: 490, y: 360 }, { x: 210, y: 360 }];
+
+  // Mod 4: 7. Sınıf (Yükseklik, Kenarortay, Açıortay, Orta Dikme)
+  let linePts = [{ x: 320, y: 90 }, { x: 150, y: 380 }, { x: 540, y: 380 }];
+  let showHeight = true;
+  let showMedian = false;
+  let showBisector = false;
+  let showPerpBisector = false;
+
+  const tasks = [
+    { id: 'right_angle', label: 'Açı tahtasında tam 90° (Dik Açı) oluştur', done: false },
+    { id: 'circles_tri', label: 'İki çemberin kesişimiyle ikizkenar üçgeni gör', done: false },
+    { id: 'parallel_drag', label: 'Paralel doğrularda keseni sürükleyip Z / U / Yöndeş açıları incele', done: false },
+    { id: 'quad_diag', label: 'Özel Dörtgenlerden birini seçip köşegenleri gözlemle', done: false },
+    { id: 'tri_lines', label: '7. sınıf tahtasında Açıortay ve Orta Dikmeyi aç', done: false },
+  ];
+
+  let dragTarget = null;
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => { t.hidden = true; }, 2500);
+  }
+
+  function completeTask(id) {
+    const t = tasks.find((x) => x.id === id);
+    if (t && !t.done) {
+      t.done = true;
+      renderTasks();
+      AudioEngine.playSuccess();
+      showToast('🎉 Görev tamamlandı: ' + t.label);
+    }
+  }
+
+  function renderTasks() {
+    const done = tasks.filter((t) => t.done).length;
+    const pill = document.getElementById('taskPill');
+    pill.textContent = `Görevler: ${done} / ${tasks.length}`;
+    pill.classList.toggle('done', done === tasks.length);
+    document.getElementById('taskList').innerHTML = tasks
+      .map((t) => `<div class="t-item ${t.done ? 'done' : ''}"><span>${t.done ? '✅' : '⬜'}</span><span>${t.label}</span></div>`)
+      .join('');
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('.mtab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
+    render();
+  }
+
+  document.querySelectorAll('.mtab').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.getElementById('taskPill').addEventListener('click', () => {
+    const d = document.getElementById('taskDrawer');
+    d.hidden = !d.hidden;
+  });
+  document.getElementById('closeTaskBtn').addEventListener('click', () => {
+    document.getElementById('taskDrawer').hidden = true;
+  });
+
+  function svgPoint(e) {
+    const pt = board.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    const ctm = board.getScreenCTM();
+    return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 350, y: 240 };
+  }
+
+  function angleBetween(a, b, c) {
+    const v1 = { x: a.x - b.x, y: a.y - b.y };
+    const v2 = { x: c.x - b.x, y: c.y - b.y };
+    const dot = v1.x * v2.x + v1.y * v2.y;
+    const mag = Math.hypot(v1.x, v1.y) * Math.hypot(v2.x, v2.y);
+    if (!mag) return 0;
+    return Math.round((Math.acos(Math.max(-1, Math.min(1, dot / mag))) * 180) / Math.PI);
+  }
+
+  function classifyAngle(deg) {
+    if (deg === 0) return 'Sıfır Açı';
+    if (deg < 90) return 'Dar Açı (< 90°)';
+    if (deg === 90) return 'Dik Açı (= 90°)';
+    if (deg < 180) return 'Geniş Açı (90°–180°)';
+    return 'Doğru Açı (= 180°)';
+  }
+
+  function renderAnglesMode() {
+    if (m1Sub === 'circles') {
+      // MAT.5.3.7: İki çemberin merkezleri ve kesişim noktasıyla ikizkenar/eşkenar üçgen inşası
+      const R = 115;
+      const m1x = 350 - circleDist / 2, m2x = 350 + circleDist / 2, cy = 270;
+      const halfD = circleDist / 2;
+      const h = halfD < R ? Math.sqrt(R * R - halfD * halfD) : 0;
+      const topY = cy - h;
+      const isEquilateral = Math.abs(circleDist - R) <= 8;
+
+      board.innerHTML = `
+        <circle cx="${m1x}" cy="${cy}" r="${R}" fill="rgba(13,148,136,0.08)" stroke="#0d9488" stroke-width="2.5"/>
+        <circle cx="${m2x}" cy="${cy}" r="${R}" fill="rgba(37,99,235,0.08)" stroke="#2563eb" stroke-width="2.5"/>
+        ${h > 0 ? `
+          <polygon points="${m1x},${cy} ${m2x},${cy} 350,${topY}" fill="rgba(245,158,11,0.2)" stroke="#d97706" stroke-width="3"/>
+          <circle cx="350" cy="${topY}" r="6" fill="#d97706"/>
+          <text x="350" y="${topY - 12}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b45309">Kesişim (C)</text>
+        ` : `<text x="350" y="130" text-anchor="middle" font-size="13" font-weight="800" fill="#dc2626">Çemberler kesişmiyor! Merkezleri yaklaştır.</text>`}
+        <circle cx="${m1x}" cy="${cy}" r="5" fill="#0d9488"/>
+        <circle cx="${m2x}" cy="${cy}" r="5" fill="#2563eb"/>
+        <text x="${m1x}" y="${cy + 20}" text-anchor="middle" font-size="12" font-weight="800" fill="#0d9488">M₁</text>
+        <text x="${m2x}" y="${cy + 20}" text-anchor="middle" font-size="12" font-weight="800" fill="#2563eb">M₂</text>
+      `;
+
+      controls.innerHTML = `
+        <div class="stat-card">
+          <span class="c-title">Çemberlerle Üçgen İnşası</span>
+          <span class="stat-big">${h > 0 ? (isEquilateral ? 'Eşkenar Üçgen!' : 'İkizkenar Üçgen') : 'Kesişim Yok'}</span>
+          <span>|M₁C| = |M₂C| = Yarıçap (${R} br). İki kenar her zaman eşittir!</span>
+        </div>
+        <div class="c-group">
+          <span class="c-title">Merkezler Arası Mesafe</span>
+          <input id="cDist" type="range" min="40" max="250" step="5" value="${circleDist}">
+        </div>
+        <div class="c-group">
+          <span class="c-title">Alt Mod</span>
+          <div class="btn-row">
+            <button class="cbtn" data-sub="angle" type="button">Açı Ölçer</button>
+            <button class="cbtn" data-sub="polygon" type="button">Çokgenler</button>
+            <button class="cbtn active" data-sub="circles" type="button">Çember &amp; Üçgen</button>
+          </div>
+        </div>
+      `;
+      controls.querySelector('#cDist').addEventListener('input', (e) => {
+        circleDist = Number(e.target.value);
+        if (circleDist < 225) completeTask('circles_tri');
+        render();
+      });
+    } else if (m1Sub === 'polygon') {
+      const pts = [];
+      const pr = 145;
+      for (let i = 0; i < polygonSides; i++) {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / polygonSides;
+        pts.push({ x: 350 + pr * Math.cos(a), y: 245 + pr * Math.sin(a) });
+      }
+      const interior = Math.round(((polygonSides - 2) * 180) / polygonSides);
+      const sum = (polygonSides - 2) * 180;
+      const diagCount = (polygonSides * (polygonSides - 3)) / 2;
+      const names = { 3: 'Üçgen', 4: 'Dörtgen', 5: 'Beşgen', 6: 'Altıgen' };
+
+      let diagSvg = '';
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 2; j < pts.length; j++) {
+          if (i === 0 && j === pts.length - 1) continue;
+          diagSvg += `<line x1="${pts[i].x}" y1="${pts[i].y}" x2="${pts[j].x}" y2="${pts[j].y}" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+        }
+      }
+
+      board.innerHTML = `
+        ${diagSvg}
+        <polygon points="${pts.map((p) => `${p.x},${p.y}`).join(' ')}" fill="rgba(13,148,136,0.14)" stroke="#0f766e" stroke-width="3"/>
+        ${pts.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="6" fill="#0d9488"/><text x="${p.x}" y="${p.y - 12}" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">${interior}°</text>`).join('')}
+        <text x="350" y="442" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f766e">${names[polygonSides]} · İç Açılar Toplamı = ${sum}° · Köşegen Sayısı = ${diagCount}</text>
+      `;
+
+      controls.innerHTML = `
+        <div class="stat-card">
+          <span class="c-title">Çokgen Özeti</span>
+          <span class="stat-big">${names[polygonSides]} (${polygonSides} Kenar)</span>
+          <span>İç açı toplamı: <b>${sum}°</b> · Köşegen: <b>${diagCount} adet</b></span>
+        </div>
+        <div class="c-group">
+          <span class="c-title">Kenar Sayısı Seç</span>
+          <div class="btn-row">
+            ${[3, 4, 5, 6].map((n) => `<button class="cbtn ${polygonSides === n ? 'active' : ''}" data-poly="${n}" type="button">${n}-gen</button>`).join('')}
+          </div>
+        </div>
+        <div class="c-group">
+          <span class="c-title">Alt Mod</span>
+          <div class="btn-row">
+            <button class="cbtn" data-sub="angle" type="button">Açı Ölçer</button>
+            <button class="cbtn active" data-sub="polygon" type="button">Çokgenler</button>
+            <button class="cbtn" data-sub="circles" type="button">Çember &amp; Üçgen</button>
+          </div>
+        </div>
+      `;
+      controls.querySelectorAll('[data-poly]').forEach((b) => {
+        b.addEventListener('click', () => { polygonSides = Number(b.dataset.poly); render(); });
+      });
+    } else {
+      const ox = 350, oy = 310, r = 190;
+      const rad = (angleDeg * Math.PI) / 180;
+      const ax = ox + r, ay = oy;
+      const bx = ox + r * Math.cos(rad), by = oy - r * Math.sin(rad);
+
+      let protractorSvg = '';
+      if (showProtractor) {
+        let ticks = '';
+        for (let d = 0; d <= 180; d += 10) {
+          const a = (d * Math.PI) / 180;
+          const r1 = d % 30 === 0 ? 132 : 142;
+          const x1 = ox + r1 * Math.cos(a), y1 = oy - r1 * Math.sin(a);
+          const x2 = ox + 154 * Math.cos(a), y2 = oy - 154 * Math.sin(a);
+          ticks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#0f766e" stroke-width="${d % 30 === 0 ? 1.8 : 1}" opacity="0.6"/>`;
+          if (d % 30 === 0) {
+            const lx = ox + 118 * Math.cos(a), ly = oy - 118 * Math.sin(a);
+            ticks += `<text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">${d}°</text>`;
+          }
+        }
+        protractorSvg = `<path d="M ${ox - 155} ${oy} A 155 155 0 0 1 ${ox + 155} ${oy} Z" fill="rgba(20,184,166,0.08)" stroke="#0d9488" stroke-width="1.5" stroke-dasharray="4 3"/>${ticks}`;
+      }
+
+      const arcR = 54;
+      const arcX = ox + arcR * Math.cos(rad), arcY = oy - arcR * Math.sin(rad);
+      const suppSvg = showSupp
+        ? `<line x1="${ox - r}" y1="${oy}" x2="${ox}" y2="${oy}" stroke="#64748b" stroke-width="2.5" stroke-dasharray="5 4"/>
+           <path d="M ${ox} ${oy} L ${arcX} ${arcY} A ${arcR} ${arcR} 0 0 0 ${ox - arcR} ${oy} Z" fill="rgba(37,99,235,0.2)" stroke="#2563eb" stroke-width="1.5"/>
+           <text x="${ox - 78}" y="${oy - 22}" font-size="12.5" font-weight="800" fill="#2563eb">Bütünler: ${180 - angleDeg}°</text>`
+        : '';
+
+      board.innerHTML = `
+        ${protractorSvg}
+        ${suppSvg}
+        <path d="M ${ox} ${oy} L ${ox + arcR} ${oy} A ${arcR} ${arcR} 0 0 0 ${arcX} ${arcY} Z" fill="rgba(245,158,11,0.28)" stroke="#d97706" stroke-width="2"/>
+        <line x1="${ox}" y1="${oy}" x2="${ax}" y2="${ay}" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="${ox}" y1="${oy}" x2="${bx}" y2="${by}" stroke="#0d9488" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="${ox}" cy="${oy}" r="6" fill="#0f172a"/>
+        <circle class="handle" data-drag="angle-b" cx="${bx}" cy="${by}" r="12" fill="#0d9488" stroke="#fff" stroke-width="3"/>
+        <text x="${bx + 14}" y="${by - 10}" font-size="13" font-weight="800" fill="#0d9488">${angleDeg}° (Sürükle)</text>
+      `;
+
+      controls.innerHTML = `
+        <div class="stat-card">
+          <span class="c-title">Canlı Açı Ölçümü</span>
+          <span class="stat-big">${angleDeg}°</span>
+          <span>${classifyAngle(angleDeg)}</span>
+          ${angleDeg <= 90 ? `<span><b>Tümler (90°'ye tamamlayan):</b> ${90 - angleDeg}°</span>` : ''}
+        </div>
+        <div class="c-group">
+          <span class="c-title">Araçlar &amp; Hazır Açılar</span>
+          <div class="btn-row">
+            <button class="cbtn ${showProtractor ? 'active' : ''}" id="toggleProtBtn" type="button">İletki</button>
+            <button class="cbtn ${showSupp ? 'active' : ''}" id="toggleSuppBtn" type="button">Bütünler (180°)</button>
+            ${[30, 45, 90, 120, 180].map((d) => `<button class="cbtn preset-deg" data-deg="${d}" type="button">${d}°</button>`).join('')}
+          </div>
+        </div>
+        <div class="c-group">
+          <span class="c-title">Alt Mod</span>
+          <div class="btn-row">
+            <button class="cbtn active" data-sub="angle" type="button">Açı Ölçer</button>
+            <button class="cbtn" data-sub="polygon" type="button">Çokgenler</button>
+            <button class="cbtn" data-sub="circles" type="button">Çember &amp; Üçgen</button>
+          </div>
+        </div>
+      `;
+      controls.querySelector('#toggleProtBtn').addEventListener('click', () => { showProtractor = !showProtractor; render(); });
+      controls.querySelector('#toggleSuppBtn').addEventListener('click', () => { showSupp = !showSupp; render(); });
+      controls.querySelectorAll('.preset-deg').forEach((b) => {
+        b.addEventListener('click', () => {
+          angleDeg = Number(b.dataset.deg);
+          if (angleDeg === 90) { AudioEngine.playSnap(); completeTask('right_angle'); }
+          render();
+        });
+      });
+    }
+
+    controls.querySelectorAll('[data-sub]').forEach((b) => {
+      b.addEventListener('click', () => {
+        m1Sub = b.dataset.sub;
+        if (m1Sub === 'circles') completeTask('circles_tri');
+        render();
+      });
+    });
+  }
+
+  function renderParallelMode() {
+    const y1 = 155, y2 = 325, cx = 350;
+    const dx = kesenSlope * 180;
+    const xTop = cx + dx, xBot = cx - dx;
+    const xInt1 = cx + kesenSlope * (240 - y1);
+    const xInt2 = cx + kesenSlope * (240 - y2);
+    const acute = Math.round((Math.atan2(y2 - y1, Math.abs(xInt1 - xInt2)) * 180) / Math.PI);
+    const a1 = xInt1 >= xInt2 ? acute : 180 - acute;
+    const a2 = 180 - a1;
+
+    let relText = '';
+    let labelsSvg = '';
+    if (angleRelation === 'z') {
+      relText = `<b>Z Kuralı (İç Ters Açılar):</b> Paralel doğruların içinde ters yöne bakan açılar eşittir (${a1}° = ${a1}°).`;
+      labelsSvg = `
+        <text x="${xInt1 + 26}" y="${y1 + 24}" font-size="14" font-weight="900" fill="#d97706">a = ${a1}°</text>
+        <text x="${xInt2 - 64}" y="${y2 - 12}" font-size="14" font-weight="900" fill="#d97706">a = ${a1}°</text>
+      `;
+    } else if (angleRelation === 'u') {
+      relText = `<b>U Kuralı (Karşı Durumlu Açılar):</b> Aynı tarafa bakan iç açıların toplamı daima 180°'dir (${a1}° + ${a2}° = 180°).`;
+      labelsSvg = `
+        <text x="${xInt1 + 26}" y="${y1 + 24}" font-size="14" font-weight="900" fill="#d97706">a = ${a1}°</text>
+        <text x="${xInt2 + 26}" y="${y2 - 12}" font-size="14" font-weight="900" fill="#2563eb">b = ${a2}°</text>
+      `;
+    } else {
+      relText = `<b>Yöndeş Açılar:</b> Aynı yöne bakan açılar eşittir (${a1}° = ${a1}°).`;
+      labelsSvg = `
+        <text x="${xInt1 + 26}" y="${y1 - 12}" font-size="14" font-weight="900" fill="#059669">y = ${a1}°</text>
+        <text x="${xInt2 + 26}" y="${y2 - 12}" font-size="14" font-weight="900" fill="#059669">y = ${a1}°</text>
+      `;
+    }
+
+    board.innerHTML = `
+      <line x1="70" y1="${y1}" x2="630" y2="${y1}" stroke="#0f172a" stroke-width="3"/>
+      <line x1="70" y1="${y2}" x2="630" y2="${y2}" stroke="#0f172a" stroke-width="3"/>
+      <text x="82" y="${y1 - 10}" font-size="13" font-weight="800" fill="#0f172a">d₁ // d₂</text>
+      <text x="82" y="${y2 - 10}" font-size="13" font-weight="800" fill="#0f172a">d₂</text>
+      <line x1="${xTop}" y1="60" x2="${xBot}" y2="420" stroke="#0d9488" stroke-width="3.5"/>
+      <circle class="handle" data-drag="kesen" cx="${xTop}" cy="75" r="11" fill="#0d9488" stroke="#fff" stroke-width="3"/>
+      <text x="${xTop + 14}" y="80" font-size="12" font-weight="800" fill="#0d9488">Keseni Sürükle</text>
+      <circle cx="${xInt1}" cy="${y1}" r="5" fill="#d97706"/>
+      <circle cx="${xInt2}" cy="${y2}" r="5" fill="#d97706"/>
+      ${labelsSvg}
+    `;
+
+    controls.innerHTML = `
+      <div class="stat-card">
+        <span class="c-title">MAT.6.3.1 · Açı İlişkileri</span>
+        <span class="stat-big">a = ${a1}° · b = ${a2}°</span>
+        <span>${relText}</span>
+      </div>
+      <div class="c-group">
+        <span class="c-title">Vurgulanacak Kural</span>
+        <div class="btn-row">
+          <button class="cbtn ${angleRelation === 'z' ? 'active' : ''}" data-rel="z" type="button">Z (İç Ters)</button>
+          <button class="cbtn ${angleRelation === 'u' ? 'active' : ''}" data-rel="u" type="button">U (Karşı Durumlu)</button>
+          <button class="cbtn ${angleRelation === 'yondes' ? 'active' : ''}" data-rel="yondes" type="button">Yöndeş</button>
+        </div>
+      </div>
+      <div class="c-group">
+        <span class="c-title">Kesen Eğimi</span>
+        <input id="slopeRange" type="range" min="-1.1" max="1.1" step="0.05" value="${kesenSlope}">
+      </div>
+    `;
+    controls.querySelectorAll('[data-rel]').forEach((b) => {
+      b.addEventListener('click', () => { angleRelation = b.dataset.rel; render(); });
+    });
+    controls.querySelector('#slopeRange').addEventListener('input', (e) => {
+      kesenSlope = Number(e.target.value);
+      completeTask('parallel_drag');
+      render();
+    });
+  }
+
+  function renderTriangleAnglesMode() {
+    const pts = polyKind === 'triangle' ? triPts : quadPts;
+    const labels = polyKind === 'triangle' ? ['A', 'B', 'C'] : ['A', 'B', 'C', 'D'];
+    const angles = pts.map((p, i) => {
+      const prev = pts[(i - 1 + pts.length) % pts.length];
+      const next = pts[(i + 1) % pts.length];
+      return angleBetween(prev, p, next);
+    });
+    const sum = angles.reduce((s, a) => s + a, 0);
+
+    let diagSvg = '';
+    if (polyKind === 'quad' && showDiagonals) {
+      const mx = (pts[0].x + pts[2].x) / 2, my = (pts[0].y + pts[2].y) / 2;
+      diagSvg = `
+        <line x1="${pts[0].x}" y1="${pts[0].y}" x2="${pts[2].x}" y2="${pts[2].y}" stroke="#d97706" stroke-width="2" stroke-dasharray="5 4"/>
+        <line x1="${pts[1].x}" y1="${pts[1].y}" x2="${pts[3].x}" y2="${pts[3].y}" stroke="#d97706" stroke-width="2" stroke-dasharray="5 4"/>
+        <circle cx="${mx}" cy="${my}" r="4.5" fill="#d97706"/>
+      `;
+    }
+
+    board.innerHTML = `
+      <polygon points="${pts.map((p) => `${p.x},${p.y}`).join(' ')}" fill="rgba(37,99,235,0.12)" stroke="#2563eb" stroke-width="3"/>
+      ${diagSvg}
+      ${pts.map((p, i) => `
+        <circle class="handle" data-drag="poly-${i}" cx="${p.x}" cy="${p.y}" r="11" fill="#2563eb" stroke="#fff" stroke-width="3"/>
+        <text x="${p.x}" y="${p.y - 16}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">${labels[i]} (${angles[i]}°)</text>
+      `).join('')}
+    `;
+
+    controls.innerHTML = `
+      <div class="stat-card">
+        <span class="c-title">${polyKind === 'triangle' ? 'Üçgen İç Açıları' : 'Dörtgen İç Açıları & Köşegen'}</span>
+        <span class="stat-big">Toplam = ${sum}°</span>
+        <span>${angles.map((a, i) => `${labels[i]}: ${a}°`).join(' · ')}</span>
+      </div>
+      <div class="c-group">
+        <span class="c-title">Şekiller &amp; Özel Dörtgen Şablonları</span>
+        <div class="btn-row">
+          <button class="cbtn ${polyKind === 'triangle' ? 'active' : ''}" id="btnTri" type="button">Üçgen</button>
+          <button class="cbtn" data-q="kare" type="button">Kare</button>
+          <button class="cbtn" data-q="dikdortgen" type="button">Dikdörtgen</button>
+          <button class="cbtn" data-q="paralel" type="button">Paralelkenar</button>
+          <button class="cbtn" data-q="eskenar" type="button">Eşkenar Dörtgen</button>
+          <button class="cbtn" data-q="yamuk" type="button">Yamuk</button>
+        </div>
+      </div>
+      ${polyKind === 'quad' ? `
+        <div class="c-group">
+          <button class="cbtn ${showDiagonals ? 'active' : ''}" id="btnDiag" type="button">${showDiagonals ? 'Köşegenleri Gizle' : 'Köşegenleri Göster'}</button>
+        </div>
+      ` : ''}
+    `;
+
+    controls.querySelector('#btnTri').addEventListener('click', () => { polyKind = 'triangle'; render(); });
+    const presets = {
+      kare: [{ x: 240, y: 130 }, { x: 460, y: 130 }, { x: 460, y: 350 }, { x: 240, y: 350 }],
+      dikdortgen: [{ x: 180, y: 140 }, { x: 520, y: 140 }, { x: 520, y: 340 }, { x: 180, y: 340 }],
+      paralel: [{ x: 230, y: 140 }, { x: 520, y: 140 }, { x: 450, y: 340 }, { x: 160, y: 340 }],
+      eskenar: [{ x: 350, y: 100 }, { x: 510, y: 240 }, { x: 350, y: 380 }, { x: 190, y: 240 }],
+      yamuk: [{ x: 250, y: 130 }, { x: 450, y: 130 }, { x: 530, y: 350 }, { x: 170, y: 350 }],
+    };
+    controls.querySelectorAll('[data-q]').forEach((b) => {
+      b.addEventListener('click', () => {
+        polyKind = 'quad';
+        quadPts = presets[b.dataset.q].map((p) => ({ ...p }));
+        if (showDiagonals) completeTask('quad_diag');
+        render();
+      });
+    });
+    const diagBtn = controls.querySelector('#btnDiag');
+    if (diagBtn) {
+      diagBtn.addEventListener('click', () => {
+        showDiagonals = !showDiagonals;
+        if (showDiagonals) completeTask('quad_diag');
+        render();
+      });
+    }
+  }
+
+  function renderTriangleLinesMode() {
+    const [A, B, C] = linePts;
+    const mid = { x: (B.x + C.x) / 2, y: (B.y + C.y) / 2 };
+
+    const bcx = C.x - B.x, bcy = C.y - B.y;
+    const len2 = bcx * bcx + bcy * bcy || 1;
+    const t = ((A.x - B.x) * bcx + (A.y - B.y) * bcy) / len2;
+    const foot = { x: B.x + t * bcx, y: B.y + t * bcy };
+
+    const ab = Math.hypot(B.x - A.x, B.y - A.y) || 1;
+    const ac = Math.hypot(C.x - A.x, C.y - A.y) || 1;
+    const bis = {
+      x: (ac * B.x + ab * C.x) / (ab + ac),
+      y: (ac * B.y + ab * C.y) / (ab + ac),
+    };
+
+    const len = Math.sqrt(len2);
+    const nx = -bcy / len, ny = bcx / len;
+    const ux = bcx / len, uy = bcy / len;
+    const p1 = { x: mid.x - nx * 130, y: mid.y - ny * 130 };
+    const p2 = { x: mid.x + nx * 130, y: mid.y + ny * 130 };
+
+    // 90° diklik sembolü (yükseklik ayağı)
+    const sq = 12;
+    const hx = (A.y < foot.y ? -1 : 1) * nx;
+    const hy = (A.y < foot.y ? -1 : 1) * ny;
+    const perpBox = showHeight
+      ? `<polyline points="${foot.x + ux * sq},${foot.y + uy * sq} ${foot.x + ux * sq + hx * sq},${foot.y + uy * sq + hy * sq} ${foot.x + hx * sq},${foot.y + hy * sq}" fill="none" stroke="#dc2626" stroke-width="1.8"/>`
+      : '';
+
+    board.innerHTML = `
+      <polygon points="${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y}" fill="rgba(15,118,110,0.08)" stroke="#0f172a" stroke-width="3"/>
+      ${showHeight ? `<line x1="${A.x}" y1="${A.y}" x2="${foot.x}" y2="${foot.y}" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="6 4"/>${perpBox}<circle cx="${foot.x}" cy="${foot.y}" r="4.5" fill="#dc2626"/>` : ''}
+      ${showMedian ? `<line x1="${A.x}" y1="${A.y}" x2="${mid.x}" y2="${mid.y}" stroke="#2563eb" stroke-width="2.5"/><circle cx="${mid.x}" cy="${mid.y}" r="4.5" fill="#2563eb"/>` : ''}
+      ${showBisector ? `<line x1="${A.x}" y1="${A.y}" x2="${bis.x}" y2="${bis.y}" stroke="#d97706" stroke-width="2.5"/>` : ''}
+      ${showPerpBisector ? `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#9333ea" stroke-width="2.5" stroke-dasharray="4 4"/>` : ''}
+      ${[A, B, C].map((p, i) => `
+        <circle class="handle" data-drag="line-${i}" cx="${p.x}" cy="${p.y}" r="11" fill="#0f766e" stroke="#fff" stroke-width="3"/>
+        <text x="${p.x}" y="${p.y - 16}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">${['A', 'B', 'C'][i]}</text>
+      `).join('')}
+    `;
+
+    controls.innerHTML = `
+      <div class="c-group">
+        <span class="c-title">Yardımcı Elemanları Aç / Kapa</span>
+        <button class="cbtn ${showHeight ? 'active' : ''}" id="tHeight" type="button">🔴 Yükseklik (90° dik)</button>
+        <button class="cbtn ${showMedian ? 'active' : ''}" id="tMedian" type="button">🔵 Kenarortay (tam orta)</button>
+        <button class="cbtn ${showBisector ? 'active' : ''}" id="tBisector" type="button">🟠 Açıortay (açıyı böler)</button>
+        <button class="cbtn ${showPerpBisector ? 'active' : ''}" id="tPerp" type="button">🟣 Orta Dikme (kenara dik)</button>
+      </div>
+      <div class="c-group">
+        <span class="c-title">Üçgen Türü Şablonu</span>
+        <div class="btn-row">
+          <button class="cbtn" data-tri="dar" type="button">Dar Açılı</button>
+          <button class="cbtn" data-tri="dik" type="button">Dik Açılı</button>
+          <button class="cbtn" data-tri="genis" type="button">Geniş Açılı</button>
+          <button class="cbtn" data-tri="ikiz" type="button">İkizkenar</button>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="c-title">MAT.7.5.1 · Keşif</span>
+        <span>İkizkenar üçgende tepe açısından inen <b>yükseklik, kenarortay ve açıortay</b> üst üste çakışır!</span>
+      </div>
+    `;
+
+    controls.querySelector('#tHeight').addEventListener('click', () => { showHeight = !showHeight; render(); });
+    controls.querySelector('#tMedian').addEventListener('click', () => { showMedian = !showMedian; render(); });
+    controls.querySelector('#tBisector').addEventListener('click', () => {
+      showBisector = !showBisector;
+      if (showBisector && showPerpBisector) completeTask('tri_lines');
+      render();
+    });
+    controls.querySelector('#tPerp').addEventListener('click', () => {
+      showPerpBisector = !showPerpBisector;
+      if (showBisector && showPerpBisector) completeTask('tri_lines');
+      render();
+    });
+
+    const triPresets = {
+      dar: [{ x: 320, y: 95 }, { x: 160, y: 380 }, { x: 540, y: 380 }],
+      dik: [{ x: 170, y: 110 }, { x: 170, y: 380 }, { x: 530, y: 380 }],
+      genis: [{ x: 105, y: 130 }, { x: 220, y: 380 }, { x: 540, y: 380 }],
+      ikiz: [{ x: 350, y: 95 }, { x: 180, y: 380 }, { x: 520, y: 380 }],
+    };
+    controls.querySelectorAll('[data-tri]').forEach((b) => {
+      b.addEventListener('click', () => {
+        linePts = triPresets[b.dataset.tri].map((p) => ({ ...p }));
+        render();
+      });
+    });
+  }
+
+  function render() {
+    if (mode === 'angles') renderAnglesMode();
+    else if (mode === 'parallel') renderParallelMode();
+    else if (mode === 'triangle_angles') renderTriangleAnglesMode();
+    else renderTriangleLinesMode();
+  }
+
+  board.addEventListener('pointerdown', (e) => {
+    const h = e.target.closest('.handle');
+    if (!h) return;
+    dragTarget = h.dataset.drag;
+    board.setPointerCapture(e.pointerId);
+  });
+
+  board.addEventListener('pointermove', (e) => {
+    if (!dragTarget) return;
+    const p = svgPoint(e);
+    const x = Math.max(40, Math.min(660, p.x));
+    const y = Math.max(40, Math.min(440, p.y));
+
+    if (dragTarget === 'angle-b') {
+      const dx = x - 350, dy = 310 - y;
+      let deg = Math.round((Math.atan2(dy, dx) * 180) / Math.PI);
+      if (deg < 0) deg = 0;
+      if (deg > 180) deg = 180;
+      const was90 = angleDeg === 90;
+      angleDeg = deg;
+      if (deg === 90 && !was90) {
+        AudioEngine.playSnap();
+        completeTask('right_angle');
+      }
+      render();
+    } else if (dragTarget === 'kesen') {
+      kesenSlope = Math.max(-1.1, Math.min(1.1, (x - 350) / 180));
+      completeTask('parallel_drag');
+      render();
+    } else if (dragTarget.startsWith('poly-')) {
+      const idx = Number(dragTarget.split('-')[1]);
+      const arr = polyKind === 'triangle' ? triPts : quadPts;
+      arr[idx] = { x, y };
+      render();
+    } else if (dragTarget.startsWith('line-')) {
+      const idx = Number(dragTarget.split('-')[1]);
+      linePts[idx] = { x, y };
+      render();
+    }
+  });
+
+  const endDrag = () => { dragTarget = null; };
+  board.addEventListener('pointerup', endDrag);
+  board.addEventListener('pointercancel', endDrag);
+
+  renderTasks();
+  setMode(mode);
+})();
+</script>
+</body>
+</html>
