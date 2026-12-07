@@ -3,7 +3,7 @@ import { createServerClient as createServiceClient } from '@/utils/supabase/serv
 import { refreshAllPages } from '@/app/src/lib/scheduledCacheRefresh';
 import { snapshotMissingClosedWeeks } from '@/app/src/lib/weeklyPodiumSnapshot';
 
-// Haftalık tüm sayfa yenilemesi — pg_cron pazartesi 00:00 UTC (03:00 TR) çağırır
+// Haftalık tüm sayfa yenilemesi — pg_cron pazartesi 00:01 TR (pazar 21:01 UTC) çağırır
 // (bkz. supabase/migrations/weekly_cache_refresh_cron.sql, scheduledCacheRefresh.ts).
 // Her başarılı çalışma weekly_cache_refresh_runs'a yazılır (bkz. weekly_cache_refresh_runs.sql).
 export async function POST(request: NextRequest) {

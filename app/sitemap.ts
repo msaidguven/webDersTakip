@@ -8,7 +8,7 @@ import { getYaziliIndex, gradeHubs, YAZILI_INDEX_PATH } from '@/app/src/lib/yazi
 // NOT: `<lastmod>` bilerek eklenmiyor — topic_contents / questions tabloları sayfa bazında
 // gerçek bir `updated_at` tutmadığı için her saatlik yenilemede `new Date()` basmak Google'ın
 // sitemap tarihlerini güvenilmez sayıp yok saymasına yol açar.
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 type GradeRow = { id: number; slug: string | null };
 type LessonRow = { id: number; slug: string | null };

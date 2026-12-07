@@ -18,9 +18,8 @@ const getActiveGradeLevels = unstable_cache(
   },
   ["active-grade-levels"],
   // DİKKAT: kök layout'ta kullanıldığı için bu süre TÜM sayfaların ISR süresinin üst sınırı olur
-  // (Next en kısa süreyi esas alır). 3600 iken sayfalardaki revalidate=86400 etkisizdi ve her
-  // sayfa saatte bir yeniden üretiliyordu (2026-10-02, Vercel aktif CPU sınırı). Sınıflar haftada
-  // bir eklendiği için 1 gün yeterli.
+  // (Next en kısa süreyi esas alır). Firebase App Hosting (Cloud Run) üzerinde gereksiz SSR ve
+  // DB yükünü önlemek için 1 hafta (604800 sn) tutulur; sınıflar nadir değişir.
   { revalidate: 604800 }
 );
 

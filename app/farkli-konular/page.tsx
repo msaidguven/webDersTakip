@@ -13,7 +13,7 @@ import { getFarkliKonularData } from '@/app/src/lib/farkliKonularPageData';
 // 7 gün (2026-10-04, Vercel Fluid Active CPU sınırı aşıldı): içerik yayını/soru onayı ilgili sayfayı
 // zaten anında yeniler (revalidatePath); tüm sayfalar pazartesi 03:00 TR'de (yeni müfredat haftası)
 // toplu yenilenir — bkz. app/src/lib/scheduledCacheRefresh.ts.
-export const revalidate = 3600;
+export const revalidate = false;
 
 const canonicalPath = '/farkli-konular';
 
