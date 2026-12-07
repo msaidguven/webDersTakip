@@ -32,6 +32,21 @@ export function previousWeekStartDateString(): string {
 }
 
 const SHORT_MONTHS_TR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const FULL_MONTHS_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+/** Geçen takvim ayının 1. gününü (YYYY-MM-01) döndürür. */
+export function previousMonthStartDateString(): string {
+  const now = new Date();
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  return toDateString(prev);
+}
+
+/** Ay başlangıcı (YYYY-MM-01) tarihinden Türkçe ay etiketi üretir ("Kasım", farklı yıldaysa "Kasım 2025"). */
+export function formatMonthLabel(monthStart: string): string {
+  const d = new Date(`${monthStart}T00:00:00`);
+  const name = FULL_MONTHS_TR[d.getMonth()];
+  return d.getFullYear() === new Date().getFullYear() ? name : `${name} ${d.getFullYear()}`;
+}
 
 /** Haftanın Pazartesi tarihinden kompakt Türkçe aralık etiketi üretir ("30 Kas – 6 Ara" veya "7 – 13 Ara"). */
 export function formatWeekRangeLabel(weekStart: string): string {

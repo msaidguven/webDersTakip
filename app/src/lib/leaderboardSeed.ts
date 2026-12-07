@@ -62,3 +62,16 @@ export function getSeedLeaderboardEntries(weekStart: string): { displayName: str
     return { displayName, totalQuestions };
   });
 }
+
+export function getSeedMonthlyLeaderboardEntries(monthStart: string): { displayName: string; totalQuestions: number }[] {
+  const start = new Date(`${monthStart}T00:00:00`);
+  const daysInMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
+  return Object.entries(SEED_NAMES).map(([key, displayName]) => {
+    const rand = mulberry32(hashString(`month:${monthStart}:${key}`));
+    let totalQuestions = 0;
+    for (let day = 0; day < daysInMonth; day++) {
+      totalQuestions += 4 + Math.floor(rand() * 15); // günde 4-18 soru (~120-540/ay)
+    }
+    return { displayName, totalQuestions };
+  });
+}

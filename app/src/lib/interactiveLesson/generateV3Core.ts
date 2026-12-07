@@ -204,6 +204,7 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
 6. ÖĞRETMEN ANLATIMI ("narration" VE "narrationSteps") VE SESLİ OKUMA KURALLARI:
    - Her anlatım adımına ekrandaki metinden AYRI, sıcak "sen" diliyle konuşan, bilimsel açıdan eksiksiz bir öğretmen anlatımı yaz!
    - V4 oynatıcısı öğretmen anlatımını ekranın altındaki görünür altyazıda sesle eşzamanlı gösterir. Bu nedenle "narration" alanındaki cümleler tek başına anlaşılır, doğal Türkçe olmalı; ses ile ekrandaki öğretmen metni aynı metin olmalıdır. Ekranda görünmeyen ek bilgi veya anlatım yazma.
+   - "narration" ve "fact" alanlarında ASLA "Merhaba", "Merhaba arkadaşlar", "Ben Atom" veya "Atom ile ... öğrenmeye başlıyoruz" gibi selamlama ve ders açılış cümleleri kullanma; öğrenci dersi zaten harita ekranından başlatmıştır, her adımda doğrudan konunun kendisine gir.
    - V4 doğrudan akışında öğretim görselleri tek sahnede gösterilir; bu akışta "narrationSteps" kullanılmaz. Öğretim adımlarını 20–35 kelimelik "narration" alanında bütün olarak anlat. Etkileşimli laboratuvarlarda da yalnızca "narration" kullan.
    - V4 doğrudan akışında "narrationSteps" üretme; görsel türü ne olursa olsun öğretim anlatımını tek, 20–35 kelimelik "narration" alanında ver.
    - ETKİLEŞİMLİ MİKRO-LABORATUVARLAR ("classify_tap", "spot_highlight", "cause_effect_dial", "step_reveal", "token_builder", "filter_sandbox") İÇİN:

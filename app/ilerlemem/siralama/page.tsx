@@ -18,19 +18,19 @@ export default function LeaderboardPage() {
 
   return (
     <div className={`${roboticFontVars} ${r.root}`}>
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pb-16 pt-8 sm:gap-8 sm:px-6 sm:pt-12 lg:px-8">
+      <main className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 pb-14 pt-6 sm:gap-6 sm:px-6 sm:pt-10 lg:px-8">
         <Link href="/ilerlemem" className={`inline-flex w-fit items-center gap-1.5 text-sm font-bold hover:underline ${r.accent}`}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> İlerlemem
         </Link>
 
-        <header className={`flex flex-col gap-2 p-5 sm:p-7 ${r.panel} ${r.hero}`}>
+        <header className={`flex flex-col gap-1.5 p-4 sm:gap-2 sm:p-6 ${r.panel} ${r.hero}`}>
           <span className={r.scan} aria-hidden="true" />
           <span className={`inline-flex w-fit items-center gap-2 ${r.label}`}>
             <i className={r.led} aria-hidden="true" />
             {user && meta ? meta : 'Canlı sıralama'}
           </span>
-          <h1 className={`text-3xl leading-tight sm:text-5xl ${r.chrome}`}>Haftalık sıralama</h1>
-          <p className="text-sm text-muted-foreground">Bu hafta en çok soru çözen ilk 20 öğrenci (tüm sınıflar). Her pazartesi sıfırlanır.</p>
+          <h1 className={`text-2xl leading-tight sm:text-4xl ${r.chrome}`}>Haftalık sıralama</h1>
+          <p className="text-sm text-muted-foreground">Tüm sınıflardan en çok soru çözen ilk 20 öğrenci · Her pazartesi sıfırlanır.</p>
         </header>
 
         {authLoading ? (

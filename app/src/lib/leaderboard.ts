@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { currentWeekStartDateString } from './dashboardDate';
-import { getSeedLeaderboardEntries } from './leaderboardSeed';
+import { currentWeekStartDateString, previousMonthStartDateString } from './dashboardDate';
+import { getSeedLeaderboardEntries, getSeedMonthlyLeaderboardEntries } from './leaderboardSeed';
 
 export interface LeaderboardEntry {
   rank: number;
@@ -33,6 +33,27 @@ type LeaderboardRow = {
 // user_id/email'ini asla döndürmez, sadece sıra + görünen ad (2026-10-02'den beri tam ad ya da
 // öğrencinin seçtiği takma ad, bkz. leaderboard_display_name) + soru sayısı. Sonuç boşsa ya çağıranın grade_id'si yok ya da bu hafta o
 // sınıfta kimse (kendisi dahil) hiç soru çözmemiş demektir.
+function buildLeaderboardEntries(
+  rows: LeaderboardRow[] | null,
+  seededEntries: { displayName: string; totalQuestions: number }[]
+): LeaderboardEntry[] {
+  const real = (rows || []).map((r) => ({
+    displayName: r.display_name,
+    totalQuestions: r.total_questions,
+    isMe: r.is_me,
+    isReal: true,
+    publicSlug: r.public_slug ?? null,
+    avatarUrl: r.avatar_url ?? null,
+  }));
+
+  // GEÇİCİ SEED — bkz. leaderboardSeed.ts üstündeki not. Yeterli gerçek öğrenciye
+  // ulaşılınca bu iki satır ve leaderboardSeed.ts dosyası kaldırılacak.
+  const seeded = seededEntries.map((s) => ({ ...s, isMe: false, isReal: false }));
+  const merged = [...real, ...seeded].sort((a, b) => b.totalQuestions - a.totalQuestions);
+
+  return merged.map((entry, i) => ({ rank: i + 1, ...entry }));
+}
+
 export async function getWeeklyLeaderboard(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: SupabaseClient<any, any, any>,
@@ -47,21 +68,24 @@ export async function getWeeklyLeaderboard(
     return [];
   }
 
-  const real = ((data as LeaderboardRow[] | null) || []).map((r) => ({
-    displayName: r.display_name,
-    totalQuestions: r.total_questions,
-    isMe: r.is_me,
-    isReal: true,
-    publicSlug: r.public_slug ?? null,
-    avatarUrl: r.avatar_url ?? null,
-  }));
+  return buildLeaderboardEntries(data as LeaderboardRow[] | null, getSeedLeaderboardEntries(weekStart));
+}
 
-  // GEÇİCİ SEED — bkz. leaderboardSeed.ts üstündeki not. Yeterli gerçek öğrenciye
-  // ulaşılınca bu iki satır ve leaderboardSeed.ts dosyası kaldırılacak.
-  const seeded = getSeedLeaderboardEntries(weekStart).map((s) => ({ ...s, isMe: false, isReal: false }));
-  const merged = [...real, ...seeded].sort((a, b) => b.totalQuestions - a.totalQuestions);
+export async function getMonthlyLeaderboard(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: SupabaseClient<any, any, any>,
+  monthStart: string = previousMonthStartDateString()
+): Promise<LeaderboardEntry[]> {
+  const { data, error } = await supabase.rpc('get_monthly_leaderboard', {
+    p_month_start: monthStart,
+  });
 
-  return merged.map((entry, i) => ({ rank: i + 1, ...entry }));
+  if (error) {
+    console.error('get_monthly_leaderboard error:', error.message);
+    return [];
+  }
+
+  return buildLeaderboardEntries(data as LeaderboardRow[] | null, getSeedMonthlyLeaderboardEntries(monthStart));
 }
 
 function sameLeaderboardPerson(a: LeaderboardEntry, b: LeaderboardEntry): boolean {

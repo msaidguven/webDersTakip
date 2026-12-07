@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import MemberDetail from './MemberDetail';
 import MemberDirectory from './MemberDirectory';
+import MemberInteractiveLessonsSection from './MemberInteractiveLessonsSection';
+import type { EnrichedInteractiveActivity } from '@/app/src/lib/adminInteractiveActivity';
 import { formatDateTime, memberLabel, PERIODS, safeDecode } from './memberActivityFormat';
 
 type TopPage = { path: string; views: number; users: number };
@@ -26,6 +28,7 @@ export default function MemberActivityPanel() {
   const [days, setDays] = useState(7);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [feed, setFeed] = useState<FeedRow[]>([]);
+  const [interactiveActivity, setInteractiveActivity] = useState<EnrichedInteractiveActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,6 +41,7 @@ export default function MemberActivityPanel() {
       if (!res.ok) throw new Error(data.error || 'Yüklenemedi');
       setSummary(data.summary);
       setFeed(data.feed);
+      setInteractiveActivity(data.interactiveActivity ?? []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Yüklenemedi');
     } finally {
@@ -112,6 +116,15 @@ export default function MemberActivityPanel() {
                 <StatTile label="Dönemde sayfa görüntüleme" value={summary?.views_period} loading={loading} />
               </section>
 
+              <MemberInteractiveLessonsSection
+                items={interactiveActivity}
+                title="Son etkileşimli ders kullanımları"
+                subtitle="Üyelerin açtığı etkileşimli dersler, açılış sayısı ve ilerleme durumu · üye adına tıklayarak detayına gidebilirsiniz"
+                emptyText="Henüz etkileşimli ders kullanımı yok"
+                loading={loading}
+                onSelectUser={selectUser}
+              />
+
               <section className="rounded-xl border border-border bg-card">
                 <header className="border-b border-border px-4 py-3">
                   <h2 className="font-semibold text-foreground">En çok ziyaret edilen sayfalar</h2>
@@ -141,6 +154,15 @@ export default function MemberActivityPanel() {
                   </ol>
                 )}
               </section>
+
+              <MemberInteractiveLessonsSection
+                items={interactiveActivity}
+                title="Son etkileşimli ders kullanımları"
+                subtitle="Üyelerin açtığı etkileşimli dersler, açılış sayısı ve ilerleme durumu · üye adına tıklayarak detayına gidebilirsiniz"
+                emptyText="Henüz etkileşimli ders kullanımı yok"
+                loading={loading}
+                onSelectUser={selectUser}
+              />
 
               <section className="rounded-xl border border-border bg-card">
                 <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">

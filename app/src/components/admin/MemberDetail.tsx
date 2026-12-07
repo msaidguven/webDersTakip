@@ -8,6 +8,8 @@ import { istanbulToday } from '@/app/src/lib/progressActivity';
 import { monthLabel, shiftMonth, summarizeMonth, type MonthlyActivityRow } from '@/app/src/lib/monthlyActivity';
 import { formatDate, formatDateTime, memberLabel, percent, relativeTime, safeDecode } from './memberActivityFormat';
 import type { Acquisition } from '@/app/src/lib/acquisition';
+import type { EnrichedInteractiveActivity } from '@/app/src/lib/adminInteractiveActivity';
+import MemberInteractiveLessonsSection from './MemberInteractiveLessonsSection';
 
 type ChecklistItem = { label: string; done: boolean };
 type MemberDetailData = {
@@ -28,6 +30,7 @@ type MemberDetailData = {
   };
   period: { days: number; active_days: number; answered: number; correct: number; views: number; pages: number };
   totals: { answered: number; correct: number; first_week_answered: number; reached_10_first_week: boolean };
+  interactiveLessons?: EnrichedInteractiveActivity[];
 };
 type FeedRow = { path: string; created_at: string };
 type MonthlyRow = MonthlyActivityRow & { lesson_name: string; lesson_order: number };
@@ -186,6 +189,13 @@ export default function MemberDetail({ userId, days, periodLabel, onClose }: Pro
       </p>
 
       <MonthlyChart userId={userId} />
+
+      <MemberInteractiveLessonsSection
+        items={detail.interactiveLessons ?? []}
+        title="Etkileşimli dersler"
+        subtitle="Açtığı etkileşimli dersler, açılış sayısı ve ilerleme durumu (tüm zamanlar)"
+        emptyText="Bu üye henüz etkileşimli ders açmamış"
+      />
 
       <section className="rounded-xl border border-border bg-card">
         <header className="border-b border-border px-4 py-3">

@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/app/src/lib/adminAuth';
+import {
+  enrichInteractiveActivityRow,
+  type RawInteractiveActivityRow,
+} from '@/app/src/lib/adminInteractiveActivity';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALLOWED_DAYS = new Set([1, 7, 30, 90]);
 
-// Üye Aktivitesi detay paneli: profil doluluğu, dönem özeti, ders bazında tablo (admin_member_detail)
-// ve kayıt kaynağı (signup_method, acquisition).
+// Üye Aktivitesi detay paneli: profil doluluğu, dönem özeti, ders bazında tablo (admin_member_detail),
+// etkileşimli ders açılış/ilerleme özeti ve kayıt kaynağı (signup_method, acquisition).
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const admin = await requireAdmin();
   if (!admin.ok) return admin.response;
@@ -18,27 +22,33 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const days = ALLOWED_DAYS.has(daysParam) ? daysParam : 7;
 
   const supabase = createServiceClient();
-  const { data, error } = await supabase.rpc('admin_member_detail', { p_user_id: id, p_days: days });
+  const [detailRes, originRes, interactiveRes] = await Promise.all([
+    supabase.rpc('admin_member_detail', { p_user_id: id, p_days: days }),
+    supabase
+      .from('profiles')
+      .select('signup_method, acquisition, last_device_type')
+      .eq('id', id)
+      .maybeSingle(),
+    supabase.rpc('admin_member_interactive_lessons', { p_user_id: id }),
+  ]);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  if (!data) return NextResponse.json({ error: 'Üye bulunamadı' }, { status: 404 });
+  if (detailRes.error) return NextResponse.json({ error: detailRes.error.message }, { status: 500 });
+  if (!detailRes.data) return NextResponse.json({ error: 'Üye bulunamadı' }, { status: 404 });
 
-  // Kayıt kaynağı (bkz. lib/acquisition.ts) ve son cihaz RPC'de değil; profil satırından ayrıca okunur
-  // ve MemberDetail'in beklediği detail.profile içine birleştirilir.
-  const { data: origin } = await supabase
-    .from('profiles')
-    .select('signup_method, acquisition, last_device_type')
-    .eq('id', id)
-    .maybeSingle();
+  const interactiveLessons = ((interactiveRes.data ?? []) as RawInteractiveActivityRow[]).map(
+    enrichInteractiveActivityRow,
+  );
+
   return NextResponse.json({
     detail: {
-      ...data,
+      ...detailRes.data,
       profile: {
-        ...(data.profile ?? {}),
-        signup_method: origin?.signup_method ?? null,
-        acquisition: origin?.acquisition ?? null,
-        last_device_type: origin?.last_device_type ?? null,
+        ...(detailRes.data.profile ?? {}),
+        signup_method: originRes.data?.signup_method ?? null,
+        acquisition: originRes.data?.acquisition ?? null,
+        last_device_type: originRes.data?.last_device_type ?? null,
       },
+      interactiveLessons,
     },
   });
 }
