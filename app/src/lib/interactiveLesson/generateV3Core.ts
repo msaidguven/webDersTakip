@@ -6,6 +6,7 @@ import {
   type V3BeatVisual,
   type V3CauseEffectDialState,
   type V3ClassifyTapCard,
+  type V3ConceptMatchPair,
   type V3FilterSandboxFilter,
   type V3FilterSandboxItem,
   type V3Section,
@@ -84,7 +85,7 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
 3. GÖRSEL ŞEMA VE MİKRO-LABORATUVARLAR ("visual" — HER anlatım adımında ZORUNLU):
    PEDAGOJİK SIRA (ASLA İHLAL ETME):
    - **ÖNCE ÖĞRET, SONRA UYGULAT:** Her bölümün **1. adımı KESİNLİKLE sade bir öğretim görseli** ("highlight", "compare", "steps", "cards" veya "equation") olmalıdır; ilk ekranda öğrenciye bilgi vermeden ASLA etkileşimli mikro-laboratuvar koyma!
-   - Etkileşimli mikro-laboratuvarları ("classify_tap", "spot_highlight", "cause_effect_dial", "step_reveal", "token_builder", "filter_sandbox") yalnızca kavram öğretildikten sonraki adımlarda (2. veya sonraki adımlarda, bölüm başına 1-2 adet; farklı motorları konunun doğasına göre çeşitlendirerek) kullan.
+   - Etkileşimli mikro-laboratuvarları ("classify_tap", "concept_match", "cause_effect_dial", "step_reveal", "token_builder", "filter_sandbox") yalnızca kavram öğretildikten sonraki adımlarda (2. veya sonraki adımlarda, bölüm başına 1-2 adet; farklı motorları konunun doğasına göre çeşitlendirerek) kullan.
    - Etkileşimli adımlarda alttaki "fact" cümlesi doğru cevabı doğrudan kopya vermemeli, kuralın/ilkenin mantığını pekiştirmelidir.
    - BEDAVA CEVAP VE YÜZEYSEL ÇELDİRİCİ YASAĞI:
      * "classify_tap" kartlarında cevabı ele veren biçimsel işaretler (ör. fiil köküne kısa çizgi "sev-", parantez içinde cevabı yazma "duygu (duy-)") veya ses benzerliğiyle şak diye çözülen etiketler ("vatandaş → Vatan Köklü") ASLA kullanma! Öğrenci kuralı zihninden uygulayarak karar vermelidir.
@@ -107,18 +108,17 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
       }
       KURALLAR ("classify_tap"): "buckets" 2-3 adet, "cards" 4-6 adet (mümkünse 5-6 zengin örnek); her "bucketIndex" geçerli olmalı ve en az 2 farklı kategori kullanılmalı.
 
-   b) "spot_highlight" (Olayda / Metinde Dokun-Bul — kısa bir günlük hayat olayı, cümle, işlem veya örnekte sorulan kavramı/hatayı buldurmak için idealdir):
+   b) "concept_match" (Kavram Eşleştirme — birbirine yakın 3-4 kavramı kısa tanım veya günlük hayat örneğiyle eşleştirerek ayırt ettirmek için idealdir):
       {
-        "kind": "spot_highlight",
-        "task": "Bu olayda GÜRÜLTÜ olan parçaya dokun:",
-        "segments": [
-          { "text": "Elif", "feedback": "Elif süreci başlatan gönderendir." },
-          { "text": "telefonla Mert'i aradı,", "feedback": "Telefon hattı mesajı taşıyan kanaldır." },
-          { "text": "hattaki cızırtı yüzünden", "isTarget": true, "feedback": "Doğru! Hattaki cızırtı mesajın anlaşılmasını engelleyen gürültüdür." },
-          { "text": "Mert sesi duyamadı.", "feedback": "Mert mesajı alan alıcıdır." }
+        "kind": "concept_match",
+        "task": "Kavramları doğru açıklamalarıyla eşleştir:",
+        "pairs": [
+          { "concept": "Mukabele", "match": "Birinin okuyup diğerlerinin takip etmesi", "note": "Karşılıklı okuma ve dinleme etkinliğidir." },
+          { "concept": "Hatim", "match": "Kur'an'ın baştan sona bitirilmesi", "note": "Tüm surelerin sırayla okunup tamamlanmasıdır." },
+          { "concept": "Teravih", "match": "Ramazan geceleri kılınan nafile namaz", "note": "Yatsı namazından sonra cemaatle kılınabilir." }
         ]
       }
-      KURALLAR ("spot_highlight"): "segments" 3-7 parça (yan yana okunduğunda doğal bir cümle oluşturmalı), en az 1 "isTarget": true ve en az 2 hedef-dışı parça olmalı; her parçanın öğretici 1 cümle "feedback"i olmalı.
+      KURALLAR ("concept_match"): "pairs" 3-4 adet; her "concept" 1-3 kelime, her "match" 3-8 kelime olsun. BEDAVA CEVAP YASAĞI: "concept" kelimesi "match" metninin içinde ASLA geçmesin; her çiftin 1 cümlelik "note" açıklaması olsun.
 
    c) "cause_effect_dial" (Değiştir & Gör — bir değişken/kademe değişince sonucun nasıl değiştiğini keşfettirmek için idealdir: Fen sıcaklık-hal değişimi/sürtünme, Sosyal yükselti-iklim, Matematik payda/katsayı değişimi, Bilişim şifre gücü):
       {
@@ -207,7 +207,7 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
    - "narration" ve "fact" alanlarında ASLA "Merhaba", "Merhaba arkadaşlar", "Ben Atom" veya "Atom ile ... öğrenmeye başlıyoruz" gibi selamlama ve ders açılış cümleleri kullanma; öğrenci dersi zaten harita ekranından başlatmıştır, her adımda doğrudan konunun kendisine gir.
    - V4 doğrudan akışında öğretim görselleri tek sahnede gösterilir; bu akışta "narrationSteps" kullanılmaz. Öğretim adımlarını 20–35 kelimelik "narration" alanında bütün olarak anlat. Etkileşimli laboratuvarlarda da yalnızca "narration" kullan.
    - V4 doğrudan akışında "narrationSteps" üretme; görsel türü ne olursa olsun öğretim anlatımını tek, 20–35 kelimelik "narration" alanında ver.
-   - ETKİLEŞİMLİ MİKRO-LABORATUVARLAR ("classify_tap", "spot_highlight", "cause_effect_dial", "step_reveal", "token_builder", "filter_sandbox") İÇİN:
+   - ETKİLEŞİMLİ MİKRO-LABORATUVARLAR ("classify_tap", "concept_match", "cause_effect_dial", "step_reveal", "token_builder", "filter_sandbox") İÇİN:
      * "narrationSteps" KULLANMA; yalnızca "narration" (20–35 kelime, 1–2 sıcak cümle) yaz: öğrenciye neyi deneyip keşfedeceğini yönlendir, doğru cevabı kopya verme.
      * Etkinlik tamamlandığında "Keşfedildi" kutusundaki "fact" cümlesi de sesli okunacağı için "fact" alanını doğal, akıcı ve sembolsüz Türkçe ile yaz.
    - +, =, →, |, &, : gibi sembolleri ASLA "artı, eşittir, ok" diye okuma; anlamını doğal cümleyle açıkla:
@@ -508,6 +508,42 @@ function parseSpotHighlight(
   return { kind: 'spot_highlight', task, segments };
 }
 
+function parseConceptMatch(
+  v: Raw,
+  ctx: string,
+  errors: string[],
+): V3BeatVisual | undefined {
+  const task = str(v.task);
+  const seenConcepts = new Set<string>();
+  const pairs: V3ConceptMatchPair[] = [];
+
+  for (const item of arr(v.pairs)) {
+    if (!isObj(item)) continue;
+    const concept = str(item.concept);
+    const match = str(item.match);
+    const note = str(item.note);
+    if (!concept || !match) continue;
+    const key = concept.toLocaleLowerCase('tr-TR');
+    if (seenConcepts.has(key)) continue;
+    seenConcepts.add(key);
+    pairs.push({ concept, match, ...(note ? { note } : {}) });
+    if (pairs.length >= 4) break;
+  }
+
+  const localErrors: string[] = [];
+  if (!task) localErrors.push('task eksik');
+  if (pairs.length < 3 || pairs.length > 4) {
+    localErrors.push(`pairs sayısı 3-4 olmalı (gelen: ${pairs.length})`);
+  }
+
+  if (localErrors.length) {
+    errors.push(`${ctx} (concept_match): ${localErrors.join('; ')}`);
+    return undefined;
+  }
+
+  return { kind: 'concept_match', task, pairs };
+}
+
 function parseCauseEffectDial(
   v: Raw,
   ctx: string,
@@ -752,6 +788,8 @@ function parseVisual(
       return parseClassifyTap(v, ctx, errors);
     case 'spot_highlight':
       return parseSpotHighlight(v, ctx, errors);
+    case 'concept_match':
+      return parseConceptMatch(v, ctx, errors);
     case 'cause_effect_dial':
       return parseCauseEffectDial(v, ctx, errors);
     case 'step_reveal':

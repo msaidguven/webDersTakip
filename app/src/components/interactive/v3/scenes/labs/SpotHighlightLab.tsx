@@ -89,7 +89,7 @@ export function SpotHighlightLab({
         >
           <span className="inline-flex items-center gap-1.5">
             <MousePointerClick className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>İlgili satıra dokunarak seç</span>
+            <span>Cümledeki ilgili ifadeye dokun</span>
           </span>
           {targetIndices.length > 1 && (
             <span className="rounded-full bg-white/80 px-2 py-0.5 text-[11px]">
@@ -98,42 +98,36 @@ export function SpotHighlightLab({
           )}
         </div>
 
-        <div className="flex flex-col gap-2 bg-[#FFFDF8] p-3.5 sm:p-4">
-          {visual.segments.map((seg, idx) => {
-            const isFound = foundSet.has(idx);
-            const isWrongTap = !seg.isTarget && lastTappedIdx === idx;
-            return (
-              <button
-                key={`${idx}-${seg.text}`}
-                type="button"
-                disabled={isAllFound && !isFound}
-                onClick={() => handleTap(idx)}
-                className={`flex w-full items-center gap-3 rounded-xl border-2 px-3.5 py-2.5 text-left font-bold transition-all duration-150 ${
-                  isFound
-                    ? 'cursor-default border-emerald-500 bg-emerald-50 text-emerald-950'
-                    : isWrongTap
-                      ? 'cursor-pointer border-amber-400 bg-amber-50 text-amber-950'
-                      : isAllFound
-                        ? 'cursor-default border-slate-200/70 bg-white/60 text-slate-400'
-                        : 'cursor-pointer border-slate-200 bg-white text-slate-800 hover:-translate-y-0.5 hover:border-sky-400 hover:bg-sky-50/40 active:translate-y-0'
-                }`}
-                style={{ fontSize: 'var(--fs-label)' }}
-              >
-                <span
-                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-black ${
+        <div className="bg-[#FFFDF8] p-4 sm:p-5">
+          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-2.5 rounded-xl border border-slate-200/80 bg-white p-4 leading-relaxed">
+            {visual.segments.map((seg, idx) => {
+              const isFound = foundSet.has(idx);
+              const isWrongTap = !seg.isTarget && lastTappedIdx === idx;
+              return (
+                <button
+                  key={`${idx}-${seg.text}`}
+                  type="button"
+                  disabled={isAllFound && !isFound}
+                  onClick={() => handleTap(idx)}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-left font-semibold transition-all duration-150 ${
                     isFound
-                      ? 'bg-emerald-500 text-white'
+                      ? 'cursor-default border-emerald-500 bg-emerald-50 text-emerald-950 font-bold'
                       : isWrongTap
-                        ? 'bg-amber-500 text-white'
-                        : 'bg-slate-100 text-slate-600'
+                        ? 'cursor-pointer border-amber-400 bg-amber-50 text-amber-950'
+                        : isAllFound
+                          ? 'cursor-default border-transparent bg-transparent text-slate-400'
+                          : 'cursor-pointer border-slate-200/90 bg-slate-50/70 text-slate-800 hover:border-sky-400 hover:bg-sky-50 hover:text-sky-950'
                   }`}
+                  style={{ fontSize: 'var(--fs-label)' }}
                 >
-                  {isFound ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : idx + 1}
-                </span>
-                <span className="min-w-0 flex-1 leading-snug">{seg.text}</span>
-              </button>
-            );
-          })}
+                  {isFound && (
+                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                  )}
+                  <span>{seg.text}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 

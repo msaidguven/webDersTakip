@@ -287,6 +287,7 @@ export function v3VisualSpeech(
     case 'token_builder':
     case 'classify_tap':
     case 'spot_highlight':
+    case 'concept_match':
     case 'step_reveal': {
       const task = visual.task.trim();
       if (!task || norm(task) === titleNorm) return '';

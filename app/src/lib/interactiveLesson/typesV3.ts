@@ -145,6 +145,23 @@ export type V3SpotHighlightVisual = {
   segments: V3SpotHighlightSegment[];
 };
 
+export type V3ConceptMatchPair = {
+  /** Kavram veya kısa terim (1–3 kelime) */
+  concept: string;
+  /** Kısa tanım veya günlük hayat örneği (3–8 kelime) */
+  match: string;
+  /** Eşleşme bulununca çıkan 1 cümlelik pekiştirici dönüt */
+  note?: string;
+};
+
+export type V3ConceptMatchVisual = {
+  kind: 'concept_match';
+  /** Tek satırlık görev (örn. "Kavramları doğru açıklamalarıyla eşleştir:") */
+  task: string;
+  /** 3–4 adet kavram-tanım çifti */
+  pairs: V3ConceptMatchPair[];
+};
+
 export type V3CauseEffectDialState = {
   /** Kademe etiketi (örn. "Düşük", "Orta", "Yüksek" veya "Katı", "Sıvı", "Gaz") */
   label: string;
@@ -247,6 +264,7 @@ export type V3BeatVisual =
   | V3TokenBuilderVisual
   | V3ClassifyTapVisual
   | V3SpotHighlightVisual
+  | V3ConceptMatchVisual
   | V3CauseEffectDialVisual
   | V3StepRevealVisual;
 
@@ -377,6 +395,7 @@ export function isInteractiveBeatVisual(visual?: V3BeatVisual): boolean {
     visual?.kind === 'token_builder' ||
     visual?.kind === 'classify_tap' ||
     visual?.kind === 'spot_highlight' ||
+    visual?.kind === 'concept_match' ||
     visual?.kind === 'cause_effect_dial' ||
     visual?.kind === 'step_reveal'
   );

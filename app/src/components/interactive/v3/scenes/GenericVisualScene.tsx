@@ -25,6 +25,7 @@ import { ClassifyTapLab } from './labs/ClassifyTapLab';
 import { FilterSandboxLab } from './labs/FilterSandboxLab';
 import { ACCENT_PALETTES, ITEM_JEWELS, type AccentKey } from './labs/labTheme';
 import { SpotHighlightLab } from './labs/SpotHighlightLab';
+import { ConceptMatchLab } from './labs/ConceptMatchLab';
 import { StepRevealLab } from './labs/StepRevealLab';
 import { TokenBuilderLab } from './labs/TokenBuilderLab';
 import { CustomSvgIllustration, resolveIllustrationId, TopicIllustration } from './TopicIllustrations';
@@ -134,6 +135,10 @@ export function GenericVisualScene({
 
   if (visual.kind === 'spot_highlight') {
     return <SpotHighlightLab visual={visual} accent={accent} soundOn={soundOn} onComplete={onLabComplete} />;
+  }
+
+  if (visual.kind === 'concept_match') {
+    return <ConceptMatchLab visual={visual} accent={accent} soundOn={soundOn} onComplete={onLabComplete} />;
   }
 
   if (visual.kind === 'cause_effect_dial') {
