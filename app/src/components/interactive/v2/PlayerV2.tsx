@@ -4,7 +4,7 @@
 // Mevcut sound.ts, RobotGuide.tsx ve Kavram Avı bileşenleriyle tam entegredir.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Baloo_2 } from 'next/font/google';
-import { Music, Volume2, VolumeX, X } from 'lucide-react';
+import { MonitorPlay, Music, Volume2, VolumeX, X } from 'lucide-react';
 import { lessonSound, type LessonSfx } from '@/app/src/lib/interactiveLesson/sound';
 import { trackContentEvent } from '@/app/src/lib/contentUsage';
 import { ttsText, voiceAudioPath, voiceKey, voiceManifestPath, VOICE_BUCKET } from '@/app/src/lib/interactiveLesson/guide';
@@ -129,9 +129,13 @@ type RunSession = {
 export default function PlayerV2({
   lesson,
   onClose,
+  simulationTitle,
+  onOpenSimulation,
 }: {
   lesson: HydratedLessonV2;
   onClose: () => void;
+  simulationTitle?: string;
+  onOpenSimulation?: () => void;
 }) {
   const [progress, setProgress] = useState<SavedV2>(() => loadProgress(lesson.topicId));
   const [mode, setMode] = useState<'map' | 'scene'>('map');
@@ -479,6 +483,19 @@ export default function PlayerV2({
             {collectedCount}/{lesson.stops.length}
           </span>
         </span>
+
+        {onOpenSimulation && (
+          <button
+            type="button"
+            onClick={onOpenSimulation}
+            className={s.pill}
+            aria-label={simulationTitle ?? 'Simülasyon'}
+            title={simulationTitle ?? 'Simülasyon'}
+          >
+            <MonitorPlay className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">Simülasyon</span>
+          </button>
+        )}
 
         <button
           type="button"

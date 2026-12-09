@@ -5,7 +5,7 @@ import { createAnonClient } from '@/utils/supabase/server-anon';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 import { USERNAME_PATTERN, USERNAME_RULES_MESSAGE } from '@/app/src/lib/username';
 import { getClientIp, checkAuthRateLimit, recordAuthAttempt, verifyBotChallenge } from '@/app/src/lib/authSecurity';
-import { MIN_PASSWORD_LENGTH } from '@/app/src/lib/password';
+import { MIN_PASSWORD_LENGTH, translateSupabasePasswordError, validatePassword } from '@/app/src/lib/password';
 import { ACQUISITION_COOKIE, parseAcquisition } from '@/app/src/lib/acquisition';
 
 // Öğrenci VE öğretmen kaydı — ayrı bir "Öğretmen Girişi" sayfası kaldırıldı (kullanıcı
@@ -58,9 +58,14 @@ export async function POST(request: NextRequest) {
     ? (body.lessonIds as unknown[]).filter((v): v is number => typeof v === 'number' && Number.isInteger(v))
     : [];
 
-  if (!email || password.length < MIN_PASSWORD_LENGTH || !fullName) {
+  if (!email || !fullName) {
     await recordAuthAttempt(ip, 'register', false);
-    return NextResponse.json({ error: `E-posta, şifre (en az ${MIN_PASSWORD_LENGTH} karakter) ve ad soyad gerekli` }, { status: 400 });
+    return NextResponse.json({ error: 'E-posta ve ad soyad gerekli' }, { status: 400 });
+  }
+  const passwordError = validatePassword(password);
+  if (passwordError) {
+    await recordAuthAttempt(ip, 'register', false);
+    return NextResponse.json({ error: passwordError }, { status: 400 });
   }
   // KVKK: Gizlilik Politikası onayı olmadan hesap açılmaz; onay zamanı profile yazılır.
   if (body.acceptedPrivacy !== true) {
@@ -108,9 +113,7 @@ export async function POST(request: NextRequest) {
     const raw = createError?.message?.toLowerCase() ?? '';
     const message = raw.includes('already been registered')
       ? 'Bu e-posta adresi zaten kayıtlı'
-      : raw.includes('password')
-        ? `Şifre en az ${MIN_PASSWORD_LENGTH} karakter olmalı`
-        : 'Kayıt yapılamadı';
+      : translateSupabasePasswordError(createError, 'Kayıt yapılamadı');
     return NextResponse.json({ error: message }, { status: 400 });
   }
 

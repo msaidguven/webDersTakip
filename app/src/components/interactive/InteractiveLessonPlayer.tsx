@@ -7,7 +7,7 @@
 // - version === 1 (veya tanımsız) → InteractiveLessonPlayerV1 (mevcut v1 oynatıcı, hiç bozulmadan)
 import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Loader2, MonitorPlay, X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { retryDynamicImport } from '@/app/src/lib/dynamicRetry';
 import type { HydratedLesson } from '@/app/src/lib/interactiveLesson/types';
 import { isHydratedV2, type HydratedLessonV2 } from '@/app/src/lib/interactiveLesson/typesV2';
@@ -86,24 +86,29 @@ export default function InteractiveLessonPlayer({ topicId, topicTitle, eyebrowTe
       <>
         <InteractiveLessonErrorBoundary onClose={onClose} resetKey={`${topicId}-${reloadTick}`}>
           {isHydratedV3(lesson) ? (
-            <PlayerV3 lesson={lesson} onClose={onClose} />
+            <PlayerV3
+              lesson={lesson}
+              onClose={onClose}
+              simulationTitle={simulation?.title}
+              onOpenSimulation={simulation ? () => setSimOpen(true) : undefined}
+            />
           ) : isHydratedV2(lesson) ? (
-            <PlayerV2 lesson={lesson} onClose={onClose} />
+            <PlayerV2
+              lesson={lesson}
+              onClose={onClose}
+              simulationTitle={simulation?.title}
+              onOpenSimulation={simulation ? () => setSimOpen(true) : undefined}
+            />
           ) : (
-            <PlayerV1 topicId={topicId} onClose={onClose} initialLesson={lesson} />
+            <PlayerV1
+              topicId={topicId}
+              onClose={onClose}
+              initialLesson={lesson}
+              simulationTitle={simulation?.title}
+              onOpenSimulation={simulation ? () => setSimOpen(true) : undefined}
+            />
           )}
         </InteractiveLessonErrorBoundary>
-        {simulation && (
-          <button
-            type="button"
-            onClick={() => setSimOpen(true)}
-            title={`${simulation.title} (${simulation.subtitle})`}
-            className="fixed bottom-4 right-4 z-[130] inline-flex items-center gap-2 rounded-full border border-indigo-300/60 bg-indigo-600/95 px-3.5 py-2 text-xs font-black text-white shadow-lg backdrop-blur transition-transform hover:scale-105 hover:bg-indigo-700"
-          >
-            <MonitorPlay className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{simulation.title}</span>
-          </button>
-        )}
         {simOpen && simulation && (
           <SimulationModal
             title={simulation.title}

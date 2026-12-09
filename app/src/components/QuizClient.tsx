@@ -5,6 +5,13 @@ import { submitAnswers, startSessionWithRetry, flushAnswerOutbox, type AnswerDet
 import { createPortal } from 'react-dom';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
 import { ReportQuestionButton } from '@/app/src/components/ReportQuestionButton';
+import { HelpfulQuestionButton, QuestionDifficultyBadge } from '@/app/src/components/QuestionCardHeader';
+import {
+  fetchMyLikedQuestionIds,
+  fetchQuestionPublicStats,
+  recordGuestQuestionAttempt,
+  type QuestionPublicStat,
+} from '@/app/src/lib/questionPublicStats';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowLeft, Bookmark, CheckCircle2, ChevronLeft, ChevronRight, Eye, Loader2, MessageCircle, Minus, Pencil, Play, Plus, RotateCcw, Share2, Sparkles, Trash2, Trophy, UserPlus, X, XCircle } from 'lucide-react';
@@ -454,6 +461,9 @@ function QuestionAnswerKeyItemImpl({
   onRevealExplanation,
   fluid = false,
   headerActions,
+  publicStat,
+  liked = false,
+  onLikedChange,
 }: {
   question: QuizQuestion;
   index?: number;
@@ -525,6 +535,9 @@ function QuestionAnswerKeyItemImpl({
   fluid?: boolean;
   // numberBadge='label' ile aynı satırın sağına yerleşen kart eylemleri (Anlamadım sor, Paylaş vb.).
   headerActions?: ReactNode;
+  publicStat?: QuestionPublicStat | null;
+  liked?: boolean;
+  onLikedChange?: (questionId: number, isLiked: boolean, delta: number) => void;
 }) {
   // line-height'ı da vermek şart — Tailwind'in text-sm/text-xs'i font-size+line-height'ı
   // BİRLİKTE (sabit rem) tanımlıyor; sadece fontSize'ı büyütüp line-height'ı eski sabit
@@ -888,7 +901,22 @@ function QuestionAnswerKeyItemImpl({
                   </div>
                 )}
               </div>
-              {answered && <ReportQuestionButton questionId={q.id} />}
+              {answered && (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    {onLikedChange && (
+                      <HelpfulQuestionButton
+                        questionId={q.id}
+                        liked={liked}
+                        likeCount={publicStat?.likeCount ?? 0}
+                        onLikedChange={onLikedChange}
+                      />
+                    )}
+                    <QuestionDifficultyBadge stat={publicStat} />
+                  </div>
+                  <ReportQuestionButton questionId={q.id} />
+                </div>
+              )}
             </div>
           </div>
         );
@@ -1090,16 +1118,49 @@ export default function QuizClient({
   // zaten bu soru setiyle eşleşecek şekilde seed'lendiği için).
   const { isAuthenticated, user, supabase } = useAuth();
 
+  const [publicStats, setPublicStats] = useState<Map<number, QuestionPublicStat>>(() => new Map());
+  const [likedQuestionIds, setLikedQuestionIds] = useState<Set<number>>(() => new Set());
+
+  useEffect(() => {
+    if (questions.length === 0) return;
+    let cancelled = false;
+    fetchQuestionPublicStats(supabase, questions.map((q) => q.id)).then((map) => {
+      if (!cancelled) setPublicStats(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, questions]);
+
   useEffect(() => {
     if (!user || questions.length === 0) return;
     let cancelled = false;
-    fetchMySavedRefs(supabase, { questionIds: questions.map((q) => q.id) }).then(({ savedQuestionIds: ids }) => {
-      if (!cancelled) setSavedQuestionIds(ids);
+    const ids = questions.map((q) => q.id);
+    fetchMySavedRefs(supabase, { questionIds: ids }).then(({ savedQuestionIds: savedIds }) => {
+      if (!cancelled) setSavedQuestionIds(savedIds);
+    });
+    fetchMyLikedQuestionIds(supabase, user.id, ids).then((likedIds) => {
+      if (!cancelled) setLikedQuestionIds(likedIds);
     });
     return () => {
       cancelled = true;
     };
   }, [user, supabase, questions]);
+
+  const handleQuestionLikedChange = useCallback((questionId: number, isLiked: boolean, delta: number) => {
+    setLikedQuestionIds((prev) => {
+      const next = new Set(prev);
+      if (isLiked) next.add(questionId);
+      else next.delete(questionId);
+      return next;
+    });
+    setPublicStats((prev) => {
+      const next = new Map(prev);
+      const cur = next.get(questionId) ?? { attemptCount: 0, correctCount: 0, likeCount: 0 };
+      next.set(questionId, { ...cur, likeCount: Math.max(0, cur.likeCount + delta) });
+      return next;
+    });
+  }, []);
   const [sessionId, setSessionId] = useState<number | null>(resume?.sessionId ?? null);
   // Oturum artık soru seti yüklenir yüklenmez DEĞİL, kullanıcı en az 1 soruyu cevaplayınca
   // açılıyor (kullanıcının 2026-09-06 isteği: "sadece tıkladı, hiç soru çözmedi ama yarım
@@ -1300,7 +1361,22 @@ export default function QuizClient({
 
   // answer: cevabın kendisi — sunucu doğruluğu bundan hesaplar (is_correct yalnız ekran içindir).
   function recordAnswer(questionId: number, isCorrect: boolean, answer: AnswerDetail = {}) {
-    if (!user) return;
+    if (!user) {
+      void recordGuestQuestionAttempt(supabase, questionId, isCorrect).then((recorded) => {
+        if (!recorded) return;
+        setPublicStats((prev) => {
+          const next = new Map(prev);
+          const cur = next.get(questionId) ?? { attemptCount: 0, correctCount: 0, likeCount: 0 };
+          next.set(questionId, {
+            ...cur,
+            attemptCount: cur.attemptCount + 1,
+            correctCount: cur.correctCount + (isCorrect ? 1 : 0),
+          });
+          return next;
+        });
+      });
+      return;
+    }
     const recordKey = `${reloadKey}:${questionId}`;
     if (recordedAnswersRef.current.has(recordKey)) return;
     recordedAnswersRef.current.add(recordKey);
@@ -2174,6 +2250,9 @@ export default function QuizClient({
               twoStepExplanation
               explanationRevealed={!!revealedExplanation[current.id]}
               onRevealExplanation={() => revealExplanation(current.id)}
+              publicStat={publicStats.get(current.id)}
+              liked={!!user && likedQuestionIds.has(current.id)}
+              onLikedChange={handleQuestionLikedChange}
               onAnswered={(_questionId, _status, optionId) => {
                 // matching/classical kendi sonucunu onCheckMatch/onClassicalCheck ile işliyor;
                 // optionId sadece çoktan seçmeli/boşluk doldurmada gelir (çift kayıt olmasın).
@@ -2424,6 +2503,9 @@ export default function QuizClient({
           twoStepExplanation
           explanationRevealed={!!revealedExplanation[current.id]}
           onRevealExplanation={() => revealExplanation(current.id)}
+          publicStat={publicStats.get(current.id)}
+          liked={!!user && likedQuestionIds.has(current.id)}
+          onLikedChange={handleQuestionLikedChange}
           onAnswered={(_questionId, _status, optionId) => {
             // matching/classical kendi sonuçlarını onCheckMatch/onClassicalCheck üzerinden
             // zaten işledi (bkz. QuestionAnswerKeyItem) — optionId SADECE çoktan

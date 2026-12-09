@@ -19,7 +19,13 @@ import { Award, CheckCircle2, ChevronDown, MessageCircle, Minus, Monitor, Plus, 
 import { formatQuestionContext, type QuizQuestion } from '@/app/src/lib/quizQuestionTypes';
 import type { TopicLoFilterOption } from '@/app/src/lib/kazanimPlan';
 import { QuestionAnswerKeyItem, TYPE_LABELS } from '@/app/src/components/QuizClient';
-import QuestionCardHeader, { SaveQuestionButton, ShareQuestionButton } from '@/app/src/components/QuestionCardHeader';
+import QuestionCardHeader, { HelpfulQuestionButton, QuestionDifficultyBadge, SaveQuestionButton, ShareQuestionButton } from '@/app/src/components/QuestionCardHeader';
+import {
+  fetchMyLikedQuestionIds,
+  fetchQuestionPublicStats,
+  recordGuestQuestionAttempt,
+  type QuestionPublicStat,
+} from '@/app/src/lib/questionPublicStats';
 import UnitDiscussion from '@/app/src/components/UnitDiscussion';
 import { useIsAdmin, useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import { useAuth } from '@/app/src/context/AuthContext';
@@ -198,12 +204,30 @@ export default function QuestionBankBoard({
     [questions, loQuestionIdSet]
   );
   const [savedQuestionIds, setSavedQuestionIds] = useState<Set<number>>(() => new Set());
+  const [publicStats, setPublicStats] = useState<Map<number, QuestionPublicStat>>(() => new Map());
+  const [likedQuestionIds, setLikedQuestionIds] = useState<Set<number>>(() => new Set());
+
+  useEffect(() => {
+    if (initialQuestions.length === 0) return;
+    let cancelled = false;
+    const ids = initialQuestions.map((q) => q.id);
+    fetchQuestionPublicStats(supabase, ids).then((map) => {
+      if (!cancelled) setPublicStats(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, initialQuestions]);
 
   useEffect(() => {
     if (!user || initialQuestions.length === 0) return;
     let cancelled = false;
-    fetchMySavedRefs(supabase, { questionIds: initialQuestions.map((q) => q.id) }).then(({ savedQuestionIds: ids }) => {
-      if (!cancelled) setSavedQuestionIds(ids);
+    const ids = initialQuestions.map((q) => q.id);
+    fetchMySavedRefs(supabase, { questionIds: ids }).then(({ savedQuestionIds: savedIds }) => {
+      if (!cancelled) setSavedQuestionIds(savedIds);
+    });
+    fetchMyLikedQuestionIds(supabase, user.id, ids).then((likedIds) => {
+      if (!cancelled) setLikedQuestionIds(likedIds);
     });
     return () => {
       cancelled = true;
@@ -215,6 +239,21 @@ export default function QuestionBankBoard({
       const next = new Set(prev);
       if (isSaved) next.add(questionId);
       else next.delete(questionId);
+      return next;
+    });
+  }, []);
+
+  const handleQuestionLikedChange = useCallback((questionId: number, isLiked: boolean, delta: number) => {
+    setLikedQuestionIds((prev) => {
+      const next = new Set(prev);
+      if (isLiked) next.add(questionId);
+      else next.delete(questionId);
+      return next;
+    });
+    setPublicStats((prev) => {
+      const next = new Map(prev);
+      const cur = next.get(questionId) ?? { attemptCount: 0, correctCount: 0, likeCount: 0 };
+      next.set(questionId, { ...cur, likeCount: Math.max(0, cur.likeCount + delta) });
       return next;
     });
   }, []);
@@ -325,7 +364,23 @@ export default function QuestionBankBoard({
 
   const handleAnswered = useCallback((questionId: number, status: AnswerStatus) => {
     setAnswers((prev) => (questionId in prev ? prev : { ...prev, [questionId]: status }));
-  }, []);
+    if (!user && (status === 'correct' || status === 'incorrect')) {
+      const isCorrect = status === 'correct';
+      void recordGuestQuestionAttempt(supabase, questionId, isCorrect).then((recorded) => {
+        if (!recorded) return;
+        setPublicStats((prev) => {
+          const next = new Map(prev);
+          const cur = next.get(questionId) ?? { attemptCount: 0, correctCount: 0, likeCount: 0 };
+          next.set(questionId, {
+            ...cur,
+            attemptCount: cur.attemptCount + 1,
+            correctCount: cur.correctCount + (isCorrect ? 1 : 0),
+          });
+          return next;
+        });
+      });
+    }
+  }, [user, supabase]);
 
   const selectFilter = (next: TypeFilter) => {
     setFilter(next);
@@ -504,6 +559,11 @@ export default function QuestionBankBoard({
                 style={{ display: visibleIds.has(q.id) ? undefined : 'none' }}
               >
                 <QuestionCardHeader question={q} number={i + 1} isAdmin={isAdmin} onDeleted={handleDeleted} />
+                {publicStats.get(q.id) && (
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <QuestionDifficultyBadge stat={publicStats.get(q.id)} />
+                  </div>
+                )}
                 {stat && <QuestionStatStrip stat={stat} />}
                 {studentMode ? (
                   <QuestionAnswerKeyItem question={q} fontScale={scale} />
@@ -511,13 +571,23 @@ export default function QuestionBankBoard({
                   <QuestionAnswerKeyItem question={q} fontScale={scale} interactive onAnswered={handleAnswered} />
                 )}
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-default pt-3">
-                  <button
-                    type="button"
-                    onClick={() => setCommentsForId(q.id)}
-                    className="flex min-h-9 items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-indigo-600 dark:hover:text-indigo-400"
-                  >
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" /> Yorumlar{commentCounts[q.id] ? ` (${commentCounts[q.id]})` : ''}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setCommentsForId(q.id)}
+                      className="flex min-h-9 items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-indigo-600 dark:hover:text-indigo-400"
+                    >
+                      <MessageCircle className="h-4 w-4" aria-hidden="true" /> Yorumlar{commentCounts[q.id] ? ` (${commentCounts[q.id]})` : ''}
+                    </button>
+                    {(studentMode || viewer.status === 'staff' || answers[q.id] === 'correct' || answers[q.id] === 'incorrect') && (
+                      <HelpfulQuestionButton
+                        questionId={q.id}
+                        liked={!!user && likedQuestionIds.has(q.id)}
+                        likeCount={publicStats.get(q.id)?.likeCount ?? 0}
+                        onLikedChange={handleQuestionLikedChange}
+                      />
+                    )}
+                  </div>
                   <div className="flex items-center gap-4">
                     <SaveQuestionButton
                       question={q}

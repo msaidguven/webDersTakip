@@ -17,6 +17,7 @@ import {
   Lightbulb,
   Maximize2,
   Minimize2,
+  MonitorPlay,
   Music,
   Sparkles,
   Trophy,
@@ -338,9 +339,13 @@ function renderFactText(text: string) {
 export default function PlayerV3({
   lesson,
   onClose,
+  simulationTitle,
+  onOpenSimulation,
 }: {
   lesson: HydratedLessonV3;
   onClose: () => void;
+  simulationTitle?: string;
+  onOpenSimulation?: () => void;
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [progress, setProgress] = useState<SavedV3Progress>(() => loadLocalProgressV3(lesson.topicId));
@@ -1325,6 +1330,22 @@ export default function PlayerV3({
         )}
 
         <div className={s.gameTopRight}>
+          {onOpenSimulation && (
+            <button
+              type="button"
+              onClick={() => {
+                if (soundOnRef.current) lessonSound().sfx('tap');
+                onOpenSimulation();
+              }}
+              className={s.gameSimBtn}
+              aria-label={simulationTitle ?? 'Simülasyon'}
+              title={simulationTitle ?? 'Simülasyon'}
+            >
+              <MonitorPlay className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className={s.gameSimLabel}>{simulationTitle ?? 'Simülasyon'}</span>
+            </button>
+          )}
+
           {mode === 'play' && (
             <span
               className={s.gameProgressPill}

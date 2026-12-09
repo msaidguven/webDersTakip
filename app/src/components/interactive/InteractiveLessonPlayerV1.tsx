@@ -12,7 +12,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Baloo_2 } from 'next/font/google';
-import { CheckCircle2, ChevronLeft, Loader2, Maximize2, Minimize2, Minus, Music, Plus, Volume2, VolumeX, X, XCircle } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, Loader2, Maximize2, Minimize2, Minus, MonitorPlay, Music, Plus, Volume2, VolumeX, X, XCircle } from 'lucide-react';
 import MathText from '@/app/src/components/MathText';
 import { QuestionSvg } from '@/app/src/components/QuizClient';
 import LessonFigure, { labelRect, LessonIcon, MapSvg, nearestTerm } from '@/app/src/components/interactive/LessonFigure';
@@ -37,7 +37,13 @@ import type { BlankStep, ExploreStep, FindStep, HydratedLesson, LabelStep, Narra
 
 const display = Baloo_2({ subsets: ['latin', 'latin-ext'], weight: ['700', '800'] });
 
-type Props = { topicId: number; onClose: () => void; initialLesson?: HydratedLesson };
+type Props = {
+  topicId: number;
+  onClose: () => void;
+  initialLesson?: HydratedLesson;
+  simulationTitle?: string;
+  onOpenSimulation?: () => void;
+};
 
 const newSeed = () => Math.random().toString(36).slice(2);
 const voiceUrl = (text: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${voiceAudioPath(voiceKey(text))}`;
@@ -1665,7 +1671,13 @@ function Confetti() {
 type SavedProgress = { stepIndex: number; state: { states?: Record<number, StepState>; retryStates?: Record<number, ChoiceState>; seed?: string } };
 const PROGRESS_SAVE_DELAY_MS = 1200;
 
-export default function InteractiveLessonPlayerV1({ topicId, onClose, initialLesson }: Props) {
+export default function InteractiveLessonPlayerV1({
+  topicId,
+  onClose,
+  initialLesson,
+  simulationTitle,
+  onOpenSimulation,
+}: Props) {
   const [lesson, setLesson] = useState<HydratedLesson | null>(initialLesson ?? null);
   const [error, setError] = useState<string | null>(null);
   // -1 = giriş ekranı, steps.length = bitiş ekranı.
@@ -1967,6 +1979,18 @@ export default function InteractiveLessonPlayerV1({ topicId, onClose, initialLes
                 <span key={stars} className="inline-block text-[18px] text-amber-400 motion-safe:animate-[il-star-pop_.35s_ease]" aria-hidden="true">★</span>
                 {stars}
               </span>
+              {onOpenSimulation && (
+                <button
+                  type="button"
+                  onClick={onOpenSimulation}
+                  aria-label={simulationTitle ?? 'Simülasyon'}
+                  title={simulationTitle ?? 'Simülasyon'}
+                  className="inline-flex h-[40px] shrink-0 items-center gap-[6px] rounded-full border-2 border-indigo-300 bg-indigo-600 px-[10px] text-[13px] font-extrabold text-white shadow-sm hover:bg-indigo-700"
+                >
+                  <MonitorPlay className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">Simülasyon</span>
+                </button>
+              )}
               <button type="button" onClick={toggleMusic} aria-pressed={musicOn} aria-label="Müzik" title="Müzik" className={`${iconBtn} ${musicOn ? 'border-orange-400 text-slate-800' : 'border-slate-200 text-slate-400'}`}>
                 {musicOn ? <Music className="h-[20px] w-[20px]" aria-hidden="true" /> : <span className="relative"><Music className="h-[20px] w-[20px]" aria-hidden="true" /><span className="absolute left-1/2 top-1/2 h-[2px] w-[26px] -translate-x-1/2 -translate-y-1/2 rotate-45 bg-current" /></span>}
               </button>

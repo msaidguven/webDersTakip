@@ -42,35 +42,101 @@ function mulberry32(seed: number) {
   };
 }
 
-function daysElapsedInWeek(weekStart: string): number {
-  const start = new Date(`${weekStart}T00:00:00`);
-  const now = new Date();
-  const diff = Math.floor((now.getTime() - start.getTime()) / 86_400_000);
-  return Math.min(6, Math.max(0, diff)); // 0 = Pazartesi ... 6 = Pazar
+function weekStartMsIstanbul(weekStart: string): number {
+  return new Date(`${weekStart}T00:00:00+03:00`).getTime();
 }
 
-// Seed anahtarı (ör. "ahmet_demir23") sayıların eski haftalarla aynı hash'ten türemesi için
+// Her sahte öğrenciye anahtarından türetilen kalıcı bir çalışma temposu (0..1) verir;
+// böylece kimi öğrenciler haftada ~25-45 soruda kalırken kimi ~80-120 soruya ulaşır,
+// orta sıralarda aynı sayıda yığılma olmaz.
+function getBotPace(key: string): { minDaily: number; maxDaily: number; activeChance: number } {
+  const r = mulberry32(hashString(`pace:${key}`))();
+  if (r < 0.30) {
+    // Seyrek/düşük tempo (~20-45 soru/hafta)
+    return { minDaily: 3, maxDaily: 8, activeChance: 0.72 };
+  }
+  if (r < 0.75) {
+    // Orta tempo (~45-80 soru/hafta)
+    return { minDaily: 6, maxDaily: 13, activeChance: 0.85 };
+  }
+  // Aktif/üst tempo (~75-120 soru/hafta)
+  return { minDaily: 10, maxDaily: 19, activeChance: 0.94 };
+}
+
+// Seed anahtarı (ör. "ahmet_demir23") sayıların eski haftalarla tutarlı hash'ten türemesi için
 // korunuyor; dışarıya sadece görünen isim çıkar.
+//
+// 2026-12-09 iyileştirmesi:
+// - Gece 00:00'da toplu artış yerine her gün 08:00–22:45 (TR saati) arasına dağılmış
+//   2-4 mikro oturum halinde kademeli artış (öğrenci saat ilerledikçe artar, gece durur).
+// - Kişiye göre farklılaşan ve biraz daha düşük artış hızları (gerçek öğrencileri
+//   rekabete teşvik eder, orta sıralardaki aynı sayı yığılmasını azaltır).
 export function getSeedLeaderboardEntries(weekStart: string): { displayName: string; totalQuestions: number }[] {
-  const elapsedDays = daysElapsedInWeek(weekStart);
+  const startMs = weekStartMsIstanbul(weekStart);
+  const nowMs = Date.now();
+  const elapsedMs = Math.max(0, Math.min(7 * 86_400_000, nowMs - startMs));
+
   return Object.entries(SEED_NAMES).map(([key, displayName]) => {
     const rand = mulberry32(hashString(`${weekStart}:${key}`));
+    const pace = getBotPace(key);
     let totalQuestions = 0;
-    for (let day = 0; day <= elapsedDays; day++) {
-      totalQuestions += 5 + Math.floor(rand() * 21); // günde 5-25 soru
+
+    for (let day = 0; day < 7; day++) {
+      const dayStartMs = day * 86_400_000;
+      if (dayStartMs >= elapsedMs) break;
+
+      // Bazı günler hiç soru çözmemiş gibi davran (daha doğal görünüm)
+      const isActiveDay = rand() < pace.activeChance;
+      const dailyTotal = isActiveDay
+        ? pace.minDaily + Math.floor(rand() * (pace.maxDaily - pace.minDaily + 1))
+        : 0;
+
+      if (dailyTotal === 0) continue;
+
+      // Günü 2 ile 4 arası gerçekçi çalışma oturumuna böl (08:00 – 22:45 TR saati)
+      const sessionCount = dailyTotal <= 5 ? 2 : 2 + Math.floor(rand() * 3); // 2..4 oturum
+      const sessionOffsetsMs: number[] = [];
+      for (let s = 0; s < sessionCount; s++) {
+        // 08:00 (480 dk) ile 22:45 (1365 dk) arasında rastgele dakika
+        const minuteOfDay = 480 + Math.floor(rand() * 885);
+        sessionOffsetsMs.push(dayStartMs + minuteOfDay * 60_000);
+      }
+      sessionOffsetsMs.sort((a, b) => a - b);
+
+      // Günlük soruları oturumlara dağıt
+      let remaining = dailyTotal;
+      for (let s = 0; s < sessionCount; s++) {
+        const isLast = s === sessionCount - 1;
+        const maxForSlice = Math.max(1, remaining - (sessionCount - 1 - s));
+        const chunk = isLast ? remaining : 1 + Math.floor(rand() * maxForSlice);
+        remaining -= chunk;
+
+        if (sessionOffsetsMs[s] <= elapsedMs) {
+          totalQuestions += chunk;
+        }
+      }
     }
+
     return { displayName, totalQuestions };
   });
 }
 
 export function getSeedMonthlyLeaderboardEntries(monthStart: string): { displayName: string; totalQuestions: number }[] {
-  const start = new Date(`${monthStart}T00:00:00`);
+  const start = new Date(`${monthStart}T00:00:00+03:00`);
   const daysInMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
+  const monthStartMs = start.getTime();
+  const nowMs = Date.now();
+
   return Object.entries(SEED_NAMES).map(([key, displayName]) => {
     const rand = mulberry32(hashString(`month:${monthStart}:${key}`));
+    const pace = getBotPace(key);
     let totalQuestions = 0;
     for (let day = 0; day < daysInMonth; day++) {
-      totalQuestions += 4 + Math.floor(rand() * 15); // günde 4-18 soru (~120-540/ay)
+      const dayMidMs = monthStartMs + day * 86_400_000 + 18 * 3_600_000;
+      if (dayMidMs > nowMs && monthStartMs + day * 86_400_000 > nowMs) break;
+      if (rand() < pace.activeChance) {
+        totalQuestions += pace.minDaily + Math.floor(rand() * (pace.maxDaily - pace.minDaily + 1));
+      }
     }
     return { displayName, totalQuestions };
   });

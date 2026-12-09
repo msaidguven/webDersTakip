@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../src/context/AuthContext';
 import { AuthBanner, AuthLoading, AuthShell, authStyles as s } from '../src/components/auth/AuthShell';
 import { PasswordField } from '../src/components/auth/PasswordField';
-import { MIN_PASSWORD_LENGTH } from '@/app/src/lib/password';
+import { MIN_PASSWORD_LENGTH, translateSupabasePasswordError, validatePassword } from '@/app/src/lib/password';
 import { offerToSaveCredential } from '@/app/src/lib/browserCredentials';
 
 // Yeni şifre belirleme (2026-10-03). E-postadaki bağlantı /auth/confirm'den geçip oturumu açar ve
@@ -41,19 +41,18 @@ export default function ResetPasswordPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (password.length < MIN_PASSWORD_LENGTH) return setError(`Şifre en az ${MIN_PASSWORD_LENGTH} karakter olmalı.`);
+    const passwordError = validatePassword(password);
+    if (passwordError) return setError(passwordError);
     if (password !== confirm) return setError('Şifreler eşleşmiyor.');
     setSaving(true);
     const { error: updateError } = await supabase.auth.updateUser({ password });
     setSaving(false);
     if (updateError) {
-      const msg = updateError.message.toLowerCase();
       setError(
-        msg.includes('different from the old')
-          ? 'Yeni şifren eskisinden farklı olmalı.'
-          : msg.includes('password')
-            ? `Şifre en az ${MIN_PASSWORD_LENGTH} karakter olmalı.`
-            : 'Şifre güncellenemedi. Bağlantının süresi dolmuş olabilir, yeni bağlantı isteyebilirsin.'
+        translateSupabasePasswordError(
+          updateError,
+          'Şifre güncellenemedi. Bağlantının süresi dolmuş olabilir, yeni bağlantı isteyebilirsin.',
+        ),
       );
       return;
     }
@@ -77,7 +76,7 @@ export default function ResetPasswordPage() {
           value={password}
           onChange={setPassword}
           autoComplete="new-password"
-          placeholder="En az 8 karakter"
+          placeholder={`En az ${MIN_PASSWORD_LENGTH} karakter`}
           showStrength
           onGenerate={(pwd) => { setPassword(pwd); setConfirm(pwd); }}
         />

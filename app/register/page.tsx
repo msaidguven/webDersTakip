@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { MIN_PASSWORD_LENGTH } from '../src/lib/password';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../src/context/AuthContext';
 import { SchoolPicker, type SchoolValue } from '@/app/src/components/SchoolPicker';
@@ -212,7 +213,7 @@ function RegisterForm() {
           value={form.password}
           onChange={(v) => set('password', v)}
           autoComplete="new-password"
-          placeholder="En az 8 karakter"
+          placeholder={`En az ${MIN_PASSWORD_LENGTH} karakter`}
           showStrength
           onGenerate={(pwd) => setForm((prev) => ({ ...prev, password: pwd, confirmPassword: pwd }))}
         />

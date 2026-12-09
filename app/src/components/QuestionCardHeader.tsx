@@ -6,8 +6,9 @@
 // buraya, tek seferde bir soru değil aynı anda 20-70 soru kartı render edildiği için (her
 // kartın kendi paylaş/silme durumu olması gerektiğinden) ayrı bir component olarak taşındı.
 import { useState } from 'react';
-import { Bookmark, ListChecks, MessageSquare, Minus, PenLine, Pencil, Plus, Share2, Shuffle, Trash2 } from 'lucide-react';
+import { Bookmark, ListChecks, MessageSquare, Minus, PenLine, Pencil, Plus, Share2, Shuffle, ThumbsUp, Trash2 } from 'lucide-react';
 import type { QuizQuestion } from '@/app/src/lib/quizQuestionTypes';
+import { getQuestionDifficultyInfo, toggleQuestionLike, type QuestionPublicStat } from '@/app/src/lib/questionPublicStats';
 import { stripEmphasis } from '@/app/src/lib/latexToPlain';
 import { TYPE_LABELS } from '@/app/src/components/QuizClient';
 import { QuizQuestionEditModal } from '@/app/src/components/admin/QuizQuestionEditModal';
@@ -112,6 +113,80 @@ export function SaveQuestionButton({
     >
       <Bookmark className={`h-3.5 w-3.5 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
       {saved ? 'Notlarda kayıtlı' : 'Notlarıma Ekle'}
+    </button>
+  );
+}
+
+const DIFFICULTY_TONE_CLASSES: Record<'hard' | 'medium' | 'easy', string> = {
+  hard: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20',
+  medium: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20',
+  easy: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20',
+};
+
+export function QuestionDifficultyBadge({ stat }: { stat?: QuestionPublicStat | null }) {
+  const info = getQuestionDifficultyInfo(stat);
+  if (!info) return null;
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${DIFFICULTY_TONE_CLASSES[info.tone]}`}
+      title={`${info.attemptCount} çözümde %${info.accuracy} doğru oranı`}
+    >
+      <span>{info.attemptCount} çözüm</span>
+      <span aria-hidden="true">·</span>
+      <span>%{info.accuracy} doğru</span>
+      <span aria-hidden="true">·</span>
+      <span>{info.label}</span>
+    </span>
+  );
+}
+
+export function HelpfulQuestionButton({
+  questionId,
+  liked,
+  likeCount,
+  onLikedChange,
+}: {
+  questionId: number;
+  liked: boolean;
+  likeCount: number;
+  onLikedChange: (questionId: number, isLiked: boolean, delta: number) => void;
+}) {
+  const { user, supabase } = useAuth();
+  const [busy, setBusy] = useState(false);
+
+  const handleToggle = async () => {
+    if (!user) {
+      window.location.href = `/login?redirectTo=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+      return;
+    }
+    if (busy) return;
+    const prev = liked;
+    onLikedChange(questionId, !prev, prev ? -1 : 1);
+    setBusy(true);
+    try {
+      const next = await toggleQuestionLike(supabase, questionId, user.id, prev);
+      if (next !== !prev) {
+        onLikedChange(questionId, next, next ? 1 : -1);
+      }
+    } catch {
+      onLikedChange(questionId, prev, prev ? 1 : -1);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleToggle()}
+      disabled={busy}
+      aria-pressed={liked}
+      className={`flex items-center gap-1.5 text-xs font-bold transition-colors disabled:opacity-60 ${
+        liked ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground hover:text-indigo-500'
+      }`}
+    >
+      <ThumbsUp className={`h-3.5 w-3.5 ${liked ? 'fill-current' : ''}`} aria-hidden="true" />
+      <span>Faydalı{likeCount > 0 ? ` (${likeCount})` : ''}</span>
     </button>
   );
 }

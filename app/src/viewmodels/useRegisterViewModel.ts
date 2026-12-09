@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { RegisterData, AuthState } from '../models/authTypes';
-import { MIN_PASSWORD_LENGTH } from '../lib/password';
+import { validatePassword } from '../lib/password';
 
 export interface RegisterGradeOption {
   id: number;
@@ -84,8 +84,9 @@ export function useRegisterViewModel(): UseRegisterViewModelReturn {
 
   const register = useCallback(async (data: RegisterData) => {
     // Validasyon
-    if (data.password.length < MIN_PASSWORD_LENGTH) {
-      setState(prev => ({ ...prev, error: `Şifre en az ${MIN_PASSWORD_LENGTH} karakter olmalı` }));
+    const passwordError = validatePassword(data.password);
+    if (passwordError) {
+      setState(prev => ({ ...prev, error: passwordError }));
       return null;
     }
     if (data.password !== data.confirmPassword) {
