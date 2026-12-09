@@ -254,6 +254,22 @@ function parseLearningOutcomes(html: string): { outcomes: RawLearningOutcome[]; 
       continue;
     }
 
+    // Harfsiz tek süreç bileşeni (ör. COĞ.9.4.2) veya süreç bileşeni ortasında <br>
+    // kırılmasıyla devam eden satır (ör. Coğrafya 10, 1. ünite ç maddesi).
+    if (!activeGroup && outcomes.length > 0 && !/^<strong>[\s\S]*<\/strong>$/i.test(rawLine)) {
+      const lastLo = outcomes[outcomes.length - 1];
+      if (lastLo.components.length > 0) {
+        const lastComp = lastLo.components[lastLo.components.length - 1];
+        if (!/[.?!…]$/.test(lastComp.text)) {
+          lastComp.text = `${lastComp.text} ${plain}`;
+          continue;
+        }
+      } else {
+        lastLo.components.push({ letter: 'a', text: plain });
+        continue;
+      }
+    }
+
     unmatched.push(plain);
   }
 
