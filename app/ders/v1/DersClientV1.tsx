@@ -12,6 +12,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { Inter, JetBrains_Mono, Onest } from 'next/font/google';
+import { usesNewCurriculum } from '@/app/src/lib/curriculumModel';
 import {
   ArrowUp,
   Bookmark,
@@ -1185,7 +1186,8 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week }: D
               <aside className={s.editorialBox} aria-label="İçerik künyesi ve müfredat kaynağı">
                 <div className={s.editorialRow}>
                   <span>
-                    <strong>Kaynak ve Doğrulama:</strong> MEB / TYMM {gradeName} {lessonName} öğretim programı referans
+                    <strong>Kaynak ve Doğrulama:</strong>{' '}
+                    {usesNewCurriculum(gradeName) ? 'MEB / TYMM' : 'MEB'} {gradeName} {lessonName} öğretim programı referans
                     alınarak{' '}
                     <Link href="/hakkimizda" className={s.editorialLink}>
                       Ders Takip içerik ekibi

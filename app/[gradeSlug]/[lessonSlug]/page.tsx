@@ -15,6 +15,7 @@ import { fetchLearningOutcomeModules, fetchTopicWeekSpans, type LearningOutcomeM
 import { SoruBankasiAbout, joinTr } from '@/app/src/components/SoruBankasiHeader';
 import r from '@/app/src/components/robotic/robotic.module.css';
 import MufredatOverviewClient, { Unit } from '../../ders/Mufredatoverviewclient';
+import { usesNewCurriculum } from '@/app/src/lib/curriculumModel';
 
 // Bu sayfa taslak/admin önizlemesi göstermiyor (o iş /ders?... + admin paneli üzerinden
 // yapılıyor) — tamamen public içerik, bu yüzden ISR ile cache'lenebiliyor. ?hafta= sorgu
@@ -329,9 +330,13 @@ export default async function LessonOverviewPage({ params }: PageProps) {
   const totalTopics = data.units.reduce((sum, u) => sum + (u.topics?.length ?? 0), 0);
   const totalQuestions = data.units.reduce((sum, u) => sum + (u.questionCount ?? 0), 0);
   const unitListText = joinTr(data.units.map((u) => u.title));
+  const isNewCurriculum = usesNewCurriculum(data.gradeSlug || data.gradeName);
+  const curriculumPhrase = isNewCurriculum
+    ? 'Türkiye Yüzyılı Maarif Modeli (TYMM)'
+    : 'MEB öğretim programı';
   const aboutText = data.units.length
     ? `${data.gradeName} ${data.lessonName} müfredatı ${data.units.length} ünite ve ${totalTopics} konudan oluşur: ${unitListText}. ` +
-      `Her konunun Türkiye Yüzyılı Maarif Modeli (TYMM) kazanımlarına uyumlu konu anlatımını okuyabilir` +
+      `Her konunun ${curriculumPhrase} kazanımlarına uyumlu konu anlatımını okuyabilir` +
       `${totalQuestions > 0 ? ` ve ${totalQuestions.toLocaleString('tr-TR')} açıklamalı soruyla bilginizi pekiştirebilirsiniz.` : '.'}`
     : undefined;
 
@@ -393,17 +398,19 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: 'Ders Bulunamadı' };
   }
 
-  // Başlık/açıklamaya "Yeni Müfredat" ifadesi HER sınıf/ders için eklendi (kullanıcının
-  // 2026-09-06 isteği, SEO amaçlı — bkz. Mufredatoverviewclient.tsx'teki aynı H1 değişikliği).
-  // Açıklamaya ayrıca "Türkiye Yüzyılı Maarif Modeli (TYMM)" — müfredatın resmi adı —
-  // eklendi (kullanıcının 2026-09-09 isteği): title tag zaten dolu, oraya sığdırmak
-  // "yeni müfredat" + "TYMM" ile spam gibi dururdu; bu yüzden sadece description'a ve
-  // sayfa içeriğine (bkz. Mufredatoverviewclient.tsx alt başlığı) eklendi.
+  // Başlık/açıklamaya "Yeni Müfredat" ve TYMM ifadesi yalnızca yeni müfredata geçmiş
+  // sınıflar için eklenir (8 ve 12. sınıflar henüz mevcut MEB öğretim programıyla işlenir).
+  const isNewCurriculum = usesNewCurriculum(data.gradeSlug || data.gradeName);
   const unitTitles = data.units.map((u) => u.title).join(', ');
-  const title = `${data.gradeName} ${data.lessonName} Yeni Müfredat Konuları ve Üniteler`;
+  const title = isNewCurriculum
+    ? `${data.gradeName} ${data.lessonName} Yeni Müfredat Konuları ve Üniteler`
+    : `${data.gradeName} ${data.lessonName} Konuları ve Üniteler`;
+  const modelLabel = isNewCurriculum
+    ? "Türkiye Yüzyılı Maarif Modeli'ne (TYMM)"
+    : 'MEB öğretim programına';
   const description = unitTitles
-    ? `${data.gradeName} ${data.lessonName} Türkiye Yüzyılı Maarif Modeli'ne (TYMM) göre üniteler: ${unitTitles}. Konu anlatımları ve testlerle çalış.`
-    : `${data.gradeName} ${data.lessonName} Türkiye Yüzyılı Maarif Modeli'ne (TYMM) göre konu anlatımları ve testleri.`;
+    ? `${data.gradeName} ${data.lessonName} ${modelLabel} göre üniteler: ${unitTitles}. Konu anlatımları ve testlerle çalış.`
+    : `${data.gradeName} ${data.lessonName} ${modelLabel} göre konu anlatımları ve testleri.`;
   const canonicalPath = `/${data.gradeSlug}/${data.lessonSlug}`;
 
   return {

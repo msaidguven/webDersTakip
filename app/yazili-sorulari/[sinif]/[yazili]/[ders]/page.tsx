@@ -22,6 +22,7 @@ import { HideForTeacher, YaziliTeacherSection } from '@/app/src/components/yazil
 import { YaziliAdminEditProvider, YaziliEditButton } from '@/app/src/components/yazili/YaziliAdminEdit';
 import { YaziliPaperPickerProvider, YaziliPickButton } from '@/app/src/components/yazili/YaziliPaperPickerContext';
 import { OfficialSourceNotice } from '@/app/src/components/OfficialSourceNotice';
+import { usesNewCurriculum } from '@/app/src/lib/curriculumModel';
 import r from '@/app/src/components/robotic/robotic.module.css';
 import y from '@/app/src/components/yazili/yazili.module.css';
 
@@ -298,7 +299,7 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
             </section>
 
             <OfficialSourceNotice
-              sources={['odsgm', 'tymm']}
+              sources={['odsgm', usesNewCurriculum(sinif) ? 'tymm' : 'mufredat']}
               description="Bu sayfadaki yazılı soruları, MEB tarafından yayımlanan ortak yazılı konu-soru dağılım tabloları referans alınarak hazırlanmıştır."
             />
           </div>

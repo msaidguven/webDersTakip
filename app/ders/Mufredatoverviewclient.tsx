@@ -8,6 +8,7 @@ import { roboticFontVars } from '@/app/src/components/robotic/fonts';
 import r from '@/app/src/components/robotic/robotic.module.css';
 import { BottomSheet } from '@/app/src/components/ui/BottomSheet';
 import { mergeWeekSpans, weekLabel, type WeekRange } from '@/app/src/lib/kazanimPlan';
+import { usesNewCurriculum } from '@/app/src/lib/curriculumModel';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
@@ -225,18 +226,27 @@ export default function MufredatOverviewClient({
                     </span>
                     <span className={`${r.badge}`}>{academicYearLabel()}</span>
                   </div>
-                  {/* H1'de sınıf+ders+"Yeni Müfredat" birlikte — kullanıcının 2026-09-06
-                      isteği: "her sınıf her ders için bunu yazacağız, SEO için" (insanların
-                      arattığı "6. sınıf sosyal bilgiler yeni müfredat" gibi sorgularla
-                      birebir eşleşsin diye), dinamik olarak HER sınıf/ders kombinasyonunda
-                      aynı şablon. */}
-                  <h1 className="text-2xl leading-tight sm:text-3xl">
-                    <span className={r.chrome}>{gradeName} {lessonName}</span>{' '}
-                    <span className={`${r.display} font-bold uppercase ${r.accent}`}>Yeni Müfredat</span>
-                  </h1>
-                  <p className={`mt-1 text-xs sm:text-sm ${r.muted}`}>
-                    {lessonName} dersi Türkiye Yüzyılı Maarif Modeli&apos;ne (TYMM) uygun konu anlatımları, testler ve sorularla burada.
-                  </p>
+                  {/* H1'de sınıf+ders+müfredat etiketi — 8 ve 12. sınıflar henüz yeni müfredata
+                      geçmediği için bu 2 sınıfta "Yeni Müfredat" / TYMM yerine "MEB Müfredatı"
+                      ve güncel MEB öğretim programı gösterilir. */}
+                  {(() => {
+                    const isNewCurriculum = usesNewCurriculum(gradeSlug || gradeName);
+                    return (
+                      <>
+                        <h1 className="text-2xl leading-tight sm:text-3xl">
+                          <span className={r.chrome}>{gradeName} {lessonName}</span>{' '}
+                          <span className={`${r.display} font-bold uppercase ${r.accent}`}>
+                            {isNewCurriculum ? 'Yeni Müfredat' : 'MEB Müfredatı'}
+                          </span>
+                        </h1>
+                        <p className={`mt-1 text-xs sm:text-sm ${r.muted}`}>
+                          {isNewCurriculum
+                            ? `${lessonName} dersi Türkiye Yüzyılı Maarif Modeli'ne (TYMM) uygun konu anlatımları, testler ve sorularla burada.`
+                            : `${lessonName} dersi güncel MEB öğretim programına uygun konu anlatımları, testler ve sorularla burada.`}
+                        </p>
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
 

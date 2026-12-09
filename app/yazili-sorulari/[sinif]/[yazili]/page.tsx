@@ -13,6 +13,7 @@ import { SoruBankasiNavList } from '@/app/src/components/SoruBankasiNavList';
 import { SubjectIcon } from '@/app/src/components/home/SubjectIcon';
 import { ExamCountdown } from '@/app/src/components/yazili/ExamCountdown';
 import { OfficialSourceNotice } from '@/app/src/components/OfficialSourceNotice';
+import { usesNewCurriculum } from '@/app/src/lib/curriculumModel';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
 export const revalidate = false;
@@ -110,7 +111,7 @@ export default async function YaziliHubPage({ params }: { params: Promise<Params
             </section>
 
             <OfficialSourceNotice
-              sources={['odsgm', 'tymm']}
+              sources={['odsgm', usesNewCurriculum(sinif) ? 'tymm' : 'mufredat']}
               description="Bu sayfadaki yazılı soruları, MEB tarafından yayımlanan ortak yazılı konu-soru dağılım tabloları referans alınarak hazırlanmıştır."
             />
           </div>

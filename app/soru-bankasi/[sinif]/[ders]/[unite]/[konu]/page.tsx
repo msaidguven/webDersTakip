@@ -13,6 +13,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { SITE_URL } from '@/app/src/lib/site';
+import { usesNewCurriculum } from '@/app/src/lib/curriculumModel';
 import { createAnonClient } from '@/utils/supabase/server-anon';
 import { fetchTopicLoQuestionFilters } from '@/app/src/lib/kazanimPlan';
 import { getAllTopicQuestions, getQuestionCommentCounts } from '@/app/src/lib/quizQuestions';
@@ -298,7 +299,7 @@ export default async function QuestionBankPage({ params }: PageProps) {
 
         <SoruBankasiAbout text={intro}>
           <p className="mt-3 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
-            Sorular MEB / TYMM {data.gradeName} {data.lessonName} öğretim programı kazanımlarına uygun olarak{' '}
+            Sorular {usesNewCurriculum(data.gradeName) ? 'MEB / TYMM' : 'MEB'} {data.gradeName} {data.lessonName} öğretim programı kazanımlarına uygun olarak{' '}
             <Link href="/hakkimizda" className={`font-semibold underline underline-offset-2 ${r.accent}`}>
               Ders Takip içerik ekibi
             </Link>{' '}
