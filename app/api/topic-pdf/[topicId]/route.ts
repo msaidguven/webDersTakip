@@ -111,6 +111,7 @@ function buildHtml(opts: {
   const { topicTitle, gradeName, lessonName, unitName, subtitle, heroImageUrl, sections, generatedDate } = opts;
   const siteLabel = SITE_URL.replace(/^https?:\/\//, '');
   const total = sections.length;
+  const hasHero = Boolean(heroImageUrl?.trim());
   const pad = (n: number) => String(n).padStart(2, '0');
 
   const parsedSections = sections.map((s) => ({ s, card: normalizeRecapCard(s.recap_card) }));
@@ -195,6 +196,12 @@ h1, h2, h3, .display { font-family: 'Onest', 'Inter', Arial, sans-serif; }
 .hero-frame { flex: 1 1 auto; min-height: 45mm; display: flex; align-items: center; justify-content: center; padding: 4mm; border-radius: 14px; background: #F7F9FD; border: 1px solid var(--line); overflow: hidden; }
 .hero-frame img { display: block; max-width: 100%; max-height: 100%; border-radius: 10px; object-fit: contain; }
 .cover-spacer { flex: 1 1 auto; }
+.cover--no-hero { gap: 9mm; }
+.cover--no-hero .cover-panel { padding: 12mm 11mm 11mm 13mm; }
+.cover--no-hero .cover-panel::before { top: 12mm; bottom: 12mm; }
+.cover--no-hero h1 { font-size: 38px; }
+.cover--no-hero .subtitle { font-size: 13.5px; }
+.cover--no-hero .toc li { padding: 2.2mm 0; font-size: 11.5px; }
 .toc { flex: none; }
 .toc-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 2.5mm; padding-bottom: 2.5mm; border-bottom: 1px dashed var(--line); }
 .toc-head h2 { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
@@ -256,7 +263,7 @@ img { max-width: 100%; }
 <body>`;
 
   const cover = `${head}
-  <div class="cover">
+  <div class="cover${hasHero ? '' : ' cover--no-hero'}">
     <div class="cover-top">
       <span class="brand"><span class="brand-mark"></span>Ders Takip</span>
       <span class="cover-kind">Ders notu · ${escapeHtml(generatedDate)}</span>
@@ -270,8 +277,9 @@ img { max-width: 100%; }
       <h1>${escapeHtml(topicTitle)}</h1>
       ${subtitle ? `<p class="subtitle">${escapeHtml(subtitle)}</p>` : ''}
     </div>
-    ${heroImageUrl ? `<div class="hero-frame"><img src="${escapeHtml(heroImageUrl)}" alt="" /></div>` : '<div class="cover-spacer"></div>'}
+    ${hasHero ? `<div class="hero-frame"><img src="${escapeHtml(heroImageUrl!.trim())}" alt="" /></div>` : ''}
     ${total ? `<div class="toc"><div class="toc-head"><h2>Bu notta</h2><span>${total} bölüm</span></div><ol>${tocHtml}</ol></div>` : ''}
+    ${hasHero ? '' : '<div class="cover-spacer"></div>'}
     <div class="cover-foot">
       <span>Ders Takip · ${escapeHtml(siteLabel)}</span>
       <span>Ücretsiz konu anlatımı, test ve tekrar</span>

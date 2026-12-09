@@ -80,12 +80,16 @@ function extractFieldText(html: string, label: string): string | null {
   return raw != null ? plainText(raw) : null;
 }
 
+function normalizeParagraphBreaks(s: string): string {
+  return s.replace(/<\/p>\s*<p(?:\s[^>]*)?>/gi, '<br>').replace(/<\/?p(?:\s[^>]*)?>/gi, '');
+}
+
 // Bir alanın içindeki birden fazla satırı (İçerik Çerçevesi gibi virgül/satır ayraçlı
 // listeler) düz metin dizisine çevirir.
 function extractFieldLines(html: string, label: string, splitOn: 'br' | 'comma'): string[] {
   const raw = extractFieldHtml(html, label);
   if (!raw) return [];
-  const normalized = raw.replace(/<\/p>\s*<p>/gi, '<br>').replace(/<\/?p>/gi, '');
+  const normalized = normalizeParagraphBreaks(raw);
   const parts = splitOn === 'br' ? normalized.split(/<br\s*\/?>/i) : [normalized];
   const lines = splitOn === 'comma' ? plainText(parts[0]).split(',') : parts.map(plainText);
   return lines.map((s) => s.trim()).filter(Boolean);
@@ -102,7 +106,7 @@ function extractFieldLines(html: string, label: string, splitOn: 'br' | 'comma')
 function extractKeyConcepts(html: string): string[] {
   const raw = extractFieldHtml(html, 'Anahtar Kavramlar');
   if (!raw) return [];
-  const normalized = raw.replace(/<\/p>\s*<p>/gi, '<br>').replace(/<\/?p>/gi, '');
+  const normalized = normalizeParagraphBreaks(raw);
 
   const headers = [...normalized.matchAll(/<strong>\s*([\s\S]*?)\s*<\/strong>/gi)].map((m) => ({
     label: plainText(m[1]).toLowerCase(),
@@ -129,9 +133,7 @@ function extractKeyConcepts(html: string): string[] {
 function rawFieldText(html: string, label: string): string {
   const raw = extractFieldHtml(html, label);
   if (!raw) return '';
-  const lines = raw
-    .replace(/<\/p>\s*<p>/gi, '<br>')
-    .replace(/<\/?p>/gi, '')
+  const lines = normalizeParagraphBreaks(raw)
     .split(/<br\s*\/?>/i)
     .map(plainText)
     .filter(Boolean);
@@ -187,9 +189,10 @@ function parseLearningOutcomes(html: string): { outcomes: RawLearningOutcome[]; 
   // fazladan bir <br> daha var, bazılarında yok) — </p><p> geçişini de her zaman bir
   // satır sonu sayıyoruz, aksi halde bir öğrenme çıktısının son bileşeni ile bir
   // sonrakinin kod satırı, aradaki ham satır sonu yüzünden tek satıra yapışıp kaynaşır.
-  const lines = outcomesHtml
-    .replace(/<\/p>\s*<p>/gi, '<br>')
-    .replace(/<\/?p>/gi, '')
+  const lines = normalizeParagraphBreaks(outcomesHtml)
+    // Bazı TYMM sayfalarında (ör. Biyoloji 9 BİY.9.2.5) "a)" süreç bileşeni öğrenme çıktısı
+    // başlığının hemen ardından </strong> sonrasında <br> olmadan aynı satırda geliyor.
+    .replace(/<\/strong>\s*([a-zçğıöşü]\))/gi, '</strong><br>$1')
     .split(/<br\s*\/?>/i)
     .map((l) => l.trim())
     .filter(Boolean);

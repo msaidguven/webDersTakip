@@ -123,7 +123,7 @@ function normCode(s: string): string {
 // 2026-09-25 bildirimi: NFD "ç" (c + ̧) ile NFC "ç" görsel olarak aynı ama === ile hiç
 // eşleşmiyordu).
 export function norm(s: string): string {
-  return s.trim().replace(/\s+/g, ' ').toLowerCase().normalize('NFC');
+  return s.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr-TR').normalize('NFC');
 }
 
 // SADECE ünite başlığı eşleştirmesinde kullanılır. TYMM zaman zaman ünite başlığının başına
