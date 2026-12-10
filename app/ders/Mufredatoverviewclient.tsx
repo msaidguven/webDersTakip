@@ -282,9 +282,9 @@ export default function MufredatOverviewClient({
               </div>
             </div>
 
-            {/* Tek Kart İçinde Kitap İçindekiler (Hiyerarşik Tree) */}
+            {/* Ünite Kartları + 2 Satırlı Mini Konu Kartları */}
             {units.length > 0 ? (
-              <div className={`${FRAME} divide-y ${r.divider} overflow-hidden`}>
+              <div className="space-y-4">
                 {units.map((unit, unitIdx) => {
                   const displayNo = unitIdx + 1;
                   const anchorId = unit.slug ?? `unit-${unit.id}`;
@@ -301,14 +301,14 @@ export default function MufredatOverviewClient({
                     <section
                       key={unit.id}
                       id={anchorId}
-                      className={`scroll-mt-24 px-3.5 py-3.5 sm:px-5 sm:py-4 ${
+                      className={`${FRAME} scroll-mt-24 overflow-hidden ${
                         isDraftUnit ? 'bg-amber-50/40 dark:bg-amber-500/5' : ''
                       }`}
                     >
-                      {/* Ünite Dal Başlığı */}
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                      {/* Ünite Başlık Bandı */}
+                      <div className={`flex flex-col gap-2.5 border-b px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5 sm:py-4 ${r.divider}`}>
                         <div className="flex min-w-0 items-center gap-3">
-                          <span className={`h-9 w-9 shrink-0 text-sm ${r.chipBox}`}>
+                          <span className={`h-10 w-10 shrink-0 text-sm ${r.chipBox}`}>
                             {String(displayNo).padStart(2, '0')}
                           </span>
                           <div className="min-w-0 flex-1">
@@ -326,7 +326,7 @@ export default function MufredatOverviewClient({
                                 </span>
                               )}
                             </div>
-                            <h3 className={`text-base sm:text-lg font-bold leading-snug text-balance ${r.display} ${r.ink}`}>
+                            <h3 className={`mt-0.5 text-base sm:text-lg font-bold leading-snug text-balance ${r.display} ${r.ink}`}>
                               {!isDraftUnit && unit.slug && gradeSlug && lessonSlug ? (
                                 <Link
                                   href={`/${gradeSlug}/${lessonSlug}/${unit.slug}`}
@@ -342,7 +342,7 @@ export default function MufredatOverviewClient({
                         </div>
 
                         {/* Ünite Meta Rozetleri */}
-                        <div className="flex flex-wrap items-center gap-1.5 pl-12 sm:shrink-0 sm:pl-0">
+                        <div className="flex flex-wrap items-center gap-1.5 pl-[52px] sm:shrink-0 sm:pl-0">
                           <span className={`gap-1.5 ${r.badge}`}>
                             {start != null && end != null && (
                               <>
@@ -373,103 +373,132 @@ export default function MufredatOverviewClient({
                         </div>
                       </div>
 
-                      {/* Konu Dalları (Tree Yaprakları) — masaüstünde 2 sütun, mobilde tek sütun */}
+                      {/* Konular — tek sütun, ince ayırıcılı sade liste */}
                       {topics.length === 0 ? (
-                        <div className={`ml-[17px] mt-2 border-l-2 pl-4 py-1.5 text-xs ${r.divider} ${r.muted}`}>
+                        <div className={`px-4 py-3 text-xs sm:px-5 ${r.muted}`}>
                           Henüz konu eklenmemiş.
                         </div>
                       ) : (
-                        <div className={`ml-[17px] mt-2.5 border-l-2 pl-3 sm:pl-4 ${r.divider}`}>
-                          <div className="grid grid-cols-1 gap-x-3 gap-y-1 md:grid-cols-2">
-                            {topics.map((topic, idx) => {
-                              const hasContent = topic.hasContent !== false;
-                              const rowKey = topic.loId ? `${topic.id}-lo-${topic.loId}` : topic.id;
-                              const loQuery = topic.loId ? `?lo=${topic.loId}` : '';
-                              const anchor = topic.sectionAnchor ? `#${topic.sectionAnchor}` : '';
-                              const topicHref = gradeSlug && lessonSlug && unit.slug && topic.slug
-                                ? `/${gradeSlug}/${lessonSlug}/${unit.slug}/${topic.slug}${loQuery}${anchor}`
-                                : null;
-                              const isCurrentTopic =
-                                topic.weekSpan != null &&
-                                effectiveWeek >= topic.weekSpan.start &&
-                                effectiveWeek <= topic.weekSpan.end;
+                        <div className={`divide-y ${r.divider}`}>
+                          {topics.map((topic, idx) => {
+                            const hasContent = topic.hasContent !== false;
+                            const rowKey = topic.loId ? `${topic.id}-lo-${topic.loId}` : topic.id;
+                            const loQuery = topic.loId ? `?lo=${topic.loId}` : '';
+                            const anchor = topic.sectionAnchor ? `#${topic.sectionAnchor}` : '';
+                            const topicHref = gradeSlug && lessonSlug && unit.slug && topic.slug
+                              ? `/${gradeSlug}/${lessonSlug}/${unit.slug}/${topic.slug}${loQuery}${anchor}`
+                              : null;
+                            const isCurrentTopic =
+                              topic.weekSpan != null &&
+                              effectiveWeek >= topic.weekSpan.start &&
+                              effectiveWeek <= topic.weekSpan.end;
+                            const topicCode = `${displayNo}.${idx + 1}`;
 
-                              const titleBody = (
-                                <>
-                                  <span className="line-clamp-2 leading-snug">{topic.title}</span>
-                                  {topic.weekSpan && (
-                                    <span
-                                      className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold ${r.mono} ${r.tint}`}
-                                    >
-                                      {weekLabel(topic.weekSpan)}
-                                    </span>
-                                  )}
-                                </>
-                              );
-                              const titleLayout = 'flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5';
+                            const leftInner = (
+                              <>
+                                <span className={`w-8 shrink-0 text-xs font-bold ${r.mono} ${hasContent ? r.accent : r.muted}`}>
+                                  {topicCode}
+                                </span>
+                                {topic.heroImageUrl && (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={topic.heroImageUrl}
+                                    alt=""
+                                    className="h-7 w-7 shrink-0 rounded-md border border-[var(--edge)] object-cover"
+                                  />
+                                )}
+                              </>
+                            );
 
-                              const rowInner = (
-                                <>
-                                  <span className={`w-6 shrink-0 text-[11px] font-semibold ${r.mono} ${r.accent}`}>
-                                    {displayNo}.{idx + 1}
-                                  </span>
-                                  {topic.heroImageUrl && (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                      src={topic.heroImageUrl}
-                                      alt=""
-                                      className="h-5 w-5 shrink-0 rounded object-cover"
-                                    />
-                                  )}
-                                </>
-                              );
+                            const hasQuestions = (topic.questionCount ?? 0) > 0;
 
-                              if (!hasContent) {
-                                return (
-                                  <div
-                                    key={rowKey}
-                                    className="flex min-h-[38px] items-center gap-2 rounded-lg px-2 py-1.5"
-                                  >
-                                    {rowInner}
-                                    <span className={`${titleLayout} text-[13px] ${r.muted}`}>{titleBody}</span>
-                                    <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[9.5px] font-semibold uppercase ${r.mono} ${r.divider} ${r.muted}`}>
-                                      Yakında
-                                    </span>
-                                  </div>
-                                );
-                              }
+                            const questionMeta = hasQuestions ? (
+                              <span
+                                className={`hidden sm:inline-flex shrink-0 whitespace-nowrap text-[11px] font-medium ${r.mono} ${r.muted}`}
+                              >
+                                {topic.questionCount} soru
+                              </span>
+                            ) : null;
 
+                            const weekBadge = topic.weekSpan ? (
+                              <span
+                                className={`hidden sm:inline-flex shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-semibold ${r.mono} ${r.tint}`}
+                              >
+                                {weekLabel(topic.weekSpan)}
+                              </span>
+                            ) : null;
+
+                            const mobileSubMeta = (topic.weekSpan || hasQuestions) ? (
+                              <span className={`mt-0.5 block text-[11px] font-medium sm:hidden ${r.mono} ${r.muted}`}>
+                                {[
+                                  topic.weekSpan ? weekLabel(topic.weekSpan) : null,
+                                  hasQuestions ? `${topic.questionCount} soru` : null,
+                                ].filter(Boolean).join(' · ')}
+                              </span>
+                            ) : null;
+
+                            if (!hasContent) {
                               return (
                                 <div
                                   key={rowKey}
-                                  className={`group relative flex min-h-[38px] items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-[var(--panel-solid)] hover:shadow-[inset_0_0_0_1px_var(--edge)] ${
-                                    isCurrentTopic
-                                      ? 'bg-[color-mix(in_srgb,var(--neon)_8%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--neon)_45%,transparent)]'
-                                      : ''
-                                  }`}
+                                  className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5 sm:py-3 opacity-70"
                                 >
-                                  {rowInner}
+                                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                                    {leftInner}
+                                    <span className={`min-w-0 flex-1 text-[14px] font-medium leading-snug ${r.muted}`}>
+                                      {topic.title}
+                                      {mobileSubMeta}
+                                    </span>
+                                  </div>
+                                  <div className="flex shrink-0 items-center gap-2.5">
+                                    {questionMeta}
+                                    {weekBadge}
+                                    <span className={`rounded border px-1.5 py-0.5 text-[9.5px] font-semibold uppercase ${r.mono} ${r.divider} ${r.muted}`}>
+                                      Yakında
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            }
+
+                            return (
+                              <div
+                                key={rowKey}
+                                className={`group relative flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5 sm:py-3 transition-colors ${
+                                  isCurrentTopic
+                                    ? 'bg-[color-mix(in_srgb,var(--neon)_8%,transparent)] shadow-[inset_3px_0_0_var(--neon)]'
+                                    : 'hover:bg-[color-mix(in_srgb,var(--panel-solid)_75%,transparent)]'
+                                }`}
+                              >
+                                <div className="flex min-w-0 flex-1 items-center gap-3">
+                                  {leftInner}
                                   {topicHref ? (
                                     <Link
                                       href={topicHref}
-                                      className={`${titleLayout} text-[13.5px] font-semibold ${r.ink} transition-colors group-hover:text-[var(--neon)] after:absolute after:inset-0`}
+                                      className={`min-w-0 flex-1 text-[14px] sm:text-[14.5px] font-semibold leading-snug ${r.ink} transition-colors group-hover:text-[var(--neon)] after:absolute after:inset-0`}
                                     >
-                                      {titleBody}
+                                      {topic.title}
+                                      {mobileSubMeta}
                                     </Link>
                                   ) : (
                                     <button
                                       type="button"
                                       onClick={() => goToWeek(start ?? effectiveWeek)}
-                                      className={`${titleLayout} text-left text-[13.5px] font-semibold ${r.ink} transition-colors group-hover:text-[var(--neon)] after:absolute after:inset-0`}
+                                      className={`min-w-0 flex-1 text-left text-[14px] sm:text-[14.5px] font-semibold leading-snug ${r.ink} transition-colors group-hover:text-[var(--neon)] after:absolute after:inset-0`}
                                     >
-                                      {titleBody}
+                                      {topic.title}
+                                      {mobileSubMeta}
                                     </button>
                                   )}
-                                  <ChevronRight className={`h-3.5 w-3.5 shrink-0 opacity-45 transition-all group-hover:translate-x-0.5 group-hover:opacity-100 ${r.accent}`} />
                                 </div>
-                              );
-                            })}
-                          </div>
+                                <div className="flex shrink-0 items-center gap-2.5">
+                                  {questionMeta}
+                                  {weekBadge}
+                                  <ChevronRight className={`h-4 w-4 shrink-0 opacity-40 transition-all group-hover:translate-x-0.5 group-hover:opacity-100 ${r.accent}`} />
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                     </section>

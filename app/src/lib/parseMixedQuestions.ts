@@ -26,15 +26,21 @@ export type ParsedClassical = {
 };
 export type ParsedQuestion = ParsedMultipleChoice | ParsedBlank | ParsedMatching | ParsedClassical;
 
-function parseChoiceList(raw: unknown, min: number, max: number): { text: string; is_correct: boolean }[] | null {
-  if (!Array.isArray(raw) || raw.length < min || raw.length > max) return null;
+type ChoiceListResult = { ok: true; items: { text: string; is_correct: boolean }[] } | { ok: false; reason: string };
+
+function parseChoiceListDetailed(raw: unknown, min: number, max: number, field: string): ChoiceListResult {
+  if (!Array.isArray(raw)) return { ok: false, reason: `${field} dizisi eksik` };
+  if (raw.length < min || raw.length > max) return { ok: false, reason: `${field} sayısı ${raw.length} (${min}-${max} arası olmalı)` };
   const out: { text: string; is_correct: boolean }[] = [];
   for (const c of raw as { text?: unknown; is_correct?: unknown }[]) {
-    if (typeof c.text !== 'string' || !c.text.trim()) return null;
+    if (!c || typeof c !== 'object' || typeof c.text !== 'string' || !c.text.trim()) {
+      return { ok: false, reason: `${field} içinde boş veya geçersiz seçenek var` };
+    }
     out.push({ text: c.text.trim(), is_correct: c.is_correct === true });
   }
-  if (out.filter((c) => c.is_correct).length !== 1) return null;
-  return out;
+  const correctCount = out.filter((c) => c.is_correct).length;
+  if (correctCount !== 1) return { ok: false, reason: `${field} içinde doğru şık sayısı ${correctCount} (tam 1 olmalı)` };
+  return { ok: true, items: out };
 }
 
 function parseSvgFields(q: Record<string, unknown>): { svg_prompt: string | null; svg_position: SvgPosition } {
@@ -65,47 +71,58 @@ function parseRubric(raw: unknown): string | null {
   return lines.length ? lines.join('\n') : null;
 }
 
-export function parseQuestions(body: unknown, maxQuestions: number): ParsedQuestion[] | null {
-  const obj = body as { type?: unknown; questions?: unknown } | null;
-  if (!obj || !Array.isArray(obj.questions) || !obj.questions.length || obj.questions.length > maxQuestions) return null;
+export type RejectedQuestion = { index: number; raw: unknown; reason: string };
+export type ParseQuestionsDetailedResult = {
+  valid: ParsedQuestion[];
+  validRaw: unknown[];
+  rejected: RejectedQuestion[];
+  fatalReason?: string;
+};
 
-  const defaultType: QuestionType =
-    obj.type === 'blank' || obj.type === 'matching' || obj.type === 'classical' ? obj.type : 'multiple_choice';
-  const parsed: ParsedQuestion[] = [];
+type SingleQuestionResult = { ok: true; question: ParsedQuestion } | { ok: false; reason: string };
 
-  for (const q of obj.questions as Record<string, unknown>[]) {
-    const type: QuestionType =
-      q.type === 'blank' || q.type === 'matching' || q.type === 'classical' || q.type === 'multiple_choice' ? q.type : defaultType;
+function parseSingleQuestion(raw: unknown, defaultType: QuestionType): SingleQuestionResult {
+  if (!raw || typeof raw !== 'object') return { ok: false, reason: 'Soru nesne değil' };
+  const q = raw as Record<string, unknown>;
+  const type: QuestionType =
+    q.type === 'blank' || q.type === 'matching' || q.type === 'classical' || q.type === 'multiple_choice' ? q.type : defaultType;
 
-    if (type === 'matching') {
-      if (!Array.isArray(q.pairs) || q.pairs.length < 2 || q.pairs.length > 10) return null;
-      const pairs: { left_text: string; right_text: string }[] = [];
-      for (const p of q.pairs as { left_text?: unknown; right_text?: unknown }[]) {
-        if (typeof p.left_text !== 'string' || !p.left_text.trim()) return null;
-        if (typeof p.right_text !== 'string' || !p.right_text.trim()) return null;
-        pairs.push({ left_text: p.left_text.trim(), right_text: p.right_text.trim() });
+  if (type === 'matching') {
+    if (!Array.isArray(q.pairs) || q.pairs.length < 2 || q.pairs.length > 10) {
+      return { ok: false, reason: `matching pairs sayısı ${Array.isArray(q.pairs) ? q.pairs.length : 'yok'} (2-10 arası olmalı)` };
+    }
+    const pairs: { left_text: string; right_text: string }[] = [];
+    for (const p of q.pairs as { left_text?: unknown; right_text?: unknown }[]) {
+      if (!p || typeof p !== 'object' || typeof p.left_text !== 'string' || !p.left_text.trim() || typeof p.right_text !== 'string' || !p.right_text.trim()) {
+        return { ok: false, reason: 'matching çiftinde boş left_text veya right_text var' };
       }
-      parsed.push({ kind: 'matching', pairs, difficulty: parseDifficulty(q.difficulty) });
-      continue;
+      pairs.push({ left_text: p.left_text.trim(), right_text: p.right_text.trim() });
     }
+    return { ok: true, question: { kind: 'matching', pairs, difficulty: parseDifficulty(q.difficulty) } };
+  }
 
-    if (typeof q.question_text !== 'string' || !q.question_text.trim()) return null;
-    const solution_text = typeof q.solution_text === 'string' && q.solution_text.trim() ? q.solution_text.trim() : null;
-    const passage = typeof q.passage === 'string' && q.passage.trim() ? q.passage.trim() : null;
+  if (typeof q.question_text !== 'string' || !q.question_text.trim()) {
+    return { ok: false, reason: 'question_text boş veya metin değil' };
+  }
+  const solution_text = typeof q.solution_text === 'string' && q.solution_text.trim() ? q.solution_text.trim() : null;
+  const passage = typeof q.passage === 'string' && q.passage.trim() ? q.passage.trim() : null;
 
-    if (type === 'blank') {
-      const questionText = q.question_text.trim();
-      const blankCount = (questionText.match(/_____/g) || []).length;
-      if (blankCount !== 1) return null;
-      const options = parseChoiceList(q.options, 2, 6);
-      if (!options) return null;
-      parsed.push({ kind: 'blank', question_text: questionText, passage, solution_text, ...parseSvgFields(q), options, difficulty: parseDifficulty(q.difficulty) });
-      continue;
+  if (type === 'blank') {
+    const questionText = q.question_text.trim();
+    const blankCount = (questionText.match(/_____/g) || []).length;
+    if (blankCount !== 1) return { ok: false, reason: `blank soruda "_____" sayısı ${blankCount} (tam 1 olmalı)` };
+    const options = parseChoiceListDetailed(q.options, 2, 6, 'options');
+    if (!options.ok) return { ok: false, reason: options.reason };
+    return { ok: true, question: { kind: 'blank', question_text: questionText, passage, solution_text, ...parseSvgFields(q), options: options.items, difficulty: parseDifficulty(q.difficulty) } };
+  }
+
+  if (type === 'classical') {
+    if (typeof q.model_answer !== 'string' || !q.model_answer.trim()) {
+      return { ok: false, reason: 'classical soruda model_answer boş' };
     }
-
-    if (type === 'classical') {
-      if (typeof q.model_answer !== 'string' || !q.model_answer.trim()) return null;
-      parsed.push({
+    return {
+      ok: true,
+      question: {
         kind: 'classical',
         question_text: q.question_text.trim(),
         solution_text,
@@ -114,15 +131,61 @@ export function parseQuestions(body: unknown, maxQuestions: number): ParsedQuest
         key_terms: parseKeyTerms(q.key_terms),
         rubric: parseRubric(q.rubric),
         answer_svg_prompt: typeof q.answer_svg_prompt === 'string' && q.answer_svg_prompt.trim() ? q.answer_svg_prompt.trim() : null,
-      });
-      continue;
-    }
-
-    const choices = parseChoiceList(q.choices, 2, 6);
-    if (!choices) return null;
-    parsed.push({ kind: 'multiple_choice', question_text: q.question_text.trim(), passage, solution_text, ...parseSvgFields(q), choices, difficulty: parseDifficulty(q.difficulty) });
+      },
+    };
   }
 
+  const choices = parseChoiceListDetailed(q.choices, 2, 6, 'choices');
+  if (!choices.ok) return { ok: false, reason: choices.reason };
+  return { ok: true, question: { kind: 'multiple_choice', question_text: q.question_text.trim(), passage, solution_text, ...parseSvgFields(q), choices: choices.items, difficulty: parseDifficulty(q.difficulty) } };
+}
+
+/**
+ * Tek bir sorudaki şema hatasında tüm paketi yakmak yerine yalnız bozuk soruları
+ * ayırır ve her biri için red sebebini döndürür.
+ */
+export function parseQuestionsDetailed(body: unknown, maxQuestions: number): ParseQuestionsDetailedResult {
+  const obj = body as { type?: unknown; questions?: unknown } | null;
+  if (!obj || !Array.isArray(obj.questions) || !obj.questions.length) {
+    return { valid: [], validRaw: [], rejected: [], fatalReason: 'questions dizisi eksik veya boş' };
+  }
+
+  const defaultType: QuestionType =
+    obj.type === 'blank' || obj.type === 'matching' || obj.type === 'classical' ? obj.type : 'multiple_choice';
+  const valid: ParsedQuestion[] = [];
+  const validRaw: unknown[] = [];
+  const rejected: RejectedQuestion[] = [];
+
+  for (let i = 0; i < obj.questions.length; i++) {
+    const raw = obj.questions[i];
+    const res = parseSingleQuestion(raw, defaultType);
+    if (!res.ok) {
+      rejected.push({ index: i, raw, reason: res.reason });
+      continue;
+    }
+    if (valid.length >= maxQuestions) {
+      rejected.push({ index: i, raw, reason: `Maksimum soru sınırı (${maxQuestions}) aşıldı` });
+      continue;
+    }
+    valid.push(res.question);
+    validRaw.push(raw);
+  }
+
+  return { valid, validRaw, rejected };
+}
+
+export function parseQuestions(body: unknown, maxQuestions: number): ParsedQuestion[] | null {
+  const obj = body as { type?: unknown; questions?: unknown } | null;
+  if (!obj || !Array.isArray(obj.questions) || !obj.questions.length || obj.questions.length > maxQuestions) return null;
+
+  const defaultType: QuestionType =
+    obj.type === 'blank' || obj.type === 'matching' || obj.type === 'classical' ? obj.type : 'multiple_choice';
+  const parsed: ParsedQuestion[] = [];
+  for (const q of obj.questions) {
+    const res = parseSingleQuestion(q, defaultType);
+    if (!res.ok) return null;
+    parsed.push(res.question);
+  }
   return parsed;
 }
 

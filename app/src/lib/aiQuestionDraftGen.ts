@@ -13,7 +13,7 @@ import { buildMathNotationGuidance, buildSvgLessonGuidance, buildTestQuestionQua
 import { generateQuestionsJson } from '@/app/src/lib/geminiQuestionGen';
 import { prettyModelName } from '@/app/src/lib/geminiWorkerProfile';
 import { QUESTION_WORKER_PROFILES, type QuestionWorkerProfile } from '@/app/src/lib/questionWorkerProfiles';
-import { parseQuestions } from '@/app/src/lib/parseMixedQuestions';
+import { parseQuestionsDetailed } from '@/app/src/lib/parseMixedQuestions';
 import { extractTopicBookSection, fetchTopicContentGoals, fetchUnitBookRawText, formatContentGoals } from '@/app/src/lib/topicBookSection';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -249,6 +249,48 @@ interface SectionDraftOpts {
   batchDraftId?: number;
 }
 
+type ValidateMeta = {
+  draftId?: number | null;
+  topicId: number;
+  sectionId: number | null;
+  batchRound?: number | null;
+  stage: 'generate' | 'review' | 'topic_generate' | 'topic_review';
+  aiModel: string;
+  emptyPrefix: string;
+};
+
+async function validateAndLogQuestions(
+  supabase: Supabase,
+  raw: unknown,
+  maxQuestions: number,
+  meta: ValidateMeta
+): Promise<{ ok: true; validRaw: unknown[] } | { ok: false; reason: string }> {
+  const res = parseQuestionsDetailed(raw, maxQuestions);
+  if (res.rejected.length > 0) {
+    try {
+      await supabase.from('ai_invalid_questions').insert(
+        res.rejected.map((r) => ({
+          draft_id: meta.draftId ?? null,
+          topic_id: meta.topicId,
+          section_id: meta.sectionId,
+          batch_round: meta.batchRound ?? null,
+          stage: meta.stage,
+          ai_model: meta.aiModel,
+          reason: r.reason.slice(0, 500),
+          raw_question: r.raw && typeof r.raw === 'object' ? r.raw : { value: r.raw ?? null },
+        }))
+      );
+    } catch {
+      // Hatalı soru loglama hatası ana üretimi durdurmamalı.
+    }
+  }
+  if (!res.validRaw.length) {
+    const detail = res.fatalReason ?? res.rejected.slice(0, 3).map((r) => `${r.index + 1}. soru: ${r.reason}`).join('; ');
+    return { ok: false, reason: detail ? `${meta.emptyPrefix} (${detail})`.slice(0, 500) : meta.emptyPrefix };
+  }
+  return { ok: true, validRaw: res.validRaw };
+}
+
 async function generateQuestionDraftForSection(
   supabase: Supabase,
   eligible: EligibleSectionRow,
@@ -316,8 +358,18 @@ async function generateQuestionDraftForSection(
     }
   }
 
-  let parsed = parseQuestions(raw, 7);
-  if (!parsed) return { generated: false, reason: 'Gemini çıktısı beklenen JSON şemasına uymadı' };
+  const aiModel = prettyModelName(usedModel);
+  const genCheck = await validateAndLogQuestions(supabase, raw, 7, {
+    draftId: opts.batchDraftId ?? null,
+    topicId: eligible.topic_id,
+    sectionId: eligible.section_id,
+    batchRound: eligible.round_no || null,
+    stage: 'generate',
+    aiModel,
+    emptyPrefix: 'Gemini çıktısı beklenen JSON şemasına uymadı',
+  });
+  if (!genCheck.ok) return { generated: false, reason: genCheck.reason };
+  let questionsPayload = genCheck.validRaw;
 
   let reviewCorrections: DraftGenerationResult['reviewCorrections'];
   const reviewFile = lessonTemplate?.review ?? (opts.batchDraftId != null ? GENERIC_REVIEW_TEMPLATE : null);
@@ -332,20 +384,27 @@ async function generateQuestionDraftForSection(
       .replaceAll('{section_outcomes}', sectionOutcomesText)
       .replaceAll('{topic_goals}', topicGoalsText)
       .replaceAll('{book_content}', bookContent)
-      .replaceAll('{draft_json}', JSON.stringify((raw as { questions: unknown[] }).questions, null, 1));
+      .replaceAll('{draft_json}', JSON.stringify(questionsPayload, null, 1));
     let reviewRaw: unknown;
     try {
       ({ data: reviewRaw } = await generateQuestionsJson(reviewPrompt, profile));
     } catch (e) {
-      const kept = await saveUnreviewed(supabase, stepKey, (raw as { questions: unknown[] }).questions, usedModel);
+      const kept = await saveUnreviewed(supabase, stepKey, questionsPayload, usedModel);
       return { generated: false, reason: `Doğrulama çağrısı başarısız, taslak ${kept ? 'saklandı (sonraki çalışmada yalnız denetlenecek)' : 'kaydedilmedi'}: ${e instanceof Error ? e.message : String(e)}` };
     }
     // Denetim döndü: saklı taslak işini gördü. Bütün sorular elendiyse taslak bilerek saklanmaz (yeniden üretilmeli).
     await clearUnreviewed(supabase, stepKey);
-    const reviewed = parseQuestions(reviewRaw, 7);
-    if (!reviewed) return { generated: false, reason: 'Doğrulama çıktısı beklenen JSON şemasına uymadı (ya da tüm sorular elendi), taslak kaydedilmedi' };
-    parsed = reviewed;
-    raw = reviewRaw;
+    const reviewCheck = await validateAndLogQuestions(supabase, reviewRaw, 7, {
+      draftId: opts.batchDraftId ?? null,
+      topicId: eligible.topic_id,
+      sectionId: eligible.section_id,
+      batchRound: eligible.round_no || null,
+      stage: 'review',
+      aiModel,
+      emptyPrefix: 'Doğrulama çıktısı beklenen JSON şemasına uymadı (ya da tüm sorular elendi), taslak kaydedilmedi',
+    });
+    if (!reviewCheck.ok) return { generated: false, reason: reviewCheck.reason };
+    questionsPayload = reviewCheck.validRaw;
     const corrections = (reviewRaw as { corrections?: unknown }).corrections;
     reviewCorrections = Array.isArray(corrections)
       ? corrections
@@ -353,11 +412,6 @@ async function generateQuestionDraftForSection(
           .map((c) => ({ question: String(c.question ?? ''), issue: String(c.issue ?? ''), fix: String(c.fix ?? '') }))
       : [];
   }
-
-  // Modelin JSON'da kendini beyan ettiği ai_model değil, cevabı gerçekten veren model
-  // (503 yedeği devreye girmiş olabilir) — worker istatistikleri buna dayanıyor.
-  const aiModel = prettyModelName(usedModel);
-  const questionsPayload = (raw as { questions: unknown[] }).questions;
 
   if (opts.batchDraftId != null) {
     const saved = await saveBatchDraft(supabase, opts.batchDraftId, aiModel, questionsPayload);
@@ -524,25 +578,42 @@ export async function generateBatchTopicDraft(supabase: Supabase, topicId: numbe
       return { generated: false, reason: `Gemini çağrısı başarısız: ${e instanceof Error ? e.message : String(e)}` };
     }
   }
-  if (!parseQuestions(raw, TOPIC_GENERAL_MAX_QUESTIONS)) return { generated: false, reason: 'Konu geneli çıktısı beklenen JSON şemasına uymadı' };
+  const aiModel = prettyModelName(usedModel);
+  const genCheck = await validateAndLogQuestions(supabase, raw, TOPIC_GENERAL_MAX_QUESTIONS, {
+    draftId,
+    topicId,
+    sectionId: null,
+    stage: 'topic_generate',
+    aiModel,
+    emptyPrefix: 'Konu geneli çıktısı beklenen JSON şemasına uymadı',
+  });
+  if (!genCheck.ok) return { generated: false, reason: genCheck.reason };
 
   const reviewTemplate = await readFile(path.join(promptDir, lessonTemplate?.review ?? GENERIC_REVIEW_TEMPLATE), 'utf8');
   const reviewPrompt = fill(reviewTemplate)
     .replaceAll('{heading}', 'Konu geneli (tüm alt başlıklar)')
     .replaceAll('{section_outcomes}', topicOutcomesText)
     .replaceAll('{topic_goals}', '')
-    .replaceAll('{draft_json}', JSON.stringify((raw as { questions: unknown[] }).questions, null, 1));
+    .replaceAll('{draft_json}', JSON.stringify(genCheck.validRaw, null, 1));
   let reviewRaw: unknown;
   try {
     ({ data: reviewRaw } = await generateQuestionsJson(reviewPrompt, profile));
   } catch (e) {
-    const kept = await saveUnreviewed(supabase, stepKey, (raw as { questions: unknown[] }).questions, usedModel);
+    const kept = await saveUnreviewed(supabase, stepKey, genCheck.validRaw, usedModel);
     return { generated: false, reason: `Konu geneli doğrulama çağrısı başarısız, taslak ${kept ? 'saklandı (sonraki çalışmada yalnız denetlenecek)' : 'kaydedilmedi'}: ${e instanceof Error ? e.message : String(e)}` };
   }
   await clearUnreviewed(supabase, stepKey);
-  if (!parseQuestions(reviewRaw, TOPIC_GENERAL_MAX_QUESTIONS)) return { generated: false, reason: 'Konu geneli doğrulama çıktısı şemaya uymadı (ya da tüm sorular elendi)' };
+  const reviewCheck = await validateAndLogQuestions(supabase, reviewRaw, TOPIC_GENERAL_MAX_QUESTIONS, {
+    draftId,
+    topicId,
+    sectionId: null,
+    stage: 'topic_review',
+    aiModel,
+    emptyPrefix: 'Konu geneli doğrulama çıktısı şemaya uymadı (ya da tüm sorular elendi)',
+  });
+  if (!reviewCheck.ok) return { generated: false, reason: reviewCheck.reason };
 
-  const saved = await saveBatchDraft(supabase, draftId, prettyModelName(usedModel), (reviewRaw as { questions: unknown[] }).questions);
+  const saved = await saveBatchDraft(supabase, draftId, aiModel, reviewCheck.validRaw);
   if (!saved.ok) return { generated: false, reason: saved.reason };
   return { generated: true, draftId };
 }
