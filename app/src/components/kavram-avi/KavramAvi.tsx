@@ -4,7 +4,7 @@
 // Oyun mantığı useKavramOyunu hook'unda; burada yalnızca ekranlar ve ilerleme kaydı var.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
-import { SETLER, type Kavram, type KavramSeti } from '@/app/src/lib/kavramAvi';
+import { SETLER, sapkaUyariNotu, type Kavram, type KavramSeti } from '@/app/src/lib/kavramAvi';
 import { tamamlananlariOku, tamamlananlariYaz } from '@/app/src/lib/kavramAviStorage';
 import { useKavramOyunu } from '@/app/src/hooks/useKavramOyunu';
 import { BilgiKarti } from './BilgiKarti';
@@ -48,6 +48,16 @@ function Oyun({
       </section>
 
       <KavramKutulari kelimeler={o.kelimeler} aktif={o.aktif} ipucu={o.ipucu} />
+
+      {o.sapkaUyarisi && (
+        <p
+          className="mx-auto rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-center text-xs font-semibold text-amber-900"
+          role="status"
+          aria-live="polite"
+        >
+          {sapkaUyariNotu(o.sapkaUyarisi)}
+        </p>
+      )}
 
       {o.tamamlandi ? (
         <div aria-live="polite">

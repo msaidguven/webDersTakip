@@ -464,7 +464,7 @@ export function GuestHomeV1({
                       </h3>
                       <span className={`h-px flex-1 border-t ${r.divider}`} aria-hidden="true" />
                     </div>
-                    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+                    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                       {items.map((grade) => {
                         const lessons = gradeSections[grade.id]?.lessons ?? [];
                         const unitCount = lessons.reduce(

@@ -8,7 +8,7 @@ import { HarfCemberi } from '@/app/src/components/kavram-avi/HarfCemberi';
 import { KavramKutulari } from '@/app/src/components/kavram-avi/KavramKutulari';
 import { useKavramOyunu } from '@/app/src/hooks/useKavramOyunu';
 import { GUIDE } from '@/app/src/lib/interactiveLesson/guide';
-import type { Kavram } from '@/app/src/lib/kavramAvi';
+import { sapkaUyariNotu, type Kavram } from '@/app/src/lib/kavramAvi';
 import type { V3KavramAviConfig, V3KavramAviRound } from '@/app/src/lib/interactiveLesson/typesV3';
 import type { MiniGameProps } from './MiniGameRegistry';
 import s from '../v3.module.css';
@@ -50,11 +50,13 @@ function KavramRoundPlay({
   const prevSecimLen = useRef(0);
   const prevAktif = useRef(0);
 
-  const oyun = useKavramOyunu(kavram, () => {
+  const oyun = useKavramOyunu(kavram, (_id, bilgi) => {
     onSolved();
+    const not = bilgi?.sapkaFarki ? ` ${sapkaUyariNotu(bilgi.kelime)}` : '';
     onFeedback({
       mood: 'happy',
-      text: round.praise,
+      text: `${round.praise}${not}`,
+      speechText: round.praise,
       tone: 'ok',
       sfx: 'ok',
     });
@@ -66,6 +68,7 @@ function KavramRoundPlay({
       onFeedback({
         mood: 'normal',
         text: 'Harfleri birleştirerek kavramı oluştur. İstersen İpucu alabilirsin.',
+        speechText: '',
         tone: 'normal',
         sfx: 'link',
         linkStep: oyun.secim.length,
@@ -80,15 +83,17 @@ function KavramRoundPlay({
 
   useEffect(() => {
     if (oyun.aktif > prevAktif.current && !oyun.tamamlandi) {
+      const not = oyun.sapkaUyarisi ? ` ${sapkaUyariNotu(oyun.sapkaUyarisi)}` : '';
       onFeedback({
         mood: 'happy',
-        text: GUIDE.v3KavramNextWord,
+        text: `${GUIDE.v3KavramNextWord}${not}`,
+        speechText: GUIDE.v3KavramNextWord,
         tone: 'ok',
         sfx: 'ok',
       });
     }
     prevAktif.current = oyun.aktif;
-  }, [oyun.aktif, oyun.tamamlandi, onFeedback]);
+  }, [oyun.aktif, oyun.tamamlandi, oyun.sapkaUyarisi, onFeedback]);
 
   useEffect(() => {
     if (!oyun.yanlis) return;
@@ -220,6 +225,7 @@ export function KavramAviSession({
     onFeedback({
       mood: 'normal',
       text: `${idx + 1}. kavram açık. İstersen harfleri birleştir veya diğer kavramlara geç.`,
+      speechText: '',
       tone: 'normal',
       sfx: 'tap',
     });

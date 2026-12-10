@@ -396,6 +396,9 @@ export function lessonLines(lesson: HydratedLesson | HydratedLessonV2 | Hydrated
         const steps = isDirectV33 ? [] : v3BeatNarrationSteps(beat);
         if (steps.length) {
           out.push(...steps);
+        } else if (isDirectV33 && beat.narration?.trim()) {
+          // V4/V3.3 doğrudan akışında oynatıcı ilk olarak beat.narration sesini okur; gereksiz 5 yedek MP3 üretme.
+          out.push(beat.narration.trim());
         } else {
           // Oynatıcı eski derslerde farklı görsel/metin biçimlerine ait yedek sesleri
           // sırayla arar. Hepsini üretim listesine koymazsak ekrandaki adım sessiz kalır.

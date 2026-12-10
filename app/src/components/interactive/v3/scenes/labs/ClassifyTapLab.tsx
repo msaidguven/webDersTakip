@@ -9,7 +9,7 @@ import { CheckCircle2, ChevronLeft, Lightbulb, Sparkles } from 'lucide-react';
 import { lessonSound } from '@/app/src/lib/interactiveLesson/sound';
 import type { V3ClassifyTapVisual } from '@/app/src/lib/interactiveLesson/typesV3';
 import { ACCENT_PALETTES, ITEM_JEWELS, type AccentKey } from './labTheme';
-import { LabCardNavHeader, LabProgressDots } from './LabStepControls';
+import { LabCardNavHeader } from './LabStepControls';
 
 function findNextUnsolvedIndex(current: number, total: number, solvedSet: Set<number>): number {
   for (let offset = 1; offset < total; offset++) {
@@ -121,40 +121,18 @@ export function ClassifyTapLab({
   const bucketGridClass =
     visual.buckets.length === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2';
 
-  const dotItems = useMemo(
-    () =>
-      visual.cards.map((_, i) => {
-        const done = solvedSet.has(i);
-        const active = !showSummary && i === cardIdx;
-        return {
-          label: `Örnek ${i + 1}${done ? ' (tamamlandı)' : ''}`,
-          done,
-          active,
-        };
-      }),
-    [cardIdx, showSummary, solvedSet, visual.cards],
-  );
-
   const canPrev = cardIdx > 0;
   const canNext = cardIdx + 1 < total || (allSolved && !showSummary);
 
   return (
     <div className="flex w-full flex-col items-center gap-3 px-1 py-1 sm:gap-3.5 sm:px-2">
-      {/* Üst Satır: Net Görev + Tıklanabilir İlerleme Noktaları */}
-      <div className="flex w-full flex-wrap items-center justify-between gap-2">
-        <p
-          className="m-0 font-extrabold leading-snug"
-          style={{ fontSize: 'var(--fs-label)', color: palette.titleText }}
-        >
-          {visual.task}
-        </p>
-
-        <LabProgressDots
-          items={dotItems}
-          ariaLabel={`${solvedIndices.length} / ${total} örnek tamamlandı`}
-          onSelect={goToCard}
-        />
-      </div>
+      {/* Üst Satır: Net Görev (Çift sayaç kaldırıldı; örnek sayacı kart içinde) */}
+      <p
+        className="m-0 max-w-xl text-center font-extrabold leading-snug"
+        style={{ fontSize: 'var(--fs-label)', color: palette.titleText }}
+      >
+        {visual.task}
+      </p>
 
       {showSummary ? (
         /* Tamamlandı: Öğrencinin ayırdığı örneklerin temiz özet tablosu */

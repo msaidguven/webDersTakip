@@ -209,7 +209,7 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
    - V4 doğrudan akışında öğretim görselleri tek sahnede gösterilir; bu akışta "narrationSteps" kullanılmaz. Öğretim adımlarını 20–35 kelimelik "narration" alanında bütün olarak anlat. Etkileşimli laboratuvarlarda da yalnızca "narration" kullan.
    - V4 doğrudan akışında "narrationSteps" üretme; görsel türü ne olursa olsun öğretim anlatımını tek, 20–35 kelimelik "narration" alanında ver.
    - ETKİLEŞİMLİ MİKRO-LABORATUVARLAR ("classify_tap", "concept_match", "cause_effect_dial", "step_reveal", "token_builder", "filter_sandbox") İÇİN:
-     * "narrationSteps" KULLANMA; yalnızca "narration" (20–35 kelime, 1–2 sıcak cümle) yaz: öğrenciye neyi deneyip keşfedeceğini yönlendir, doğru cevabı kopya verme.
+     * "narrationSteps" KULLANMA; yalnızca "narration" (20–35 kelime, 1–2 sıcak cümle) yaz: oynatıcı önce "narration" bilgisini ayrı bir bilgi ekranında gösterip sesli okur, ardından bir sonraki ekranda etkinliği ("Şimdi sen dene!") açar. Bu nedenle "narration" içinde etkinliğe konu olan temel bilgiyi/kuralı açık ve eksiksiz anlat; etkinlik türüne ait sahte yönergeler ("cümleye dokunarak keşfet", "aşağıdaki kartları eşleştir") veya doğrudan eşleştirme kopyası yazma.
      * Etkinlik tamamlandığında "Keşfedildi" kutusundaki "fact" cümlesi de sesli okunacağı için "fact" alanını doğal, akıcı ve sembolsüz Türkçe ile yaz.
    - +, =, →, |, &, : gibi sembolleri ASLA "artı, eşittir, ok" diye okuma; anlamını doğal cümleyle açıkla:
      * YANLIŞ: "Türk Cihan Hâkimiyeti Mefkûresi, artı, İslam Dinini Yayma Amacı, eşittir, Cihan Devleti Anlayışı."
@@ -752,7 +752,7 @@ function parseVisual(
         const s = raw.indexOf('<svg');
         const e = raw.lastIndexOf('</svg>');
         if (s < 0 || e < s) return undefined;
-        let svg = raw
+        const svg = raw
           .slice(s, e + 6)
           .replace(/<\/?(script|style|foreignObject|image|use|iframe|object|embed)\b[^>]*>/gi, '')
           .replace(/\s(on\w+|href|xlink:href)\s*=\s*(['"]).*?\2/gi, '');
@@ -839,8 +839,16 @@ export function parseGeneratedLessonV3(
           }
           if (!narration) {
             errors.push(`${beatCtx}: narration (öğretmen seslendirme anlatımı) eksik`);
-          } else if (/[→|&]|\s[+=]\s/.test(narration)) {
-            errors.push(`${beatCtx}: narration içinde +, =, →, |, & sembolü kullanma; doğal Türkçe cümleyle anlat`);
+          } else {
+            if (/[→|&`]|\s[+=]\s|\([+=/-]\)/.test(narration)) {
+              errors.push(`${beatCtx}: narration içinde +, =, →, |, & veya backtick kullanma; doğal Türkçe cümleyle anlat`);
+            }
+            if (/^\s*(merhaba|selam|ben atom|atom ile)\b/i.test(narration)) {
+              errors.push(`${beatCtx}: narration "Merhaba / Ben Atom" açılışıyla başlamamalıdır`);
+            }
+          }
+          if (/`/.test(fact)) {
+            errors.push(`${beatCtx}: fact içinde markdown backtick (\`) kullanma`);
           }
           const qcRaw = isObj(b.quickCheck) ? b.quickCheck : null;
           const options = qcRaw ? arr(qcRaw.options).map(str).filter(Boolean) : [];
@@ -857,8 +865,18 @@ export function parseGeneratedLessonV3(
               : undefined;
 
           const parsedVisual = parseVisual(b.visual, beatCtx, errors);
+          if (!parsedVisual) {
+            errors.push(`${beatCtx}: geçerli bir görsel şema (visual) zorunludur`);
+          }
           if (bIdx === 0 && isInteractiveBeatVisual(parsedVisual)) {
             errors.push(`${beatCtx}: İlk ekran önce bilgi vermelidir; etkileşimli laboratuvar 2. veya sonraki adımlarda kullanılmalıdır`);
+          }
+          if (
+            isInteractiveBeatVisual(parsedVisual) &&
+            narration &&
+            /\b(dokunarak|eşleştir|sürükle|kartlara|butonlara|kategorilere ayır)\b/i.test(narration)
+          ) {
+            errors.push(`${beatCtx}: etkileşimli laboratuvar narration alanı etkinlik yönergesi değil, bilgi ekranında okunacak temel bilgiyi anlatmalıdır`);
           }
 
           return [
@@ -951,7 +969,7 @@ export function parseGeneratedLessonV3(
   return {
     lesson: {
       version: 3,
-      schemaVersion: '3.3',
+      schemaVersion: '4.0',
       topicId: src.topicId,
       courseLabel: `${src.grade} ${src.lesson}`,
       sceneId: 'generic',

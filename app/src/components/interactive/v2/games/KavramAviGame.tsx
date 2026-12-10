@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { HarfCemberi } from '@/app/src/components/kavram-avi/HarfCemberi';
 import { KavramKutulari } from '@/app/src/components/kavram-avi/KavramKutulari';
 import { useKavramOyunu } from '@/app/src/hooks/useKavramOyunu';
-import type { Kavram } from '@/app/src/lib/kavramAvi';
+import { sapkaUyariNotu, type Kavram } from '@/app/src/lib/kavramAvi';
 import type { V2KavramAviStep } from '@/app/src/lib/interactiveLesson/typesV2';
 import type { LessonSfx } from '@/app/src/lib/interactiveLesson/sound';
 import type { RobotMood } from '../../RobotGuide';
@@ -31,8 +31,9 @@ export function KavramAviGame({ step, onReact, onMiss, onComplete }: { step: V2K
   const prevSecimLen = useRef(0);
   const prevAktif = useRef(0);
 
-  const oyun = useKavramOyunu(kavram, () => {
-    onReact('happy', `🎉 ${step.feedback}`, 'ok', 'ok');
+  const oyun = useKavramOyunu(kavram, (_id, bilgi) => {
+    const not = bilgi?.sapkaFarki ? ` ${sapkaUyariNotu(bilgi.kelime)}` : '';
+    onReact('happy', `🎉 ${step.feedback}${not}`, 'ok', 'ok');
   });
 
   // Harf seçimi uzadıkça yükselen tını çal
@@ -46,10 +47,11 @@ export function KavramAviGame({ step, onReact, onMiss, onComplete }: { step: V2K
   // Çok kelimeli kavramlarda ilk kelime bulununca kısa tebrik
   useEffect(() => {
     if (oyun.aktif > prevAktif.current && !oyun.tamamlandi) {
-      onReact('happy', 'İlk kelime tamam! Şimdi sıradaki kelimeyi birleştir 👇', 'ok', 'ok');
+      const not = oyun.sapkaUyarisi ? ` ${sapkaUyariNotu(oyun.sapkaUyarisi)}` : '';
+      onReact('happy', `İlk kelime tamam! Şimdi sıradaki kelimeyi birleştir 👇${not}`, 'ok', 'ok');
     }
     prevAktif.current = oyun.aktif;
-  }, [oyun.aktif, oyun.tamamlandi, onReact]);
+  }, [oyun.aktif, oyun.tamamlandi, oyun.sapkaUyarisi, onReact]);
 
   // Yanlış kelime denemesi
   useEffect(() => {

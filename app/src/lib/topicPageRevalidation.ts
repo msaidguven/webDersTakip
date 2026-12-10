@@ -45,7 +45,7 @@ async function resolveTopicPaths(supabase: Supabase, topicIds: number[]): Promis
   const lessonSlugById = new Map(((lessons as { id: number; slug: string | null }[] | null) || []).map((l) => [l.id, l.slug]));
   const gradeSlugById = new Map(((grades as { id: number; slug: string | null }[] | null) || []).map((g) => [g.id, g.slug]));
 
-  const paths: string[] = [];
+  const paths = new Set<string>();
   for (const topic of topicRows) {
     if (!topic.slug || topic.unit_id == null) continue;
     const unit = unitById.get(topic.unit_id);
@@ -53,18 +53,26 @@ async function resolveTopicPaths(supabase: Supabase, topicIds: number[]): Promis
     const lessonSlug = lessonSlugById.get(unit.lesson_id);
     const gradeSlug = gradeSlugById.get(unit.grade_id);
     if (!lessonSlug || !gradeSlug) continue;
-    paths.push(`/${gradeSlug}/${lessonSlug}/${unit.slug}/${topic.slug}`);
+    paths.add(`/${gradeSlug}/${lessonSlug}/${unit.slug}/${topic.slug}`);
     // Soru bankası (cevap anahtarı) sayfası aynı konunun sorularını gösteriyor — soru
     // eklendiğinde/silindiğinde veya konu içeriği değiştiğinde bu da güncel olmalı.
-    paths.push(`/soru-bankasi/${gradeSlug}/${lessonSlug}/${unit.slug}/${topic.slug}`);
+    paths.add(`/soru-bankasi/${gradeSlug}/${lessonSlug}/${unit.slug}/${topic.slug}`);
     // Ünite tanıtım sayfası (bkz. [unitSlug]/page.tsx) ve soru bankası ünite sayfası da bu
     // konunun kapak görselini/kısa açıklamasını gösteriyor — eksikse (kullanıcının
     // 2026-09-06 bulduğu bug: "konu resmi eklendi ama ünite sayfasında görünmüyor")
-    // bunlar bir saate kadar bayat kalırdı.
-    paths.push(`/${gradeSlug}/${lessonSlug}/${unit.slug}`);
-    paths.push(`/soru-bankasi/${gradeSlug}/${lessonSlug}/${unit.slug}`);
+    // bunlar bayat kalırdı.
+    paths.add(`/${gradeSlug}/${lessonSlug}/${unit.slug}`);
+    paths.add(`/soru-bankasi/${gradeSlug}/${lessonSlug}/${unit.slug}`);
+    // Ders sayfası (/[gradeSlug]/[lessonSlug]) topic_contents'ten hasContent ve
+    // heroImageUrl okuyor; sınıf sayfası ve soru bankası hub'ı da aynı hiyerarşide.
+    // export const revalidate = false olduğu için içerik yayınlandığında bunlar da
+    // anında yenilenmezse konu ders sayfasında kilitli/boş görünmeye devam eder.
+    paths.add(`/${gradeSlug}/${lessonSlug}`);
+    paths.add(`/soru-bankasi/${gradeSlug}/${lessonSlug}`);
+    paths.add(`/${gradeSlug}`);
+    paths.add(`/soru-bankasi/${gradeSlug}`);
   }
-  return paths;
+  return Array.from(paths);
 }
 
 // Bir/birden fazla konunun kendi içeriği değiştiğinde (section metni/diyagramı,

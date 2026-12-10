@@ -19,6 +19,7 @@ import {
   Minimize2,
   MonitorPlay,
   Music,
+  SlidersHorizontal,
   Sparkles,
   Trophy,
   Volume2,
@@ -88,7 +89,7 @@ type TeachPlayScreen =
     }
   | { kind: 'teach-legacy'; key: string; beat: V3TeachBeat; beatIndex: number; text: string; introText?: string }
   | { kind: 'teach-summary'; key: string; beat: V3TeachBeat; beatIndex: number; introText?: string }
-  | { kind: 'teach-lab-rule'; key: string; beat: V3TeachBeat; beatIndex: number; introText: string }
+  | { kind: 'teach-lab-rule'; key: string; beat: V3TeachBeat; beatIndex: number; introText: string; directRule?: boolean }
   | { kind: 'teach-lab-play'; key: string; beat: V3TeachBeat; beatIndex: number; directLab?: boolean; introText?: string };
 
 type PlayScreen =
@@ -131,12 +132,18 @@ function buildSectionScreens(
 
       if (isInteractiveBeatVisual(beat.visual)) {
         list.push({
+          kind: 'teach-lab-rule',
+          key: `teach-lab-rule-${beat.id}`,
+          beat,
+          beatIndex,
+          introText: directIntro,
+          directRule: true,
+        });
+        list.push({
           kind: 'teach-lab-play',
           key: `teach-lab-play-${beat.id}`,
           beat,
           beatIndex,
-          directLab: true,
-          introText: directIntro,
         });
       } else {
         list.push({
@@ -360,7 +367,7 @@ export default function PlayerV3({
   const [completedLabKeys, setCompletedLabKeys] = useState<Set<string>>(() => new Set());
   const [lastGameResult, setLastGameResult] = useState<MiniGameResult | null>(null);
 
-  const [soundOn, setSoundOn] = useState(true);
+  const [soundOn, setSoundOn] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [voiced, setVoiced] = useState<Set<string>>(() => new Set());
@@ -373,6 +380,8 @@ export default function PlayerV3({
   const [nextReady, setNextReady] = useState(false);
   const [navDir, setNavDir] = useState<'forward' | 'backward'>('forward');
   const [showLabHint, setShowLabHint] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLDivElement | null>(null);
   const [summaryActiveStage, setSummaryActiveStage] = useState<number | null>(null);
   const [voiceRate, setVoiceRate] = useState<number>(() => {
     if (typeof window === 'undefined') return 1;
@@ -408,6 +417,26 @@ export default function PlayerV3({
     () => (activeSection ? buildSectionScreens(activeSection, sectionIdx, lesson.topicTitle, isDirectFlow) : []),
     [activeSection, isDirectFlow, lesson.topicTitle, sectionIdx],
   );
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     soundOnRef.current = soundOn;
@@ -679,6 +708,10 @@ export default function PlayerV3({
         return pick([scr.introText, mainLine]);
       }
       if (scr.kind === 'teach-lab-rule') {
+        if (scr.directRule) {
+          const chosen = resolveBeatVoice(scr.beat, set);
+          return pick([scr.introText, chosen]);
+        }
         const ruleLine = resolveLabRuleLine(scr.beat, set);
         return pick([scr.introText, ruleLine, GUIDE.v3LabExamplesCta]);
       }
@@ -809,7 +842,8 @@ export default function PlayerV3({
       if (soundOnRef.current && fb.sfx) {
         lessonSound().sfx(fb.sfx, fb.linkStep ?? 0);
       }
-      speakLine(fb.text);
+      const voiceLine = fb.speechText !== undefined ? fb.speechText : fb.text;
+      if (voiceLine) speakLine(voiceLine);
     },
     [speakLine],
   );
@@ -1047,20 +1081,6 @@ export default function PlayerV3({
   useDismissOnBack(mode === 'play', returnToMap);
   useDismissOnBack(Boolean(zoomedModal) && mode === 'play', () => setZoomedModal(null));
 
-  const toggleSound = () => {
-    const next = !soundOn;
-    setSoundOn(next);
-    soundOnRef.current = next;
-    if (!next) {
-      autoVoiceRef.current = false;
-      stopSpeech();
-    } else {
-      lessonSound().unlock();
-      autoVoiceRef.current = true;
-      lessonSound().sfx('tap');
-    }
-  };
-
   const toggleMusic = () => {
     const next = !musicOn;
     setMusicOn(next);
@@ -1082,6 +1102,24 @@ export default function PlayerV3({
     () => resolveScreenVoiceLines(activeScreen, sectionIdx, voiced),
     [activeScreen, resolveScreenVoiceLines, sectionIdx, voiced],
   );
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    soundOnRef.current = next;
+    if (!next) {
+      autoVoiceRef.current = false;
+      stopSpeech();
+    } else {
+      lessonSound().unlock();
+      autoVoiceRef.current = true;
+      if (mode === 'play' && activeScreenVoiceLines.length > 0) {
+        speakQueue(activeScreenVoiceLines, true);
+      } else {
+        lessonSound().sfx('tap');
+      }
+    }
+  };
 
   const showBottomVoiceDock =
     activeScreenVoiceLines.length > 0 || Boolean(lastVoicedText) || voiceStatus !== 'idle';
@@ -1179,8 +1217,9 @@ export default function PlayerV3({
   const activeTeachScreen = isTeachScreen(activeScreen) ? activeScreen : null;
   const beatImageUrl = activeTeachScreen?.beat.imageUrl?.trim() || null;
   const heroStageImageUrl =
-    activeTeachScreen?.kind === 'teach-scene'
-      ? beatImageUrl || sectionImageUrl
+    activeTeachScreen?.kind === 'teach-scene' ||
+    (activeTeachScreen?.kind === 'teach-lab-rule' && Boolean(activeTeachScreen.directRule))
+      ? beatImageUrl || (!activeTeachScreen.beat.visual ? sectionImageUrl : null)
       : sectionImageUrl;
   const sectionImageAlt =
     activeTeachScreen?.beat.imageAlt ||
@@ -1220,7 +1259,9 @@ export default function PlayerV3({
   const heroPrimaryText = activeTeachScreen
     ? activeTeachScreen.kind === 'teach-intro'
       ? activeTeachScreen.text
-      : activeTeachScreen.beat.fact
+      : activeTeachScreen.kind === 'teach-lab-rule' && activeTeachScreen.directRule
+        ? activeTeachScreen.beat.narration?.trim() || activeTeachScreen.beat.fact
+        : activeTeachScreen.beat.fact
     : '';
   const heroEffectiveLen =
     heroPrimaryText.trim().length + (activeTeachScreen?.kind === 'teach-lab-rule' ? 65 : 0);
@@ -1367,7 +1408,7 @@ export default function PlayerV3({
           <button
             type="button"
             onClick={toggleSound}
-            className={`${s.gameIconBtn} ${s.gameIconAmber} ${!soundOn ? 'opacity-50' : ''}`}
+            className={`${s.gameIconBtn} ${s.gameIconAmber} ${s.hideOnMobile} ${!soundOn ? 'opacity-50' : ''}`}
             aria-label="Ses aç/kapat"
             title="Ses aç/kapat"
           >
@@ -1377,7 +1418,7 @@ export default function PlayerV3({
           <button
             type="button"
             onClick={toggleMusic}
-            className={`${s.gameIconBtn} ${s.gameIconSky} ${!musicOn ? 'opacity-55' : ''}`}
+            className={`${s.gameIconBtn} ${s.gameIconSky} ${s.hideOnMobile} ${!musicOn ? 'opacity-55' : ''}`}
             aria-label="Müzik aç/kapat"
             title="Müzik aç/kapat"
           >
@@ -1391,7 +1432,7 @@ export default function PlayerV3({
                 if (soundOnRef.current) lessonSound().sfx('tap');
                 returnToMap();
               }}
-              className={`${s.gameIconBtn} ${s.gameIconBlue}`}
+              className={`${s.gameIconBtn} ${s.gameIconBlue} ${s.hideOnMobile}`}
               aria-label="Keşif Haritasına dön"
               title="Keşif Haritasına dön"
             >
@@ -1408,6 +1449,74 @@ export default function PlayerV3({
           >
             {isFullscreen ? <Minimize2 className="h-4 w-4" aria-hidden="true" /> : <Maximize2 className="h-4 w-4" aria-hidden="true" />}
           </button>
+
+          <div ref={mobileMenuRef} className={s.mobileMenuWrap}>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className={`${s.gameIconBtn} ${mobileMenuOpen ? s.gameIconBlue : ''}`}
+              aria-label="Ses ve diğer seçenekler"
+              aria-expanded={mobileMenuOpen}
+              title="Seçenekler"
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            </button>
+            {mobileMenuOpen && (
+              <div className={s.mobileMenuPopover} role="menu" aria-label="Ders seçenekleri">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={toggleSound}
+                  className={s.mobileMenuItem}
+                >
+                  {soundOn ? <Volume2 className="h-4 w-4 text-amber-300" aria-hidden="true" /> : <VolumeX className="h-4 w-4 text-slate-400" aria-hidden="true" />}
+                  <span>Ses Anlatımı</span>
+                  <span className={s.mobileMenuState} data-on={soundOn ? 'true' : 'false'}>
+                    {soundOn ? 'Açık' : 'Kapalı'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={toggleMusic}
+                  className={s.mobileMenuItem}
+                >
+                  <Music className={`h-4 w-4 ${musicOn ? 'text-sky-300' : 'text-slate-400'}`} aria-hidden="true" />
+                  <span>Arka Plan Müziği</span>
+                  <span className={s.mobileMenuState} data-on={musicOn ? 'true' : 'false'}>
+                    {musicOn ? 'Açık' : 'Kapalı'}
+                  </span>
+                </button>
+                {mode === 'play' && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      if (soundOnRef.current) lessonSound().sfx('tap');
+                      returnToMap();
+                    }}
+                    className={s.mobileMenuItem}
+                  >
+                    <Home className="h-4 w-4 text-sky-300" aria-hidden="true" />
+                    <span>Keşif Haritası</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    toggleFullscreen();
+                  }}
+                  className={s.mobileMenuItem}
+                >
+                  {isFullscreen ? <Minimize2 className="h-4 w-4 text-emerald-300" aria-hidden="true" /> : <Maximize2 className="h-4 w-4 text-emerald-300" aria-hidden="true" />}
+                  <span>{isFullscreen ? 'Tam Ekrandan Çık' : 'Tam Ekran'}</span>
+                </button>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
@@ -1568,7 +1677,8 @@ export default function PlayerV3({
                           <p className={`${s.sectionHeroText} ${s.teachCaptionText}`}>
                             <MathText text={activeTeachScreen.text} />
                           </p>
-                        ) : activeTeachScreen.kind === 'teach-scene' ? (
+                        ) : activeTeachScreen.kind === 'teach-scene' ||
+                          (activeTeachScreen.kind === 'teach-lab-rule' && activeTeachScreen.directRule) ? (
                           (() => {
                             const spoken = activeSpokenText?.trim() || '';
                             const shownText =
@@ -1598,7 +1708,7 @@ export default function PlayerV3({
                               className={`${s.arcadeBtnGreen} ${s.stageRevealItem}`}
                             >
                               <Sparkles className="h-4 w-4" aria-hidden="true" />
-                              <span>Şimdi Örneklere Bakalım</span>
+                              <span>{activeTeachScreen.directRule ? 'Şimdi Deneyelim' : 'Şimdi Örneklere Bakalım'}</span>
                               <ArrowRight className="h-4 w-4" aria-hidden="true" />
                             </button>
                           </div>
@@ -1674,7 +1784,8 @@ export default function PlayerV3({
                                   <MathText text={activeTeachScreen.text} />
                                 </p>
                               </>
-                            ) : activeTeachScreen.kind === 'teach-scene' ? (
+                            ) : activeTeachScreen.kind === 'teach-scene' ||
+                              (activeTeachScreen.kind === 'teach-lab-rule' && activeTeachScreen.directRule) ? (
                               (() => {
                                 const norm = (t: string) =>
                                   t.trim().toLocaleLowerCase('tr-TR').replace(/[.!?:…]+$/, '');
@@ -1740,6 +1851,7 @@ export default function PlayerV3({
                           <div
                             className={s.gameVisualFrame}
                             data-discovered={isActiveLabDone ? 'true' : 'false'}
+                            data-lab={activeTeachScreen.kind === 'teach-lab-play' ? 'true' : 'false'}
                           >
                             <GenericVisualScene
                               visual={activeTeachScreen.beat.visual}
@@ -1789,7 +1901,7 @@ export default function PlayerV3({
                             className={s.arcadeBtnGreen}
                           >
                             <Sparkles className="h-4 w-4" aria-hidden="true" />
-                            <span>Şimdi Örneklere Bakalım</span>
+                            <span>{activeTeachScreen.directRule ? 'Şimdi Deneyelim' : 'Şimdi Örneklere Bakalım'}</span>
                             <ArrowRight className="h-4 w-4" aria-hidden="true" />
                           </button>
                         </div>

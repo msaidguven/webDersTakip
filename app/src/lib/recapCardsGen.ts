@@ -9,6 +9,7 @@ import { normalizeRecapCard, type RecapCard } from '@/app/src/lib/recapCards';
 import { buildRecapCardRules } from '@/app/src/lib/recapCardRules';
 import { getCurriculumCalendar } from '@/app/src/lib/curriculumCalendar';
 import { getCurrentCurriculumWeek } from '@/app/src/lib/routeParsing';
+import { revalidateTopicPage } from '@/app/src/lib/topicPageRevalidation';
 
 // Yayındaki bir konunun alt başlıklarına hap bilgi kartı üretir (2026-10-24 pilot, bkz. app/prompt/40-section-recap-cards.md).
 // Konuyu yeniden üretmez: bölüm satırları (id → soru/görsel bağları) aynen kalır, yalnız recap_card yazılır.
@@ -108,6 +109,7 @@ export async function generateRecapCardsForTopic(
     const { error } = await supabase.from('topic_content_sections').update({ recap_card: c.card }).eq('id', c.sectionId);
     if (error) return { ok: false, reason: `Kart kaydedilemedi (bölüm ${c.sectionId}): ${error.message}` };
   }
+  await revalidateTopicPage(supabase, topicId);
   return { ok: true, cards };
 }
 

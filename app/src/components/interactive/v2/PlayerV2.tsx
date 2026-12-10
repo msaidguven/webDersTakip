@@ -143,7 +143,7 @@ export default function PlayerV2({
   const [session, setSession] = useState<RunSession | null>(null);
   const [confetti, setConfetti] = useState(false);
 
-  const [soundOn, setSoundOn] = useState(true);
+  const [soundOn, setSoundOn] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
   const [voiced, setVoiced] = useState<Set<string>>(() => new Set());
 
@@ -398,7 +398,11 @@ export default function PlayerV2({
       setTalking(false);
     } else {
       lessonSound().unlock();
-      lessonSound().sfx('tap');
+      if (mode === 'scene' && atomText) {
+        speakLine(atomText);
+      } else {
+        lessonSound().sfx('tap');
+      }
     }
   };
 

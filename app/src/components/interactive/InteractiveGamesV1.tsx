@@ -13,7 +13,7 @@ import { Check, Lightbulb, Lock, Search, Unlock } from 'lucide-react';
 import { HarfCemberi } from '@/app/src/components/kavram-avi/HarfCemberi';
 import { KavramKutulari } from '@/app/src/components/kavram-avi/KavramKutulari';
 import { useKavramOyunu } from '@/app/src/hooks/useKavramOyunu';
-import type { Kavram } from '@/app/src/lib/kavramAvi';
+import { sapkaUyariNotu, type Kavram } from '@/app/src/lib/kavramAvi';
 import { LessonIcon } from '@/app/src/components/interactive/LessonFigure';
 import type { RobotMood } from '@/app/src/components/interactive/RobotGuide';
 import type { LessonSfx } from '@/app/src/lib/interactiveLesson/sound';
@@ -67,9 +67,11 @@ export function KavramAviStepView({
   const prevLen = useRef(0);
   const prevAktif = useRef(0);
 
-  const oyun = useKavramOyunu(kavram, () => {
+  const oyun = useKavramOyunu(kavram, (_id, bilgi) => {
     onChange({ solved: true, firstTry: !missed.current });
-    say({ lines: [praiseAt(index), step.explanation], mood: 'celebrate', tone: 'ok', sfx: 'ok' });
+    const lines = [praiseAt(index), step.explanation];
+    if (bilgi?.sapkaFarki) lines.push(sapkaUyariNotu(bilgi.kelime));
+    say({ lines, mood: 'celebrate', tone: 'ok', sfx: 'ok' });
   });
 
   useEffect(() => {
@@ -81,10 +83,11 @@ export function KavramAviStepView({
 
   useEffect(() => {
     if (oyun.aktif > prevAktif.current && !oyun.tamamlandi) {
-      say({ lines: ['İlk kelime tamam! Sıradaki kelimeyi birleştir.'], mood: 'happy', tone: 'ok', sfx: 'ok' });
+      const not = oyun.sapkaUyarisi ? ` ${sapkaUyariNotu(oyun.sapkaUyarisi)}` : '';
+      say({ lines: [`İlk kelime tamam! Sıradaki kelimeyi birleştir.${not}`], mood: 'happy', tone: 'ok', sfx: 'ok' });
     }
     prevAktif.current = oyun.aktif;
-  }, [oyun.aktif, oyun.tamamlandi, say]);
+  }, [oyun.aktif, oyun.tamamlandi, oyun.sapkaUyarisi, say]);
 
   useEffect(() => {
     if (!oyun.yanlis) return;

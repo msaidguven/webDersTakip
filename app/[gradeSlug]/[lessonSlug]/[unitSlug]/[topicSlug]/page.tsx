@@ -5,7 +5,7 @@ import { cache, Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { createAnonClient } from '@/utils/supabase/server-anon';
-import { parseGradeSegment, getCurrentCurriculumWeek } from '@/app/src/lib/routeParsing';
+import { parseGradeSegment, getCurrentCurriculumWeek, getActiveCurriculumWeek } from '@/app/src/lib/routeParsing';
 import { getQuestionCountsByTopicId } from '@/app/src/lib/questionCounts';
 import { getLessonWeekData } from '@/app/src/lib/lessonWeekData';
 import { getCurriculumCalendar } from '@/app/src/lib/curriculumCalendar';
@@ -344,6 +344,7 @@ const getTopicPageData = cache(async function getTopicPageData(gradeSlug: string
   })();
   const { termStartDate, termEndDate, breaks } = calendar;
   const suggestedWeek = getCurrentCurriculumWeek(totalWeeks, termStartDate, breaks);
+  const activeWeek = getActiveCurriculumWeek(termStartDate, termEndDate, breaks);
 
   // Normal yolda ünite hiç bulunamadıysa (silinmiş olabilir — bkz. resolveFrozenTopicUnit
   // üstündeki not) doğrudan donmuş slug'a düşüyoruz; bulunduysa (aşağıda konu onun içinde
@@ -416,6 +417,7 @@ const getTopicPageData = cache(async function getTopicPageData(gradeSlug: string
     allGrades,
     totalWeeks,
     week,
+    currentWeek: activeWeek,
     termStartDate,
     termEndDate,
     breaks,
@@ -471,6 +473,7 @@ export default async function TopicPage({ params }: PageProps) {
         gradeId={data.gradeId}
         lessonId={data.lessonId}
         week={data.week}
+        currentWeek={data.currentWeek}
       />
       <Suspense fallback={null}>
         <DersHighlight />

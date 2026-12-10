@@ -42,6 +42,8 @@ async function main() {
     if (!lesson || lesson.version !== 3 || !Array.isArray(lesson.sections)) continue;
 
     const title = (row.topics as unknown as { title?: string } | null)?.title ?? '';
+    const isDirectV33 =
+      lesson.schemaVersion === '3.3' || lesson.schemaVersion === '3.4' || lesson.schemaVersion === '4.0';
     const seenIds = new Set<string>();
     const seenSteps = new Map<string, string>();
     const problems: string[] = [];
@@ -55,6 +57,13 @@ async function main() {
           needsIdFix = true;
         }
         seenIds.add(beat.id);
+
+        if (isDirectV33) {
+          if (!beat.narration?.trim()) {
+            problems.push(`Eksik narration: ${expectedId} (${beat.title})`);
+          }
+          return;
+        }
 
         if (beat.narrationSteps?.length) {
           const sig = JSON.stringify(beat.narrationSteps);

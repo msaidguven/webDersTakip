@@ -235,7 +235,7 @@ function GradePicker({ onSaved }: { onSaved: () => void }) {
       {grades === null ? (
         <div aria-busy="true" aria-label="Sınıflar yükleniyor" className="h-24 animate-pulse rounded-xl bg-surface" />
       ) : (
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Sınıflar">
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Sınıflar">
           {grades.map((g) => (
             <li key={g.id}>
               <button

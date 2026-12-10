@@ -19,6 +19,8 @@ export type MiniGameProgress = {
 export type MiniGameFeedback = {
   mood: RobotMood;
   text: string;
+  /** Ekrandaki metinden farklı (veya boş) seslendirilecek hazır cümle. */
+  speechText?: string;
   tone?: 'normal' | 'ok' | 'oops';
   sfx?: LessonSfx;
   linkStep?: number;

@@ -22,11 +22,11 @@ export function GradeMetalCard({ href, level, title, children }: { href: string;
     <Link href={href} className={styles.card} style={{ '--g1': g1, '--g2': g2, '--g3': g3 } as CSSProperties}>
       <span className="flex items-start justify-between gap-3">
         <span className={styles.num} aria-hidden="true">{level}</span>
-        <ArrowRight className={`h-5 w-5 ${styles.arrow}`} aria-hidden="true" />
+        <ArrowRight className={`h-4 w-4 ${styles.arrow}`} aria-hidden="true" />
       </span>
       <span>
-        <span className="block text-lg font-black tracking-tight">{title}</span>
-        {children && <span className={`mt-1 block text-xs font-bold ${styles.meta}`}>{children}</span>}
+        <span className="block text-base font-black tracking-tight">{title}</span>
+        {children && <span className={`mt-0.5 block text-[11px] font-bold leading-snug ${styles.meta}`}>{children}</span>}
       </span>
     </Link>
   );

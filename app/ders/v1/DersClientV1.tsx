@@ -6,7 +6,7 @@
 // (geniş ekran; dar ekranda hero altındaki araç çubuğu). Konu değişimi gerçek sayfa geçişiyle (her
 // konu ISR ile önbellekli ayrı bir sayfa).
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -38,7 +38,7 @@ import { LessonSelectionSaver } from './LessonSelectionSaver';
 import { fetchMySavedRefs, saveStudyItem } from '@/app/src/lib/savedStudyItems';
 import { useTopicTest, TopicTestConflictModal, TopicTestErrorModal } from '../DersClientCards';
 import { buildSectionSlugs, buildSectionImageAlt, buildTopicHref, buildTopicImageAlt, type Content, type GradeLesson, type GradeOption, type Outcome, type TopicSection, type Unit } from '../dersHelpers';
-import { formatWeekDateRangeLabel, type CurriculumBreak } from '@/app/src/lib/routeParsing';
+import { formatWeekDateRangeLabel, getActiveCurriculumWeek, type CurriculumBreak } from '@/app/src/lib/routeParsing';
 import AdminTopicToolsHost, { preloadAdminTopicTools, ADMIN_TOOLS_MENU, SECTION_ADMIN_TOOLS_MENU, type AdminToolRequest } from '../AdminTopicToolsHost';
 import SlidePlayer from '@/app/src/components/SlidePlayer';
 import type { SlideDeck } from '@/app/src/lib/topicSlideDeck';
@@ -79,6 +79,7 @@ export interface DersClientProps {
   gradeId: string;
   lessonId: string;
   week: number;
+  currentWeek?: number | null;
 }
 
 const NarrationPlayer = dynamic(() => import('@/app/src/components/narration/NarrationPlayer'), { ssr: false });
@@ -148,11 +149,15 @@ function formatContentDate(iso: string | null | undefined): string | null {
 const HERO_OUTCOME_LIMIT = 3;
 const HERO_OUTCOME_LIMIT_MOBILE = 2;
 
-function HeroOutcomes({ outcomes, currentWeek, totalWeeks, termStartDate, breaks }: {
+const subscribeNoop = () => () => {};
+
+function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStartDate, termEndDate, breaks }: {
   outcomes: Outcome[];
-  currentWeek: number;
+  initialWeek: number;
+  currentWeek: number | null;
   totalWeeks: number;
   termStartDate: string | null;
+  termEndDate: string | null;
   breaks: CurriculumBreak[];
 }) {
   const weeks = useMemo(() => {
@@ -165,7 +170,13 @@ function HeroOutcomes({ outcomes, currentWeek, totalWeeks, termStartDate, breaks
     }
     return [...set].sort((a, b) => a - b);
   }, [outcomes]);
-  const [index, setIndex] = useState(() => nearestWeekIndex(weeks, currentWeek));
+  const liveCurrentWeek = useSyncExternalStore(
+    subscribeNoop,
+    () => getActiveCurriculumWeek(termStartDate, termEndDate, breaks),
+    () => currentWeek,
+  );
+
+  const [index, setIndex] = useState(() => nearestWeekIndex(weeks, currentWeek ?? initialWeek));
   const week = weeks.length ? weeks[index] : null;
   const dateLabel = week != null && termStartDate ? formatWeekDateRangeLabel(week, week, totalWeeks, termStartDate, breaks) : null;
 
@@ -214,7 +225,7 @@ function HeroOutcomes({ outcomes, currentWeek, totalWeeks, termStartDate, breaks
               <span className={s.weekLabel} aria-live="polite">
                 <span className={s.weekTitle}>
                   {week}. Hafta
-                  {week === currentWeek && <span className={s.badge}>Bu hafta</span>}
+                  {week === liveCurrentWeek && <span className={s.badge}>Bu hafta</span>}
                 </span>
                 {dateLabel && <span className={s.weekDate}>{dateLabel}</span>}
               </span>
@@ -284,7 +295,7 @@ type Tool = {
   disabled?: boolean;
 };
 
-export default function DersClientV1({ initialData, gradeId, lessonId, week }: DersClientProps) {
+export default function DersClientV1({ initialData, gradeId, lessonId, week, currentWeek }: DersClientProps) {
   const router = useRouter();
   const isAdmin = useIsAdmin();
   const { user, supabase } = useAuth();
@@ -854,9 +865,11 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week }: D
                   <HeroOutcomes
                     key={topic.id}
                     outcomes={topicOutcomes}
-                    currentWeek={week}
+                    initialWeek={week}
+                    currentWeek={currentWeek === undefined ? null : currentWeek}
                     totalWeeks={initialData.totalWeeks}
                     termStartDate={initialData.termStartDate ?? null}
+                    termEndDate={initialData.termEndDate ?? null}
                     breaks={initialData.breaks ?? []}
                   />
                 )}

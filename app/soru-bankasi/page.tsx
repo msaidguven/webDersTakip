@@ -68,7 +68,7 @@ export default async function SoruBankasiIndexPage() {
                         </h3>
                         <span className={`h-px flex-1 ${r.tint}`} aria-hidden="true" />
                       </div>
-                      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                         {items.map((grade) => (
                           <li key={grade.slug}>
                             <GradeMetalCard href={buildSoruBankasiGradePath(grade.slug)} level={grade.level} title={grade.name}>

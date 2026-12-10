@@ -174,6 +174,37 @@ export function getCurriculumWeekFromDate(dateStr: string, totalWeeks: number = 
 }
 
 /**
+ * Bugünün (İstanbul saati) gerçek öğretim haftasını döndürür.
+ * Dönem başlamamışsa, termEndDate geçmişse veya bugün bir tatil haftasına (breaks)
+ * denk geliyorsa null döner — "Bu hafta" rozeti bu durumlarda hiçbir haftaya konmaz.
+ * Dersin kendi ünite sayısı az olsa bile (ör. sadece ilk 10 hafta tanımlıysa) takvim
+ * sınırına değil gerçek öğretim takvimine (52 hafta) bakar.
+ */
+export function getActiveCurriculumWeek(
+  termStartDate?: string | null,
+  termEndDate?: string | null,
+  breaks: CurriculumBreak[] = [],
+  todayStr?: string,
+): number | null {
+  let today = todayStr;
+  if (!today) {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Europe/Istanbul',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      })
+        .formatToParts(new Date())
+        .map((p) => [p.type, p.value]),
+    );
+    today = `${parts.year}-${parts.month}-${parts.day}`;
+  }
+  if (termEndDate && today > termEndDate) return null;
+  return getCurriculumWeekFromDate(today, 52, termStartDate, breaks);
+}
+
+/**
  * Kazanımlar modalinde gezinilen "takvim haftası" (okulun açılışından itibaren gerçek,
  * atlamasız hafta sayısı — 1, 2, 3... tatil haftaları da dahil sayılır) hangi öğretim
  * haftasına (outcome_weeks'teki hafta numarasına) denk geliyor bulur. Takvim haftası bir

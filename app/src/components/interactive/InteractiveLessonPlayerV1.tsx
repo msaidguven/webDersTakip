@@ -1584,7 +1584,6 @@ function BlockEnd({ number, nextTitle, result, retries, retryStates, onRetry }: 
 const SCALE_KEY = 'interactive-lesson-scale';
 const SCALES = [0.875, 1, 1.125, 1.25, 1.5, 1.75, 2];
 const MUSIC_KEY = 'interactive-lesson-music';
-const VOICE_KEY = 'interactive-lesson-voice';
 
 function readPref<T>(key: string, parse: (v: string | null) => T): T {
   try {
@@ -1689,7 +1688,7 @@ export default function InteractiveLessonPlayerV1({
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen(rootRef);
   const [scale, setScale] = useState(() => readPref(SCALE_KEY, (v) => (SCALES.includes(Number(v)) ? Number(v) : 1)));
   const [musicOn, setMusicOn] = useState(() => readPref(MUSIC_KEY, (v) => v !== '0'));
-  const [voiceOn, setVoiceOn] = useState(() => readPref(VOICE_KEY, (v) => v !== '0'));
+  const [voiceOn, setVoiceOn] = useState(false);
   const [stepAction, setStepAction] = useState<FooterAction>(null);
   const [sessionSeed, setSessionSeed] = useState(newSeed);
   const [bubbleEl, setBubbleEl] = useState<HTMLDivElement | null>(null);
@@ -1825,12 +1824,12 @@ export default function InteractiveLessonPlayerV1({
 
   // Ekrandaki seslerin önceden indirilmesi (konuşma anında bekleme olmasın).
   useEffect(() => {
-    if (!started || !voiced || !current || current.step.kind === 'bolum_sonu') return;
+    if (!voiceOn || !started || !voiced || !current || current.step.kind === 'bolum_sonu') return;
     const step = current.step;
     const intro = step.kind === 'anlatim' ? narrativeSpeech(step, current.part ?? 'text') : [stepIntro(step)];
     const lines = [...intro, ...('explanation' in step && step.explanation ? [step.explanation] : []), ...GUIDE.praise.slice(0, 2)];
     lessonSound().preload(lines.filter((l) => voiced.has(voiceKey(l))).map(voiceUrl));
-  }, [started, voiced, current]);
+  }, [voiceOn, started, voiced, current]);
 
   // Üye: kaldığı yeri oku (yalnız yarım kalmış ve ders değişmemişse "Devam et" sunulur).
   useEffect(() => {
@@ -1918,10 +1917,12 @@ export default function InteractiveLessonPlayerV1({
     const on = !voiceOn;
     setVoiceOn(on);
     voiceOnRef.current = on;
-    writePref(VOICE_KEY, on ? '1' : '0');
     if (!on) {
       lessonSound().hush();
       setTalking(false);
+    } else {
+      lessonSound().unlock();
+      if (lastSpeech.current) say({ ...lastSpeech.current, sfx: undefined });
     }
   };
 
