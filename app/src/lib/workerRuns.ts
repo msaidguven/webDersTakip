@@ -21,9 +21,10 @@ export function isContentWorkerId(value: unknown): value is ContentWorkerId {
   return typeof value === 'string' && Object.hasOwn(CONTENT_WORKER_PROFILES, value);
 }
 
-// task: 'interactive_lesson' → yalnız etkileşimli ders işi (iş yoksa soru partisine GEÇMEZ). :33/:53 ek
-// çalışmaları bunu gönderir; ders işi bitince bu anahtarla saatte yine tek soru partisi yapılsın diye
-// (bkz. supabase/migrations/interactive_lesson_worker_cron.sql).
+// task: 'interactive_lesson' → yalnız etkileşimli ders işi (iş yoksa soru partisine GEÇMEZ). :43/:58
+// çalışmaları bunu gönderir.
+// task: 'question' → doğrudan test sorusu partisi (etkileşimli ders / yazılı önceliğini atlar). :13/:28
+// çalışmaları bunu gönderir (bkz. supabase/migrations/20261210_secondary_worker_split_schedule.sql).
 export async function runQuestionWorker(supabase: Supabase, workerId: QuestionWorkerId = 'primary', task?: unknown) {
   const profile = QUESTION_WORKER_PROFILES[workerId];
 
@@ -51,11 +52,13 @@ export async function runQuestionWorker(supabase: Supabase, workerId: QuestionWo
   // Yazılıya ayrılan worker önce v1 yazılı sorusu eksik konuya bakar; etkileşimli derse ayrılan worker önce
   // ders/ses işine (2026-11-01); iş yoksa ikisi de test partisine geçer.
   const result =
-    task === 'interactive_lesson' && profile.interactiveLesson
-      ? ((await runInteractiveLessonStep(supabase, profile)) ?? { generated: false, reason: 'Etkileşimli ders: sırada iş yok' })
-      : ((profile.yazili ? await runYaziliStep(supabase, profile) : null) ??
-        (profile.interactiveLesson ? await runInteractiveLessonStep(supabase, profile) : null) ??
-        (await runTopicBatchStep(supabase, profile)));
+    task === 'question'
+      ? await runTopicBatchStep(supabase, profile)
+      : task === 'interactive_lesson' && profile.interactiveLesson
+        ? ((await runInteractiveLessonStep(supabase, profile)) ?? { generated: false, reason: 'Etkileşimli ders: sırada iş yok' })
+        : ((profile.yazili ? await runYaziliStep(supabase, profile) : null) ??
+          (profile.interactiveLesson ? await runInteractiveLessonStep(supabase, profile) : null) ??
+          (await runTopicBatchStep(supabase, profile)));
 
   // Tetikleyen (pg_cron) yanıtı beklemiyor — sonucu admin panelinde görünür kılmak için burada
   // logluyoruz (bkz. supabase/migrations/ai_question_draft_worker_runs.sql).
