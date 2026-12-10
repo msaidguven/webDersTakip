@@ -8,7 +8,7 @@
 // geçmiş yazılılarım). Dağılım seçilen konuların öğrenme çıktılarından kurulur.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Caveat } from 'next/font/google';
+import { caveatPenFont as pen } from '@/app/src/lib/appFonts';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft, Camera, Loader2, Minus, MoreHorizontal, PenLine, Plus, Sparkles, X } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';
@@ -21,7 +21,6 @@ import r from '@/app/src/components/robotic/robotic.module.css';
 import paper from '@/app/src/components/yazili/yazili.module.css';
 
 // Kırmızı kalem (puan ve öğretmen notu) için el yazısı; Türkçe harfler latin-ext'te.
-const pen = Caveat({ subsets: ['latin', 'latin-ext'], variable: '--font-yazili-pen', display: 'swap' });
 
 type Item = {
   id: number; points: number; textHtml: string; svg: string | null; svgPosition: 'above' | 'below';

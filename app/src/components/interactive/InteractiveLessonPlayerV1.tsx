@@ -11,7 +11,7 @@
 // Şema: app/src/lib/interactiveLesson/types.ts. Adım durumları üst bileşende tutulur; geri gelince korunur.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Baloo_2 } from 'next/font/google';
+import { balooDisplayFont as display } from '@/app/src/lib/appFonts';
 import { CheckCircle2, ChevronLeft, Loader2, Maximize2, Minimize2, Minus, MonitorPlay, Music, Plus, Volume2, VolumeX, X, XCircle } from 'lucide-react';
 import MathText from '@/app/src/components/MathText';
 import { QuestionSvg } from '@/app/src/components/QuizClient';
@@ -35,7 +35,6 @@ import { trackContentEvent } from '@/app/src/lib/contentUsage';
 import { useAuth } from '@/app/src/context/AuthContext';
 import type { BlankStep, ExploreStep, FindStep, HydratedLesson, LabelStep, NarrativeStep, HydratedStep, LessonPhoto, LessonVisual, MatchStep, MultiStep, SortStep, TrueFalseStep } from '@/app/src/lib/interactiveLesson/types';
 
-const display = Baloo_2({ subsets: ['latin', 'latin-ext'], weight: ['700', '800'] });
 
 type Props = {
   topicId: number;

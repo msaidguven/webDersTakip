@@ -3,7 +3,7 @@
 // Etkileşimli Ders Oynatıcısı v2 — Oyunlaştırılmış, tema dünyalı, dokunsal öğrenme motoru.
 // Mevcut sound.ts, RobotGuide.tsx ve Kavram Avı bileşenleriyle tam entegredir.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Baloo_2 } from 'next/font/google';
+import { balooDisplayFont as display } from '@/app/src/lib/appFonts';
 import { MonitorPlay, Music, Volume2, VolumeX, X } from 'lucide-react';
 import { lessonSound, type LessonSfx } from '@/app/src/lib/interactiveLesson/sound';
 import { trackContentEvent } from '@/app/src/lib/contentUsage';
@@ -27,7 +27,6 @@ import { PoolQuestionGame } from './games/PoolQuestionGame';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
 import s from './v2.module.css';
 
-const display = Baloo_2({ subsets: ['latin', 'latin-ext'], weight: ['600', '700', '800'] });
 
 const GAME_CHIP_LABELS: Record<HydratedV2Step['kind'], string> = {
   story: 'Hikâye',

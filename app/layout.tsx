@@ -1,5 +1,5 @@
 import type { Viewport } from "next";
-import { Inter } from "next/font/google";
+import { interRootFont as inter } from "./src/lib/appFonts";
 import Script from "next/script";
 import "./globals.css";
 import "katex/dist/katex.min.css";
@@ -18,11 +18,6 @@ import { AdSenseLoader } from "./src/components/AdSenseLoader";
 const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
 
 // Site başlığı/açıklaması aktif sınıflardan üretiliyor (bkz. buildSiteMetadata) — sınıf eklendikçe güncel.
 export const generateMetadata = buildSiteMetadata;

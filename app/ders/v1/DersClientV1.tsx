@@ -11,7 +11,11 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { Inter, JetBrains_Mono, Onest } from 'next/font/google';
+import {
+  v1DisplayFont as displayFont,
+  v1BodyFont as bodyFont,
+  v1MonoFont as monoFont,
+} from '@/app/src/lib/appFonts';
 import { usesNewCurriculum } from '@/app/src/lib/curriculumModel';
 import {
   ArrowUp,
@@ -87,12 +91,6 @@ const InteractiveLessonPlayer = dynamic(() => import('@/app/src/components/inter
 const GuestTopicTest = dynamic(() => import('@/app/src/components/questionPlayer/GuestTopicTest'), { ssr: false });
 const SimulationModal = dynamic(() => import('@/app/src/components/SimulationModal'), { ssr: false });
 
-// Başlık yazı tipi Onest (2026-10-23): Space Grotesk'te uzun Türkçe başlıklar zor okunuyordu.
-// Variable font (weight belirtilmeden) kullanılır: hem 500–800 tek dosyada gelir hem Google Fonts
-// v11'in statik weight URL'lerindeki `&` parametresinin Next 16 Turbopack derlemesini kırmasını önler.
-const displayFont = Onest({ subsets: ['latin', 'latin-ext'], variable: '--font-v1-display', display: 'swap' });
-const bodyFont = Inter({ subsets: ['latin', 'latin-ext'], weight: ['400', '500', '600', '700'], variable: '--font-v1-body', display: 'swap' });
-const monoFont = JetBrains_Mono({ subsets: ['latin', 'latin-ext'], weight: ['500', '600'], variable: '--font-v1-mono', display: 'swap' });
 
 const NO_SECTIONS: NonNullable<Content['sections']> = [];
 

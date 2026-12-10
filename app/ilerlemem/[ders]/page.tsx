@@ -11,7 +11,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { notFound, useParams } from 'next/navigation';
 import { useSWRConfig } from 'swr';
-import { Chakra_Petch, Inter, JetBrains_Mono } from 'next/font/google';
+import {
+  roboticDisplayFont as displayFont,
+  roboticBodyFont as bodyFont,
+  roboticMonoFont as monoFont,
+} from '@/app/src/lib/appFonts';
 import { ArrowLeft, BookOpen, Check, ChevronLeft, Loader2, Play } from 'lucide-react';
 import { useAuth } from '../../src/context/AuthContext';
 import { useTopicMastery } from '../../src/hooks/useTopicMastery';
@@ -24,9 +28,6 @@ import { accuracyTone, lessonHref, totalsOf, unitReports, type Totals, type Unit
 import { MASTERY_RULES, weakestTopics, type LessonMastery, type TopicMastery } from '../../src/lib/topicMastery';
 import s from './LessonReport.module.css';
 
-const displayFont = Chakra_Petch({ subsets: ['latin', 'latin-ext'], weight: ['500', '600', '700'], variable: '--font-r-display', display: 'swap' });
-const bodyFont = Inter({ subsets: ['latin', 'latin-ext'], weight: ['400', '500', '600', '700'], variable: '--font-r-body', display: 'swap' });
-const monoFont = JetBrains_Mono({ subsets: ['latin', 'latin-ext'], weight: ['500', '600'], variable: '--font-r-mono', display: 'swap' });
 
 const REFRESH_KEYS = new Set(['topic-mastery', 'review-due']);
 const SEGMENTS = 20;
