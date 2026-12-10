@@ -43,7 +43,7 @@ export async function generateStaticParams(): Promise<Params[]> {
 export default async function SoruBankasiGradePage({ params }: { params: Promise<Params> }) {
   const { sinif } = await params;
   const data = await getSoruBankasiGradeData(sinif);
-  if (!data) notFound();
+  if (!data || !data.hasQuestions) notFound();
 
   const path = buildSoruBankasiGradePath(data.gradeSlug);
 
@@ -76,17 +76,11 @@ export default async function SoruBankasiGradePage({ params }: { params: Promise
           aside={
             <GradeSwitcher
               items={gradesIndex.grades
-                .filter((g) => g.questionCount > 0 || g.slug === data.gradeSlug)
+                .filter((g) => g.questionCount > 0)
                 .map((g) => ({ level: g.level, href: buildSoruBankasiGradePath(g.slug), current: g.slug === data.gradeSlug }))}
             />
           }
         />
-
-        {!data.hasQuestions && (
-          <p className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-800 dark:text-amber-300">
-            Taslak — bu sınıfta henüz soru yok, sayfa şu anda yayında değil, sadece adminler görebiliyor.
-          </p>
-        )}
 
         <section aria-labelledby="dersler" className="mt-6 min-w-0 sm:mt-10">
           <h2 id="dersler" className={`text-xl font-bold tracking-tight text-default uppercase sm:text-2xl ${r.display}`}>Dersler</h2>
@@ -159,7 +153,7 @@ export default async function SoruBankasiGradePage({ params }: { params: Promise
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { sinif } = await params;
   const data = await getSoruBankasiGradeData(sinif);
-  if (!data) return { title: 'Soru Bankası Bulunamadı' };
+  if (!data || !data.hasQuestions) return { title: 'Soru Bankası Bulunamadı', robots: { index: false, follow: false } };
 
   const path = buildSoruBankasiGradePath(data.gradeSlug);
   const canonicalUrl = `${SITE_URL}${path}`;

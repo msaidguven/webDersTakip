@@ -201,6 +201,7 @@ PEDAGOJİK KURALLAR (ASLA İHLAL ETME):
    - "praise": Kavram bulununca çıkacak 1 cümlelik pekiştirici tebrik.
 5. BÖLÜM SONU KONTROLÜ ("checkQuestionIds"):
    - O bölümün havuz listesinden tam 2 adet geçerli soru ID'si seç (her soru en fazla 1 kez kullanılsın).
+   - Havuzda kavram, neden-sonuç ve yorum ölçen sorular varken salt sayı, adet, madde numarası veya tarih ezberi (trivia) soran soruları seçme.
 6. ÖĞRETMEN ANLATIMI ("narration" VE "narrationSteps") VE SESLİ OKUMA KURALLARI:
    - Her anlatım adımına ekrandaki metinden AYRI, sıcak "sen" diliyle konuşan, bilimsel açıdan eksiksiz bir öğretmen anlatımı yaz!
    - V4 oynatıcısı öğretmen anlatımını ekranın altındaki görünür altyazıda sesle eşzamanlı gösterir. Bu nedenle "narration" alanındaki cümleler tek başına anlaşılır, doğal Türkçe olmalı; ses ile ekrandaki öğretmen metni aynı metin olmalıdır. Ekranda görünmeyen ek bilgi veya anlatım yazma.

@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { GradeMetalCard } from '@/app/src/components/GradeMetalCard';
 import { SITE_URL } from '@/app/src/lib/site';
 import { getSoruBankasiGradesIndexData, buildSoruBankasiIndexPath, buildSoruBankasiGradePath, buildSoruBankasiBreadcrumbJsonLd } from '@/app/src/lib/soruBankasiPageData';
-import { getGradeDescription, formatGradeRange } from '@/app/src/lib/homeMapping';
+import { formatGradeRange } from '@/app/src/lib/homeMapping';
 import { SoruBankasiAbout, SoruBankasiHeader, pageInnerCls, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
 import { SoruBankasiStudentGuard } from './SoruBankasiStudentGuard';
 import r from '../src/components/robotic/robotic.module.css';
@@ -27,8 +27,8 @@ export default async function SoruBankasiIndexPage() {
   const data = await getSoruBankasiGradesIndexData();
   const path = buildSoruBankasiIndexPath();
 
-  const gradeRange = formatGradeRange(data.grades.map((g) => g.level));
   const withQuestions = data.grades.filter((g) => g.questionCount > 0);
+  const gradeRange = formatGradeRange(withQuestions.map((g) => g.level));
   const questionCount = withQuestions.reduce((n, g) => n + g.questionCount, 0);
 
   // 2026-10-03 yenilemesi (soru bankası sayfalarının ortak dili). Sınıf kartında soru yoksa
@@ -54,11 +54,11 @@ export default async function SoruBankasiIndexPage() {
         <SoruBankasiStudentGuard>
           <section aria-labelledby="sinifini-sec" className="mt-6 sm:mt-10">
             <h2 id="sinifini-sec" className={`text-xl font-bold tracking-tight text-default uppercase sm:text-2xl ${r.display}`}>Sınıfını seç</h2>
-            {data.grades.length ? (
+            {withQuestions.length ? (
               <div className="mt-4 flex flex-col gap-8">
                 {[
-                  { label: 'Ortaokul', items: data.grades.filter((g) => g.level <= 8) },
-                  { label: 'Lise', items: data.grades.filter((g) => g.level > 8) },
+                  { label: 'Ortaokul', items: withQuestions.filter((g) => g.level <= 8) },
+                  { label: 'Lise', items: withQuestions.filter((g) => g.level > 8) },
                 ].map(({ label, items }) =>
                   items.length === 0 ? null : (
                     <div key={label} className="flex flex-col gap-3">
@@ -72,7 +72,7 @@ export default async function SoruBankasiIndexPage() {
                         {items.map((grade) => (
                           <li key={grade.slug}>
                             <GradeMetalCard href={buildSoruBankasiGradePath(grade.slug)} level={grade.level} title={grade.name}>
-                              {grade.questionCount > 0 ? `${grade.questionCount.toLocaleString('tr-TR')} soru` : getGradeDescription(grade.level)}
+                              {`${grade.questionCount.toLocaleString('tr-TR')} soru`}
                             </GradeMetalCard>
                           </li>
                         ))}

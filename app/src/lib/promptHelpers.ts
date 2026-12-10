@@ -72,6 +72,7 @@ export function buildTestQuestionQualityRules(lessonName: string): string {
     '- Çeldiriciler: dört şık aynı türden (hepsi terim, hepsi sayı ya da hepsi yargı) ve konuyla ilgili, akla yatkın olsun; konu dışı şık yazma. Doğru şık uzunluğu ya da ayrıntısıyla öbürlerinden ayrışmasın; kök cevabı ele vermesin.',
     '- blank: dört seçeneğin her biri boşluğa dil bilgisi bakımından uysun (yalnız doğru seçenek ekiyle uyuyor olmasın).',
     '- Sayı, oran ya da olasılık yalnız gerçekten hesaplanabiliyorsa yazılsın; gündelik olaylara uydurma kesin değer verme (ör. "yarın yağmur yağması %10").',
+    '- Bağlamdan kopuk sayı/istatistik/detay ezberi (trivia) YASAK: sözel ve kavramsal derslerde (Sosyal Bilgiler, Fen Bilimleri, Türkçe, Din Kültürü vb.) metinde geçen rastgele adet, köy/kapı/harf/madde numarası, nüfus rakamı veya ikincil imza yılı ezberletme (ör. "baraj nedeniyle kaç yeni köy kuruldu?", "kaç sınır kapısı vardır?", "Anayasa\'nın kaçıncı maddesi?", "nüfus yoğunluğu kaçtır?"). Sorular kavram, neden-sonuç, yorum ve günlük yaşam uygulaması ölçsün.',
     '- matching: sol öğeler kendi aralarında, sağ öğeler kendi aralarında açıkça farklı olsun; her sol öğenin TEK doğru karşılığı olsun.',
     '- Her soru nesnesine (multiple_choice, blank, matching) "difficulty": 1-5 tam sayı ekle (1-2 hatırlama/tanıma, 3 uygulama/yorum, 4-5 çok adımlı akıl yürütme); sorular zorlukça dengeli dağılsın.',
   ];
