@@ -50,6 +50,11 @@ const RENAMED_TOPICS: [string, string, string][] = [
   ['6-sinif/sosyal-bilgiler/ortak-mirasimiz', 'vii-xiii-yuzyillar-arasinda-islam-medeniyetinin-insanligin-ortak-mirasina-katkilari', SOS6_TURKISTAN],
   ['6-sinif/sosyal-bilgiler/ortak-mirasimiz', 'islamiyet-in-kabuluyle-turklerin-sosyal-ve-kulturel-hayatlarinda-meydana-gelen-degisimler', SOS6_ISLAMIYET],
   ['6-sinif/sosyal-bilgiler/ortak-mirasimiz', 'xi-xiii-yuzyillar-arasinda-meydana-gelen-askeri-mucadelelerin-anadolu-nun-turklesmesi-ve-islamlasmasina-katkilari', SOS6_ISLAMIYET],
+  // 2026-12-10: 9. sınıf Biyoloji eski 4 konudan yeni 10 konuya kalıcı 308 yönlendirmeleri.
+  ['9-sinif/biyoloji/yasam', 'yasam-bilimi-biyoloji', 'biyolojinin-onemi-ve-bilimin-dogasi'],
+  ['9-sinif/biyoloji/yasam', 'temel-bilesenler', 'organik-molekuller'],
+  ['9-sinif/biyoloji/organizasyon', 'hucrenin-organizasyonu', 'hucre-ve-organeller'],
+  ['9-sinif/biyoloji/organizasyon', 'siniflandirma-ve-biyocesitlilik', 'siniflandirma-ve-ikili-adlandirma'],
 ];
 
 // [sınıf/ders, eski ünite slug'ı, yeni ünite slug'ı, konu slug'ı] — konu başka üniteye taşındı (slug aynı).
