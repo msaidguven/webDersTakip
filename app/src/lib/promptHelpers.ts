@@ -58,6 +58,15 @@ export function buildMathNotationGuidance(lessonName: string): string {
 // Matematik dersleri (yazılı dengesi ve test kalite kurallarındaki oran kuralı).
 const MATH_LESSON_KEYWORDS = ['matematik', 'geometri'];
 
+// Formül/hesap içeren fen dersleri (2026-12-11 kullanıcı kararı): oran sabit değil, alt başlığın içeriğine göre
+// %40-70 aralığında AI karar verir; formülsüz/kavramsal alt başlıkta zorla hesap sorusu yazılmaz.
+// Biyoloji bilerek dışarıda (hesap ağırlıklı değil).
+const CALC_SCIENCE_LESSON_KEYWORDS = ['fizik', 'kimya', 'fen bilimleri'];
+
+const CALC_SCIENCE_RULE =
+  '- Hesaplama dengesi: önce verilen kitap içeriğine bak; formül/bağıntı, birim ya da çözülmüş sayısal alıştırma içeriyorsa soruların %40-70\'i somut sayılarla işlem/hesap istesin (içerik ne kadar hesap ağırlıklıysa üst sınıra, ne kadar kavramsalsa alt sınıra yakın seç), kalanı kavram yanılgısı/yorum/neden-sonuç ölçsün. İçerikte formül ya da sayısal bağıntı yoksa (tanım, sınıflandırma, olay/yapı anlatımı) hesap sorusunu ZORLAMA, oran %0-20 olabilir. ' +
+  'Hesap sorularında: yalnız kitaptaki formül/bağıntıyı kullan; kitaptaki çözülmüş alıştırmanın sayılarını aynen kullanma, değiştir; sayılar tutarlı ve sonuç temiz (tam sayı ya da en çok 1-2 ondalık) olsun; g, sin/cos gibi gereken sabitleri kökte ver; birimi kökte ve şıkta yaz; çeldiriciler tipik hata sonuçları olsun (birim/kütle/işaret hatası, toplama yerine çıkarma, formülde eksik terim); çözümü yazmadan önce işlemi kendin yeniden hesaplayıp sonucu doğrula.';
+
 // Test sorusu (çoktan seçmeli / boşluk doldurma / eşleştirme) kalite kuralları — bütün test prompt'larına
 // {test_question_quality_rules} ile girer (2026-10-24 soru denetimi). Sebepleri, mevcut sorularda bulunan hatalar:
 // "Ders kitabındaki bilgilere göre…" kökleri (67 soru), konu dışı çeldiriciler, uydurma olasılıklar ("güneşli günde
@@ -66,6 +75,7 @@ const MATH_LESSON_KEYWORDS = ['matematik', 'geometri'];
 export function buildTestQuestionQualityRules(lessonName: string): string {
   const normalized = normalizeForMatch(lessonName);
   const isMath = MATH_LESSON_KEYWORDS.some((k) => normalized.includes(k));
+  const isCalcScience = CALC_SCIENCE_LESSON_KEYWORDS.some((k) => normalized.includes(k));
   const rules = [
     'Soru kalitesi (MUTLAKA uygula):',
     '- Kaynak atfı YAPMA: kökte ve şıklarda "ders kitabına göre", "kitapta verilen/belirtilen", "bilgi kutusu", "etkinlikte", "okuma parçasında" gibi ifadeler olmasın. Soru kitaptan bağımsız, genel geçer bilgi gibi sorulsun; gereken bilgi kökte verilsin.',
@@ -79,6 +89,7 @@ export function buildTestQuestionQualityRules(lessonName: string): string {
   if (isMath) {
     rules.push('- Matematik: blank sorularının EN AZ %80\'i işlem sonucu istesin; boşluğa gelen cevap bir sayı ya da sonuç olsun (ör. "36 cm uzunluğundaki şeritten 3/4 cm\'lik _____ parça kesilir."). Terim/tanım boşluğu en fazla %20.');
   }
+  if (isCalcScience) rules.push(CALC_SCIENCE_RULE);
   return rules.join('\n');
 }
 
