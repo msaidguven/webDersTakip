@@ -16,6 +16,8 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import MathText from '@/app/src/components/MathText';
+import { QuestionAnswerKeyItem } from '@/app/src/components/QuizClient';
+import type { QuizQuestion } from '@/app/src/lib/quizQuestionTypes';
 import { QUESTION_WORKER_PROFILES, type QuestionWorkerId } from '@/app/src/lib/questionWorkerProfiles';
 
 // Ham metin alanları (textarea/input) düzenlenebilir kalmalı — ama LaTeX içeren bir
@@ -53,6 +55,23 @@ type Draft = {
   gradeName: string;
 };
 
+// Taslak sorusunu öğrencinin soru bankasında gördüğü kartla (QuestionAnswerKeyItem) göstermek için
+// QuizQuestion'a çevirir. SVG henüz üretilmediği için svg_content null; yer tutucu ayrıca yazılır.
+function toStudentQuestion(q: DraftQuestion, idx: number): QuizQuestion {
+  const base = {
+    id: -(idx + 1),
+    question_text: q.question_text,
+    passage: q.passage ?? null,
+    solution_text: q.solution_text ?? null,
+    svg_content: null,
+    svg_position: q.svg_position ?? 'above',
+  };
+  const toOptions = (list: Choice[] | undefined) => (list || []).map((c, i) => ({ id: -(idx + 1) * 100 - i, text: c.text, is_correct: c.is_correct }));
+  return q.type === 'blank'
+    ? { ...base, type: 'blank', options: toOptions(q.options) }
+    : { ...base, type: 'multiple_choice', choices: toOptions(q.choices) };
+}
+
 type WorkerRun = {
   id: number;
   generated: boolean;
@@ -80,6 +99,8 @@ export default function AiQuestionDraftsPanel() {
   const [editableQuestions, setEditableQuestions] = useState<Record<number, DraftQuestion[]>>({});
   const [workerRuns, setWorkerRuns] = useState<WorkerRun[]>([]);
   const [runsOpen, setRunsOpen] = useState(false);
+  // Taslak başına 'Öğrenci görünümü' (salt-okunur, öğrencinin gördüğü kart) açık mı.
+  const [studentViewIds, setStudentViewIds] = useState<Record<number, boolean>>({});
 
   function showNotice(kind: 'success' | 'error', text: string) {
     setNotice({ kind, text });
@@ -307,6 +328,33 @@ export default function AiQuestionDraftsPanel() {
                 <div className="border-t border-border p-4 pt-3 sm:p-6 sm:pt-4">
                 <p className="mb-3 text-xs text-muted-foreground">{new Date(draft.createdAt).toLocaleString('tr-TR')} tarihinde üretildi</p>
 
+                <div className="mb-3 inline-flex rounded-lg border border-border p-0.5 text-xs font-bold">
+                  {[false, true].map((student) => (
+                    <button
+                      key={String(student)}
+                      type="button"
+                      onClick={() => setStudentViewIds((prev) => ({ ...prev, [draft.id]: student }))}
+                      className={`rounded-md px-3 py-1 ${!!studentViewIds[draft.id] === student ? 'bg-indigo-500/20 text-indigo-300' : 'text-muted-foreground'}`}
+                    >
+                      {student ? 'Öğrenci görünümü' : 'Düzenle'}
+                    </button>
+                  ))}
+                </div>
+
+                {studentViewIds[draft.id] ? (
+                  <div className="space-y-4">
+                    {questions.map((q, qIdx) => (
+                      <div key={qIdx} className="space-y-1">
+                        <QuestionAnswerKeyItem question={toStudentQuestion(q, qIdx)} index={qIdx} interactive />
+                        {q.svg_prompt && (
+                          <p className="rounded-lg border border-dashed border-border px-3 py-2 text-[11px] text-muted-foreground">
+                            Şekil ({q.svg_position === 'below' ? 'sorunun altında' : 'sorunun üstünde'}) henüz üretilmedi — SVG tarifi: {q.svg_prompt}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
                 <div className="space-y-3">
                   {questions.map((q, qIdx) => {
                     const key = choiceListKey(q);
@@ -376,6 +424,7 @@ export default function AiQuestionDraftsPanel() {
                     <p className="text-xs text-muted-foreground italic">Tüm sorular silindi — kaydedilecek bir şey kalmadı.</p>
                   )}
                 </div>
+                )}
 
                 <div className="mt-4 flex flex-wrap justify-end gap-2">
                   <button
