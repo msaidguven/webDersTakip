@@ -173,16 +173,29 @@ export default function HomeClient({ initialGrades, stats, gradeSections, topStu
   }
 
   // Misafir anasayfası: v1 (2026-10-19 — tek misafir tasarımı; eski sürümler git geçmişinde).
+  // data-auth-pending="1" iken CSS ile misafir kabuğu gizlenip oturum yüklenene kadar aynı
+  // skeleton gösterilir; böylece giriş yapmış kullanıcı misafir sayfasını hiç görmez ve SSR/ISR korunur.
   return (
-    <GuestHomeV1
-      grades={resolvedGrades}
-      gradeSections={gradeSections}
-      stats={stats}
-      topStudents={topStudents}
-      thisWeek={thisWeek}
-      recentByGrade={recentByGrade}
-      dailyQuestionSets={dailyQuestionSets}
-      upcomingExams={<UpcomingExamsCard exams={Object.values(upcomingExamsByGrade).flat()} />}
-    />
+    <>
+      <div className={`auth-home-pending ${roboticFontVars} ${r.root}`} aria-hidden="true">
+        <main className="px-4 pb-8 pt-4 sm:px-8 sm:pb-16 sm:pt-10">
+          <div className="mx-auto max-w-7xl">
+            <div className={`h-64 animate-pulse rounded-[22px] ${r.panel}`} />
+          </div>
+        </main>
+      </div>
+      <div className="guest-home-shell">
+        <GuestHomeV1
+          grades={resolvedGrades}
+          gradeSections={gradeSections}
+          stats={stats}
+          topStudents={topStudents}
+          thisWeek={thisWeek}
+          recentByGrade={recentByGrade}
+          dailyQuestionSets={dailyQuestionSets}
+          upcomingExams={<UpcomingExamsCard exams={Object.values(upcomingExamsByGrade).flat()} />}
+        />
+      </div>
+    </>
   );
 }

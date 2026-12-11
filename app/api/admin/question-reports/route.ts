@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/app/src/lib/adminAuth';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
-import { revalidateUnitPagesForTopics } from '@/app/src/lib/topicPageRevalidation';
+import { revalidateHomepage, revalidateUnitPagesForTopics } from '@/app/src/lib/topicPageRevalidation';
+import { revalidateYaziliPages } from '@/app/src/lib/yazili/server';
 
 // Öğrencilerin "Hatalı soru bildir" kayıtları (question_reports.sql) — açık bildirimler ve öğrencinin geri
 // yazdığı (awaiting_admin_at) bildirimler soru bazında gruplanır; her bildirimin yazışması da gelir
@@ -220,6 +221,10 @@ export async function POST(request: NextRequest) {
     if (notifyError) console.error('[question-reports] kapanış bildirimi eklenemedi:', notifyError.message);
   }
 
-  if (question.topic_id != null && (action === 'hide' || question.auto_hidden_at)) await revalidateUnitPagesForTopics(supabase, [question.topic_id]);
+  if (action === 'hide' || question.auto_hidden_at) {
+    if (question.topic_id != null) await revalidateUnitPagesForTopics(supabase, [question.topic_id]);
+    revalidateHomepage();
+    revalidateYaziliPages();
+  }
   return NextResponse.json({ ok: true });
 }

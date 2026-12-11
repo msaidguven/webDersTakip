@@ -383,10 +383,9 @@ export default function MufredatOverviewClient({
                           {topics.map((topic, idx) => {
                             const hasContent = topic.hasContent !== false;
                             const rowKey = topic.loId ? `${topic.id}-lo-${topic.loId}` : topic.id;
-                            const loQuery = topic.loId ? `?lo=${topic.loId}` : '';
                             const anchor = topic.sectionAnchor ? `#${topic.sectionAnchor}` : '';
                             const topicHref = gradeSlug && lessonSlug && unit.slug && topic.slug
-                              ? `/${gradeSlug}/${lessonSlug}/${unit.slug}/${topic.slug}${loQuery}${anchor}`
+                              ? `/${gradeSlug}/${lessonSlug}/${unit.slug}/${topic.slug}${anchor}`
                               : null;
                             const isCurrentTopic =
                               topic.weekSpan != null &&

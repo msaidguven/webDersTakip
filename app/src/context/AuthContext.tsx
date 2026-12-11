@@ -142,6 +142,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const viewAs = useViewAs(user?.id);
   const visibleUser = viewAs === 'guest' ? null : user;
 
+  useEffect(() => {
+    if (!loading) {
+      delete document.documentElement.dataset.authPending;
+    }
+  }, [loading]);
+
   return (
     <AuthContext.Provider
       value={{

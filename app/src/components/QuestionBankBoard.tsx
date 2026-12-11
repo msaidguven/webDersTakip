@@ -187,13 +187,6 @@ export default function QuestionBankBoard({
   const { user, supabase } = useAuth();
   const [questions, setQuestions] = useState(initialQuestions);
   const [loFilter, setLoFilter] = useState<number | null>(null);
-  useEffect(() => {
-    if (loFilters.length < 2) return;
-    const raw = Number(new URLSearchParams(window.location.search).get('lo'));
-    if (Number.isInteger(raw) && loFilters.some((f) => f.id === raw)) {
-      setLoFilter(raw);
-    }
-  }, [loFilters]);
   const loQuestionIdSet = useMemo(() => {
     if (loFilter == null) return null;
     const found = loFilters.find((f) => f.id === loFilter);

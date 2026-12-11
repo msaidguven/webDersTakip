@@ -39,8 +39,12 @@ export async function PATCH(request: NextRequest) {
   revalidateHomepage();
   try {
     revalidatePath("/sinif");
+    revalidatePath("/ders-takip-cizelgesi");
     revalidatePath("/sitemap.xml");
-    if (data.slug) revalidatePath(`/${data.slug}`, "layout");
+    if (data.slug) {
+      revalidatePath(`/${data.slug}`, "layout");
+      revalidatePath(`/soru-bankasi/${data.slug}`, "layout");
+    }
   } catch (e) {
     console.error("[grades PATCH] revalidate başarısız:", e);
   }

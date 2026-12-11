@@ -343,12 +343,6 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
   const unitQuestionsHref = unit?.test_question_count && gradeSlug && lessonSlug && unitSlug ? buildSoruBankasiUnitPath(gradeSlug, lessonSlug, unitSlug) : null;
 
   // ---- Kavrama testi ----
-  const [activeLoId, setActiveLoId] = useState<number | null>(null);
-  useEffect(() => {
-    const raw = Number(new URLSearchParams(window.location.search).get('lo'));
-    setActiveLoId(Number.isInteger(raw) && raw > 0 ? raw : null);
-  }, []);
-
   const topicTest = useTopicTest({
     gradeSlug,
     lessonSlug,
@@ -356,12 +350,11 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
     topicSlug: topic?.slug,
     topicId: topic ? Number(topic.id) : null,
     unitId: unit ? Number(unit.id) : null,
-    learningOutcomeId: activeLoId,
   });
   const hasTest = !!topic?.slug && topicTest.status?.poolSize !== 0;
   const topicQuestionsHref =
     hasTest && gradeSlug && lessonSlug && unitSlug && topic?.slug
-      ? `${buildSoruBankasiTopicPath(gradeSlug, lessonSlug, unitSlug, topic.slug)}${activeLoId ? `?lo=${activeLoId}` : ''}`
+      ? buildSoruBankasiTopicPath(gradeSlug, lessonSlug, unitSlug, topic.slug)
       : null;
   const testSize = topicTest.status?.testSize ?? null;
   // Misafir testi soru bankasındakiyle aynı (sıradaki 10 soru, bkz. GuestTopicTest).

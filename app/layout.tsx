@@ -33,7 +33,7 @@ export default function RootLayout({
   // (prefers-color-scheme fallback'i) — kullanıcının 2026-09-22 isteği: site VARSAYILAN
   // olarak her zaman light açılsın, dark sadece ThemeToggle ile bilinçli seçildiğinde
   // (localStorage'a 'dark' yazıldığında) uygulansın.
-  const setThemeScript = `(function(){try{const t=localStorage.getItem('theme');if(t==='dark'){document.documentElement.classList.add('dark')} else {document.documentElement.classList.remove('dark')} }catch(e){} })()`;
+  const setThemeScript = `(function(){try{const t=localStorage.getItem('theme');if(t==='dark'){document.documentElement.classList.add('dark')} else {document.documentElement.classList.remove('dark')} if(/(?:^|;\\s*)sb-[^=]+-auth-token(?:\\.\\d+)?=/.test(document.cookie)){const va=localStorage.getItem('dt-view-as');if(!va||va.indexOf('"role":"guest"')<0){document.documentElement.dataset.authPending='1'}} }catch(e){} })()`;
 
   return (
     <html lang="tr" suppressHydrationWarning>

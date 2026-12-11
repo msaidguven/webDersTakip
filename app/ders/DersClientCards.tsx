@@ -102,7 +102,6 @@ export function useTopicTest({
   topicSlug,
   topicId,
   unitId,
-  learningOutcomeId,
 }: {
   gradeSlug: string | null | undefined;
   lessonSlug: string | null | undefined;
@@ -110,7 +109,6 @@ export function useTopicTest({
   topicSlug: string | null | undefined;
   topicId: number | null | undefined;
   unitId: number | null | undefined;
-  learningOutcomeId?: number | null;
 }) {
   const ready = !!(gradeSlug && lessonSlug && unitSlug && topicSlug && topicId != null && unitId != null);
   const [status, setStatus] = useState<SoruBankasiTestStatus | null>(null);
@@ -143,8 +141,7 @@ export function useTopicTest({
     setLoading(true);
     setError(null);
     try {
-      const loQuery = learningOutcomeId ? `&lo=${learningOutcomeId}` : '';
-      const base = `/api/soru-bankasi/topic-test?gradeSlug=${gradeSlug}&lessonSlug=${lessonSlug}&unitSlug=${unitSlug}&topicSlug=${topicSlug}${loQuery}`;
+      const base = `/api/soru-bankasi/topic-test?gradeSlug=${gradeSlug}&lessonSlug=${lessonSlug}&unitSlug=${unitSlug}&topicSlug=${topicSlug}`;
       const res = await fetch(forceNew ? `${base}&forceNew=1` : base);
       if (!res.ok) throw new Error();
       const data = (await res.json()) as TopicTestData;
@@ -154,7 +151,7 @@ export function useTopicTest({
     } finally {
       setLoading(false);
     }
-  }, [ready, gradeSlug, lessonSlug, unitSlug, topicSlug, learningOutcomeId]);
+  }, [ready, gradeSlug, lessonSlug, unitSlug, topicSlug]);
 
   const closeTest = useCallback(() => {
     setTestData(null);

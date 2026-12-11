@@ -270,7 +270,10 @@ export async function PATCH(request: NextRequest) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   await revalidateUnitPagesForQuestionIds(supabase, ids);
-  if ('is_active' in patch) revalidateYaziliPages();
+  if ('is_active' in patch) {
+    revalidateHomepage();
+    revalidateYaziliPages();
+  }
   return NextResponse.json({ ok: true });
 }
 

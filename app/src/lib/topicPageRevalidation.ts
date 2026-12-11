@@ -26,8 +26,8 @@ async function resolveTopicPaths(supabase: Supabase, topicIds: number[]): Promis
   const uniqueTopicIds = Array.from(new Set(topicIds));
   if (!uniqueTopicIds.length) return [];
 
-  const { data: topics } = await supabase.from('topics').select('slug, unit_id').in('id', uniqueTopicIds);
-  const topicRows = (topics as { slug: string | null; unit_id: number | null }[] | null) || [];
+  const { data: topics } = await supabase.from('topics').select('slug, unit_id, is_archived').in('id', uniqueTopicIds);
+  const topicRows = (topics as { slug: string | null; unit_id: number | null; is_archived?: boolean | null }[] | null) || [];
   const unitIds = Array.from(new Set(topicRows.map((t) => t.unit_id).filter((id): id is number => id != null)));
   if (!unitIds.length) return [];
 
@@ -71,6 +71,7 @@ async function resolveTopicPaths(supabase: Supabase, topicIds: number[]): Promis
     paths.add(`/soru-bankasi/${gradeSlug}/${lessonSlug}`);
     paths.add(`/${gradeSlug}`);
     paths.add(`/soru-bankasi/${gradeSlug}`);
+    if (topic.is_archived) paths.add('/farkli-konular');
   }
   return Array.from(paths);
 }
@@ -109,7 +110,7 @@ async function resolveGradeLessonPaths(
   const gradeSlugById = new Map(((grades as { id: number; slug: string | null }[] | null) || []).map((g) => [g.id, g.slug]));
   const lessonSlugById = new Map(((lessons as { id: number; slug: string | null }[] | null) || []).map((l) => [l.id, l.slug]));
 
-  const paths = new Set<string>();
+  const paths = new Set<string>(['/soru-bankasi']);
   for (const p of uniquePairs) {
     const gradeSlug = gradeSlugById.get(p.gradeId);
     if (!gradeSlug) continue;
@@ -248,6 +249,7 @@ export async function revalidateTopicPagesBySectionIds(supabase: Supabase, secti
 export function revalidateHomepage(): void {
   try {
     revalidatePath('/');
+    revalidatePath('/soru-bankasi');
   } catch (error) {
     console.error('[revalidateHomepage] revalidate başarısız:', error);
   }

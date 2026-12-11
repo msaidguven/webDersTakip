@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/app/src/lib/adminAuth';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
+import { revalidatePath } from '@/app/src/lib/cacheInvalidation';
+import { revalidateHomepage, revalidateTopicPage, revalidateUnitPages } from '@/app/src/lib/topicPageRevalidation';
 
 // Bir konuyu, public URL'ini (Google indeksini) BOZMADAN "arşive taşır" — TYMM müfredatı
 // güncellendiğinde artık hiçbir üniteye karşılığı bulunamayan (bkz.
@@ -105,6 +107,13 @@ export async function POST(request: NextRequest) {
     .update({ unit_id: archiveUnitId, is_archived: true, frozen_unit_slug: frozenUnitSlug || null })
     .eq('id', topic.id);
   if (updateErr) return NextResponse.json({ ok: false, error: updateErr.message }, { status: 500 });
+
+  await Promise.all([
+    revalidateUnitPages(supabase, [currentUnit.id]),
+    revalidateTopicPage(supabase, topic.id),
+  ]);
+  revalidateHomepage();
+  revalidatePath('/farkli-konular');
 
   return NextResponse.json({ ok: true, topicId: topic.id, archiveUnitId, frozenUnitSlug: frozenUnitSlug || null });
 }
