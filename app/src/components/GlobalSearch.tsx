@@ -186,9 +186,9 @@ export function GlobalSearch({ gradeSlug }: { gradeSlug: string | null }) {
         onClick={openModal}
         aria-label="Sitede ara"
         title="Ara (Ctrl+K)"
-        className={`w-9 h-9 sm:w-10 sm:h-10 active:scale-95 ${r.iconBtn}`}
+        className={`w-8 h-8 sm:w-10 sm:h-10 active:scale-95 ${r.iconBtn}`}
       >
-        <Search className="h-[18px] w-[18px]" aria-hidden="true" />
+        <Search className="h-4 w-4 sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
       </button>
 
       {open && (
@@ -310,32 +310,32 @@ export function GlobalSearch({ gradeSlug }: { gradeSlug: string | null }) {
                       return (
                         <li
                           key={item.id}
-                          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl p-2.5 sm:p-3 ${r.item}`}
+                          className={`flex flex-col gap-2.5 rounded-xl p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${r.item}`}
                         >
                           <Link
                             href={primaryHref}
                             onClick={() => handleSelectResult(item.title, primaryHref, results.length)}
-                            className="group flex min-w-0 flex-1 items-center gap-3"
+                            className="group flex min-w-0 w-full items-center gap-3 sm:w-auto sm:flex-1"
                           >
                             <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${r.tint}`}>
                               <KindIcon className={`h-4 w-4 ${r.accent}`} aria-hidden="true" />
                             </span>
                             <span className="min-w-0 flex-1">
-                              <span className={`block truncate text-sm font-bold text-default ${r.groupHoverAccent}`}>
+                              <span className={`block line-clamp-2 text-sm font-bold leading-snug text-default sm:truncate ${r.groupHoverAccent}`}>
                                 {item.title}
                               </span>
-                              <span className="block truncate text-xs text-muted-foreground">
+                              <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                                 {item.subtitle}
                               </span>
                             </span>
                           </Link>
 
-                          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                          <div className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0">
                             {item.topicHref && item.kind !== 'yazili' && (
                               <Link
                                 href={item.topicHref}
                                 onClick={() => handleSelectResult(item.title, item.topicHref!, results.length)}
-                                className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                                className={`inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-lg px-2.5 py-2 text-center text-xs font-bold sm:flex-initial sm:py-1.5 ${r.btnGhost} ${r.btnText}`}
                               >
                                 Konu Anlatımı
                               </Link>
@@ -344,7 +344,7 @@ export function GlobalSearch({ gradeSlug }: { gradeSlug: string | null }) {
                               <Link
                                 href={item.soruHref}
                                 onClick={() => handleSelectResult(item.title, item.soruHref!, results.length)}
-                                className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-bold text-white ${r.btnNeon} ${r.btnText}`}
+                                className={`inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-lg px-2.5 py-2 text-center text-xs font-bold text-white sm:flex-initial sm:py-1.5 ${r.btnNeon} ${r.btnText}`}
                               >
                                 {item.questionCount > 0 ? `Soru Bankası (${item.questionCount})` : 'Soru Bankası'}
                               </Link>
@@ -353,7 +353,7 @@ export function GlobalSearch({ gradeSlug }: { gradeSlug: string | null }) {
                               <Link
                                 href={item.topicHref}
                                 onClick={() => handleSelectResult(item.title, item.topicHref!, results.length)}
-                                className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-bold text-white ${r.btnNeon} ${r.btnText}`}
+                                className={`inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-lg px-2.5 py-2 text-center text-xs font-bold text-white sm:flex-initial sm:py-1.5 ${r.btnNeon} ${r.btnText}`}
                               >
                                 Yazılıyı Gör
                               </Link>

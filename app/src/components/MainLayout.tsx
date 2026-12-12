@@ -141,7 +141,7 @@ export function MainLayout({ children }: MainLayoutProps) {
                 <span className={`text-[15px] sm:text-xl ${r.brandName}`}>
                   Ders Takip
                 </span>
-                <span className={`text-xs sm:text-sm ${r.brandTld}`}>
+                <span className={`hidden sm:inline text-xs sm:text-sm ${r.brandTld}`}>
                   .net
                 </span>
               </div>
