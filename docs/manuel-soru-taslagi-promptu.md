@@ -14,7 +14,7 @@ hatasız hâliyle `ai_question_drafts`'a kaydedip otomatik olarak `questions` ta
 1. Alt başlıkları listele:
    npx tsx scripts/manual-question-draft.ts sections "<konu başlığı parçası>" "<sınıf/ders parçası>"
    Zaten soru veya taslak olan alt başlıkları atla, bana raporla.
-   (Kapsam boşsa: `npx tsx scripts/manual-question-draft.ts next` sıradaki uygun alt başlığı bulur.)
+   (Kapsam boşsa: `npx tsx scripts/manual-question-draft.ts next` AI worker ile çakışmayı önlemek için ilk 2 uygun konuyu atlayıp **+2. (3. sıradaki)** uygun konunun ilk alt başlığını bulur; toplam 3'ten az uygun konu kalmışsa son uygun konuya düşer. İstenirse `--skip=0` ile en öndeki konu da alınabilir.)
 2. Her alt başlık için worker prompt'unu al ve OKU:
    npx tsx scripts/manual-question-draft.ts prompt <sectionId> --out=/tmp/qd/p<sectionId>.md
    Dosya büyük (~30-80 KB, ünitenin tüm kitap metni içeriyor): önce başlık/kazanım/diğer

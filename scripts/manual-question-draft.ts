@@ -1,5 +1,5 @@
 // Soru worker'ının yerine elle (Antigravity/Claude/Gemini) taslak yazmak ve yayınlamak için yardımcı.
-//   npx tsx scripts/manual-question-draft.ts next [--out=dosya]
+//   npx tsx scripts/manual-question-draft.ts next [--skip=2] [--out=dosya]
 //   npx tsx scripts/manual-question-draft.ts sections "<konu>" "<sınıf/ders>"
 //   npx tsx scripts/manual-question-draft.ts prompt <sectionId> [--out=dosya]
 //   npx tsx scripts/manual-question-draft.ts save <sectionId> <json-dosyası> [--model=Ad] [--publish]
@@ -74,13 +74,28 @@ async function publishDraftById(draftId: number) {
 
 async function main() {
   if (mode === 'next') {
-    const { data, error } = await supabase.rpc('find_next_ai_question_draft_section');
+    const skipArg = process.argv.find((x) => x.startsWith('--skip='))?.slice(7);
+    const skipTopics = skipArg !== undefined ? Math.max(0, Math.floor(Number(skipArg))) : 2;
+    if (!Number.isFinite(skipTopics)) throw new Error(`Geçersiz --skip değeri: ${skipArg}`);
+    const { data, error } = await supabase.rpc('find_next_ai_question_draft_topic', { p_skip_topics: skipTopics });
     if (error) throw new Error(error.message);
-    const row = (data as { section_id: number; grade_name: string; lesson_name: string; unit_title: string; topic_title: string; section_heading: string }[])?.[0];
+    const row = (data as {
+      section_id: number;
+      topic_id: number;
+      grade_name: string;
+      lesson_name: string;
+      unit_title: string;
+      topic_title: string;
+      section_heading: string;
+      selected_topic_rank: number;
+      total_candidate_topics: number;
+    }[])?.[0];
     if (!row) return console.log('Uygun alt başlık yok');
     const res = await generateQuestionDraftForSectionId(supabase, row.section_id, QUESTION_WORKER_PROFILES.primary, { dryRun: true });
     const out = process.argv.find((x) => x.startsWith('--out='))?.slice(6);
-    console.log(`SECTION ${row.section_id} | ${row.grade_name} | ${row.lesson_name} | ${row.unit_title} | ${row.topic_title} | ${row.section_heading}`);
+    console.log(
+      `TOPIC ${row.topic_id} (sıra: ${row.selected_topic_rank}/${row.total_candidate_topics}, skip=${skipTopics}) | SECTION ${row.section_id} | ${row.grade_name} | ${row.lesson_name} | ${row.unit_title} | ${row.topic_title} | ${row.section_heading}`
+    );
     if (out) writeFileSync(out, res.prompt ?? res.reason ?? '');
     else console.log(res.prompt ?? res.reason);
     return;
