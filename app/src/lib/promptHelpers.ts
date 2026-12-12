@@ -64,7 +64,7 @@ const MATH_LESSON_KEYWORDS = ['matematik', 'geometri'];
 const CALC_SCIENCE_LESSON_KEYWORDS = ['fizik', 'kimya', 'fen bilimleri'];
 
 const CALC_SCIENCE_RULE =
-  '- Hesaplama dengesi: önce verilen kitap içeriğine bak; formül/bağıntı, birim ya da çözülmüş sayısal alıştırma içeriyorsa soruların %40-70\'i somut sayılarla işlem/hesap istesin (içerik ne kadar hesap ağırlıklıysa üst sınıra, ne kadar kavramsalsa alt sınıra yakın seç), kalanı kavram yanılgısı/yorum/neden-sonuç ölçsün. İçerikte formül ya da sayısal bağıntı yoksa (tanım, sınıflandırma, olay/yapı anlatımı) hesap sorusunu ZORLAMA, oran %0-20 olabilir. ' +
+  '- Hesaplama dengesi: önce verilen kitap içeriğine bak; formül/bağıntı, birim ya da çözülmüş sayısal alıştırma içeriyorsa soruların %40-70\'i somut sayılarla işlem/hesap istesin (içerik hesap ağırlıklıysa, yani birden çok formül ve çözülmüş sayısal alıştırma varsa %60-70 hedefle; karışıksa %40-55; ağırlıkla kavramsalsa alt sınıra yakın seç), kalanı kavram yanılgısı/yorum/neden-sonuç ölçsün. İçerikte formül ya da sayısal bağıntı yoksa (tanım, sınıflandırma, olay/yapı anlatımı) hesap sorusunu ZORLAMA, oran %0-20 olabilir. ' +
   'Hesap sorularında: yalnız kitaptaki formül/bağıntıyı kullan; kitaptaki çözülmüş alıştırmanın sayılarını aynen kullanma, değiştir; sayılar tutarlı ve sonuç temiz (tam sayı ya da en çok 1-2 ondalık) olsun; g, sin/cos gibi gereken sabitleri kökte ver; birimi kökte ve şıkta yaz; çeldiriciler tipik hata sonuçları olsun (birim/kütle/işaret hatası, toplama yerine çıkarma, formülde eksik terim); çözümü yazmadan önce işlemi kendin yeniden hesaplayıp sonucu doğrula.';
 
 // Test sorusu (çoktan seçmeli / boşluk doldurma / eşleştirme) kalite kuralları — bütün test prompt'larına
