@@ -75,7 +75,7 @@ export function MainLayout({ children }: MainLayoutProps) {
 
   // Konu okuma sayfası (DersClient) kendi header'ını göstermiyor; global nav burada kalıyor.
   // Admin paneli ise hâlâ kendi sabit header/footer çerçevesini yönetir.
-  // 4 segmentli diğer rotalar (/soru-bankasi/[sinif]/[ders]/[unite], /yazili-sorulari/[sinif]/[yazili]/[ders])
+  // 4 segmentli diğer rotalar (/soru-bankasi/[sinif]/[ders]/[unite], /yazili-sorulari/[sinif]/[ders]/[yazili])
   // konu okuma sayfası olmadığı için ilk segmentin sınıf slug'ı (\d+-sinif) olması şart.
   const pathSegments = pathname?.split('/').filter(Boolean) ?? [];
   const isTopicContentRoute = pathSegments.length === 4 && GRADE_SEGMENT.test(pathSegments[0]);

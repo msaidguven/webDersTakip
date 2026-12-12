@@ -3,16 +3,16 @@
 import 'server-only';
 import { cache } from 'react';
 import { createAnonClient } from '@/utils/supabase/server-anon';
+import { fetchAllRows } from '@/app/src/lib/fetchAllRows';
 import { TYPE_ID } from '@/app/src/lib/parseMixedQuestions';
 import { examLabel, examSlug, normalizeLoCode, type ExamNo, type ExamTerm } from '@/app/src/lib/yazili/common';
 import { buildPapers, type LoOption, type Paper } from '@/app/src/lib/yazili/papers';
 
 export const YAZILI_INDEX_PATH = '/yazili-sorulari';
-// Adres sırası (2026-11-02, kullanıcı): sınıf → dönem-yazılı → ders. Öğrenci "6. sınıf 1. yazılı" diye düşünür, ders
-// onun altında seçimdir. Eski sınıf → ders → yazılı adresleri next.config.ts'te 308 ile yenisine gider.
-export const yaziliHubPath = (gradeSlug: string, term: ExamTerm, examNo: ExamNo) => `${YAZILI_INDEX_PATH}/${gradeSlug}/${examSlug(term, examNo)}`;
+// Adres sırası: sınıf → ders → yazılı (ör. /yazili-sorulari/5-sinif/din-kulturu-ve-ahlak-bilgisi/1-donem-1-yazili).
+export const yaziliLessonPath = (gradeSlug: string, lessonSlug: string) => `${YAZILI_INDEX_PATH}/${gradeSlug}/${lessonSlug}`;
 export const yaziliExamPath = (gradeSlug: string, lessonSlug: string, term: ExamTerm, examNo: ExamNo) =>
-  `${yaziliHubPath(gradeSlug, term, examNo)}/${lessonSlug}`;
+  `${yaziliLessonPath(gradeSlug, lessonSlug)}/${examSlug(term, examNo)}`;
 
 export function parseExamSlug(slug: string): { term: ExamTerm; examNo: ExamNo } | null {
   const m = slug.match(/^([12])-donem-([12])-yazili$/);
@@ -39,13 +39,18 @@ const SHOW_EXAM_DATES = false;
 async function classicalCounts(topicIds: number[]): Promise<Map<number, number>> {
   const counts = new Map<number, number>();
   if (!topicIds.length) return counts;
-  const { data } = await createAnonClient()
-    .from('questions')
-    .select('topic_id')
-    .in('topic_id', topicIds)
-    .eq('question_type_id', TYPE_ID.classical)
-    .eq('is_active', true);
-  for (const r of (data as { topic_id: number }[] | null) ?? []) counts.set(r.topic_id, (counts.get(r.topic_id) ?? 0) + 1);
+  const supabase = createAnonClient();
+  const rows = await fetchAllRows<{ topic_id: number }>((from, to) =>
+    supabase
+      .from('questions')
+      .select('topic_id')
+      .in('topic_id', topicIds)
+      .eq('question_type_id', TYPE_ID.classical)
+      .eq('is_active', true)
+      .order('id', { ascending: true })
+      .range(from, to)
+  );
+  for (const r of rows) counts.set(r.topic_id, (counts.get(r.topic_id) ?? 0) + 1);
   return counts;
 }
 
@@ -81,39 +86,51 @@ async function fetchLessonClassicalTopics(pairs: { gradeId: number; lessonId: nu
   const lessonIds = [...new Set(pairs.map((p) => p.lessonId))];
   const pairSet = new Set(pairs.map((p) => `${p.gradeId}:${p.lessonId}`));
 
-  const { data: topicRows } = await supabase
-    .from('topics')
-    .select('id, order_no, units!inner(grade_id, lesson_id, order_no)')
-    .eq('is_active', true)
-    .eq('is_archived', false)
-    .in('units.grade_id', gradeIds)
-    .in('units.lesson_id', lessonIds);
-
   type RawTopic = { id: number; order_no: number; units: { grade_id: number; lesson_id: number; order_no: number } };
-  const candidates = ((topicRows as unknown as RawTopic[] | null) ?? []).filter((t) =>
+  const topicRows = await fetchAllRows<RawTopic>((from, to) =>
+    supabase
+      .from('topics')
+      .select('id, order_no, units!inner(grade_id, lesson_id, order_no)')
+      .eq('is_active', true)
+      .eq('is_archived', false)
+      .in('units.grade_id', gradeIds)
+      .in('units.lesson_id', lessonIds)
+      .order('id', { ascending: true })
+      .range(from, to)
+  );
+
+  const candidates = topicRows.filter((t) =>
     pairSet.has(`${t.units.grade_id}:${t.units.lesson_id}`),
   );
   if (!candidates.length) return [];
 
   const candidateIds = candidates.map((c) => c.id);
-  const [{ data: qRows }, { data: owRows }] = await Promise.all([
-    supabase
-      .from('questions')
-      .select('topic_id')
-      .in('topic_id', candidateIds)
-      .eq('question_type_id', TYPE_ID.classical)
-      .eq('is_active', true),
-    supabase
-      .from('outcomes')
-      .select('topic_id, outcome_weeks(start_week, end_week)')
-      .in('topic_id', candidateIds)
-      .eq('is_current', true),
+  type RawOw = { topic_id: number; outcome_weeks: { start_week: number; end_week: number | null }[] };
+  const [qRows, owRows] = await Promise.all([
+    fetchAllRows<{ topic_id: number }>((from, to) =>
+      supabase
+        .from('questions')
+        .select('topic_id')
+        .in('topic_id', candidateIds)
+        .eq('question_type_id', TYPE_ID.classical)
+        .eq('is_active', true)
+        .order('id', { ascending: true })
+        .range(from, to)
+    ),
+    fetchAllRows<RawOw>((from, to) =>
+      supabase
+        .from('outcomes')
+        .select('topic_id, outcome_weeks(start_week, end_week)')
+        .in('topic_id', candidateIds)
+        .eq('is_current', true)
+        .order('id', { ascending: true })
+        .range(from, to)
+    ),
   ]);
 
-  const hasClassical = new Set(((qRows as { topic_id: number }[] | null) ?? []).map((q) => q.topic_id));
+  const hasClassical = new Set(qRows.map((q) => q.topic_id));
   const weeksByTopic = new Map<number, { first: number; last: number }>();
-  type RawOw = { topic_id: number; outcome_weeks: { start_week: number; end_week: number | null }[] };
-  for (const r of (owRows as unknown as RawOw[] | null) ?? []) {
+  for (const r of owRows) {
     if (!hasClassical.has(r.topic_id)) continue;
     for (const w of r.outcome_weeks ?? []) {
       const prev = weeksByTopic.get(r.topic_id);
@@ -183,37 +200,39 @@ export const getYaziliIndex = cache(async function getYaziliIndex() {
     .sort((a, b) => a.order - b.order)
     .map((g) => ({
       ...g,
-      lessons: [...g.lessons.values()].sort((a, b) => a.order - b.order).map((l) => ({ ...l, exams: l.exams.sort(byExam) })),
+      lessons: [...g.lessons.values()]
+        .sort((a, b) => a.order - b.order)
+        .map((l) => ({ ...l, path: yaziliLessonPath(g.slug, l.slug), exams: l.exams.sort(byExam) })),
     }));
 });
 
 export type YaziliIndexGrade = Awaited<ReturnType<typeof getYaziliIndex>>[number];
-export type YaziliHub = {
-  term: ExamTerm; examNo: ExamNo; label: string; slug: string; path: string;
-  lessons: { name: string; slug: string; exam: ExamListItem }[];
-};
 
-// Bir sınıfın dönem-yazılı sayfaları (ara sayfa): her biri o yazılıda yayındaki dersler, ders sırasıyla.
-export function gradeHubs(grade: YaziliIndexGrade): YaziliHub[] {
-  const hubs = new Map<string, YaziliHub>();
-  for (const l of grade.lessons) {
-    for (const e of l.exams) {
-      const slug = examSlug(e.term, e.examNo);
-      const hub = hubs.get(slug) ?? { term: e.term, examNo: e.examNo, label: e.label, slug, path: yaziliHubPath(grade.slug, e.term, e.examNo), lessons: [] };
-      hub.lessons.push({ name: l.name, slug: l.slug, exam: e });
-      hubs.set(slug, hub);
-    }
-  }
-  return [...hubs.values()].sort((a, b) => a.term - b.term || a.examNo - b.examNo);
-}
-
-// /yazili-sorulari/6-sinif/1-donem-1-yazili: sınıf + o yazılının dersleri + sınıfın diğer yazılıları.
-export const getYaziliHub = cache(async function getYaziliHub(gradeSlug: string, slug: string) {
-  const grade = (await getYaziliIndex()).find((g) => g.slug === decodeURIComponent(gradeSlug));
+// /yazili-sorulari/5-sinif/matematik: sınıf + ders + o dersin yazılıları + sınıfın diğer dersleri.
+export const getYaziliLesson = cache(async function getYaziliLesson(gradeSlug: string, lessonSlug: string) {
+  const gSlug = decodeURIComponent(gradeSlug);
+  const lSlug = decodeURIComponent(lessonSlug);
+  const grade = (await getYaziliIndex()).find((g) => g.slug === gSlug);
   if (!grade) return null;
-  const hubs = gradeHubs(grade);
-  const hub = hubs.find((h) => h.slug === slug);
-  return hub ? { gradeName: grade.name, gradeSlug: grade.slug, hub, hubs } : null;
+  const lesson = grade.lessons.find((l) => l.slug === lSlug);
+  if (!lesson) return null;
+  return {
+    gradeName: grade.name,
+    gradeSlug: grade.slug,
+    lessonName: lesson.name,
+    lessonSlug: lesson.slug,
+    lessonPath: lesson.path,
+    exams: lesson.exams,
+    otherLessons: grade.lessons
+      .filter((l) => l.slug !== lesson.slug)
+      .map((l) => ({
+        name: l.name,
+        slug: l.slug,
+        path: l.path,
+        examCount: l.exams.length,
+        questionCount: l.exams.reduce((n, e) => n + e.questionCount, 0),
+      })),
+  };
 });
 
 export type YaziliQuestion = {
@@ -394,6 +413,6 @@ export const getGradeExamsFor = cache(async function getGradeExamsFor(gradeId: n
   const slug = (data as { slug: string } | null)?.slug;
   if (!slug) return [];
   const grade = (await getYaziliIndex()).find((g) => g.slug === slug);
-  // hubPath: birden çok ders varsa bildirim/pencere o yazılının ara sayfasına gider.
-  return (grade?.lessons ?? []).flatMap((l) => l.exams.filter((e) => e.term === term && e.examNo === examNo).map((e) => ({ lesson: l.name, path: e.path, hubPath: yaziliHubPath(slug, term, examNo), national: e.national })));
+  // hubPath: birden çok ders varsa bildirim/pencere yazılı ana sayfasına gider.
+  return (grade?.lessons ?? []).flatMap((l) => l.exams.filter((e) => e.term === term && e.examNo === examNo).map((e) => ({ lesson: l.name, path: e.path, hubPath: YAZILI_INDEX_PATH, national: e.national })));
 });

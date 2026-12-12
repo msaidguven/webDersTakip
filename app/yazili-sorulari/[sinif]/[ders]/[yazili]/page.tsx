@@ -1,4 +1,4 @@
-// /yazili-sorulari/6-sinif/1-donem-1-yazili/matematik — bir yazılının konu konu klasik soruları, cevap
+// /yazili-sorulari/5-sinif/matematik/1-donem-1-yazili — bir yazılının konu konu klasik soruları, cevap
 // anahtarıyla (bkz. docs/yazili-sorulari-plani.md). Sorular herkese açık; cevaplar
 // <details> içinde (JS'siz çalışır, arama motoru da okur). Sorusu olmayan yazılı 404 (ince sayfa üretmeyelim).
 // 2026-11-01 sadeleştirme (kullanıcı): öğrenci alanı tek panel, YaziliStudy — 1) konu seç, 2) yazılı provası çöz |
@@ -11,7 +11,7 @@ import { ArrowLeft } from 'lucide-react';
 import { SITE_URL } from '@/app/src/lib/site';
 import { renderPlainTextMath } from '@/app/src/lib/topicContentV11';
 import { buildSoruBankasiBreadcrumbJsonLd } from '@/app/src/lib/soruBankasiPageData';
-import { getYaziliExam, getYaziliHub, YAZILI_INDEX_PATH } from '@/app/src/lib/yazili/publicData';
+import { getYaziliExam, getYaziliLesson, YAZILI_INDEX_PATH } from '@/app/src/lib/yazili/publicData';
 import { difficultyBand } from '@/app/src/lib/yazili/papers';
 import { SoruBankasiHeader, joinTr, pageInnerCls, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
 import { SoruBankasiNavList } from '@/app/src/components/SoruBankasiNavList';
@@ -20,7 +20,7 @@ import { YaziliSvg } from '@/app/src/components/yazili/YaziliSvg';
 import { YaziliStudy, YAZILI_LIST_CLASS, type StudyQuestionItem } from '@/app/src/components/yazili/YaziliStudy';
 import { HideForTeacher, YaziliTeacherSection } from '@/app/src/components/yazili/YaziliTeacherSection';
 import { YaziliAdminEditProvider, YaziliEditButton } from '@/app/src/components/yazili/YaziliAdminEdit';
-import { YaziliPaperPickerProvider, YaziliPickButton } from '@/app/src/components/yazili/YaziliPaperPickerContext';
+import { YaziliPaperPickerProvider, YaziliPickButton, YaziliSidebarSelectedCard } from '@/app/src/components/yazili/YaziliPaperPickerContext';
 import { OfficialSourceNotice } from '@/app/src/components/OfficialSourceNotice';
 import { usesNewCurriculum } from '@/app/src/lib/curriculumModel';
 import r from '@/app/src/components/robotic/robotic.module.css';
@@ -45,13 +45,13 @@ function MathHtml({ text, className }: { text: string; className?: string }) {
 
 export default async function YaziliExamPage({ params }: { params: Promise<Params> }) {
   const { sinif, ders, yazili } = await params;
-  const [data, hubData] = await Promise.all([getYaziliExam(sinif, ders, yazili), getYaziliHub(sinif, yazili)]);
+  const [data, lessonData] = await Promise.all([getYaziliExam(sinif, ders, yazili), getYaziliLesson(sinif, ders)]);
   if (!data || !data.exam.questionCount) notFound();
 
   const { exam, topics, scenarios, scenarioCount } = data;
-  // Üst sayfa: o sınıfın bu dönem-yazılısı (bütün dersler).
-  const hubName = `${data.gradeName} ${exam.label}`;
-  const hubPath = hubData?.hub.path ?? YAZILI_INDEX_PATH;
+  // Üst sayfa: o sınıfın bu dersi (dersin tüm yazılıları).
+  const lessonHubName = `${data.gradeName} ${data.lessonName}`;
+  const lessonHubPath = lessonData?.lessonPath ?? YAZILI_INDEX_PATH;
   const title = `${data.gradeName} ${data.lessonName} ${exam.label} Soruları`;
   const topicNames = topics.filter((t) => t.inScope !== false && t.questions.length).map((t) => t.title);
   const intro =
@@ -127,8 +127,8 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
       {/* Mobil uygulama üst çubuğu (< 1024px): !sticky (.root > * { position: relative } kuralını geçer) */}
       <div className={`!sticky top-14 z-30 flex items-center gap-3 border-b bg-[color-mix(in_srgb,var(--panel-solid)_90%,transparent)] px-4 py-2.5 backdrop-blur-md sm:top-[4.5rem] sm:px-6 lg:hidden ${r.divider}`}>
         <Link
-          href={hubPath}
-          aria-label={`${hubName} derslerine dön`}
+          href={lessonHubPath}
+          aria-label={`${lessonHubName} yazılılarına dön`}
           className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-transform active:scale-95 ${r.iconBtn}`}
         >
           <ArrowLeft className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -152,8 +152,8 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
             __html: JSON.stringify(
               buildSoruBankasiBreadcrumbJsonLd([
                 { name: 'Yazılı Soruları', path: YAZILI_INDEX_PATH },
-                { name: hubName, path: hubPath },
-                { name: data.lessonName, path: exam.path },
+                { name: lessonHubName, path: lessonHubPath },
+                { name: exam.label, path: exam.path },
               ])
             ).replace(/</g, '\\u003c'),
           }}
@@ -185,7 +185,7 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
         <SoruBankasiHeader
           crumbs={[
             { name: 'Yazılı Soruları', href: YAZILI_INDEX_PATH },
-            { name: hubName, href: hubPath },
+            { name: lessonHubName, href: lessonHubPath },
           ]}
           lessonName={data.lessonName}
           eyebrow="2026-2027 · MEB ortak yazılıya uygun"
@@ -203,17 +203,16 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
           )}
         </SoruBankasiHeader>
 
-        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-x-8">
-          <div className="flex min-w-0 flex-col gap-8">
-            <YaziliAdminEditProvider>
-              <YaziliPaperPickerProvider examId={exam.id} examTitle={defaultPaperTitle} questions={questionSummaries}>
+        <YaziliPaperPickerProvider examId={exam.id} examTitle={defaultPaperTitle} questions={questionSummaries}>
+          <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-x-8">
+            <div className="flex min-w-0 flex-col gap-8">
+              <YaziliAdminEditProvider>
                 <YaziliStudy
                   topics={studyTopics}
                   items={questionItems}
                   exam={{ sinif, ders, yazili, loOptions: data.loOptions, scenarios, scenarioCount: exam.national ? 0 : scenarioCount }}
                 />
-              </YaziliPaperPickerProvider>
-            </YaziliAdminEditProvider>
+              </YaziliAdminEditProvider>
 
             <YaziliTeacherSection>
               <section aria-labelledby="kapsam">
@@ -306,16 +305,18 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
           </div>
 
           <aside className="hidden lg:sticky lg:top-24 lg:flex lg:flex-col lg:gap-4" aria-label="Yazılı gezinmesi">
+            <YaziliSidebarSelectedCard />
             <SoruBankasiNavList
-              id="yazili-dersleri"
-              title={`${hubName} dersleri`}
-              items={(hubData?.hub.lessons ?? []).map((l) => ({
-                key: l.exam.id,
-                href: l.exam.path,
-                label: l.name,
-                meta: `${l.exam.questionCount} soru`,
-                lessonName: l.name,
-                current: l.exam.id === exam.id,
+              id="ders-yazililari"
+              title={`${lessonHubName} yazılıları`}
+              items={(lessonData?.exams ?? []).map((e) => ({
+                key: e.id,
+                href: e.path,
+                label: e.label,
+                meta: `${e.questionCount} soru`,
+                badge: `${e.term}·${e.examNo}`,
+                lessonName: '',
+                current: e.id === exam.id,
                 isPage: true,
               }))}
             />
@@ -327,6 +328,7 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
             </HideForTeacher>
           </aside>
         </div>
+        </YaziliPaperPickerProvider>
       </div>
     </div>
   );

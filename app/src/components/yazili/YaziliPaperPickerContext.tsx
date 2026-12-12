@@ -35,6 +35,7 @@ interface PickerContextValue {
   clearAll: () => void;
   downloadWord: () => Promise<void>;
   examId: number;
+  questionById: Map<number, QuestionSummary>;
 }
 
 const PickerContext = createContext<PickerContextValue | null>(null);
@@ -84,7 +85,9 @@ export function YaziliPaperPickerProvider({
       return;
     }
     let cancelled = false;
-    setLoadingDraft(true);
+    queueMicrotask(() => {
+      if (!cancelled) setLoadingDraft(true);
+    });
     fetch(`/api/ogretmen/yazili/taslak?examId=${examId}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { draft?: { items?: { id: number }[]; title?: string } | null } | null) => {
@@ -196,20 +199,21 @@ export function YaziliPaperPickerProvider({
       clearAll,
       downloadWord,
       examId,
+      questionById,
     }),
-    [enabled, loadingDraft, selectedIds, selectedSet, saveState, downloading, error, drawerOpen, toggleQuestion, removeQuestion, clearAll, downloadWord, examId]
+    [enabled, loadingDraft, selectedIds, selectedSet, saveState, downloading, error, drawerOpen, toggleQuestion, removeQuestion, clearAll, downloadWord, examId, questionById]
   );
 
   return (
     <PickerContext.Provider value={value}>
       {children}
 
-      {/* Öğretmen sabit alt araç çubuğu: en az 1 soru seçildiğinde hem mobilde hem PC'de el altında */}
+      {/* Öğretmen sabit alt araç çubuğu: mobilde (< lg) el altında; masaüstünde sağ sidebar kartı gösterilir */}
       {enabled && selectedIds.length > 0 && (
         <div
           role="region"
           aria-label="Seçilen yazılı soruları"
-          className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-2xl lg:bottom-5"
+          className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-2xl lg:hidden"
         >
           <div className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl p-3 shadow-2xl ${r.panel} ${r.neonBorder}`}>
             <div className="flex min-w-0 items-center gap-2.5 pl-1">
@@ -386,5 +390,100 @@ export function YaziliPickButton({ questionId }: { questionId: number }) {
         </>
       )}
     </button>
+  );
+}
+
+// Masaüstü sağ sidebar kartı: öğretmen/admin en az 1 soru seçtiğinde soru metinleriyle canlı listeyi gösterir.
+export function YaziliSidebarSelectedCard() {
+  const ctx = useYaziliPaperPicker();
+  if (!ctx?.enabled || ctx.selectedIds.length === 0) return null;
+
+  const { selectedIds, questionById, saveState, downloading, error, examId, removeQuestion, clearAll, downloadWord } = ctx;
+
+  return (
+    <section
+      aria-labelledby="sidebar-secilen-sorular"
+      className={`flex flex-col gap-3 rounded-2xl p-4 ${r.panel} ${r.neonBorder}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 id="sidebar-secilen-sorular" className={`text-xs font-extrabold uppercase tracking-wide text-default ${r.display}`}>
+            Seçtiğin sorular ({selectedIds.length})
+          </h2>
+          <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+            {saveState === 'saving' ? (
+              <>
+                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Kaydediliyor…
+              </>
+            ) : saveState === 'error' ? (
+              <span className="text-rose-500">Kaydedilemedi</span>
+            ) : (
+              <>
+                <CloudCheck className="h-3 w-3 text-emerald-500" aria-hidden="true" /> Hesabında kayıtlı
+              </>
+            )}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={clearAll}
+          className="shrink-0 text-[11px] font-semibold text-muted-foreground transition-colors hover:text-rose-500"
+        >
+          Temizle
+        </button>
+      </div>
+
+      <ol className="flex max-h-[38vh] flex-col gap-2 overflow-y-auto pr-0.5">
+        {selectedIds.map((id, idx) => {
+          const q = questionById.get(id);
+          if (!q) return null;
+          return (
+            <li key={id} className={`flex items-start gap-2 rounded-xl p-2.5 ${r.item}`}>
+              <span className={`h-6 w-6 shrink-0 text-[11px] ${r.chipBox}`}>{idx + 1}</span>
+              <div className="min-w-0 flex-1">
+                <span className="block truncate text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {q.topicTitle}
+                </span>
+                <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-default">
+                  <MathText text={q.text} />
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => removeQuestion(id)}
+                aria-label={`${idx + 1}. soruyu çıkar`}
+                className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-500"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      {error && (
+        <p role="alert" className="rounded-lg bg-rose-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-rose-500">
+          {error}
+        </p>
+      )}
+
+      <div className="flex flex-col gap-1.5 pt-0.5">
+        <button
+          type="button"
+          onClick={() => void downloadWord()}
+          disabled={downloading}
+          className={`inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold text-white ${r.btnNeon} ${r.btnText}`}
+        >
+          {downloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <FileText className="h-3.5 w-3.5" aria-hidden="true" />}
+          Word indir (.docx)
+        </button>
+        <Link
+          href={`/ogretmen/yazili?yazili=${examId}`}
+          className={`inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold ${r.btnGhost}`}
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" /> Ayrıntılı düzenle / PDF
+        </Link>
+      </div>
+    </section>
   );
 }

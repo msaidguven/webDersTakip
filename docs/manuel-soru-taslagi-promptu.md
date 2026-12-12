@@ -36,12 +36,18 @@ hatasız hâliyle `ai_question_drafts`'a kaydedip otomatik olarak `questions` ta
    "svg_prompt" alanına KISA DÜZ METİN tarif yaz (ne çizilecek, değerler, etiketler, yön).
    SVG kodu yazma; cevabı veya sonucu şekle yazdırma (bilinmeyen için "?"). Şekil olmadan
    anlaşılmayan sorularda mutlaka svg_prompt ekle; süs için ekleme. svg_position yoksa "above".
-   Şekli kullanıcı sonra "SVG Soruları" listesinden ürettirecek.
+   Şekli kullanıcı sonra "SVG Soruları" listesinden ürettirecek (kullanıcı açıkça "SVG'lerini de çiz"
+   derse `docs/svg-cizim-promptu.md` akışıyla çizip onay kuyruğuna at).
+   *(Soru Çeşitliliği & Kalite Rehberi — zorunlu değil, alt başlık uygun düştükçe uygula:)*
+   - Kök çeşitliliği: Aynı alt başlıkta olumsuz kökleri (*değildir/yanlıştır*) 1 ile sınırlamaya çalış; uygun yerlerde günlük yaşam senaryosu, deney/değişken yorumu (*"X artarsa Y nasıl değişir?"*) veya I–II–III öncüllü kurgulara yer ver.
+   - Tür çeşitliliği: Yalnızca çoktan seçmeliye yığılmak yerine alt başlık uygunsa arada `blank` (boşluk doldurma) veya `matching` (eşleştirme) sorusu da ekle.
+   - Çeldirici kalitesi: Yanlış şıkları mümkün olduğunca o sınıf düzeyindeki bilinen kavram yanılgılarından kur.
+   - Seviye tonu: 5–6. sınıfta kısa ve somut kökler; 8. sınıf (LGS) ve 9–11. sınıfta (TYT/AYT) neden-sonuç ve veri/şekil yorumu tercih et.
 6. **Zorunlu Hata Kontrolü (Denetim):**
    Soruları yazdıktan sonra hemen kaydetme! `app/prompt/37-questions-review.md` (Türkçe dersinde `app/prompt/36-turkce-questions-review.md`) dosyasındaki denetim listesini her soru ve her şık için tek tek uygula:
    - Doğru cevap kitap ve bilimsel bilgiye göre gerçekten doğru mu? Başka bir şık da savunulabilir mi?
    - Sayısal sorularda işlemi sıfırdan çöz; sonuç doğru şıkla birebir aynı mı?
-   - Kapsam/kazanım, anlaşılırlık, çözüm tutarlılığı (`A seçeneğinde` gibi harf atfı yok), SVG gerekliliği, kaynak atfı yasağı, biçim (kalın yazı sadece olumsuz kökte/vurguda, tek `_____`), çeldirici ve dil bilgisi uyumu, `difficulty` (1-5) tutarlı mı?
+   - Kapsam/kazanım, anlaşılırlık ("şıkları kapat" testi: kök şıklara bakmadan ne istendiğini net anlatıyor mu?), çözüm tutarlılığı (`A seçeneğinde` gibi harf atfı yok), SVG gerekliliği, kaynak atfı yasağı, biçim (kalın yazı sadece olumsuz kökte/vurguda, tek `_____`), çeldirici ve dil bilgisi uyumu, `difficulty` (1-5) tutarlı mı?
    Hata bulursan düzelt (ve değiştirdiğin soruyu yeniden kontrol et); düzeltilemeyecek soruyu çıkar.
 7. Soruları JSON olarak `/tmp/qd/s<sectionId>.json` dosyasına yaz:
    `{"ai_model":"Antigravity (Gemini)","questions":[ ...prompt'taki şemaya birebir... ]}`

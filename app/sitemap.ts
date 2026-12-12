@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next';
 import { createPublicClient } from '@/utils/supabase/public';
 import { SITE_URL } from '@/app/src/lib/site';
 import { getQuestionCountsByTopicId } from '@/app/src/lib/questionCounts';
-import { getYaziliIndex, gradeHubs, YAZILI_INDEX_PATH } from '@/app/src/lib/yazili/publicData';
+import { getYaziliIndex, YAZILI_INDEX_PATH } from '@/app/src/lib/yazili/publicData';
 
 // 1 saat ISR önbellek (2026-11-23).
 // NOT: `<lastmod>` bilerek eklenmiyor — topic_contents / questions tabloları sayfa bazında
@@ -298,9 +298,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const yazili = await getYaziliIndex();
     if (yazili.length) entries.push({ url: `${SITE_URL}${YAZILI_INDEX_PATH}`, changeFrequency: 'weekly', priority: 0.8 });
     for (const g of yazili) {
-      for (const h of gradeHubs(g)) {
-        entries.push({ url: `${SITE_URL}${h.path}`, changeFrequency: 'weekly', priority: 0.8 });
-        for (const l of h.lessons) entries.push({ url: `${SITE_URL}${l.exam.path}`, changeFrequency: 'weekly', priority: 0.8 });
+      for (const l of g.lessons) {
+        entries.push({ url: `${SITE_URL}${l.path}`, changeFrequency: 'weekly', priority: 0.8 });
+        for (const e of l.exams) entries.push({ url: `${SITE_URL}${e.path}`, changeFrequency: 'weekly', priority: 0.8 });
       }
     }
   } catch (error) {
