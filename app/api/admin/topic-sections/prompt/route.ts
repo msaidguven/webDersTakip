@@ -8,6 +8,7 @@ import { buildMathNotationGuidance, buildQuestionCountInstruction, buildSvgLesso
 import { computeUnitTopicPacing, buildPacingGuidance } from '@/app/src/lib/topicPacing';
 import { fetchTeacherGuideGuidance } from '@/app/src/lib/teacherGuide/teacherGuideGuidance';
 import { buildRecapCardRules } from '@/app/src/lib/recapCardRules';
+import { fetchTopicContentGoals, formatContentGoals } from '@/app/src/lib/topicBookSection';
 
 type TopicRow = { id: number; title: string; unit_id: number };
 type UnitRow = { id: number; title: string; lesson_id: number; grade_id: number };
@@ -85,6 +86,7 @@ export async function GET(request: NextRequest) {
   // (kullanıcının 2026-09-17 bulduğu tutarsızlık: tek alt başlık akışları eski notebook_markdown
   // şemasında kalmıştı, ayrıca aynı ortak parçadan summary/discussion kuralı da sızıyordu).
   const topicSummaryDiscussionRules = await readFile(path.join(process.cwd(), 'app', 'prompt', '_topic-summary-discussion-rules.md'), 'utf8');
+  const topicHighlightsRules = await readFile(path.join(process.cwd(), 'app', 'prompt', '_topic-highlights-rules.md'), 'utf8').catch(() => '');
 
   const supabase = createServiceClient();
 
@@ -211,7 +213,7 @@ export async function GET(request: NextRequest) {
 
     const templateFile =
       type === 'full_from_synthesis' ? '20-rag-synthesis-full-topic.md'
-        : type === 'full' ? '03-notebooklm-full-topic.md'
+        : type === 'full' ? (lessonSlug === 'turkce' ? '03-notebooklm-turkce-full-topic.md' : '03-notebooklm-full-topic.md')
         : type === 'content_refresh_from_synthesis' ? '23-topic-content-refresh-from-synthesis.md'
         : type === 'content_refresh_notebooklm' ? '24-topic-content-refresh-notebooklm.md'
         : '01-topic-section-plan.md';
@@ -236,12 +238,17 @@ export async function GET(request: NextRequest) {
     const isNotebookTemplate = type === 'full' || type === 'content_refresh_notebooklm';
     const teacherGuideGuidance = await fetchTeacherGuideGuidance(supabase, topicRow.id, isNotebookTemplate ? 'compact' : 'full');
 
-    // 20 numaralı şablon hap bilgi kartını da istiyor (diğerlerinde yer tutucu yok, replace etkisiz).
+    // 20 numaralı şablon ve 03 NotebookLM şablonları hap bilgi kartını + anahtar kavramları da istiyor.
     const recapCardRules = template.includes('{recap_card_rules}') ? await buildRecapCardRules(lessonSlug, gradeName) : '';
+    const topicGoalsText = template.includes('{topic_goals}')
+      ? formatContentGoals(await fetchTopicContentGoals(supabase, topicRow.id))
+      : '';
     const prompt = template
       .replaceAll('{recap_card_rules}', recapCardRules)
       .replaceAll('{explanation_notebook_rules}', explanationNotebookRules)
       .replaceAll('{topic_summary_discussion_rules}', topicSummaryDiscussionRules)
+      .replaceAll('{topic_highlights_rules}', topicHighlightsRules)
+      .replaceAll('{topic_goals}', topicGoalsText)
       .replaceAll('{grade}', gradeName)
       .replaceAll('{lesson}', lessonName)
       .replaceAll('{unit}', unitTitle)

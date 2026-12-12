@@ -2584,7 +2584,37 @@ export function RagOpenNotesList({ topicId }: { topicId: number }) {
   );
 }
 
-export function NotebookPlanModal({
+export // NotebookLM bazen metinlere [1], [2, 3] gibi kaynak atıf numaraları ekler; LaTeX \[...\] bloklarına
+// dokunmadan yalnız köşeli parantezli sayısal atıfları temizler.
+const NOTEBOOK_CITATION_RE = /(?<!\\)[ \t]*\[(?:\d+(?:\s*[-–,]\s*\d+)*)\]/g;
+
+function stripNotebookCitations(text: string): string {
+  return text.replace(NOTEBOOK_CITATION_RE, '');
+}
+
+function countNotebookCitationsInValue(val: unknown): number {
+  if (typeof val === 'string') return (val.match(NOTEBOOK_CITATION_RE) ?? []).length;
+  if (Array.isArray(val)) return val.reduce<number>((sum, item) => sum + countNotebookCitationsInValue(item), 0);
+  if (val && typeof val === 'object') {
+    return Object.values(val as Record<string, unknown>).reduce<number>((sum, v) => sum + countNotebookCitationsInValue(v), 0);
+  }
+  return 0;
+}
+
+function cleanNotebookStringsDeep(val: unknown): unknown {
+  if (typeof val === 'string') return stripNotebookCitations(val);
+  if (Array.isArray(val)) return val.map(cleanNotebookStringsDeep);
+  if (val && typeof val === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+      out[k] = k === 'matched_outcome_codes' || k === 'ai_model' || k === 'heading' ? v : cleanNotebookStringsDeep(v);
+    }
+    return out;
+  }
+  return val;
+}
+
+function NotebookPlanModal({
   topicId,
   onClose,
   onSaved,
@@ -2654,6 +2684,37 @@ export function NotebookPlanModal({
   useEffect(() => {
     fetchExistingSectionsForDiff(topicId).then(setExistingSections);
   }, [topicId]);
+
+  const pastedInspection = useMemo(() => {
+    if (!pasted.trim()) return null;
+    try {
+      const obj = extractJson(pasted) as {
+        sections?: unknown;
+        cover?: { subtitle?: unknown; highlights?: unknown } | null;
+        summary_markdown?: unknown;
+        discussion_prompt_markdown?: unknown;
+      };
+      if (!Array.isArray(obj?.sections) || !obj.sections.length) return null;
+      const secs = obj.sections as Record<string, unknown>[];
+      const missingRecapCount = secs.filter((s) => !s?.recap_card || typeof s.recap_card !== 'object').length;
+      const missingOutcomesCount = secs.filter((s) => !Array.isArray(s?.matched_outcome_codes) || s.matched_outcome_codes.length === 0).length;
+      const highlights = obj.cover && typeof obj.cover === 'object' ? (obj.cover as { highlights?: unknown }).highlights : null;
+      const missingHighlights = !Array.isArray(highlights) || highlights.length === 0;
+      const citationCount =
+        secs.reduce((sum, s) => {
+          const { matched_outcome_codes: _m, heading: _h, ...rest } = s || {};
+          void _m;
+          void _h;
+          return sum + countNotebookCitationsInValue(rest);
+        }, 0) +
+        countNotebookCitationsInValue(obj.cover) +
+        countNotebookCitationsInValue(obj.summary_markdown) +
+        countNotebookCitationsInValue(obj.discussion_prompt_markdown);
+      return { totalSections: secs.length, missingRecapCount, missingOutcomesCount, missingHighlights, citationCount };
+    } catch {
+      return null;
+    }
+  }, [pasted]);
 
   // Yapıştırılan JSON'da AI kendi model adını "ai_model" alanında bildiriyor;
   // geçerli bir JSON olur olmaz bunu otomatik alıp alandaki değeri güncelliyoruz
@@ -2735,9 +2796,11 @@ export function NotebookPlanModal({
       setError('JSON içinde "sections" listesi bulunamadı.');
       return;
     }
-    const parsedCover = parsedObj?.cover && typeof parsedObj.cover === 'object' ? parsedObj.cover : undefined;
-    const parsedSummaryMarkdown = typeof parsedObj?.summary_markdown === 'string' ? parsedObj.summary_markdown : undefined;
-    const parsedDiscussionPromptMarkdown = typeof parsedObj?.discussion_prompt_markdown === 'string' ? parsedObj.discussion_prompt_markdown : undefined;
+    const cleanedSections = cleanNotebookStringsDeep(parsedSections) as Record<string, unknown>[];
+    const parsedCover = parsedObj?.cover && typeof parsedObj.cover === 'object' ? cleanNotebookStringsDeep(parsedObj.cover) : undefined;
+    const parsedSummaryMarkdown = typeof parsedObj?.summary_markdown === 'string' ? stripNotebookCitations(parsedObj.summary_markdown) : undefined;
+    const parsedDiscussionPromptMarkdown =
+      typeof parsedObj?.discussion_prompt_markdown === 'string' ? stripNotebookCitations(parsedObj.discussion_prompt_markdown) : undefined;
 
     // Kaydetmeden ÖNCE mevcut başlıklarla karşılaştır — eşleşmeyen varsa (ki bu, o satırın
     // görsel/diyagramının silineceği anlamına gelir) direkt kaydetmek yerine admin'e göster.
@@ -2753,17 +2816,17 @@ export function NotebookPlanModal({
     }
     setExistingSections(freshExisting);
 
-    const headings = (parsedSections as Record<string, unknown>[]).map((s) => (typeof s.heading === 'string' ? s.heading : ''));
+    const headings = cleanedSections.map((s) => (typeof s.heading === 'string' ? s.heading : ''));
     const diff = computePlanHeadingDiff(freshExisting, headings);
     if (diff.removedSections.length > 0) {
-      setReviewSections(parsedSections as Record<string, unknown>[]);
+      setReviewSections(cleanedSections);
       setReviewCover(parsedCover);
       setReviewSummaryMarkdown(parsedSummaryMarkdown);
       setReviewDiscussionPromptMarkdown(parsedDiscussionPromptMarkdown);
       return;
     }
 
-    doSave(parsedSections, parsedCover, parsedSummaryMarkdown, parsedDiscussionPromptMarkdown);
+    doSave(cleanedSections, parsedCover, parsedSummaryMarkdown, parsedDiscussionPromptMarkdown);
   }
 
   function handleReviewHeadingChange(idx: number, value: string) {
@@ -2817,6 +2880,33 @@ export function NotebookPlanModal({
                 placeholder='{"ai_model": "...", "sections": [{"heading": "...", "explanation_markdown": "...", ...}], "cover": {"subtitle": "..."}}'
                 className="w-full rounded-xl border border-border bg-surface p-3 text-xs text-foreground font-mono resize-none focus:border-[#6c63ff] outline-none"
               />
+              {pastedInspection && (
+                <div className="mt-2 rounded-xl border border-border bg-surface px-3 py-2 text-[11px] space-y-1">
+                  <div className="font-semibold text-foreground">
+                    Algılanan içerik: {pastedInspection.totalSections} alt başlık
+                    {pastedInspection.citationCount > 0 && (
+                      <span className="ml-2 text-sky-400">
+                        · {pastedInspection.citationCount} kaynak atfı ([1], [2]...) kaydederken otomatik temizlenecek
+                      </span>
+                    )}
+                  </div>
+                  {(pastedInspection.missingOutcomesCount > 0 ||
+                    pastedInspection.missingRecapCount > 0 ||
+                    pastedInspection.missingHighlights) && (
+                    <div className="text-amber-300 space-y-0.5">
+                      {pastedInspection.missingOutcomesCount > 0 && (
+                        <p>Uyarı: {pastedInspection.missingOutcomesCount} alt başlıkta kazanım kodu (matched_outcome_codes) boş — soru worker&apos;ı eşleşmeyen alt başlıkları atlar.</p>
+                      )}
+                      {pastedInspection.missingRecapCount > 0 && (
+                        <p>Bilgi: {pastedInspection.missingRecapCount} alt başlıkta hap bilgi kartı (recap_card) yok.</p>
+                      )}
+                      {pastedInspection.missingHighlights && (
+                        <p>Bilgi: Kapak anahtar kavramları (cover.highlights) yok.</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div>
