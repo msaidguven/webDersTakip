@@ -28,6 +28,7 @@ type LessonRow = {
   description: string | null;
   slug: string | null;
   order_no: number | null;
+  school_types: string[] | null;
   question_count?: number | null;
 };
 
@@ -93,7 +94,7 @@ export default function GradePageClient({ gradeSlug, initialGrade = null, initia
         const [{ data: dersler, error: lessonError }, { data: unitRows }] = await Promise.all([
           supabase
             .from('lessons')
-            .select('id, name, icon, description, slug, order_no')
+            .select('id, name, icon, description, slug, order_no, school_types')
             .in('id', ids)
             .eq('is_active', true)
             .order('order_no'),
@@ -123,6 +124,7 @@ export default function GradePageClient({ gradeSlug, initialGrade = null, initia
             unitCount: unitCountByLesson.get(l.id) ?? 0,
             questionCount: l.question_count ?? 0,
             slug: l.slug,
+            schoolTypes: l.school_types ?? null,
           }));
           setLessons(transformed);
         }

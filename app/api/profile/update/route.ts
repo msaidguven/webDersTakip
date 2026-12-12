@@ -3,8 +3,9 @@ import { createClient } from '@/utils/supabase/server';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 import { USERNAME_PATTERN, USERNAME_RULES_MESSAGE } from '@/app/src/lib/username';
 import { parseTeacherSchool } from '@/app/src/lib/teacherSchool';
+import { isHighSchoolType } from '@/app/src/lib/highSchoolType';
 
-const EDITABLE_FIELDS = ['full_name', 'username', 'nickname', 'use_nickname', 'avatar_url', 'grade_id', 'city_id', 'district_id', 'school_id', 'school_name', 'public_profile'] as const;
+const EDITABLE_FIELDS = ['full_name', 'username', 'nickname', 'use_nickname', 'avatar_url', 'grade_id', 'city_id', 'district_id', 'school_id', 'school_name', 'high_school_type', 'public_profile'] as const;
 // Sıralamadaki takma ad (bkz. leaderboard_full_names_and_nickname.sql): harf, rakam, boşluk, . _ -
 const NICKNAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,22}[\p{L}\p{N}]$/u;
 const MAX_TEACHER_LESSONS = 10;
@@ -30,7 +31,7 @@ export async function GET() {
   const service = createServiceClient();
   const { data: profileRow } = await service
     .from('profiles')
-    .select('full_name, username, nickname, use_nickname, avatar_url, grade_id, city_id, district_id, school_id, school_name, role, is_verified, email_verified_at, onboarding_completed, profile_prompt_pending')
+    .select('full_name, username, nickname, use_nickname, avatar_url, grade_id, city_id, district_id, school_id, school_name, high_school_type, role, is_verified, email_verified_at, onboarding_completed, profile_prompt_pending')
     .eq('id', user.id)
     .maybeSingle();
 
@@ -112,6 +113,14 @@ export async function PATCH(request: NextRequest) {
   }
   if ('public_profile' in patch && typeof patch.public_profile !== 'boolean') {
     return NextResponse.json({ error: 'Geçersiz istek' }, { status: 400 });
+  }
+  if ('high_school_type' in patch) {
+    const raw = patch.high_school_type;
+    if (raw === null || raw === '') {
+      patch.high_school_type = null;
+    } else if (!isHighSchoolType(raw)) {
+      return NextResponse.json({ error: 'Geçersiz lise türü' }, { status: 400 });
+    }
   }
 
   // Profilde herhangi bir şeyi kaydeden kullanıcı uyarının amacını yerine getirmiş olur.

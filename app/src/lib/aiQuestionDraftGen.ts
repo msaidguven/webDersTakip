@@ -9,6 +9,7 @@ import { readFile } from 'fs/promises';
 import path from 'path';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { sortOutcomesByWeek } from '@/app/src/lib/outcomeCodes';
+import { formatSchoolTypesBadge } from '@/app/src/lib/highSchoolType';
 import { buildMathNotationGuidance, buildSvgLessonGuidance, buildTestQuestionQualityRules } from '@/app/src/lib/promptHelpers';
 import { generateQuestionsJson } from '@/app/src/lib/geminiQuestionGen';
 import { prettyModelName } from '@/app/src/lib/geminiWorkerProfile';
@@ -135,11 +136,11 @@ ${list}
 async function buildSectionOutcomesText(supabase: Supabase, topicId: number, sectionId: number | null): Promise<string> {
   const { data: outcomesData } = await supabase
     .from('outcomes')
-    .select('id, description, order_index, code')
+    .select('id, description, order_index, code, school_types')
     .eq('topic_id', topicId)
     .eq('is_current', true)
     .order('order_index', { ascending: true });
-  const outcomeRows = (outcomesData as { id: number; description: string; order_index: number | null; code: string | null }[] | null) || [];
+  const outcomeRows = (outcomesData as { id: number; description: string; order_index: number | null; code: string | null; school_types: string[] | null }[] | null) || [];
 
   const outcomeIds = outcomeRows.map((o) => o.id);
   const weekByOutcomeId = new Map<number, number>();
@@ -148,13 +149,17 @@ async function buildSectionOutcomesText(supabase: Supabase, topicId: number, sec
     ((weeksData as { outcome_id: number; start_week: number }[] | null) || []).forEach((w) => weekByOutcomeId.set(w.outcome_id, w.start_week));
   }
   const outcomes = sortOutcomesByWeek(outcomeRows.map((o) => ({ ...o, startWeek: weekByOutcomeId.get(o.id) ?? null })));
+  const formatOutcomeLine = (o: (typeof outcomes)[number]) => {
+    const badge = formatSchoolTypesBadge(o.school_types);
+    return `${o.code || '?'}${badge ? ` [Yalnızca ${badge}]` : ''}) ${o.description}`;
+  };
 
-  if (sectionId == null) return outcomes.length ? outcomes.map((o) => `${o.code || '?'}) ${o.description}`).join('\n') : 'Bu konu için tanımlı kazanım bulunamadı.';
+  if (sectionId == null) return outcomes.length ? outcomes.map(formatOutcomeLine).join('\n') : 'Bu konu için tanımlı kazanım bulunamadı.';
   const { data: linksData } = await supabase.from('topic_content_section_outcomes').select('outcome_id').eq('section_id', sectionId);
   const linkedOutcomeIds = ((linksData as { outcome_id: number }[] | null) || []).map((l) => l.outcome_id);
   const matchedOutcomes = linkedOutcomeIds.length ? outcomes.filter((o) => linkedOutcomeIds.includes(o.id)) : outcomes;
 
-  return matchedOutcomes.length ? matchedOutcomes.map((o) => `${o.code || '?'}) ${o.description}`).join('\n') : 'Bu alt başlık için tanımlı kazanım bulunamadı.';
+  return matchedOutcomes.length ? matchedOutcomes.map(formatOutcomeLine).join('\n') : 'Bu alt başlık için tanımlı kazanım bulunamadı.';
 }
 
 // Ünitenin RAG'a yüklenmiş TÜM kitap içeriği — chunk'lar sadece document_id üzerinden

@@ -8,6 +8,13 @@ import SearchCombobox, { type ComboboxOption } from '@/app/src/components/Search
 import { USERNAME_PATTERN, USERNAME_RULES_MESSAGE, normalizeUsernameInput } from '@/app/src/lib/username';
 import { clearMyProfileCache } from '@/app/src/lib/myProfileClient';
 import type { ProfileRow } from './ProfilClient';
+import {
+  HIGH_SCHOOL_TYPES,
+  HIGH_SCHOOL_TYPE_LABELS,
+  inferHighSchoolTypeFromSchoolName,
+  isHighSchoolGrade,
+  type HighSchoolType,
+} from '@/app/src/lib/highSchoolType';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
 // ==================== KİŞİSEL BİLGİLER ====================
@@ -190,7 +197,7 @@ export function PersonalInfoCard({
 
 // ==================== OKUL BİLGİLERİ ====================
 
-type LookupRow = { id: number; label: string };
+type LookupRow = { id: number; label: string; orderNo?: number | null };
 type SchoolResult = { id: number; name: string; school_type: string };
 
 const SCHOOL_TYPE_LABELS: Record<string, string> = {
@@ -223,16 +230,19 @@ export function SchoolInfoCard({ initialProfile, isTeacher = false }: { initialP
   const [schoolId, setSchoolId] = useState<number | null>(initialProfile?.school_id ?? null);
   const [schoolQuery, setSchoolQuery] = useState(initialProfile?.school_name || '');
   const [schoolResults, setSchoolResults] = useState<SchoolResult[]>([]);
+  const [highSchoolType, setHighSchoolType] = useState<HighSchoolType | ''>(initialProfile?.high_school_type || '');
 
-  const currentGradeName = grades.find((g) => String(g.id) === gradeId)?.label;
+  const currentGrade = grades.find((g) => String(g.id) === gradeId);
+  const currentGradeName = currentGrade?.label;
+  const isHighSchoolSelected = isHighSchoolGrade(currentGrade?.orderNo);
   const currentCityName = cities.find((c) => String(c.id) === cityId)?.label;
   const currentDistrictName = districts.find((d) => String(d.id) === districtId)?.label;
 
   useEffect(() => {
     const supabase = createClient();
     (async () => {
-      const { data: gradesData } = await supabase.from('grades').select('id, name').order('order_no');
-      setGrades(((gradesData as { id: number; name: string }[] | null) || []).map((g) => ({ id: g.id, label: g.name })));
+      const { data: gradesData } = await supabase.from('grades').select('id, name, order_no').order('order_no');
+      setGrades(((gradesData as { id: number; name: string; order_no: number | null }[] | null) || []).map((g) => ({ id: g.id, label: g.name, orderNo: g.order_no })));
       const { data: citiesData } = await supabase.from('cities').select('id, name').order('name');
       setCities(((citiesData as { id: number; name: string }[] | null) || []).map((c) => ({ id: c.id, label: c.name })));
     })();
@@ -311,6 +321,9 @@ export function SchoolInfoCard({ initialProfile, isTeacher = false }: { initialP
   function pickSchool(school: SchoolResult) {
     setSchoolId(school.id);
     setSchoolQuery(school.name);
+    if (school.school_type === 'lise') {
+      setHighSchoolType(inferHighSchoolTypeFromSchoolName(school.name));
+    }
   }
 
   const showNotice = useCallback((kind: 'success' | 'error', text: string) => {
@@ -331,6 +344,7 @@ export function SchoolInfoCard({ initialProfile, isTeacher = false }: { initialP
           district_id: districtId ? Number(districtId) : null,
           school_id: schoolId,
           school_name: schoolQuery.trim() || null,
+          high_school_type: highSchoolType || null,
         },
       }),
     });
@@ -378,6 +392,11 @@ export function SchoolInfoCard({ initialProfile, isTeacher = false }: { initialP
           <span className="px-3 py-1.5 rounded-full text-sm border bg-surface text-muted-foreground border-default flex items-center gap-1.5">
             🏫 {schoolQuery || 'Okul belirtilmemiş'}
           </span>
+          {(isHighSchoolSelected || highSchoolType) && (
+            <span className="px-3 py-1.5 rounded-full text-sm border bg-surface text-muted-foreground border-default flex items-center gap-1.5">
+              🏛️ {highSchoolType ? HIGH_SCHOOL_TYPE_LABELS[highSchoolType] : 'Anadolu Lisesi (Varsayılan)'}
+            </span>
+          )}
         </div>
       ) : (
         <div className="space-y-4">
@@ -434,6 +453,25 @@ export function SchoolInfoCard({ initialProfile, isTeacher = false }: { initialP
               {schoolId ? '✓ Listeden seçildi.' : 'Listede bulamazsanız yazdığınız isim olduğu gibi kaydedilir.'}
             </p>
           </div>
+
+          {(isHighSchoolSelected || isTeacher) && (
+            <div>
+              <label className="block text-muted-foreground text-xs font-medium mb-1.5">Lise Türü</label>
+              <select
+                value={highSchoolType}
+                onChange={(e) => setHighSchoolType((e.target.value as HighSchoolType) || '')}
+                className="w-full px-3 py-2 rounded-xl bg-surface border border-default text-default text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-shadow"
+              >
+                <option value="">Otomatik / Anadolu Lisesi</option>
+                {HIGH_SCHOOL_TYPES.map((t) => (
+                  <option key={t} value={t}>{HIGH_SCHOOL_TYPE_LABELS[t]}</option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground mt-1.5">
+                Lise müfredatındaki ek kazanımlar ve okul türüne özel dersler buna göre filtrelenir.
+              </p>
+            </div>
+          )}
 
           <div className="flex gap-3 pt-1">
             <button onClick={() => setEditing(false)} className="px-4 py-2 rounded-xl bg-surface border border-default text-muted-foreground hover:bg-surface-elevated text-sm font-medium transition-colors">

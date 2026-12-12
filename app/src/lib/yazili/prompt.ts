@@ -12,6 +12,7 @@ import { buildMathClassicalBalanceRules, buildMathNotationGuidance, buildQuestio
 import { TYPE_ID } from '@/app/src/lib/parseMixedQuestions';
 import { TOPIC_QUESTION_TARGET, YAZILI_PROMPT_VERSION } from '@/app/src/lib/yazili/common';
 import { loadTopicOutcomes, type ExamOutcome } from '@/app/src/lib/yazili/server';
+import { formatSchoolTypesBadge, type HighSchoolType } from '@/app/src/lib/highSchoolType';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Supabase = SupabaseClient<any, any, any>;
@@ -97,14 +98,19 @@ export async function loadYaziliTopicInfo(supabase: Supabase, topicId: number): 
 export async function buildYaziliPrompt(
   supabase: Supabase,
   topicId: number,
-  opts: { source: YaziliPromptSource; compact?: boolean }
+  opts: { source: YaziliPromptSource; compact?: boolean; schoolType?: HighSchoolType | null }
 ): Promise<YaziliPromptResult> {
   const topic = await loadYaziliTopicInfo(supabase, topicId);
   if (!topic) return { ok: false, status: 404, code: 'no_topic', error: 'Konu bulunamadı' };
 
-  const outcomes = (await loadTopicOutcomes(supabase, [topicId])).get(topicId) ?? [];
+  const outcomes = (await loadTopicOutcomes(supabase, [topicId], opts.schoolType)).get(topicId) ?? [];
   if (!outcomes.length) return { ok: false, status: 409, code: 'no_outcomes', error: 'Bu konunun güncel kazanımı yok' };
-  const outcomesText = outcomes.map((o) => `${o.key}) ${o.description}`).join('\n');
+  const outcomesText = outcomes
+    .map((o) => {
+      const badge = formatSchoolTypesBadge(o.schoolTypes);
+      return `${o.key}${badge ? ` [Yalnızca ${badge}]` : ''}) ${o.description}`;
+    })
+    .join('\n');
   const { data: loData } = await supabase.from('topic_learning_outcomes').select('code, title').eq('topic_id', topicId).order('order_no');
   const loText = ((loData as { code: string | null; title: string | null }[] | null) ?? [])
     .map((l) => [l.code, l.title].filter(Boolean).join(' '))

@@ -13,6 +13,8 @@ export type Outcome = {
   description: string;
   topicId?: string | number | null;
   code?: string | null;
+  altCodes?: Record<string, string> | null;
+  schoolTypes?: string[] | null;
   learningOutcomeId?: number | null;
   learningOutcome?: { id: number; code: string | null; title: string } | null;
   // Kazanımın işleneceği öğretim haftaları (outcome_weeks); atanmamışsa boş/yok.

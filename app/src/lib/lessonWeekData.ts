@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { markdownToHtml } from '@/app/src/lib/topicContentV11';
 import { normalizeRecapCard, recapCardToHtml, type RecapCardHtml } from '@/app/src/lib/recapCards';
 import { HAND_WRITTEN_LESSON_TOPIC_IDS } from '@/app/src/lib/interactiveLesson/handWritten';
+import { matchesSchoolType, resolveOutcomeCode, type HighSchoolType } from '@/app/src/lib/highSchoolType';
 
 type LearningOutcomeRow = { id: number; code: string | null; title: string };
 type OutcomeRow = {
@@ -10,6 +11,8 @@ type OutcomeRow = {
   topic_id: number;
   order_index: number | null;
   code: string | null;
+  alt_codes: Record<string, string> | null;
+  school_types: string[] | null;
   learning_outcome_id: number | null;
   topic_learning_outcomes: LearningOutcomeRow | LearningOutcomeRow[] | null;
 };
@@ -58,6 +61,8 @@ export type LessonWeekOutcome = {
   topicId: number | null;
   topicTitle: string;
   code: string | null;
+  altCodes?: Record<string, string> | null;
+  schoolTypes?: string[] | null;
   // Gruplama bununla yapılır — learningOutcome (kod/başlık) okunamasa bile gruplar ayrı kalsın.
   learningOutcomeId: number | null;
   learningOutcome: LearningOutcomeRow | null;
@@ -123,8 +128,15 @@ function extractHeroImageAlt(generationMeta: unknown): string | null {
 // başka bir ünitenin arkaplanda ısıtılması) eskisi gibi ünitedeki TÜM konuların tam içeriği
 // çekilir — bu yüzden parametre opsiyonel ve geriye dönük uyumlu.
 // _week: kazanımlar artık haftaya göre süzülmüyor (bkz. aşağıdaki not); imza çağıranlar için korunuyor.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function getLessonWeekData(supabase: SupabaseClient<any, any, any>, unitId: number, _week: number, isAdmin = false, activeTopic?: { id?: number; slug?: string } | null) {
+export async function getLessonWeekData(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: SupabaseClient<any, any, any>,
+  unitId: number,
+  _week: number,
+  isAdmin = false,
+  activeTopic?: { id?: number; slug?: string } | null,
+  highSchoolType?: HighSchoolType | null
+) {
   let topicsQuery = supabase
     .from('topics')
     .select('id, title, slug, order_no, is_archived')
@@ -167,7 +179,7 @@ export async function getLessonWeekData(supabase: SupabaseClient<any, any, any>,
     topicIds.length
       ? supabase
           .from('outcomes')
-          .select('id, description, topic_id, order_index, code, learning_outcome_id, topic_learning_outcomes(id, code, title)')
+          .select('id, description, topic_id, order_index, code, alt_codes, school_types, learning_outcome_id, topic_learning_outcomes(id, code, title)')
           .in('topic_id', topicIds)
           .eq('is_current', true)
           .order('order_index', { ascending: true })
@@ -207,14 +219,18 @@ export async function getLessonWeekData(supabase: SupabaseClient<any, any, any>,
     // TAMAMI kayboluyordu (6. Sosyal "Zaman İçinde Değişen Gruplar ve Roller", 3. haftada). Liste
     // yalnızca konu sayfasındaki "Kazanımlar" kutusunu besliyor; bir konunun sayfası o konunun
     // bütün güncel kazanımlarını göstermeli. Haftalık görünüm /api/lesson-outcomes'tan beslenir.
-    const filtered = allTopicOutcomes;
+    const filtered = highSchoolType === undefined
+      ? allTopicOutcomes
+      : allTopicOutcomes.filter((o) => matchesSchoolType(o.school_types, highSchoolType));
 
     outcomes = filtered.map((o) => ({
       id: o.id,
       description: o.description,
       topicId: o.topic_id,
       topicTitle: topicTitleById.get(o.topic_id) || '',
-      code: o.code?.trim() || null,
+      code: resolveOutcomeCode(o, highSchoolType) || null,
+      altCodes: o.alt_codes ?? null,
+      schoolTypes: o.school_types ?? null,
       learningOutcomeId: o.learning_outcome_id,
       learningOutcome: (Array.isArray(o.topic_learning_outcomes) ? o.topic_learning_outcomes[0] : o.topic_learning_outcomes) ?? null,
     }));

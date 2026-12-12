@@ -90,7 +90,7 @@ export const getSoruBankasiHubData = cache(async function getSoruBankasiHubData(
     { data: lessonGradeRows },
     { data: lessonRows },
     { data: weekRows },
-    { data: recentQuestionRows },
+    recentQuestionRows,
   ] = await Promise.all([
     activeGradeIds.length
       ? supabase.from('lesson_grades').select('lesson_id, grade_id').eq('is_active', true).in('grade_id', activeGradeIds)
@@ -105,17 +105,24 @@ export const getSoruBankasiHubData = cache(async function getSoruBankasiHubData(
       .eq('outcomes.topics.is_archived', false)
       .eq('outcomes.topics.units.is_active', true)
       .eq('outcomes.topics.units.lessons.is_active', true),
-    supabase
-      .from('questions')
-      .select('id, topic_id, topics!inner(id, title, slug, is_active, is_archived, topic_contents(hero_image_url), units!inner(lesson_id, grade_id, slug, is_active, grades(slug, is_active), lessons!inner(name, slug, is_active)))')
-      .eq('is_active', true)
-      .neq('question_type_id', 4)
-      .eq('topics.is_active', true)
-      .eq('topics.is_archived', false)
-      .eq('topics.units.is_active', true)
-      .eq('topics.units.lessons.is_active', true)
-      .order('id', { ascending: false })
-      .limit(350),
+    // Her aktif sınıf için en son eklenen sorulardan ilk 4 benzersiz konuyu çıkarabilmek adına
+    // tek genel havuz yerine sınıf bazlı paralel sorgu atılır (yoksa son 350 soru birkaç sınıfta yoğunlaşabilir).
+    Promise.all(
+      activeGradeIds.map((gradeId) =>
+        supabase
+          .from('questions')
+          .select('id, topic_id, topics!inner(id, title, slug, is_active, is_archived, topic_contents(hero_image_url), units!inner(lesson_id, grade_id, slug, is_active, grades(slug, is_active), lessons!inner(name, slug, is_active)))')
+          .eq('is_active', true)
+          .neq('question_type_id', 4)
+          .eq('topics.is_active', true)
+          .eq('topics.is_archived', false)
+          .eq('topics.units.is_active', true)
+          .eq('topics.units.grade_id', gradeId)
+          .eq('topics.units.lessons.is_active', true)
+          .order('id', { ascending: false })
+          .limit(120),
+      ),
+    ).then((results) => results.flatMap((res) => res.data ?? [])),
   ]);
 
   // Dersleri ve soru sayılarını eşle

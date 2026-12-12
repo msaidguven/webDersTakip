@@ -39,6 +39,7 @@ type LessonRow = {
   description: string | null;
   slug: string | null;
   order_no: number | null;
+  school_types: string[] | null;
 };
 
 function getLessonColor(orderNo: number): string {
@@ -113,7 +114,7 @@ const getGradePageData = cache(async function getGradePageData(gradeSlug: string
     getQuestionCountsByLessonGrade(supabase, ids.map((lessonId) => ({ lessonId, gradeId: gradeData.id })), { activeOnly: true, excludeClassical: true }),
     supabase
       .from('lessons')
-      .select('id, name, icon, description, slug, order_no')
+      .select('id, name, icon, description, slug, order_no, school_types')
       .in('id', ids)
       .eq('is_active', true)
       .order('order_no'),
@@ -135,6 +136,7 @@ const getGradePageData = cache(async function getGradePageData(gradeSlug: string
     unitCount: unitCountByLesson.get(lesson.id) ?? 0,
     questionCount: questionCountByLesson.get(`${lesson.id}:${gradeData.id}`) ?? 0,
     slug: lesson.slug,
+    schoolTypes: lesson.school_types ?? null,
   }));
 
   return { grade, lessons };

@@ -17,6 +17,7 @@ Ayrıca konunun en önemli 4-8 anahtar kavramını/terimini çıkar (JSON'da "co
 {topic_highlights_rules}
 
 SADECE kitapta geçen bilgileri kullan; kitapta olmayan bir bilgi uydurma.
+**Kazanım Sınırı (ZORUNLU):** Yalnızca verilen kazanımların sınırları içinde kal; kazanımda yer almayan ileri düzey matematiksel hesaplamalara veya yalnızca `[Yalnızca Fen Lisesi]` etiketli kazanımlara özgü ek konulara ortak alt başlıklarda girme. Bir kazanım "matematiksel hesaplamalara girilmez" diyorsa yalnızca kavramsal/nitel anlatım yap.
 
 Bağlam: Sınıf {grade} | Ders {lesson} | Ünite {unit} | Konu {topic}
 Kazanımlar:

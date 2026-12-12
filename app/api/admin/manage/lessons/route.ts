@@ -3,6 +3,18 @@ import { requireAdmin } from '@/app/src/lib/adminAuth';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 import { revalidateHomepage } from '@/app/src/lib/topicPageRevalidation';
 import { slugify } from '@/app/src/lib/yillikPlan/importer';
+import { isHighSchoolType, type HighSchoolType } from '@/app/src/lib/highSchoolType';
+
+function parseSchoolTypes(raw: unknown): HighSchoolType[] | null | 'invalid' {
+  if (raw === null || raw === undefined) return null;
+  if (!Array.isArray(raw)) return 'invalid';
+  const valid: HighSchoolType[] = [];
+  for (const item of raw) {
+    if (!isHighSchoolType(item)) return 'invalid';
+    if (!valid.includes(item)) valid.push(item);
+  }
+  return valid.length > 0 ? valid : null;
+}
 
 type GradeRow = {
   id: number;
@@ -20,6 +32,7 @@ type LessonRow = {
   order_no: number | null;
   is_active: boolean;
   slug: string | null;
+  school_types: string[] | null;
 };
 
 type LessonGradeRow = {
@@ -39,7 +52,7 @@ export async function GET() {
 
   const [gradesRes, lessonsRes, lgRes, unitsRes, teachersRes] = await Promise.all([
     supabase.from('grades').select('id, name, order_no, is_active, slug').order('order_no'),
-    supabase.from('lessons').select('id, name, icon, description, order_no, is_active, slug').order('order_no').order('id'),
+    supabase.from('lessons').select('id, name, icon, description, order_no, is_active, slug, school_types').order('order_no').order('id'),
     supabase.from('lesson_grades').select('lesson_id, grade_id, is_active, weekly_hours, tymm_page_url, tymm_verified'),
     supabase.from('units').select('grade_id, lesson_id'),
     supabase.from('teacher_lessons').select('lesson_id'),
@@ -100,6 +113,7 @@ export async function GET() {
     orderNo: l.order_no ?? 0,
     isActive: l.is_active,
     slug: l.slug,
+    schoolTypes: l.school_types ?? null,
     assignedGradeCount: assignedGradeCountByLesson.get(l.id) ?? 0,
     totalUnitCount: unitCountByLesson.get(l.id) ?? 0,
     teacherCount: teacherCountByLesson.get(l.id) ?? 0,
@@ -121,6 +135,7 @@ export async function POST(request: NextRequest) {
     isActive?: unknown;
     gradeIds?: unknown;
     weeklyHours?: unknown;
+    schoolTypes?: unknown;
   } | null;
 
   if (typeof body?.name !== 'string') {
@@ -154,6 +169,11 @@ export async function POST(request: NextRequest) {
     ? Array.from(new Set(body.gradeIds.map(Number).filter((n) => Number.isInteger(n) && n > 0)))
     : [];
 
+  const parsedSchoolTypes = parseSchoolTypes(body.schoolTypes);
+  if (parsedSchoolTypes === 'invalid') {
+    return NextResponse.json({ error: 'Geçersiz okul türü listesi' }, { status: 400 });
+  }
+
   const supabase = createServiceClient();
   const { data: allLessons, error: listErr } = await supabase.from('lessons').select('id, name, slug, order_no');
   if (listErr) return NextResponse.json({ error: listErr.message }, { status: 500 });
@@ -171,7 +191,7 @@ export async function POST(request: NextRequest) {
 
   const { data: created, error: createErr } = await supabase
     .from('lessons')
-    .insert({ name, slug, icon, description, order_no: orderNo, is_active: isActive })
+    .insert({ name, slug, icon, description, order_no: orderNo, is_active: isActive, school_types: parsedSchoolTypes })
     .select('id')
     .single();
   if (createErr || !created) {
@@ -210,6 +230,7 @@ export async function PATCH(request: NextRequest) {
     description?: unknown;
     orderNo?: unknown;
     isActive?: unknown;
+    schoolTypes?: unknown;
   } | null;
 
   const id = Number(body?.id);
@@ -252,6 +273,14 @@ export async function PATCH(request: NextRequest) {
 
   if (typeof body?.isActive === 'boolean') {
     update.is_active = body.isActive;
+  }
+
+  if (body && Object.prototype.hasOwnProperty.call(body, 'schoolTypes')) {
+    const parsedSchoolTypes = parseSchoolTypes(body.schoolTypes);
+    if (parsedSchoolTypes === 'invalid') {
+      return NextResponse.json({ error: 'Geçersiz okul türü listesi' }, { status: 400 });
+    }
+    update.school_types = parsedSchoolTypes;
   }
 
   if (!Object.keys(update).length) {

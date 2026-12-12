@@ -2,6 +2,7 @@ import { readFile } from 'fs/promises';
 import path from 'path';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { attachLearningOutcomeCodes, buildOutcomeKeys, sortOutcomesByWeek } from '@/app/src/lib/outcomeCodes';
+import { formatSchoolTypesBadge } from '@/app/src/lib/highSchoolType';
 import { computeUnitTopicPacing, buildPacingGuidance } from '@/app/src/lib/topicPacing';
 import { fetchTeacherGuideGuidance } from '@/app/src/lib/teacherGuide/teacherGuideGuidance';
 import { generateTopicContentJson } from '@/app/src/lib/geminiContentGen';
@@ -237,7 +238,7 @@ async function generateContentDraftForTopic(
 
   const { data: outcomeRows } = await supabase
     .from('outcomes')
-    .select('id, description, order_index, code, learning_outcome_id')
+    .select('id, description, order_index, code, learning_outcome_id, school_types')
     .eq('topic_id', eligible.topic_id)
     .eq('is_current', true)
     .order('order_index', { ascending: true });
@@ -250,13 +251,18 @@ async function generateContentDraftForTopic(
   const weekByOutcomeId = new Map<number, number>();
   (weeksData || []).forEach((w: { outcome_id: number; start_week: number }) => weekByOutcomeId.set(w.outcome_id, w.start_week));
   const sortedOutcomes = sortOutcomesByWeek(
-    outcomes.map((o: { id: number; description: string; order_index: number | null; code: string | null }) => ({
+    outcomes.map((o: { id: number; description: string; order_index: number | null; code: string | null; school_types?: string[] | null }) => ({
       ...o,
       startWeek: weekByOutcomeId.get(o.id) ?? null,
     }))
   );
   const outcomesText = sortedOutcomes.length
-    ? sortedOutcomes.map((o: { id: number; description: string }) => `${outcomeKeys.get(o.id)}) ${o.description}`).join('\n')
+    ? sortedOutcomes
+        .map((o: { id: number; description: string; school_types?: string[] | null }) => {
+          const badge = formatSchoolTypesBadge(o.school_types);
+          return `${outcomeKeys.get(o.id)}${badge ? ` [Yalnızca ${badge}]` : ''}) ${o.description}`;
+        })
+        .join('\n')
     : 'Bu konu için tanımlı kazanım bulunamadı.';
 
   const pacingMap = await computeUnitTopicPacing(supabase, unitRow.id, eligible.lesson_id, eligible.grade_id);

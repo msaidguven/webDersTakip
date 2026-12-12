@@ -25,8 +25,8 @@ export function GradeMetalCard({ href, level, title, children }: { href: string;
         <ArrowRight className={`h-4 w-4 ${styles.arrow}`} aria-hidden="true" />
       </span>
       <span>
-        <span className="block text-base font-black tracking-tight">{title}</span>
-        {children && <span className={`mt-0.5 block text-[11px] font-bold leading-snug ${styles.meta}`}>{children}</span>}
+        <span className="block text-[15px] font-black tracking-tight">{title}</span>
+        {children && <span className={`mt-0.5 block text-[10.5px] font-bold leading-tight ${styles.meta}`}>{children}</span>}
       </span>
     </Link>
   );

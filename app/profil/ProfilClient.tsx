@@ -25,6 +25,7 @@ import { PublicProfileToggle } from './PublicProfileToggle';
 import { TeacherProfile } from './TeacherProfile';
 import { SchoolPicker, type SchoolValue } from '@/app/src/components/SchoolPicker';
 import { useTopicMastery } from '@/app/src/hooks/useTopicMastery';
+import type { HighSchoolType } from '@/app/src/lib/highSchoolType';
 
 export interface ProfileRow {
   full_name: string | null;
@@ -37,6 +38,7 @@ export interface ProfileRow {
   district_id: number | null;
   school_id: number | null;
   school_name: string | null;
+  high_school_type?: HighSchoolType | null;
   role: 'student' | 'teacher' | 'admin' | null;
   is_verified: boolean | null;
   email_verified_at?: string | null;

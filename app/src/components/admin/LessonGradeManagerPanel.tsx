@@ -1,6 +1,12 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  HIGH_SCHOOL_TYPES,
+  HIGH_SCHOOL_TYPE_SHORT_LABELS,
+  formatSchoolTypesBadge,
+  type HighSchoolType,
+} from '@/app/src/lib/highSchoolType';
 
 type GradeItem = {
   id: number;
@@ -18,6 +24,7 @@ type LessonItem = {
   orderNo: number;
   isActive: boolean;
   slug: string | null;
+  schoolTypes?: HighSchoolType[] | null;
   assignedGradeCount: number;
   totalUnitCount: number;
   teacherCount: number;
@@ -34,6 +41,84 @@ type LessonGradeItem = {
 };
 
 type ViewTab = 'by-grade' | 'matrix' | 'catalog';
+type SchoolScopeSelection = 'unset' | 'all' | HighSchoolType[];
+
+function resolveSchoolTypesPayload(scope: SchoolScopeSelection): HighSchoolType[] | null {
+  return Array.isArray(scope) && scope.length > 0 ? scope : null;
+}
+
+function SchoolTypeSelector({
+  value,
+  onChange,
+  compact = false,
+}: {
+  value: SchoolScopeSelection;
+  onChange: (next: SchoolScopeSelection) => void;
+  compact?: boolean;
+}) {
+  const isUnset = value === 'unset';
+  const isAll = value === 'all';
+  const selectedList = Array.isArray(value) ? value : [];
+
+  const toggleType = (st: HighSchoolType) => {
+    if (selectedList.includes(st)) {
+      const next = selectedList.filter((x) => x !== st);
+      onChange(next.length > 0 ? next : 'unset');
+    } else {
+      onChange([...selectedList, st]);
+    }
+  };
+
+  return (
+    <div
+      className={`rounded-xl border p-3 transition-colors ${
+        isUnset
+          ? 'border-amber-500/60 bg-amber-500/10'
+          : 'border-border bg-accent/30'
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <span className="text-xs font-bold text-foreground">
+          Okul Türü <span className="text-amber-600 dark:text-amber-400">*</span>
+        </span>
+        <span className={`text-[11px] font-medium ${isUnset ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}`}>
+          {isUnset ? 'Zorunlu: birini seçin' : isAll ? 'Tüm okullarda görünür' : `${selectedList.length} okul türü seçili`}
+        </span>
+      </div>
+      <div className={`flex flex-wrap ${compact ? 'gap-1.5' : 'gap-2'}`}>
+        <button
+          type="button"
+          onClick={() => onChange('all')}
+          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+            isAll
+              ? 'bg-indigo-500 text-white border-indigo-500 shadow-sm'
+              : 'bg-background border-border text-foreground hover:bg-accent'
+          }`}
+        >
+          {isAll ? '✓ ' : ''}Tümü (Ortak)
+        </button>
+        {HIGH_SCHOOL_TYPES.map((st) => {
+          const checked = selectedList.includes(st);
+          return (
+            <button
+              type="button"
+              key={st}
+              onClick={() => toggleType(st)}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                checked
+                  ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+                  : 'bg-background border-border text-foreground hover:bg-accent'
+              }`}
+            >
+              {checked ? '✓ ' : ''}
+              {HIGH_SCHOOL_TYPE_SHORT_LABELS[st]}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 const EMOJI_PRESETS = ['📖', '🔢', '🔬', '🌍', '🇬🇧', '🕌', '💻', '📜', '🧬', '⚗️', '⚡', '🎨', '🎵', '⚽', '🧭', '📚'];
 
@@ -53,6 +138,7 @@ export default function LessonGradeManagerPanel() {
   const [quickNewName, setQuickNewName] = useState('');
   const [quickNewIcon, setQuickNewIcon] = useState('📘');
   const [quickNewHours, setQuickNewHours] = useState('');
+  const [quickSchoolScope, setQuickSchoolScope] = useState<SchoolScopeSelection>('unset');
 
   // Detay (haftalık saat & TYMM) düzenleme state
   const [expandedPairKey, setExpandedPairKey] = useState<string | null>(null);
@@ -74,6 +160,7 @@ export default function LessonGradeManagerPanel() {
     isActive: true,
     weeklyHours: '',
     gradeIds: [] as number[],
+    schoolScope: 'unset' as SchoolScopeSelection,
   });
   const [editingLessonId, setEditingLessonId] = useState<number | null>(null);
   const [editForm, setEditForm] = useState({
@@ -83,6 +170,7 @@ export default function LessonGradeManagerPanel() {
     description: '',
     orderNo: '',
     isActive: true,
+    schoolScope: 'all' as SchoolScopeSelection,
   });
 
   const showNotice = useCallback((kind: 'success' | 'error', text: string) => {
@@ -295,7 +383,7 @@ export default function LessonGradeManagerPanel() {
 
   async function quickCreateAndAssign(e: React.FormEvent) {
     e.preventDefault();
-    if (selectedGradeId == null || !quickNewName.trim()) return;
+    if (selectedGradeId == null || !quickNewName.trim() || quickSchoolScope === 'unset') return;
     const key = 'quick-create';
     setBusy(key, true);
     try {
@@ -307,6 +395,7 @@ export default function LessonGradeManagerPanel() {
           icon: quickNewIcon.trim() || null,
           gradeIds: [selectedGradeId],
           weeklyHours: quickNewHours.trim() ? Number(quickNewHours) : null,
+          schoolTypes: resolveSchoolTypesPayload(quickSchoolScope),
         }),
       });
       const data = await res.json();
@@ -316,6 +405,7 @@ export default function LessonGradeManagerPanel() {
       }
       setQuickNewName('');
       setQuickNewHours('');
+      setQuickSchoolScope('unset');
       await loadData();
       showNotice('success', `"${quickNewName.trim()}" oluşturuldu ve ${selectedGrade?.name ?? 'sınıfa'} atandı`);
     } catch {
@@ -392,7 +482,7 @@ export default function LessonGradeManagerPanel() {
 
   async function createCatalogLesson(e: React.FormEvent) {
     e.preventDefault();
-    if (!createForm.name.trim()) return;
+    if (!createForm.name.trim() || createForm.schoolScope === 'unset') return;
     setBusy('catalog-create', true);
     try {
       const res = await fetch('/api/admin/manage/lessons', {
@@ -407,6 +497,7 @@ export default function LessonGradeManagerPanel() {
           isActive: createForm.isActive,
           weeklyHours: createForm.weeklyHours.trim() ? Number(createForm.weeklyHours) : null,
           gradeIds: createForm.gradeIds,
+          schoolTypes: resolveSchoolTypesPayload(createForm.schoolScope),
         }),
       });
       const data = await res.json();
@@ -423,6 +514,7 @@ export default function LessonGradeManagerPanel() {
         isActive: true,
         weeklyHours: '',
         gradeIds: [],
+        schoolScope: 'unset',
       });
       setShowCreateForm(false);
       await loadData();
@@ -443,10 +535,12 @@ export default function LessonGradeManagerPanel() {
       description: lesson.description ?? '',
       orderNo: String(lesson.orderNo),
       isActive: lesson.isActive,
+      schoolScope: lesson.schoolTypes && lesson.schoolTypes.length > 0 ? lesson.schoolTypes : 'all',
     });
   }
 
   async function saveEditLesson(lessonId: number) {
+    if (editForm.schoolScope === 'unset') return;
     const key = `edit-lesson:${lessonId}`;
     setBusy(key, true);
     try {
@@ -461,6 +555,7 @@ export default function LessonGradeManagerPanel() {
           description: editForm.description.trim() || null,
           orderNo: Number(editForm.orderNo),
           isActive: editForm.isActive,
+          schoolTypes: resolveSchoolTypesPayload(editForm.schoolScope),
         }),
       });
       const data = await res.json();
@@ -927,9 +1022,11 @@ export default function LessonGradeManagerPanel() {
                     className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm text-foreground"
                   />
 
+                  <SchoolTypeSelector value={quickSchoolScope} onChange={setQuickSchoolScope} compact />
+
                   <button
                     type="submit"
-                    disabled={busyKeys.has('quick-create') || !quickNewName.trim()}
+                    disabled={busyKeys.has('quick-create') || !quickNewName.trim() || quickSchoolScope === 'unset'}
                     className="w-full py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50"
                   >
                     {busyKeys.has('quick-create') ? 'Ekleniyor...' : `Oluştur ve ${selectedGrade.name} Sınıfına Ata`}
@@ -1207,6 +1304,11 @@ export default function LessonGradeManagerPanel() {
                 </div>
               </div>
 
+              <SchoolTypeSelector
+                value={createForm.schoolScope}
+                onChange={(next) => setCreateForm((p) => ({ ...p, schoolScope: next }))}
+              />
+
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -1217,7 +1319,7 @@ export default function LessonGradeManagerPanel() {
                 </button>
                 <button
                   type="submit"
-                  disabled={busyKeys.has('catalog-create') || !createForm.name.trim()}
+                  disabled={busyKeys.has('catalog-create') || !createForm.name.trim() || createForm.schoolScope === 'unset'}
                   className="px-5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs sm:text-sm font-semibold disabled:opacity-50"
                 >
                   {busyKeys.has('catalog-create') ? 'Kaydediliyor...' : 'Dersi Oluştur'}
@@ -1290,6 +1392,12 @@ export default function LessonGradeManagerPanel() {
                         </div>
                       </div>
 
+                      <SchoolTypeSelector
+                        value={editForm.schoolScope}
+                        onChange={(next) => setEditForm((p) => ({ ...p, schoolScope: next }))}
+                        compact
+                      />
+
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <label className="inline-flex items-center gap-2 text-xs text-foreground cursor-pointer">
                           <input
@@ -1308,7 +1416,7 @@ export default function LessonGradeManagerPanel() {
                             İptal
                           </button>
                           <button
-                            disabled={busyKeys.has(`edit-lesson:${lesson.id}`)}
+                            disabled={busyKeys.has(`edit-lesson:${lesson.id}`) || editForm.schoolScope === 'unset'}
                             onClick={() => saveEditLesson(lesson.id)}
                             className="px-4 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-semibold disabled:opacity-50"
                           >
@@ -1327,6 +1435,11 @@ export default function LessonGradeManagerPanel() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-xs font-mono text-muted-foreground">#{lesson.orderNo}</span>
                             <span className="font-semibold text-sm sm:text-base text-foreground">{lesson.name}</span>
+                            {formatSchoolTypesBadge(lesson.schoolTypes) && (
+                              <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium">
+                                {formatSchoolTypesBadge(lesson.schoolTypes)}
+                              </span>
+                            )}
                             {!lesson.isActive && (
                               <span className="text-[11px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
                                 Pasif

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { matchesSchoolType, type HighSchoolType } from '@/app/src/lib/highSchoolType';
 
 export type TopicPacingInfo = {
   topicId: number;
@@ -11,7 +12,7 @@ export type TopicPacingInfo = {
 };
 
 type TopicRow = { id: number };
-type OutcomeRow = { id: number; topic_id: number };
+type OutcomeRow = { id: number; topic_id: number; school_types?: string[] | null };
 type OutcomeWeekRow = { outcome_id: number; start_week: number; end_week: number };
 type TeacherGuideNoteRow = { topic_id: number; recommended_hours: number | null };
 
@@ -49,7 +50,8 @@ export async function computeUnitTopicPacing(
   supabase: SupabaseClient,
   unitId: number,
   lessonId: number,
-  gradeId: number
+  gradeId: number,
+  highSchoolType?: HighSchoolType | null
 ): Promise<Map<number, TopicPacingInfo>> {
   const result = new Map<number, TopicPacingInfo>();
 
@@ -57,8 +59,12 @@ export async function computeUnitTopicPacing(
   const topicIds = ((topicsData as TopicRow[] | null) || []).map((t) => t.id);
   if (topicIds.length < 2) return result;
 
-  const { data: outcomesData } = await supabase.from('outcomes').select('id, topic_id').in('topic_id', topicIds).eq('is_current', true);
-  const outcomes = (outcomesData as OutcomeRow[] | null) || [];
+  const { data: outcomesData } = await supabase.from('outcomes').select('id, topic_id, school_types').in('topic_id', topicIds).eq('is_current', true);
+  const rawOutcomes = (outcomesData as OutcomeRow[] | null) || [];
+  const outcomes =
+    highSchoolType === undefined
+      ? rawOutcomes
+      : rawOutcomes.filter((o) => matchesSchoolType(o.school_types, highSchoolType));
   if (!outcomes.length) return result;
 
   const topicIdByOutcomeId = new Map(outcomes.map((o) => [o.id, o.topic_id]));

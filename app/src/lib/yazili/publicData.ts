@@ -219,6 +219,7 @@ export const getYaziliHub = cache(async function getYaziliHub(gradeSlug: string,
 export type YaziliQuestion = {
   id: number; text: string; svgContent: string | null; svgPosition: 'above' | 'below';
   modelAnswer: string; keyTerms: string[]; rubric: string | null; difficulty: number | null; loCode: string | null;
+  schoolTypes?: string[] | null;
   /** Cevap anahtarındaki doğru çizim (çizim isteyen sorular); yoksa null. */
   answerSvgContent: string | null;
   /** Yazılı prompt sürümü (0 eski, 1 güncel); havuzda güncel sürüm önce gelir. */
@@ -291,12 +292,14 @@ export const getYaziliExam = cache(async function getYaziliExam(gradeSlug: strin
   // Sorunun öğrenme çıktısı: bağlı kazanımın learning_outcome_id'si → kod (kağıtlar bu düzeyde kurulur).
   const outcomeIds = [...new Set(questions.flatMap((q) => q.question_outcomes.map((o) => o.outcome_id)))];
   const { data: outcomeData } = outcomeIds.length
-    ? await supabase.from('outcomes').select('id, learning_outcome_id').in('id', outcomeIds)
+    ? await supabase.from('outcomes').select('id, learning_outcome_id, school_types').in('id', outcomeIds)
     : { data: [] };
-  const loIds = [...new Set(((outcomeData as { learning_outcome_id: number | null }[] | null) ?? []).map((o) => o.learning_outcome_id).filter((x): x is number => x != null))];
+  const typedOutcomeData = (outcomeData as { id: number; learning_outcome_id: number | null; school_types: string[] | null }[] | null) ?? [];
+  const loIds = [...new Set(typedOutcomeData.map((o) => o.learning_outcome_id).filter((x): x is number => x != null))];
   const { data: loRows } = loIds.length ? await supabase.from('topic_learning_outcomes').select('id, code').in('id', loIds) : { data: [] };
   const loCodeById = new Map(((loRows as { id: number; code: string | null }[] | null) ?? []).map((l) => [l.id, l.code ? normalizeLoCode(l.code) : null]));
-  const loCodeByOutcome = new Map(((outcomeData as { id: number; learning_outcome_id: number | null }[] | null) ?? []).map((o) => [o.id, o.learning_outcome_id != null ? loCodeById.get(o.learning_outcome_id) ?? null : null]));
+  const loCodeByOutcome = new Map(typedOutcomeData.map((o) => [o.id, o.learning_outcome_id != null ? loCodeById.get(o.learning_outcome_id) ?? null : null]));
+  const schoolTypesByOutcome = new Map(typedOutcomeData.map((o) => [o.id, o.school_types ?? null]));
   const loByTopic = new Map<number, string[]>();
   const loTitle = new Map<string, string>();
   for (const r of (loData as { topic_id: number; code: string | null; title: string | null }[] | null) ?? []) {
@@ -331,6 +334,12 @@ export const getYaziliExam = cache(async function getYaziliExam(gradeSlug: strin
           loCode:
             q.question_outcomes.map((o) => loCodeByOutcome.get(o.outcome_id)).find((c): c is string => !!c) ??
             ((loByTopic.get(id) ?? []).length === 1 ? loByTopic.get(id)![0] : null),
+          schoolTypes: (() => {
+            if (!q.question_outcomes.length) return null;
+            const lists = q.question_outcomes.map((o) => schoolTypesByOutcome.get(o.outcome_id) ?? null);
+            if (lists.some((st) => !st || st.length === 0)) return null;
+            return [...new Set(lists.flatMap((st) => st!))];
+          })(),
         })),
     }));
 

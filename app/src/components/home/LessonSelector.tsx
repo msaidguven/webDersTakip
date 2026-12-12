@@ -2,7 +2,7 @@
 
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, BookOpenCheck, ChevronRight, FileText, Layers } from 'lucide-react';
 import { Grade, Lesson } from '../../models/homeTypes';
@@ -13,6 +13,15 @@ import { GradeSwitcher } from '@/app/src/components/GradeSwitcher';
 import { BottomSheet } from '@/app/src/components/ui/BottomSheet';
 import { SubjectIcon } from '@/app/src/components/home/SubjectIcon';
 import { isClientAdmin } from '@/app/src/lib/clientSession';
+import {
+  HIGH_SCHOOL_TYPES,
+  HIGH_SCHOOL_TYPE_SHORT_LABELS,
+  formatSchoolTypesBadge,
+  isHighSchoolGrade,
+  isHighSchoolType,
+  matchesSchoolType,
+  type HighSchoolType,
+} from '@/app/src/lib/highSchoolType';
 
 export type GradeLink = { level: number; slug: string };
 
@@ -188,7 +197,38 @@ function UnitPanel({
 export function LessonSelector({ grade, lessons, gradeLinks = [], isLoading, error, onBack }: LessonSelectorProps) {
   const { byLessonId, loadingLessonIds, ensureLoaded } = useLessonUnits();
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
-  const activeLesson = lessons.find((l) => l.id === activeLessonId) ?? null;
+  const [selectedSchoolType, setSelectedSchoolType] = useState<HighSchoolType | null>(null);
+  const showHighSchoolFilter = isHighSchoolGrade(grade.level);
+
+  useEffect(() => {
+    if (!showHighSchoolFilter) return;
+    try {
+      const saved = window.localStorage.getItem('webderstakip:highSchoolType');
+      if (isHighSchoolType(saved)) {
+        const timer = window.setTimeout(() => setSelectedSchoolType(saved), 0);
+        return () => window.clearTimeout(timer);
+      }
+    } catch {
+      // localStorage erişilemezse Tümü modunda kal
+    }
+  }, [showHighSchoolFilter]);
+
+  const activeSchoolType = showHighSchoolFilter ? selectedSchoolType : null;
+
+  const handleSelectSchoolType = (next: HighSchoolType | null) => {
+    setSelectedSchoolType(next);
+    try {
+      if (next) window.localStorage.setItem('webderstakip:highSchoolType', next);
+      else window.localStorage.removeItem('webderstakip:highSchoolType');
+    } catch {
+      // yoksay
+    }
+  };
+
+  const visibleLessons = showHighSchoolFilter
+    ? lessons.filter((l) => matchesSchoolType(l.schoolTypes, activeSchoolType, { includeAllWhenNull: true }))
+    : lessons;
+  const activeLesson = visibleLessons.find((l) => l.id === activeLessonId) ?? lessons.find((l) => l.id === activeLessonId) ?? null;
 
   const openUnits = (lessonId: string) => {
     setActiveLessonId(lessonId);
@@ -292,19 +332,53 @@ export function LessonSelector({ grade, lessons, gradeLinks = [], isLoading, err
       ) : (
         <>
           <section aria-labelledby="sinif-dersleri-baslik">
+            {showHighSchoolFilter && (
+              <div className="mb-3 flex flex-wrap items-center gap-1.5 sm:mb-4" role="group" aria-label="Lise türü filtresi">
+                <span className={`mr-1 text-xs font-semibold ${r.muted}`}>Lise türü:</span>
+                <button
+                  type="button"
+                  onClick={() => handleSelectSchoolType(null)}
+                  aria-pressed={activeSchoolType === null}
+                  className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
+                    activeSchoolType === null
+                      ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-600 dark:text-cyan-300'
+                      : `border-default ${r.muted} hover:bg-slate-500/10`
+                  }`}
+                >
+                  Tümü
+                </button>
+                {HIGH_SCHOOL_TYPES.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => handleSelectSchoolType(t)}
+                    aria-pressed={activeSchoolType === t}
+                    className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
+                      activeSchoolType === t
+                        ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-600 dark:text-cyan-300'
+                        : `border-default ${r.muted} hover:bg-slate-500/10`
+                    }`}
+                  >
+                    {HIGH_SCHOOL_TYPE_SHORT_LABELS[t]}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <div className="mb-2.5 flex items-baseline justify-between px-0.5 sm:mb-4">
               <h2 id="sinif-dersleri-baslik" className={`text-[15px] font-extrabold sm:text-lg ${r.ink}`}>
                 Dersler
               </h2>
               <span className={`text-xs font-medium ${r.muted}`}>
-                {totalQuestions > 0 ? `${totalQuestions.toLocaleString('tr-TR')} soru` : `${lessons.length} ders`}
+                {totalQuestions > 0 ? `${totalQuestions.toLocaleString('tr-TR')} soru` : `${visibleLessons.length} ders`}
               </span>
             </div>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-              {lessons.map((lesson) => {
+              {visibleLessons.map((lesson) => {
                 const lessonPath = `/${grade.slug || grade.id}/${lesson.slug || lesson.id}`;
                 const hasQuestionBank = Boolean(grade.slug && lesson.slug && lesson.questionCount > 0);
+                const schoolBadge = formatSchoolTypesBadge(lesson.schoolTypes);
 
                 return (
                   <article
@@ -318,9 +392,16 @@ export function LessonSelector({ grade, lessons, gradeLinks = [], isLoading, err
                     >
                       <SubjectIcon lessonName={lesson.name} variant="solid" size="md" />
                       <div className="min-w-0 flex-1">
-                        <h3 className={`truncate text-[15px] font-extrabold leading-snug sm:text-base ${r.ink} ${r.groupHoverAccent}`}>
-                          {lesson.name}
-                        </h3>
+                        <div className="flex items-center gap-1.5">
+                          <h3 className={`truncate text-[15px] font-extrabold leading-snug sm:text-base ${r.ink} ${r.groupHoverAccent}`}>
+                            {lesson.name}
+                          </h3>
+                          {schoolBadge && (
+                            <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-300">
+                              {schoolBadge}
+                            </span>
+                          )}
+                        </div>
                         <p className={`mt-0.5 truncate text-xs font-medium ${r.muted}`}>
                           {lesson.unitCount} ünite
                           {lesson.questionCount > 0 ? ` · ${lesson.questionCount.toLocaleString('tr-TR')} soru` : ''}

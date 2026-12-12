@@ -30,6 +30,7 @@ export interface RegisterData extends LoginCredentials {
   // ya gradeId (öğrenci) ya lessonIds (öğretmen, "hangi branş(lar)da ders veriyorsun") gelir.
   role: 'student' | 'teacher';
   gradeId?: number;
+  highSchoolType?: 'anadolu' | 'fen' | 'sosyal_bilimler' | 'imam_hatip' | 'meslek';
   lessonIds?: number[];
   // Öğretmende zorunlu okul (2026-10-28, bkz. lib/teacherSchool.ts)
   school?: { cityId: number | null; districtId: number | null; schoolId: number | null; schoolName: string };

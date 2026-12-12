@@ -4,6 +4,7 @@ import { createAnonClient } from '@/utils/supabase/server-anon';
 
 import type { Option, Pair, QuizQuestion, SvgPosition } from '@/app/src/lib/quizQuestionTypes';
 import { MAX_QUESTIONS_PER_TEST } from '@/app/src/lib/quizQuestionTypes';
+import { isHighSchoolType, matchesSchoolType, type HighSchoolType } from '@/app/src/lib/highSchoolType';
 // Tipler/saf yardımcılar/sabitler istemciye güvenli modülde; mevcut sunucu içe aktarmaları bozulmasın diye yeniden dışa aktarılıyor.
 export * from '@/app/src/lib/quizQuestionTypes';
 
@@ -197,13 +198,52 @@ async function selectPersonalizedQuestionIds(
   return { questionIds: pickInCurriculumOrder(groups, new Set(nearest), limit), allCaughtUp: false };
 }
 
+async function resolveUserHighSchoolType(
+  supabase: ReturnType<typeof createServiceClient>,
+  userId?: string | null,
+  explicit?: HighSchoolType | null
+): Promise<HighSchoolType> {
+  if (explicit) return explicit;
+  if (!userId) return 'anadolu';
+  const { data } = await supabase.from('profiles').select('high_school_type').eq('id', userId).maybeSingle();
+  const raw = (data as { high_school_type: string | null } | null)?.high_school_type;
+  return isHighSchoolType(raw) ? raw : 'anadolu';
+}
+
+async function filterQuestionIdsBySchoolType(
+  supabase: ReturnType<typeof createServiceClient>,
+  questionIds: number[],
+  highSchoolType: HighSchoolType
+): Promise<number[]> {
+  if (!questionIds.length) return [];
+  const { data: qoRows } = await supabase
+    .from('question_outcomes')
+    .select('question_id, outcomes(school_types)')
+    .in('question_id', questionIds);
+  type QORow = { question_id: number; outcomes: { school_types: string[] | null } | { school_types: string[] | null }[] | null };
+  const byQ = new Map<number, (string[] | null)[]>();
+  for (const row of (qoRows as unknown as QORow[] | null) || []) {
+    const out = Array.isArray(row.outcomes) ? row.outcomes[0] : row.outcomes;
+    if (!out) continue;
+    const list = byQ.get(row.question_id) || [];
+    list.push(out.school_types ?? null);
+    byQ.set(row.question_id, list);
+  }
+  return questionIds.filter((id) => {
+    const schoolTypesList = byQ.get(id);
+    if (!schoolTypesList || schoolTypesList.length === 0) return true;
+    return schoolTypesList.some((st) => matchesSchoolType(st, highSchoolType));
+  });
+}
+
 // question_type_id=4 ("classical"/açık uçlu) HARİÇ — bu sorular öğretmenin Word'e
 // aktardığı, kendi kendine (otomatik) değerlendirilemeyen açık uçlu sorular; öğrenciye
 // hiçbir testte/soru bankasında gösterilmemeli (kullanıcı isteği, 2026-09-13).
 export async function getTopicQuestionPoolIds(
   supabase: ReturnType<typeof createServiceClient>,
   topicId: number | string,
-  learningOutcomeId?: number | null
+  learningOutcomeId?: number | null,
+  highSchoolType?: HighSchoolType | null
 ): Promise<number[]> {
   const { data: questionIdRows } = await supabase
     .from('questions')
@@ -212,15 +252,20 @@ export async function getTopicQuestionPoolIds(
     .eq('is_active', true)
     .neq('question_type_id', 4)
     .order('id', { ascending: true });
-  const allIds = ((questionIdRows as { id: number }[] | null) || []).map((r) => r.id);
+  let allIds = ((questionIdRows as { id: number }[] | null) || []).map((r) => r.id);
+  if (highSchoolType && allIds.length > 0) {
+    allIds = await filterQuestionIdsBySchoolType(supabase, allIds, highSchoolType);
+  }
   if (!learningOutcomeId || allIds.length === 0) return allIds;
 
   const { data: outcomeRows } = await supabase
     .from('outcomes')
-    .select('id')
+    .select('id, school_types')
     .eq('topic_id', topicId)
     .eq('learning_outcome_id', learningOutcomeId);
-  const outcomeIds = ((outcomeRows as { id: number }[] | null) || []).map((o) => o.id);
+  const outcomeIds = ((outcomeRows as { id: number; school_types: string[] | null }[] | null) || [])
+    .filter((o) => !highSchoolType || matchesSchoolType(o.school_types, highSchoolType))
+    .map((o) => o.id);
   if (outcomeIds.length === 0) return allIds;
 
   const { data: qoRows } = await supabase
@@ -236,9 +281,14 @@ export async function getTopicQuestionPoolIds(
 
 // Bir konunun (topic) tüm alt başlıklarına ve konu geneline ait sorular (konu kavrama
 // testi) — questions.topic_id üzerinden, section_id'si dolu ya da boş fark etmeksizin.
-export async function getTopicTestQuestions(topicId: number | string, userId?: string | null): Promise<PersonalizedQuestionSet> {
+export async function getTopicTestQuestions(
+  topicId: number | string,
+  userId?: string | null,
+  highSchoolType?: HighSchoolType | null
+): Promise<PersonalizedQuestionSet> {
   const supabase = createServiceClient();
-  const questionIds = await getTopicQuestionPoolIds(supabase, topicId);
+  const resolvedType = await resolveUserHighSchoolType(supabase, userId, highSchoolType);
+  const questionIds = await getTopicQuestionPoolIds(supabase, topicId, null, resolvedType);
   const { questionIds: selected, allCaughtUp } = await selectPersonalizedQuestionIds(supabase, [questionIds], userId, MAX_QUESTIONS_PER_TEST);
   return { questions: await resolveQuestions(selected, { preserveOrder: true }), allCaughtUp };
 }
@@ -256,10 +306,12 @@ export interface PersonalizedQuestionPlan {
 export async function planTopicTestQuestions(
   topicId: number | string,
   userId?: string | null,
-  learningOutcomeId?: number | null
+  learningOutcomeId?: number | null,
+  highSchoolType?: HighSchoolType | null
 ): Promise<PersonalizedQuestionPlan> {
   const supabase = createServiceClient();
-  const questionIds = await getTopicQuestionPoolIds(supabase, topicId, learningOutcomeId);
+  const resolvedType = await resolveUserHighSchoolType(supabase, userId, highSchoolType);
+  const questionIds = await getTopicQuestionPoolIds(supabase, topicId, learningOutcomeId, resolvedType);
   const { questionIds: selected, allCaughtUp } = await selectPersonalizedQuestionIds(supabase, [questionIds], userId, MAX_QUESTIONS_PER_TEST);
   if (!selected.length) return { firstQuestion: null, remainingQuestionIds: [], allCaughtUp };
   const [firstQuestion] = await resolveQuestions([selected[0]]);
@@ -330,7 +382,11 @@ export async function getQuestionsByIds(questionIds: number[]): Promise<QuizQues
 
 // Ünite havuzu konu gruplarına bölünmüş: konular order_no (sonra id) sırasıyla, her konuda
 // sorular id sırasıyla — seçim bu sırayı korur (bkz. pickInCurriculumOrder).
-export async function getUnitQuestionPoolGroups(supabase: ReturnType<typeof createServiceClient>, unitId: number | string): Promise<number[][]> {
+export async function getUnitQuestionPoolGroups(
+  supabase: ReturnType<typeof createServiceClient>,
+  unitId: number | string,
+  highSchoolType?: HighSchoolType | null
+): Promise<number[][]> {
   const { data: topicRows } = await supabase
     .from('topics')
     .select('id')
@@ -350,28 +406,48 @@ export async function getUnitQuestionPoolGroups(supabase: ReturnType<typeof crea
     .eq('is_active', true)
     .neq('question_type_id', 4)
     .order('id', { ascending: true });
+  const rows = (questionRows as { id: number; topic_id: number }[] | null) || [];
+  const allowedIds = highSchoolType && rows.length
+    ? new Set(await filterQuestionIdsBySchoolType(supabase, rows.map((r) => r.id), highSchoolType))
+    : null;
   const byTopic = new Map<number, number[]>(topicIds.map((id) => [id, []]));
-  for (const q of (questionRows as { id: number; topic_id: number }[] | null) || []) byTopic.get(q.topic_id)?.push(q.id);
+  for (const q of rows) {
+    if (!allowedIds || allowedIds.has(q.id)) byTopic.get(q.topic_id)?.push(q.id);
+  }
   return topicIds.map((id) => byTopic.get(id)!).filter((g) => g.length > 0);
 }
 
-export async function getUnitQuestionPoolIds(supabase: ReturnType<typeof createServiceClient>, unitId: number | string): Promise<number[]> {
-  return (await getUnitQuestionPoolGroups(supabase, unitId)).flat();
+export async function getUnitQuestionPoolIds(
+  supabase: ReturnType<typeof createServiceClient>,
+  unitId: number | string,
+  highSchoolType?: HighSchoolType | null
+): Promise<number[]> {
+  return (await getUnitQuestionPoolGroups(supabase, unitId, highSchoolType)).flat();
 }
 
 // Bir ünitenin tüm konularına ait sorular (ünite testi) — questions.topic_id üzerinden,
 // section_id'si dolu ya da boş fark etmeksizin.
-export async function getUnitTestQuestions(unitId: number | string, userId?: string | null): Promise<PersonalizedQuestionSet> {
+export async function getUnitTestQuestions(
+  unitId: number | string,
+  userId?: string | null,
+  highSchoolType?: HighSchoolType | null
+): Promise<PersonalizedQuestionSet> {
   const supabase = createServiceClient();
-  const groups = await getUnitQuestionPoolGroups(supabase, unitId);
+  const resolvedType = await resolveUserHighSchoolType(supabase, userId, highSchoolType);
+  const groups = await getUnitQuestionPoolGroups(supabase, unitId, resolvedType);
   const { questionIds: selected, allCaughtUp } = await selectPersonalizedQuestionIds(supabase, groups, userId, MAX_QUESTIONS_PER_TEST);
   return { questions: await resolveQuestions(selected, { preserveOrder: true }), allCaughtUp };
 }
 
 // planTopicTestQuestions ile aynı mantık, ünite testi için — bkz. o fonksiyonun yorumu.
-export async function planUnitTestQuestions(unitId: number | string, userId?: string | null): Promise<PersonalizedQuestionPlan> {
+export async function planUnitTestQuestions(
+  unitId: number | string,
+  userId?: string | null,
+  highSchoolType?: HighSchoolType | null
+): Promise<PersonalizedQuestionPlan> {
   const supabase = createServiceClient();
-  const groups = await getUnitQuestionPoolGroups(supabase, unitId);
+  const resolvedType = await resolveUserHighSchoolType(supabase, userId, highSchoolType);
+  const groups = await getUnitQuestionPoolGroups(supabase, unitId, resolvedType);
   const { questionIds: selected, allCaughtUp } = await selectPersonalizedQuestionIds(supabase, groups, userId, MAX_QUESTIONS_PER_TEST);
   if (!selected.length) return { firstQuestion: null, remainingQuestionIds: [], allCaughtUp };
   const [firstQuestion] = await resolveQuestions([selected[0]]);

@@ -13,6 +13,12 @@ import { PasswordField } from '../src/components/auth/PasswordField';
 import { USERNAME_PATTERN, USERNAME_RULES_MESSAGE, normalizeUsernameInput } from '../src/lib/username';
 import { safeRedirectPath } from '@/app/src/lib/safeRedirect';
 import { offerToSaveCredential } from '@/app/src/lib/browserCredentials';
+import {
+  HIGH_SCHOOL_TYPES,
+  HIGH_SCHOOL_TYPE_LABELS,
+  isHighSchoolGrade,
+  type HighSchoolType,
+} from '@/app/src/lib/highSchoolType';
 
 function makeMathChallenge() {
   return { a: 1 + Math.floor(Math.random() * 9), b: 1 + Math.floor(Math.random() * 9) };
@@ -31,6 +37,9 @@ function RegisterForm() {
   const [selectedLessonIds, setSelectedLessonIds] = useState<Set<number>>(new Set());
   const [school, setSchool] = useState<SchoolValue>({ cityId: null, districtId: null, schoolId: null, schoolName: '' });
   const [form, setForm] = useState({ fullName: '', username: '', email: '', password: '', confirmPassword: '', gradeId: '' });
+  const [highSchoolType, setHighSchoolType] = useState<HighSchoolType | ''>('');
+  const selectedGradeOrderNo = grades.find((g) => String(g.id) === form.gradeId)?.orderNo;
+  const isHighSchoolStudent = role === 'student' && isHighSchoolGrade(selectedGradeOrderNo);
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const [justRegistered, setJustRegistered] = useState(false);
 
@@ -84,6 +93,7 @@ function RegisterForm() {
       confirmPassword: form.confirmPassword,
       role,
       gradeId: role === 'student' ? parseInt(form.gradeId, 10) : undefined,
+      highSchoolType: isHighSchoolStudent && highSchoolType ? highSchoolType : undefined,
       lessonIds: role === 'teacher' ? Array.from(selectedLessonIds) : undefined,
       school: role === 'teacher' && (school.cityId || school.schoolName.trim()) ? school : undefined,
       honeypot,
@@ -127,15 +137,35 @@ function RegisterForm() {
         </div>
 
         {role === 'student' ? (
-          <div className={s.field}>
-            <label htmlFor="grade" className={s.label}>Sınıfın</label>
-            <div className={`${s.inputWrap} ${s.selectWrap}`}>
-              <select id="grade" className={s.input} value={form.gradeId} onChange={(e) => set('gradeId', e.target.value)} disabled={isLoadingGrades} required>
-                <option value="" disabled>{isLoadingGrades ? 'Sınıflar yükleniyor…' : 'Sınıfını seç'}</option>
-                {grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-              </select>
+          <>
+            <div className={s.field}>
+              <label htmlFor="grade" className={s.label}>Sınıfın</label>
+              <div className={`${s.inputWrap} ${s.selectWrap}`}>
+                <select id="grade" className={s.input} value={form.gradeId} onChange={(e) => set('gradeId', e.target.value)} disabled={isLoadingGrades} required>
+                  <option value="" disabled>{isLoadingGrades ? 'Sınıflar yükleniyor…' : 'Sınıfını seç'}</option>
+                  {grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </select>
+              </div>
             </div>
-          </div>
+            {isHighSchoolStudent && (
+              <div className={s.field}>
+                <label htmlFor="highSchoolType" className={s.label}>Lise türün (isteğe bağlı)</label>
+                <div className={`${s.inputWrap} ${s.selectWrap}`}>
+                  <select
+                    id="highSchoolType"
+                    className={s.input}
+                    value={highSchoolType}
+                    onChange={(e) => setHighSchoolType((e.target.value as HighSchoolType) || '')}
+                  >
+                    <option value="">Anadolu Lisesi (Varsayılan)</option>
+                    {HIGH_SCHOOL_TYPES.map((t) => (
+                      <option key={t} value={t}>{HIGH_SCHOOL_TYPE_LABELS[t]}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+          </>
         ) : (
           <div className={s.field}>
             <span id="lessons-label" className={s.label}>Branşların</span>

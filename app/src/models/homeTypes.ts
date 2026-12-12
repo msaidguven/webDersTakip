@@ -20,6 +20,7 @@ export interface Lesson {
   unitCount: number;
   questionCount: number;
   slug?: string | null;
+  schoolTypes?: string[] | null;
 }
 
 export interface Topic {

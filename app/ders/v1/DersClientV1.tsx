@@ -17,6 +17,7 @@ import {
   v1MonoFont as monoFont,
 } from '@/app/src/lib/appFonts';
 import { usesNewCurriculum } from '@/app/src/lib/curriculumModel';
+import { formatSchoolTypesBadge } from '@/app/src/lib/highSchoolType';
 import {
   ArrowUp,
   Bookmark,
@@ -100,7 +101,7 @@ type StepId = 'kavramlar' | 'bolumler' | 'ozet';
 type OutcomeGroup = {
   key: string;
   learningOutcome: NonNullable<Outcome['learningOutcome']> | null;
-  items: { key: string; letter: string; description: string; weekRanges: NonNullable<Outcome['weekRanges']> }[];
+  items: { key: string; letter: string; description: string; schoolBadge: string | null; weekRanges: NonNullable<Outcome['weekRanges']> }[];
 };
 
 // Kazanımlar öğrenme çıktısına göre gruplanır, MEB'in kendi harfiyle gösterilir.
@@ -117,7 +118,13 @@ function groupOutcomes(outcomes: Outcome[]): OutcomeGroup[] {
     }
     const code = o.code?.trim();
     const letter = code && code.length <= 3 ? code : outcomeLetterAt(group.items.length);
-    group.items.push({ key: String(o.id ?? `${key}-${group.items.length}`), letter, description: o.description, weekRanges: o.weekRanges ?? [] });
+    group.items.push({
+      key: String(o.id ?? `${key}-${group.items.length}`),
+      letter,
+      description: o.description,
+      schoolBadge: formatSchoolTypesBadge(o.schoolTypes),
+      weekRanges: o.weekRanges ?? [],
+    });
   }
   return groups;
 }
@@ -247,6 +254,7 @@ function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStar
                   <li key={o.key} className={s.outcome} {...hideProps([o.key])}>
                     <span className={s.outcomeTag}>{o.letter}</span>{' '}
                     <span>{o.description}</span>
+                    {o.schoolBadge && <> <span className={s.badge}>{o.schoolBadge}</span></>}
                   </li>
                 ))}
               </ol>

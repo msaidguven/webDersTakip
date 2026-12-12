@@ -7,12 +7,13 @@ import { attachLearningOutcomeCodes, buildOutcomeKeys, sortOutcomesByWeek } from
 import { TYPE_ID, type ParsedClassical } from '@/app/src/lib/parseMixedQuestions';
 import type { WeekRange } from '@/app/src/lib/kazanimPlan';
 import { normalizeLoCode, YAZILI_PROMPT_VERSION } from '@/app/src/lib/yazili/common';
+import { matchesSchoolType, type HighSchoolType } from '@/app/src/lib/highSchoolType';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Supabase = SupabaseClient<any, any, any>;
 
 // loCode: öğrenme çıktısı kodu (MAT.6.1.1) — MEB dağılım tablosu bu düzeyde soru sayısı verir.
-export type ExamOutcome = { id: number; key: string; loCode: string | null; description: string; weeks: WeekRange[] };
+export type ExamOutcome = { id: number; key: string; loCode: string | null; description: string; weeks: WeekRange[]; schoolTypes: string[] | null };
 
 type OutcomeRow = {
   id: number;
@@ -21,21 +22,31 @@ type OutcomeRow = {
   order_index: number | null;
   code: string | null;
   learning_outcome_id: number | null;
+  school_types: string[] | null;
   outcome_weeks: { start_week: number; end_week: number }[];
 };
 
 // Konu başına güncel kazanımlar, haftaya göre sıralı. key = AI'a verilen ve geri çözülen kod
 // (bkz. outcomeCodes.buildOutcomeKeys) — prompt ile kaydetme aynı anahtarı kullanmalı.
-export async function loadTopicOutcomes(supabase: Supabase, topicIds: number[]): Promise<Map<number, ExamOutcome[]>> {
+export async function loadTopicOutcomes(
+  supabase: Supabase,
+  topicIds: number[],
+  schoolType?: HighSchoolType | null
+): Promise<Map<number, ExamOutcome[]>> {
   const result = new Map<number, ExamOutcome[]>(topicIds.map((id) => [id, []]));
   if (!topicIds.length) return result;
   const { data, error } = await supabase
     .from('outcomes')
-    .select('id, topic_id, description, order_index, code, learning_outcome_id, outcome_weeks(start_week, end_week)')
+    .select('id, topic_id, description, order_index, code, learning_outcome_id, school_types, outcome_weeks(start_week, end_week)')
     .in('topic_id', topicIds)
     .eq('is_current', true);
   if (error) throw error;
-  const rows = await attachLearningOutcomeCodes(supabase, (data as unknown as OutcomeRow[] | null) ?? []);
+  const rawRows = (data as unknown as OutcomeRow[] | null) ?? [];
+  const filteredRows =
+    schoolType === undefined
+      ? rawRows
+      : rawRows.filter((r) => matchesSchoolType(r.school_types, schoolType));
+  const rows = await attachLearningOutcomeCodes(supabase, filteredRows);
 
   const byTopic = new Map<number, typeof rows>();
   for (const row of rows) byTopic.set(row.topic_id, [...(byTopic.get(row.topic_id) ?? []), row]);
@@ -53,6 +64,7 @@ export async function loadTopicOutcomes(supabase: Supabase, topicIds: number[]):
         loCode: o.learningOutcomeCode ? normalizeLoCode(o.learningOutcomeCode) : null,
         description: o.description,
         weeks: o.outcome_weeks.map((w) => ({ start: w.start_week, end: w.end_week })),
+        schoolTypes: o.school_types ?? null,
       }))
     );
   }
