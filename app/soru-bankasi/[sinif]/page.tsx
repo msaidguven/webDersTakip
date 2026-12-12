@@ -5,20 +5,18 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
 import { SITE_URL } from '@/app/src/lib/site';
 import {
   getSoruBankasiGradeData,
   getSoruBankasiGradesIndexData,
   buildSoruBankasiIndexPath,
   buildSoruBankasiGradePath,
-  buildSoruBankasiLessonPath,
   buildSoruBankasiBreadcrumbJsonLd,
 } from '@/app/src/lib/soruBankasiPageData';
+import { getSoruBankasiGradeHighlights } from '@/app/src/lib/soruBankasiHubData';
 import { SoruBankasiAbout, SoruBankasiHeader, joinTr, pageInnerCls, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
+import { SoruBankasiGradeHubClient } from '@/app/src/components/SoruBankasiGradeHubClient';
 import { GradeSwitcher } from '@/app/src/components/GradeSwitcher';
-import { NeonCount } from '@/app/src/components/robotic/NeonCount';
-import { NeonSubjectIcon } from '@/app/src/components/robotic/NeonSubjectIcon';
 import r from '../../src/components/robotic/robotic.module.css';
 
 // Taslak/admin önizlemesi göstermiyor (public + is_active/soru>0 filtreli), bu yüzden
@@ -42,12 +40,14 @@ export async function generateStaticParams(): Promise<Params[]> {
 
 export default async function SoruBankasiGradePage({ params }: { params: Promise<Params> }) {
   const { sinif } = await params;
-  const data = await getSoruBankasiGradeData(sinif);
+  const [data, gradesIndex, highlights] = await Promise.all([
+    getSoruBankasiGradeData(sinif),
+    getSoruBankasiGradesIndexData(),
+    getSoruBankasiGradeHighlights(sinif),
+  ]);
   if (!data || !data.hasQuestions) notFound();
 
   const path = buildSoruBankasiGradePath(data.gradeSlug);
-
-  const gradesIndex = await getSoruBankasiGradesIndexData();
   const questionCount = data.lessons.reduce((n, l) => n + l.questionCount, 0);
   const intro = data.lessons.length
     ? `${data.gradeName} soru bankasında ${data.lessons.length} ders ve ${questionCount} soru var: ` +
@@ -82,37 +82,12 @@ export default async function SoruBankasiGradePage({ params }: { params: Promise
           }
         />
 
-        <section aria-labelledby="dersler" className="mt-6 min-w-0 sm:mt-10">
-          <h2 id="dersler" className={`text-xl font-bold tracking-tight text-default uppercase sm:text-2xl ${r.display}`}>Dersler</h2>
-          <p className="mb-4 mt-1 text-sm text-muted-foreground">Bir ders seç; üniteleri ve konuları gör.</p>
-          {data.lessons.length ? (
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {data.lessons.map((lesson) => {
-                // Robotik kart (2026-10-25, /5-sinif ders kartlarıyla aynı dil): neon köşeli panel, ikon kutusu
-                // üzerine gelince dolar; ders rengi yerine tema neonu.
-                return (
-                  <li key={lesson.slug}>
-                    <Link
-                      href={buildSoruBankasiLessonPath(data.gradeSlug, lesson.slug)}
-                      className={`group flex h-full items-center gap-4 rounded-[22px] p-4 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 ${r.panel} ${r.itemHover}`}
-                    >
-                      <NeonSubjectIcon lessonName={lesson.name} className="h-12 w-12" iconClassName="h-6 w-6" />
-                      <span className="min-w-0 flex-1">
-                        <span className={`block font-bold leading-snug ${r.display} ${r.ink} ${r.groupHoverAccent}`}>{lesson.name}</span>
-                        <span className="mt-1.5 block">
-                          <NeonCount value={lesson.questionCount} unit="soru" />
-                        </span>
-                      </span>
-                      <ChevronRight className={`h-5 w-5 shrink-0 ${r.muted} ${r.groupHoverAccent}`} aria-hidden="true" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="py-8 text-center text-sm text-muted-foreground">Bu sınıfta henüz ders eklenmemiş.</p>
-          )}
-        </section>
+        <SoruBankasiGradeHubClient
+          gradeSlug={data.gradeSlug}
+          gradeName={data.gradeName}
+          lessons={data.lessons}
+          highlights={highlights}
+        />
 
         <SoruBankasiAbout text={intro}>
           {data.lessons.length > 0 && (

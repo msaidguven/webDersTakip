@@ -306,3 +306,33 @@ export const getSoruBankasiHubData = cache(async function getSoruBankasiHubData(
     totalQuestions: grades.reduce((sum, g) => sum + g.questionCount, 0),
   };
 });
+
+export interface SoruBankasiGradeHighlights {
+  dailyQuestionSet: DailyQuestionSet | null;
+  week: number;
+  weekTopics: HubTopicTestItem[];
+  recentTopics: HubTopicTestItem[];
+}
+
+// /soru-bankasi/[sinif] sayfası için yalnız ilgili sınıfın Günün Sorusu,
+// Bu Haftanın Kazanım Testleri ve Yeni Sorular Eklenen Konular verisini döner.
+export const getSoruBankasiGradeHighlights = cache(async function getSoruBankasiGradeHighlights(
+  gradeSlug: string,
+): Promise<SoruBankasiGradeHighlights> {
+  const hub = await getSoruBankasiHubData();
+  const grade = hub.grades.find((g) => g.slug === gradeSlug);
+  if (!grade) {
+    return {
+      dailyQuestionSet: null,
+      week: hub.thisWeek.week,
+      weekTopics: [],
+      recentTopics: [],
+    };
+  }
+  return {
+    dailyQuestionSet: hub.dailyQuestionSets[grade.id] ?? null,
+    week: hub.thisWeek.week,
+    weekTopics: hub.thisWeek.byGradeId[grade.id] ?? [],
+    recentTopics: (hub.recentByGrade[grade.id] ?? []).slice(0, 4),
+  };
+});
