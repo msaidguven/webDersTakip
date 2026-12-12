@@ -53,7 +53,7 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
   const hubName = `${data.gradeName} ${exam.label}`;
   const hubPath = hubData?.hub.path ?? YAZILI_INDEX_PATH;
   const title = `${data.gradeName} ${data.lessonName} ${exam.label} Soruları`;
-  const topicNames = topics.filter((t) => t.questions.length).map((t) => t.title);
+  const topicNames = topics.filter((t) => t.inScope !== false && t.questions.length).map((t) => t.title);
   const intro =
     `${data.gradeName} ${data.lessonName} ${exam.label.toLocaleLowerCase('tr')} için ${joinTr(topicNames)} konularından ` +
     `${exam.questionCount} açık uçlu soru. Her sorunun cevabı var; sorular 2026-2027 MEB ortak yazılı ` +
@@ -68,6 +68,7 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
     unitTitle: t.unitTitle,
     count: t.questions.length,
     loCodes: t.loCodes,
+    inScope: t.inScope !== false,
     bandCounts: {
       kolay: t.questions.filter((q) => difficultyBand(q.difficulty) === 'kolay').length,
       orta: t.questions.filter((q) => difficultyBand(q.difficulty) === 'orta').length,

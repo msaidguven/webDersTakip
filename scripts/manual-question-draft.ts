@@ -1,14 +1,15 @@
-// Soru worker'ının yerine elle (Antigravity/Claude) taslak yazmak için iki adımlı yardımcı.
-//   npx tsx scripts/manual-question-draft.ts next [--out=dosya]   -> sıradaki alt başlığı RPC'den bulur, worker'ın
-//                                                                  Gemini'ye vereceği prompt'u yazdırır/dosyaya yazar
-//   npx tsx scripts/manual-question-draft.ts save <sectionId> <json-dosyası> [--model=Ad]
-//                                                                -> worker'daki parseQuestionsDetailed doğrulamasından
-//                                                                   geçirip ai_question_drafts'a 'pending' ekler
+// Soru worker'ının yerine elle (Antigravity/Claude/Gemini) taslak yazmak ve yayınlamak için yardımcı.
+//   npx tsx scripts/manual-question-draft.ts next [--out=dosya]
+//   npx tsx scripts/manual-question-draft.ts sections "<konu>" "<sınıf/ders>"
+//   npx tsx scripts/manual-question-draft.ts prompt <sectionId> [--out=dosya]
+//   npx tsx scripts/manual-question-draft.ts save <sectionId> <json-dosyası> [--model=Ad] [--publish]
+//   NODE_OPTIONS=--conditions=react-server npx tsx scripts/manual-question-draft.ts publish <draftId>
+//   (--publish veya publish komutu NODE_OPTIONS=--conditions=react-server gerektirir)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { generateQuestionDraftForSectionId } from '../app/src/lib/aiQuestionDraftGen';
 import { QUESTION_WORKER_PROFILES } from '../app/src/lib/questionWorkerProfiles';
-import { parseQuestionsDetailed } from '../app/src/lib/parseMixedQuestions';
+import { parseQuestions, parseQuestionsDetailed } from '../app/src/lib/parseMixedQuestions';
 
 for (const line of readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split('\n')) {
   const m = line.match(/^([^#=]+)=(.*)$/);
@@ -16,6 +17,60 @@ for (const line of readFileSync(new URL('../.env.local', import.meta.url), 'utf8
 }
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_KEY!, { auth: { persistSession: false } });
 const [mode, a1, a2] = process.argv.slice(2);
+
+async function publishDraftById(draftId: number) {
+  process.env.WORKER_REVALIDATE_URL ||= 'https://www.derstakip.net/api/internal/revalidate';
+  const { insertQuestions, sectionOutcomeIds, topicOutcomeIds } = await import('../app/src/lib/questionInsert');
+  const { revalidateHomepage, revalidateUnitPagesForTopics } = await import('../app/src/lib/topicPageRevalidation');
+  const { flushRemoteRevalidation } = await import('../app/src/lib/cacheInvalidation');
+
+  const { data: draft, error: fetchErr } = await supabase
+    .from('ai_question_drafts')
+    .select('id, section_id, topic_id, ai_model, questions, status')
+    .eq('id', draftId)
+    .maybeSingle();
+  if (fetchErr) throw new Error(fetchErr.message);
+  if (!draft) throw new Error(`Taslak bulunamadı: ${draftId}`);
+  if (draft.status === 'auto_published' || draft.status === 'approved') {
+    console.log(`Zaten yayında: draft ${draftId} (status=${draft.status})`);
+    return;
+  }
+
+  const questions = parseQuestions({ questions: draft.questions }, 20);
+  if (!questions) {
+    await supabase.from('ai_question_drafts').update({ status: 'failed', fail_reason: 'Yayın sırasında şema hatası' }).eq('id', draftId);
+    throw new Error(`Taslak ${draftId} şema doğrulamasından geçemedi`);
+  }
+
+  const sectionOutcomes = draft.section_id != null ? await sectionOutcomeIds(supabase, draft.section_id) : null;
+  const outcomeIds = sectionOutcomes?.length ? sectionOutcomes : (await topicOutcomeIds(supabase, draft.topic_id)) ?? [];
+
+  const result = await insertQuestions(supabase, {
+    topicId: draft.topic_id,
+    sectionId: draft.section_id,
+    outcomeIds,
+    questions,
+    aiModel: draft.ai_model,
+  });
+
+  await supabase
+    .from('ai_question_drafts')
+    .update(result.ok ? { status: 'auto_published', reviewed_at: new Date().toISOString() } : { status: 'failed', fail_reason: result.error })
+    .eq('id', draftId);
+
+  if (!result.ok) throw new Error(`Yayın başarısız (draft ${draftId}): ${result.error}`);
+
+  if (result.savedCount > 0) {
+    await revalidateUnitPagesForTopics(supabase, [draft.topic_id]);
+    revalidateHomepage();
+    const reval = await flushRemoteRevalidation();
+    if (reval.error) console.warn(`Önbellek yenileme uyarısı: ${reval.error}`);
+  }
+
+  console.log(
+    `Yayınlandı: draft ${draftId}, ${result.savedCount} soru eklendi (${result.svgPendingCount} çizim bekliyor, ${result.skippedDuplicateCount} tekrar atlandı)`
+  );
+}
 
 async function main() {
   if (mode === 'next') {
@@ -63,7 +118,8 @@ async function main() {
   if (mode === 'save') {
     const sectionId = Number(a1);
     const raw = JSON.parse(readFileSync(a2, 'utf8'));
-    const model = process.argv.find((x) => x.startsWith('--model='))?.slice(8) ?? 'Antigravity (Claude)';
+    const model = process.argv.find((x) => x.startsWith('--model='))?.slice(8) ?? 'Antigravity (Gemini)';
+    const shouldPublish = process.argv.includes('--publish');
     const parsed = parseQuestionsDetailed(raw, 7);
     if (parsed.rejected.length) console.log('Reddedilen:', JSON.stringify(parsed.rejected.map((r) => ({ i: r.index + 1, reason: r.reason }))));
     if (!parsed.validRaw.length) throw new Error(`Geçerli soru yok: ${parsed.fatalReason ?? ''}`);
@@ -84,8 +140,15 @@ async function main() {
       .single();
     if (error) throw new Error(error.message);
     console.log(`Kaydedildi: draft ${ins.id}, ${parsed.validRaw.length} soru`);
+    if (shouldPublish) await publishDraftById(ins.id);
     return;
   }
-  console.log('Kullanım: next | save <sectionId> <json>');
+  if (mode === 'publish') {
+    const draftId = Number(a1);
+    if (!draftId) throw new Error('Kullanım: publish <draftId>');
+    await publishDraftById(draftId);
+    return;
+  }
+  console.log('Kullanım: next | sections | prompt | save <sectionId> <json> [--publish] | publish <draftId>');
 }
 main().catch((e) => { console.error(e); process.exit(1); });

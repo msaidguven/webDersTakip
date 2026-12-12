@@ -22,6 +22,7 @@ export type StudyTopic = {
   unitTitle: string;
   count: number;
   loCodes: string[];
+  inScope?: boolean;
   bandCounts: Record<DifficultyBand, number>;
 };
 
@@ -88,13 +89,18 @@ export function YaziliStudy({
   // Oturum veya rol henüz çözülmediyse öğrenci kartını flash etme (authLoading dahil!).
   const waitingForRole = authLoading || (isAuthenticated && role === null);
 
-  const [selected, setSelected] = useState<Set<number>>(() => new Set(topics.map((t) => t.id)));
+  const inScopeTopics = useMemo(() => topics.filter((t) => t.inScope !== false), [topics]);
+  const extraTopics = useMemo(() => topics.filter((t) => t.inScope === false), [topics]);
+
+  const [selected, setSelected] = useState<Set<number>>(() => new Set(inScopeTopics.map((t) => t.id)));
   const [bands, setBands] = useState<Set<DifficultyBand>>(() => new Set(BANDS));
   const [showList, setShowList] = useState(false);
   const [page, setPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const unitGroups = useMemo(() => groupByUnit(topics), [topics]);
+  const unitGroups = useMemo(() => groupByUnit(inScopeTopics), [inScopeTopics]);
+  const extraUnitGroups = useMemo(() => groupByUnit(extraTopics), [extraTopics]);
+  const allUnitGroups = useMemo(() => [...unitGroups, ...extraUnitGroups], [unitGroups, extraUnitGroups]);
   const hasMultipleUnits = unitGroups.length > 1 || (unitGroups.length === 1 && unitGroups[0].unitTitle !== 'Konular');
 
   const loCodes = useMemo(() => [...new Set(topics.filter((t) => selected.has(t.id)).flatMap((t) => t.loCodes))], [topics, selected]);
@@ -113,8 +119,9 @@ export function YaziliStudy({
   );
 
   const allSelected = selected.size === topics.length;
+  const allInScopeSelected = inScopeTopics.every((t) => selected.has(t.id));
   const summary = [
-    allSelected ? 'Tüm konular' : `${selected.size} konu`,
+    allSelected ? 'Tüm konular' : allInScopeSelected && selected.size === inScopeTopics.length ? 'Dönem kapsamı' : `${selected.size} konu`,
     bands.size < BANDS.length ? BANDS.filter((b) => bands.has(b)).map((b) => DIFFICULTY_BAND_LABEL[b]).join(', ') || 'zorluk seçilmedi' : null,
   ].filter(Boolean).join(' · ');
 
@@ -217,6 +224,39 @@ export function YaziliStudy({
                 </div>
               );
             })}
+
+            {extraUnitGroups.length > 0 && (
+              <details className={`rounded-2xl border p-2.5 sm:p-3 ${r.divider}`}>
+                <summary className="cursor-pointer select-none px-1 py-1 text-xs font-bold text-muted-foreground hover:text-default">
+                  Diğer haftalardan konu ekle ({extraTopics.length} konu)
+                </summary>
+                <div className="mt-2.5 flex flex-col gap-2.5">
+                  {extraUnitGroups.map((group) => (
+                    <div key={`extra-${group.unitTitle}`}>
+                      <p className="mb-1 px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                        {group.unitTitle}
+                      </p>
+                      <ul className="flex flex-col gap-1.5">
+                        {group.topics.map((t) => (
+                          <li key={t.id}>
+                            <label className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 ${r.item} ${r.itemHover}`}>
+                              <input
+                                type="checkbox"
+                                checked={selected.has(t.id)}
+                                onChange={() => toggleTopic(t.id)}
+                                className="h-4 w-4 shrink-0 accent-[var(--neon)]"
+                              />
+                              <span className="min-w-0 flex-1 text-sm font-medium text-default">{t.title}</span>
+                              <span className="shrink-0 text-xs text-muted-foreground">{t.count} soru</span>
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
           </div>
 
           <h2 className="mt-6 flex items-center gap-2 text-base font-bold text-default">
@@ -250,8 +290,8 @@ export function YaziliStudy({
             <span className="text-muted-foreground"> · {summary}</span>
           </p>
           <FilterMenu
-            unitGroups={unitGroups}
-            hasMultipleUnits={hasMultipleUnits}
+            unitGroups={allUnitGroups}
+            hasMultipleUnits={allUnitGroups.length > 1 || hasMultipleUnits}
             selected={selected}
             allSelected={allSelected}
             onToggleAll={toggleAllTopics}

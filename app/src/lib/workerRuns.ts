@@ -75,6 +75,28 @@ export async function runQuestionWorker(supabase: Supabase, workerId: QuestionWo
 
 export async function runContentWorker(supabase: Supabase, workerId: ContentWorkerId = 'primary') {
   const profile = CONTENT_WORKER_PROFILES[workerId];
+
+  // Kota kısa devresi: tüm key'ler günlük kota doldu dediyse kota açılana kadar Gemini'ye istek atma.
+  const { data: last } = await supabase
+    .from('ai_content_draft_worker_runs')
+    .select('reason')
+    .eq('worker', profile.id)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const quotaUntil = QUOTA_TAG_RE.exec((last as { reason: string | null } | null)?.reason ?? '')?.[1];
+  if (quotaUntil && Date.parse(quotaUntil) > Date.now()) {
+    const hhmm = new Date(quotaUntil).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
+    const skipped = { generated: false, reason: `Gemini günlük kotası dolu, ${hhmm}'e kadar atlandı [kota:${quotaUntil}]` };
+    await supabase.from('ai_content_draft_worker_runs').insert({
+      generated: false,
+      reason: skipped.reason,
+      draft_id: null,
+      worker: profile.id,
+    });
+    return skipped;
+  }
+
   const result = await generateNextAiContentDraft(supabase, profile);
 
   // Tetikleyen yanıtı beklemiyor — sonuç burada loglanır (ai_question_draft_worker_runs ile aynı desen).

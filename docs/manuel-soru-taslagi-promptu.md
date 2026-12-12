@@ -7,9 +7,8 @@ Kapsam boşsa sıradaki uygun KONUDAN (`next`) başlanır.
 
 ---
 
-Görev: AI soru worker'ının yerine geçip taslak soru hazırla. Worker'ın Gemini'ye vereceği prompt'u
-kendin alıp sanki o sana verilmiş gibi uygula, soruları kendin yaz ve ai_question_drafts'a
-'pending' taslak olarak kaydet. (Gemini/API kotası kullanma.)
+Görev: AI soru worker'ının yerine geçip soruları hazırla, zorunlu hata kontrolünden (denetim) geçir,
+hatasız hâliyle `ai_question_drafts`'a kaydedip otomatik olarak `questions` tablosuna yayınla. (Gemini/API kotası kullanma.)
 
 Çalışma akışı (çalışma dizini: webDersTakip, GEMINI.md kurallarına uy):
 1. Alt başlıkları listele:
@@ -38,19 +37,22 @@ kendin alıp sanki o sana verilmiş gibi uygula, soruları kendin yaz ve ai_ques
    SVG kodu yazma; cevabı veya sonucu şekle yazdırma (bilinmeyen için "?"). Şekil olmadan
    anlaşılmayan sorularda mutlaka svg_prompt ekle; süs için ekleme. svg_position yoksa "above".
    Şekli kullanıcı sonra "SVG Soruları" listesinden ürettirecek.
-6. Soruları JSON olarak /tmp/qd/s<sectionId>.json dosyasına yaz:
-   {"ai_model":"Antigravity (Claude)","questions":[ ...prompt'taki şemaya birebir... ]}
-   Kaydet (worker doğrulamasından geçirir, 'pending' ekler):
-   npx tsx scripts/manual-question-draft.ts save <sectionId> /tmp/qd/s<sectionId>.json --model="Antigravity (Claude)"
-   Reddedilen soru olursa düzeltip yeniden kaydet.
-   Bir alt başlığın zaten bekleyen taslağı varsa yenisini ekleme; mevcut taslağa soru eklemek
-   gerekirse ai_question_drafts.questions'ı güncelle (en fazla 7 soru; doğrulayıcıya
-   {questions: [...]} nesnesi ver, dizi değil).
-7. Alt başlıkları sırayla yap. Her konu bitince kısa rapor ver: alt başlık, taslak id, soru sayısı,
-   kaçı hesaplı, kaçı SVG'li. Kapsam bitince dur ve kullanıcının incelemesini bekle.
+6. **Zorunlu Hata Kontrolü (Denetim):**
+   Soruları yazdıktan sonra hemen kaydetme! `app/prompt/37-questions-review.md` (Türkçe dersinde `app/prompt/36-turkce-questions-review.md`) dosyasındaki denetim listesini her soru ve her şık için tek tek uygula:
+   - Doğru cevap kitap ve bilimsel bilgiye göre gerçekten doğru mu? Başka bir şık da savunulabilir mi?
+   - Sayısal sorularda işlemi sıfırdan çöz; sonuç doğru şıkla birebir aynı mı?
+   - Kapsam/kazanım, anlaşılırlık, çözüm tutarlılığı (`A seçeneğinde` gibi harf atfı yok), SVG gerekliliği, kaynak atfı yasağı, biçim (kalın yazı sadece olumsuz kökte/vurguda, tek `_____`), çeldirici ve dil bilgisi uyumu, `difficulty` (1-5) tutarlı mı?
+   Hata bulursan düzelt (ve değiştirdiğin soruyu yeniden kontrol et); düzeltilemeyecek soruyu çıkar.
+7. Soruları JSON olarak `/tmp/qd/s<sectionId>.json` dosyasına yaz:
+   `{"ai_model":"Antigravity (Gemini)","questions":[ ...prompt'taki şemaya birebir... ]}`
+   Kaydet ve otomatik yayınla (`questions` tablosuna ekler, taslağı `auto_published` yapar, önbelleği yeniler; SVG isteyen sorular otomatik `is_active: false` olarak çizim bekleyen listesine düşer):
+   `NODE_OPTIONS=--conditions=react-server npx tsx scripts/manual-question-draft.ts save <sectionId> /tmp/qd/s<sectionId>.json --model="Antigravity (Gemini)" --publish`
+   (Mevcut `pending` bir taslağı sonradan yayınlamak için: `NODE_OPTIONS=--conditions=react-server npx tsx scripts/manual-question-draft.ts publish <draftId>`.)
+   Reddedilen soru olursa düzeltip yeniden kaydet/yayınla.
+   Bir alt başlığın zaten `pending` veya `auto_published`/`approved` taslağı varsa yenisini ekleme.
+8. Alt başlıkları sırayla yap. Konu bitince tablo halinde rapor ver: alt başlık, taslak id, soru sayısı, kaçı hesaplı, kaçı SVG'li, yayın durumu (`auto_published` / eklenen soru sayısı) ve varsa denetimde düzeltilen/çıkarılan hatalar.
 
 Yasaklar / kurallar:
-- Soruları doğrudan questions tablosuna yazma; yalnız ai_question_drafts 'pending'.
-- Gizli anahtarları loglama. Kitapta olmayan bilgi sorma. Türkçe dersinde ayrıca worker'ın
-  denetim adımını (36-turkce-questions-review.md) kendin uygula.
+- Denetim adımından geçirmeden hiçbir soruyu yayınlama; doğrudan `questions` tablosuna elle SQL insert atma, mutlaka `manual-question-draft.ts` (`save --publish` / `publish`) üzerinden geçir.
+- Gizli anahtarları loglama. Kitapta olmayan bilgi sorma.
 - "push yap" denmedikçe commit/push yapma.

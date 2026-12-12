@@ -28,16 +28,14 @@ export interface QuestionWorkerProfile extends GeminiWorkerProfile {
 }
 
 export const QUESTION_WORKER_PROFILES: Record<QuestionWorkerId, QuestionWorkerProfile> = {
-  // 2026-11-29 (geçici hızlandırma): yazılı puanlama (GEMINI_API_KEY_YAZILI) ve öğrenci sohbeti
-  // (GEMINI_API_KEY) düşük trafik nedeniyle geçici olarak Soru AI 1'e yedek eklendi — 82 sorusuz konu
-  // ve soru havuzu bitince geri alınacak. Key sırası: önce QUESTIONS, dolunca YAZILI, sonra GEMINI_API_KEY.
+  // Key sırası: önce QUESTIONS, dolunca GEMINI_API_KEY (YAZILI kotası İçerik AI 1 ve Soru AI 3'e devredildi).
   primary: {
     id: 'primary',
     label: 'Soru AI 1',
     model: 'gemini-3.6-flash',
     fallbackModels: ['gemini-3.8-flash', 'gemini-3.5-flash'],
     cronMinute: 37,
-    apiKeyEnvs: ['GEMINI_API_KEY_QUESTIONS', 'GEMINI_API_KEY_YAZILI', 'GEMINI_API_KEY'],
+    apiKeyEnvs: ['GEMINI_API_KEY_QUESTIONS', 'GEMINI_API_KEY'],
   },
   secondary: {
     id: 'secondary',
@@ -57,7 +55,8 @@ export const QUESTION_WORKER_PROFILES: Record<QuestionWorkerId, QuestionWorkerPr
     model: 'gemini-3.8-flash',
     fallbackModels: ['gemini-3.6-flash', 'gemini-3.5-flash'],
     cronMinute: 51,
-    apiKeyEnvs: ['GEMINI_API_KEY_CONTENT'],
+    // CONTENT dolunca YAZILI ve IMAGE key'lerinden artan kotayı devralır.
+    apiKeyEnvs: ['GEMINI_API_KEY_CONTENT', 'GEMINI_API_KEY_YAZILI', 'GEMINI_API_KEY_IMAGE'],
     // 2026-10-31 kullanıcı kararı: yazılı v1 soruları bitene kadar önce yazılıya çalışır.
     yazili: true,
   },
