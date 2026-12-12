@@ -23,6 +23,7 @@ import { AboutSite } from './AboutSite';
 import { TopStudents } from './TopStudents';
 import { SubjectIcon } from './SubjectIcon';
 import { DailyQuestionFullScreen, DailyQuestionOfTheDay, useDailyQuestionStatus } from './DailyQuestionCard';
+import { GradeTabs, TopicRow } from './HomeHighlightPrimitives';
 import { roboticFontVars } from '../robotic/fonts';
 import { GradeMetalCard } from '@/app/src/components/GradeMetalCard';
 import r from '../robotic/robotic.module.css';
@@ -36,102 +37,6 @@ const HERO_BUTTON =
 const BUTTON = r.btnNeon;
 const OUTLINE = r.btnGhost;
 const RECENT_SHOW = 3;
-
-// Konu satırı: gerçek konu görseli varsa o, yoksa ders ikonu. Bağlantısı varsa tıklanabilir.
-function TopicRow({
-  title,
-  subtitle,
-  href,
-  imageUrl,
-  lessonName,
-}: {
-  title: string;
-  subtitle: string;
-  href: string | null;
-  imageUrl: string | null;
-  lessonName: string;
-}) {
-  const body = (
-    <>
-      {imageUrl ? (
-        // Konu kapak görseli (topic_contents.hero_image_url). Liste içinde, ekran dışında → lazy.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={imageUrl}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="h-12 w-16 shrink-0 rounded-lg bg-surface-elevated object-cover"
-        />
-      ) : (
-        <span
-          className={`flex h-12 w-16 shrink-0 items-center justify-center rounded-lg ${r.tint}`}
-          aria-hidden="true"
-        >
-          <SubjectIcon lessonName={lessonName} variant="solid" size="sm" />
-        </span>
-      )}
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-bold leading-snug text-default">
-          {title}
-        </span>
-        <span className="block truncate text-xs text-muted-foreground">
-          {subtitle}
-        </span>
-      </span>
-      {href && (
-        <ArrowRight
-          className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1 ${ACCENT}`}
-          aria-hidden="true"
-        />
-      )}
-    </>
-  );
-  const cls = `group flex items-center gap-3 rounded-xl p-2.5 ${ITEM}`;
-  if (!href) return <li className={cls}>{body}</li>;
-  return (
-    <li>
-      <Link href={href} className={`${cls} hover:translate-x-0.5`}>
-        {body}
-      </Link>
-    </li>
-  );
-}
-
-// Sınıf sekmeleri (segment kontrol): yalnızca içeriği olan sınıflar.
-function GradeTabs({
-  grades,
-  activeId,
-  onSelect,
-  label,
-}: {
-  grades: Grade[];
-  activeId: string;
-  onSelect: (id: string) => void;
-  label: string;
-}) {
-  if (grades.length < 2) return null;
-  return (
-    <div
-      role="tablist"
-      aria-label={label}
-      className={`w-fit ${r.tabs}`}
-    >
-      {grades.map((g) => (
-        <button
-          key={g.id}
-          type="button"
-          role="tab"
-          aria-selected={g.id === activeId}
-          onClick={() => onSelect(g.id)}
-          className={`${r.tab} ${g.id === activeId ? r.tabActive : ''}`}
-        >
-          {g.level}. Sınıf
-        </button>
-      ))}
-    </div>
-  );
-}
 
 // Hızlı erişim satırı: iki rozet — konu sayısı konu anlatımına, soru sayısı soru bankasına gider.
 function QuickLessonRow({
@@ -562,6 +467,7 @@ export function GuestHomeV1({
                   activeId={activeWeekGrade.id}
                   onSelect={setWeekGradeId}
                   label="Bu hafta için sınıf"
+                  compact
                 />
                 <ul className="flex flex-col gap-2">
                   {weekTopics.map((t) => (
@@ -594,6 +500,7 @@ export function GuestHomeV1({
                   activeId={activeRecentGrade.id}
                   onSelect={setRecentGradeId}
                   label="Yeni konular için sınıf"
+                  compact
                 />
                 <ul className="flex flex-col gap-2">
                   {recent.map((t) => (

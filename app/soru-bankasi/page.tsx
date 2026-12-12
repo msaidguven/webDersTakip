@@ -1,38 +1,58 @@
 // app/soru-bankasi/page.tsx
-// /soru-bankasi hiyerarşisinin kökü — sınıfları listeler, buradan [sinif]/page.tsx'e (dersler)
-// iniliyor. Anasayfadaki "Soru Bankası" kısayolları artık doğrudan bir sınıfa değil buraya
-// linkleniyor (kullanıcının 2026-09-06 isteği).
+// /soru-bankasi hiyerarşisinin kökü — sınıfları, derslere hızlı erişimi, her sınıf için
+// günün sorusunu, bu haftanın kazanım testlerini ve yeni sorular eklenen konuları sunar.
+// Giriş yapmış öğrenci SoruBankasiStudentGuard ile doğrudan kendi sınıfına yönlendirilir;
+// misafir, öğretmen ve arama motoru botları ise tam ISR vitrinini görür.
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { GradeMetalCard } from '@/app/src/components/GradeMetalCard';
 import { SITE_URL } from '@/app/src/lib/site';
-import { getSoruBankasiGradesIndexData, buildSoruBankasiIndexPath, buildSoruBankasiGradePath, buildSoruBankasiBreadcrumbJsonLd } from '@/app/src/lib/soruBankasiPageData';
+import { getSoruBankasiGradesIndexData, buildSoruBankasiIndexPath, buildSoruBankasiBreadcrumbJsonLd } from '@/app/src/lib/soruBankasiPageData';
+import { getSoruBankasiHubData } from '@/app/src/lib/soruBankasiHubData';
 import { formatGradeRange } from '@/app/src/lib/homeMapping';
 import { SoruBankasiAbout, SoruBankasiHeader, pageInnerCls, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
+import { SoruBankasiHubClient } from '@/app/src/components/SoruBankasiHubClient';
 import { SoruBankasiStudentGuard } from './SoruBankasiStudentGuard';
 import r from '../src/components/robotic/robotic.module.css';
 
-// Taslak/admin önizlemesi göstermiyor (public + is_active filtreli), bu yüzden ISR ile
-// cache'lenebiliyor — bkz. [sinif]/page.tsx'teki aynı desen.
-// 2026-10-02 günlük fallback'a inmişti (Vercel aktif CPU sınırı aşılıyordu — saatlik yenileme botlar
-// dolaştıkça aynı sayfayı günde 24 kez baştan üretiyordu). İçerik/soru değişince sayfa zaten
-// anında yenileniyor (bkz. app/src/lib/topicPageRevalidation.ts); bu süre yalnızca tarihe bağlı
-// bilgiler (ör. müfredat haftası) için üst sınır. Segment config literal olmak zorunda.
-// 7 gün (2026-10-04, Vercel Fluid Active CPU sınırı aşıldı): içerik yayını/soru onayı ilgili sayfayı
-// zaten anında yeniler (revalidatePath); tüm sayfalar pazartesi 03:00 TR'de (yeni müfredat haftası)
-// toplu yenilenir — bkz. app/src/lib/scheduledCacheRefresh.ts.
+// 7 gün / olay tabanlı ISR: içerik yayını/soru onayı ilgili sayfayı anında yeniler;
+// tüm sayfalar pazartesi 03:00 TR'de (yeni müfredat haftası) toplu yenilenir.
 export const revalidate = false;
 
+const FAQ_ITEMS = [
+  {
+    q: 'Ders Takip soru bankasındaki sorular ücretsiz mi?',
+    a: 'Evet. Tüm sınıflardaki çoktan seçmeli, boşluk doldurma, doğru/yanlış ve eşleştirme soruları üye olmadan da ücretsiz çözülebilir ve cevap anahtarlarıyla incelenebilir.',
+  },
+  {
+    q: 'Sorular MEB müfredatına ve haftalık plana uygun mu?',
+    a: 'Evet. Sorular sınıf, ders, ünite ve kazanım konularına göre düzenlenir; ayrıca bu haftanın kazanım testleri bölümünden okulda işlenen güncel konulara doğrudan ulaşabilirsiniz.',
+  },
+  {
+    q: 'Yanlış yaptığım soruları nasıl tekrar edebilirim?',
+    a: 'Ücretsiz üye girişi yaptığınızda yanlış çözdüğünüz sorular otomatik olarak aralıklı tekrar sistemine eklenir ve düzenli aralıklarla karşınıza çıkar.',
+  },
+];
+
 export default async function SoruBankasiIndexPage() {
-  const data = await getSoruBankasiGradesIndexData();
+  const hubData = await getSoruBankasiHubData();
   const path = buildSoruBankasiIndexPath();
 
-  const withQuestions = data.grades.filter((g) => g.questionCount > 0);
-  const gradeRange = formatGradeRange(withQuestions.map((g) => g.level));
-  const questionCount = withQuestions.reduce((n, g) => n + g.questionCount, 0);
+  const gradeRange = formatGradeRange(hubData.grades.map((g) => g.level));
+  const questionCount = hubData.totalQuestions;
 
-  // 2026-10-03 yenilemesi (soru bankası sayfalarının ortak dili). Sınıf kartında soru yoksa
-  // açıklama (getGradeDescription) gösterilir.
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: FAQ_ITEMS.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  };
+
   return (
     <div className={pageShellCls}>
       <div className={pageInnerCls}>
@@ -43,56 +63,48 @@ export default async function SoruBankasiIndexPage() {
             __html: JSON.stringify(buildSoruBankasiBreadcrumbJsonLd([{ name: 'Soru Bankası', path }])).replace(/</g, '\\u003c'),
           }}
         />
+        <script
+          id="structured-data-soru-bankasi-faq"
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c'),
+          }}
+        />
 
         <SoruBankasiHeader
           crumbs={[]}
           eyebrow="Ders Takip · MEB müfredatına uygun"
           title="Soru Bankası"
-          pills={[`${withQuestions.length} sınıf`, `${questionCount} soru`, 'Cevap anahtarlı', 'Ücretsiz']}
+          pills={[
+            `${hubData.grades.length} sınıf`,
+            `${questionCount.toLocaleString('tr-TR')} soru`,
+            'Cevap anahtarlı',
+            'Ücretsiz',
+          ]}
         />
 
         <SoruBankasiStudentGuard>
-          <section aria-labelledby="sinifini-sec" className="mt-6 sm:mt-10">
-            <h2 id="sinifini-sec" className={`text-xl font-bold tracking-tight text-default uppercase sm:text-2xl ${r.display}`}>Sınıfını seç</h2>
-            {withQuestions.length ? (
-              <div className="mt-4 flex flex-col gap-8">
-                {[
-                  { label: 'Ortaokul', items: withQuestions.filter((g) => g.level <= 8) },
-                  { label: 'Lise', items: withQuestions.filter((g) => g.level > 8) },
-                ].map(({ label, items }) =>
-                  items.length === 0 ? null : (
-                    <div key={label} className="flex flex-col gap-3">
-                      <div className="flex items-center gap-3">
-                        <h3 className={`shrink-0 rounded-full border ${r.neonBorder} bg-background/80 px-3 py-1 text-xs font-bold tracking-wide ${r.accent}`}>
-                          {label}
-                        </h3>
-                        <span className={`h-px flex-1 ${r.tint}`} aria-hidden="true" />
-                      </div>
-                      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        {items.map((grade) => (
-                          <li key={grade.slug}>
-                            <GradeMetalCard href={buildSoruBankasiGradePath(grade.slug)} level={grade.level} title={grade.name}>
-                              {`${grade.questionCount.toLocaleString('tr-TR')} soru`}
-                            </GradeMetalCard>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ),
-                )}
-              </div>
-            ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground">Henüz sınıf eklenmemiş.</p>
-            )}
-          </section>
+          <SoruBankasiHubClient data={hubData} />
 
-          <SoruBankasiAbout text={`${gradeRange || 'Tüm sınıflar'} için ünite ve konulara ayrılmış, cevap anahtarlı ve açıklamalı sorular. Sınıfını seç; dersler, üniteler ve konular üzerinden istediğin soruya ulaş ya da kendini kısa testlerle dene.`}>
+          <SoruBankasiAbout
+            text={`${gradeRange || 'Tüm sınıflar'} için ünite ve konulara ayrılmış, cevap anahtarlı ve açıklamalı online testler. Sınıfını seç; dersler, bu haftanın kazanım testleri ve yeni eklenen sorular üzerinden istediğin teste ulaş.`}
+          >
             <p className="mt-3 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
               Ders Takip soru bankasında çoktan seçmeli, boşluk doldurma, doğru/yanlış ve eşleştirme türlerinde binlerce
               kazanım odaklı soru yer alır. Soruları üye olmadan cevap anahtarı ve açıklamalarıyla inceleyebilir,
               ücretsiz üyelikle yanlış yaptığınız soruları aralıklı tekrar sisteminde takip edebilirsiniz.
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
+
+            <dl className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {FAQ_ITEMS.map((item) => (
+                <div key={item.q} className={`rounded-xl p-3.5 ${r.item}`}>
+                  <dt className="text-xs font-bold text-default sm:text-sm">{item.q}</dt>
+                  <dd className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{item.a}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="mt-5 flex flex-wrap gap-2">
               <Link
                 href="/yazili-sorulari"
                 className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
@@ -123,11 +135,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const data = await getSoruBankasiGradesIndexData();
   const path = buildSoruBankasiIndexPath();
   const canonicalUrl = `${SITE_URL}${path}`;
-  const gradeNames = data.grades.map((g) => g.name).join(', ');
-  const title = 'Soru Bankası - Tüm Sınıflar';
+  const gradeNames = data.grades.filter((g) => g.questionCount > 0).map((g) => g.name).join(', ');
+  const title = 'Soru Bankası - Tüm Sınıflar | Cevap Anahtarlı Konu Testleri';
   const description = gradeNames
-    ? `${gradeNames} için cevap anahtarlı, ücretsiz soru bankaları.`
-    : 'Tüm sınıflar için cevap anahtarlı, ücretsiz soru bankaları.';
+    ? `${gradeNames} için MEB müfredatına uygun, cevap anahtarlı, günün sorusu ve haftalık kazanım testleriyle ücretsiz online soru bankası.`
+    : 'Tüm sınıflar için cevap anahtarlı, ücretsiz online soru bankası ve konu testleri.';
 
   return {
     title,
@@ -144,7 +156,7 @@ export async function generateMetadata(): Promise<Metadata> {
       url: canonicalUrl,
       siteName: 'Ders Takip',
       locale: 'tr_TR',
-      type: 'article',
+      type: 'website',
       images: [{ url: '/og-image.png', width: 1200, height: 630 }],
     },
     twitter: { card: 'summary', title, description },

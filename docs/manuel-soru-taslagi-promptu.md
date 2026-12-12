@@ -1,7 +1,9 @@
 # Manuel soru taslağı promptu (Antigravity/Claude, worker yerine)
 
 Kullanım: sohbette şunu yazmak yeterli: `soru hazırla: <kapsam>` (örn. `soru hazırla: 11. Sınıf Fizik, 1.4 Sürtünme Kuvveti ve 1.5 Limit Hız`).
-Kapsam boşsa sıradaki uygun alt başlıktan (`next`) başlanır.
+Kapsam boşsa sıradaki uygun KONUDAN (`next`) başlanır.
+
+**ÖNEMLİ — "konu" = konunun TÜM alt başlıkları:** "sıradaki konunun sorusunu hazırla", "soru hazırla" veya "soru hazırla: tüm konu" denince `next` ile bulunan konunun (topic) BÜTÜN alt başlıkları için (zaten soru/taslağı olanlar hariç) sırayla taslak hazırlanır; yalnız ilk alt başlıkla yetinilmez. Tek alt başlık yalnızca kullanıcı açıkça alt başlık adını verirse yapılır. Bitince konudaki her alt başlığın durumunu tablo halinde raporla.
 
 ---
 

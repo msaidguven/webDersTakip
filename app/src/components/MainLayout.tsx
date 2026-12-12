@@ -11,6 +11,7 @@ import { ViewAsMenu } from './ViewAsMenu';
 import { useDisplayName } from '../hooks/useDisplayName';
 import { getCurrentStreak } from '../lib/dashboardStreak';
 import { NotificationBell } from './NotificationBell';
+import { GlobalSearch } from './GlobalSearch';
 import ThemeToggle from './ThemeToggle';
 import { HeaderMenu } from './HeaderMenu';
 import { LegalFooter } from './LegalFooter';
@@ -163,6 +164,8 @@ export function MainLayout({ children }: MainLayoutProps) {
             )}
 
             {realRole === 'admin' && realUser && <ViewAsMenu userId={realUser.id} viewAs={viewAs} />}
+
+            <GlobalSearch gradeSlug={gradeSlug} />
 
             <NotificationBell />
 
