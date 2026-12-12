@@ -60,6 +60,8 @@ export function WeeklyChart() {
   const sum = (cells: Cell[]): Cell => cells.reduce((a, c) => ({ correct: a.correct + c.correct, wrong: a.wrong + c.wrong }), { correct: 0, wrong: 0 });
 
   const total = sum(lessons.flatMap((l) => days.map((d) => get(l.id, d))));
+  const todayCell = sum(lessons.map((l) => get(l.id, today)));
+  const todayCount = todayCell.correct + todayCell.wrong;
 
   const failed = masteryError || current.error || previous.error;
   const loading = mastery === undefined || current.isLoading || previous.isLoading;
@@ -86,16 +88,28 @@ export function WeeklyChart() {
         <div aria-busy="true" aria-label="Çizelge yükleniyor" className="h-72 animate-pulse rounded-2xl bg-surface-elevated" />
       ) : (
         <div className={`flex flex-col gap-3 rounded-2xl p-3 sm:p-4 ${r.panel}`}>
-          <p className="text-sm text-default">
-            {total.correct + total.wrong === 0 ? (
-              'Son 7 günde soru çözmedin.'
-            ) : (
-              <>
-                <strong>{total.correct + total.wrong}</strong> soru ·{' '}
-                <strong className="text-emerald-600 dark:text-emerald-400">{total.correct} doğru</strong> ·{' '}
-                <strong className="text-rose-600 dark:text-rose-400">{total.wrong} yanlış</strong>
-              </>
-            )}
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-default">
+            <span>
+              {todayCount === 0 ? (
+                <span className="text-muted-foreground">Bugün henüz soru çözmedin</span>
+              ) : (
+                <>
+                  Bugün <strong className={r.accent}>{todayCount} soru</strong>
+                </>
+              )}
+            </span>
+            <span className="text-muted-foreground">·</span>
+            <span>
+              {total.correct + total.wrong === 0 ? (
+                'Son 7 günde soru çözmedin.'
+              ) : (
+                <>
+                  Son 7 gün: <strong>{total.correct + total.wrong}</strong> soru ·{' '}
+                  <strong className="text-emerald-600 dark:text-emerald-400">{total.correct} doğru</strong> ·{' '}
+                  <strong className="text-rose-600 dark:text-rose-400">{total.wrong} yanlış</strong>
+                </>
+              )}
+            </span>
           </p>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-[11px] sm:text-xs">

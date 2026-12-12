@@ -98,7 +98,7 @@ function ProgressBar({ done, total }: { done: number; total: number }) {
         <div className={r.fill} style={{ width: `${Math.max(pct, 3)}%` }} />
       </div>
       <span className="shrink-0 text-sm font-semibold text-default">
-        {Math.min(done, total)} / {total} soru
+        {done} / {total} soru
       </span>
     </div>
   );
@@ -166,6 +166,8 @@ export function StudentToday({
   const copy = taskCopy(data.tasks[0], data);
   const pct = copy.progress && copy.progress.total > 0 ? Math.min(100, Math.round((copy.progress.done / copy.progress.total) * 100)) : null;
   const hasThisWeekData = !!(thisWeekData && thisWeekData.topics.length > 0);
+  const remainingToday = Math.max(0, data.dailyGoal - data.dailyProgress);
+  const goalDoneToday = remainingToday === 0;
   const taskCard = (isMobile: boolean) => (
     <section aria-label="Bugünkü görev" className={`${card} ${isMobile ? r.hero : ''} flex flex-col gap-3 p-4 sm:p-6`}>
       <span className={`inline-flex w-fit items-center gap-2 ${r.label}`}><i className={r.led} aria-hidden="true" />Bugünkü görevin</span>
@@ -223,6 +225,15 @@ export function StudentToday({
               {data.gradeName && <span className="font-semibold text-default">{data.gradeName} · </span>}
               {streakLine(data)}
             </p>
+          </div>
+          <div
+            className={`shrink-0 rounded-xl px-2.5 py-1.5 text-right ${goalDoneToday ? 'border border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : r.metalChip}`}
+            aria-label={`Bugün ${data.dailyProgress} / ${data.dailyGoal} soru çözüldü`}
+          >
+            <div className="text-[10px] font-bold uppercase tracking-wider opacity-75">Bugün</div>
+            <div className="text-xs font-extrabold tabular-nums">
+              {data.dailyProgress} / {data.dailyGoal} soru
+            </div>
           </div>
         </div>
 
@@ -357,18 +368,35 @@ export function StudentToday({
         {/* Karşılama kartı — kokpit: metal panel + tarama ışığı */}
         <div className={`flex flex-col gap-5 rounded-[22px] p-5 sm:p-7 ${r.panel} ${r.hero}`}>
           <span className={r.scan} aria-hidden="true" />
-          <div className="flex items-center gap-4">
-            <span className={`h-14 w-14 shrink-0 rounded-full text-xl ${r.chipBox}`} aria-hidden="true">
-              {data.firstName.charAt(0).toLocaleUpperCase('tr-TR')}
-            </span>
-            <div className="min-w-0">
-              <h1 className={`text-[26px] leading-tight sm:text-3xl ${r.chrome}`}>
-                Merhaba, {data.firstName}
-              </h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                {data.gradeName && <span className="font-semibold text-default">{data.gradeName} · </span>}
-                {streakLine(data)}
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <span className={`h-14 w-14 shrink-0 rounded-full text-xl ${r.chipBox}`} aria-hidden="true">
+                {data.firstName.charAt(0).toLocaleUpperCase('tr-TR')}
+              </span>
+              <div className="min-w-0">
+                <h1 className={`text-[26px] leading-tight sm:text-3xl ${r.chrome}`}>
+                  Merhaba, {data.firstName}
+                </h1>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  {data.gradeName && <span className="font-semibold text-default">{data.gradeName} · </span>}
+                  {streakLine(data)}
+                </p>
+              </div>
+            </div>
+
+            <div
+              className={`flex shrink-0 flex-col items-end rounded-2xl px-4 py-2.5 ${goalDoneToday ? 'border border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : r.metalChip}`}
+              aria-label={`Bugün ${data.dailyProgress} / ${data.dailyGoal} soru çözüldü`}
+            >
+              <span className="text-[11px] font-bold uppercase tracking-wider opacity-75">
+                Bugün çözdüğün
+              </span>
+              <span className="mt-0.5 text-lg font-extrabold leading-tight tabular-nums text-default">
+                {data.dailyProgress} <span className="text-sm font-semibold text-muted-foreground">/ {data.dailyGoal} soru</span>
+              </span>
+              <span className="mt-0.5 text-[11px] font-semibold">
+                {goalDoneToday ? 'Günlük hedef tamam ✓' : `Hedefe ${remainingToday} soru kaldı`}
+              </span>
             </div>
           </div>
           <nav aria-label="Hızlı erişim" className={`grid grid-cols-3 gap-2.5 border-t pt-5 ${DIVIDER}`}>
