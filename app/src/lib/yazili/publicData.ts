@@ -416,3 +416,84 @@ export const getGradeExamsFor = cache(async function getGradeExamsFor(gradeId: n
   // hubPath: birden çok ders varsa bildirim/pencere yazılı ana sayfasına gider.
   return (grade?.lessons ?? []).flatMap((l) => l.exams.filter((e) => e.term === term && e.examNo === examNo).map((e) => ({ lesson: l.name, path: e.path, hubPath: YAZILI_INDEX_PATH, national: e.national })));
 });
+
+export type TopicYaziliExamLink = { id: number; label: string; path: string };
+export type TopicYaziliMeta = {
+  classicalCount: number;
+  exams: TopicYaziliExamLink[];
+};
+
+// Konu anlatımı sayfası için hafif yazılı özeti: aktif klasik soru sayısı + bu konuyu
+// kapsayan yayındaki yazılıların listesi (iç link ve öğretmen taslağı eşleşmesi için).
+export const getTopicYaziliMeta = cache(async function getTopicYaziliMeta(
+  topicId: number,
+  gradeId: number,
+  lessonId: number,
+): Promise<TopicYaziliMeta> {
+  if (!Number.isInteger(topicId) || topicId <= 0) return { classicalCount: 0, exams: [] };
+  const supabase = createAnonClient();
+
+  const { count, error } = await supabase
+    .from('questions')
+    .select('id', { count: 'exact', head: true })
+    .eq('topic_id', topicId)
+    .eq('question_type_id', TYPE_ID.classical)
+    .eq('is_active', true);
+
+  if (error || !count) return { classicalCount: 0, exams: [] };
+
+  type OutcomeWeekRow = { outcome_weeks: { start_week: number; end_week: number | null }[] };
+  const [{ data: examRows }, { data: owRows }] = await Promise.all([
+    supabase
+      .from('exams')
+      .select(EXAM_SELECT)
+      .eq('status', 'published')
+      .eq('grade_id', gradeId)
+      .eq('lesson_id', lessonId),
+    supabase
+      .from('outcomes')
+      .select('outcome_weeks(start_week, end_week)')
+      .eq('topic_id', topicId)
+      .eq('is_current', true),
+  ]);
+
+  let firstWeek = 36;
+  let lastWeek = 1;
+  let hasWeeks = false;
+  for (const row of (owRows as OutcomeWeekRow[] | null) ?? []) {
+    for (const w of row.outcome_weeks ?? []) {
+      hasWeeks = true;
+      firstWeek = Math.min(firstWeek, w.start_week);
+      lastWeek = Math.max(lastWeek, w.end_week ?? w.start_week);
+    }
+  }
+  const topicScope = {
+    topicId,
+    gradeId,
+    lessonId,
+    firstWeek: hasWeeks ? firstWeek : 1,
+    lastWeek: hasWeeks ? lastWeek : 36,
+    unitOrder: 0,
+    topicOrder: 0,
+  };
+
+  const rows = ((examRows as unknown as ExamRow[] | null) ?? []).sort(
+    (a, b) => a.term - b.term || a.exam_no - b.exam_no,
+  );
+  const exams: TopicYaziliExamLink[] = [];
+  for (const e of rows) {
+    const matches = e.exam_topics.length
+      ? e.exam_topics.some((t) => t.topic_id === topicId)
+      : isTopicInExamWeekScope(topicScope, e);
+    if (!matches) continue;
+    const term = e.term as ExamTerm;
+    const examNo = e.exam_no as ExamNo;
+    exams.push({
+      id: e.id,
+      label: examLabel(term, examNo),
+      path: yaziliExamPath(e.grades.slug, e.lessons.slug, term, examNo),
+    });
+  }
+
+  return { classicalCount: count, exams };
+});

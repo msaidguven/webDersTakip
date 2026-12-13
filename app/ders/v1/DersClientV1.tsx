@@ -25,6 +25,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  FileText,
   Gamepad2,
   Headphones,
   Library,
@@ -57,6 +58,7 @@ import { outcomeLetterAt } from '@/app/src/lib/outcomeCodes';
 import { buildSoruBankasiTopicPath, buildSoruBankasiUnitPath } from '@/app/src/lib/soruBankasiPaths';
 import TopicSwitcher from './TopicSwitcher';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
+import type { TopicYaziliMeta } from '@/app/src/lib/yazili/publicData';
 import s from './DersClientV1.module.css';
 
 // Konu sayfasının sunucudan aldığı veri (bkz. app/[gradeSlug]/[lessonSlug]/[unitSlug]/[topicSlug]/page.tsx).
@@ -85,12 +87,14 @@ export interface DersClientProps {
   lessonId: string;
   week: number;
   currentWeek?: number | null;
+  topicYaziliMeta?: TopicYaziliMeta;
 }
 
 const NarrationPlayer = dynamic(() => import('@/app/src/components/narration/NarrationPlayer'), { ssr: false });
 const InteractiveLessonPlayer = dynamic(() => import('@/app/src/components/interactive/InteractiveLessonPlayer'), { ssr: false });
 const GuestTopicTest = dynamic(() => import('@/app/src/components/questionPlayer/GuestTopicTest'), { ssr: false });
 const SimulationModal = dynamic(() => import('@/app/src/components/SimulationModal'), { ssr: false });
+const TopicYaziliModal = dynamic(() => import('./TopicYaziliModal'), { ssr: false });
 
 
 const NO_SECTIONS: NonNullable<Content['sections']> = [];
@@ -301,7 +305,7 @@ type Tool = {
   disabled?: boolean;
 };
 
-export default function DersClientV1({ initialData, gradeId, lessonId, week, currentWeek }: DersClientProps) {
+export default function DersClientV1({ initialData, gradeId, lessonId, week, currentWeek, topicYaziliMeta }: DersClientProps) {
   const router = useRouter();
   const isAdmin = useIsAdmin();
   const { user, supabase } = useAuth();
@@ -378,6 +382,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
   const [narrationOpen, setNarrationOpen] = useState(false);
   const [interactiveOpen, setInteractiveOpen] = useState(false);
   const [simOpen, setSimOpen] = useState(false);
+  const [yaziliOpen, setYaziliOpen] = useState(false);
   const hasNarration = !!topic?.hasNarration;
   const topicId = topic?.id;
   const topicSimulation = useMemo(
@@ -645,6 +650,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
     hasNarration && { key: 'listen', group: 'learn', label: 'Sesli anlatım', hint: 'Video / ses', icon: <Headphones size={18} aria-hidden="true" />, onClick: () => setNarrationOpen(true) },
     sections.length > 0 && { key: 'slides', group: 'learn', label: 'Slaytlar', hint: slidesState === 'loading' ? 'Yükleniyor…' : slidesState === 'error' ? 'Açılamadı, tekrar dene' : slideDeck ? `${slideDeck.slides.length} slayt` : 'Tam ekran sunum', icon: <Presentation size={18} aria-hidden="true" />, onClick: () => void openSlides(), disabled: slidesState === 'loading' },
     hasTest && { key: 'test', group: 'learn', label: 'Kavrama testi', hint: testSize ? `${testSize} soru` : 'Test', icon: <ListChecks size={18} aria-hidden="true" />, onClick: startTest, disabled: topicTest.loading },
+    topicYaziliMeta && topicYaziliMeta.classicalCount > 0 && { key: 'yazili', group: 'learn', label: 'Örnek yazılı soruları', hint: `${topicYaziliMeta.classicalCount} soru`, icon: <FileText size={18} aria-hidden="true" />, onClick: () => setYaziliOpen(true) },
     unitQuestionsHref && { key: 'bank', group: 'learn', label: 'Ünite soruları', hint: `${unit?.test_question_count ?? 0} soru`, icon: <Library size={18} aria-hidden="true" />, href: unitQuestionsHref },
     { key: 'save-topic', group: 'utility', label: isTopicSaved ? 'Notlarda kayıtlı' : 'Konuyu kaydet', hint: isTopicSaved ? 'Kaldırmak için tıkla' : 'Ders notlarıma ekle', icon: <Bookmark size={18} className={isTopicSaved ? 'fill-current' : undefined} aria-hidden="true" />, onClick: () => void toggleSaveTopic(), disabled: savingTopic },
     unit && { key: 'discuss', group: 'utility', label: 'Yorumlar', hint: 'Sor, tartış', icon: <MessageCircle size={18} aria-hidden="true" />, onClick: () => scrollTo('konu-tartisma') },
@@ -1159,6 +1165,42 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
               </section>
             )}
 
+            {/* Örnek Yazılı Soruları (kompakt geçiş kartı + yazılı sayfası iç linkleri) */}
+            {topicYaziliMeta && topicYaziliMeta.classicalCount > 0 && (
+              <section
+                aria-label="Örnek yazılı soruları"
+                className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/70 px-4 py-3.5 sm:px-5"
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <FileText size={15} aria-hidden="true" />
+                    </span>
+                    <h2 className="text-sm font-extrabold text-foreground">
+                      Bu konudan {topicYaziliMeta.classicalCount} örnek yazılı sorusu var
+                    </h2>
+                  </div>
+                  {topicYaziliMeta.exams.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-9 text-xs text-muted-foreground">
+                      <span>İlgili yazılılar:</span>
+                      {topicYaziliMeta.exams.map((ex) => (
+                        <Link key={ex.id} href={ex.path} className="font-semibold text-primary hover:underline">
+                          {ex.label}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setYaziliOpen(true)}
+                  className="shrink-0 rounded-xl border border-border bg-background px-3.5 py-2 text-xs font-bold text-foreground transition hover:border-primary hover:text-primary"
+                >
+                  Soruları aç →
+                </button>
+              </section>
+            )}
+
             {/* Önceki · sonraki konu (ünite soruları araçlarda). */}
             {(prev || next) && (
               <nav className={s.pager} aria-label="Konular arası geçiş">
@@ -1568,6 +1610,18 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
           subtitle={topicSimulation.subtitle}
           src={topicSimulation.src}
           onClose={() => setSimOpen(false)}
+        />,
+        document.body
+      )}
+      {yaziliOpen && topicYaziliMeta && topicYaziliMeta.classicalCount > 0 && createPortal(
+        <TopicYaziliModal
+          open={yaziliOpen}
+          onClose={() => setYaziliOpen(false)}
+          topicId={Number(topic.id)}
+          topicTitle={topic.title}
+          gradeName={gradeName}
+          lessonName={lessonName}
+          exams={topicYaziliMeta.exams}
         />,
         document.body
       )}

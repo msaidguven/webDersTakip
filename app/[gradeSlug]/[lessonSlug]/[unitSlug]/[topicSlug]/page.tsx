@@ -10,6 +10,7 @@ import { getQuestionCountsByTopicId } from '@/app/src/lib/questionCounts';
 import { getLessonWeekData } from '@/app/src/lib/lessonWeekData';
 import { getCurriculumCalendar } from '@/app/src/lib/curriculumCalendar';
 import { fetchTopicOutcomeSchedule, type WeekRange } from '@/app/src/lib/kazanimPlan';
+import { getTopicYaziliMeta } from '@/app/src/lib/yazili/publicData';
 import { SITE_URL, stripHtml } from '@/app/src/lib/site';
 import DersClientV1 from '../../../../ders/v1/DersClientV1';
 import DersHighlight from '../../../../ders/DersHighlight';
@@ -442,10 +443,16 @@ export default async function TopicPage({ params }: PageProps) {
   }
 
   // Kazanımların haftaları: alınamazsa sayfa yine açılır, kazanım kartı tüm kazanımları hafta seçmeden gösterir.
-  const schedule = await fetchTopicOutcomeSchedule(createAnonClient(), data.topicId).catch((error): Record<number, WeekRange[]> => {
-    console.error('[konu] kazanım takvimi alınamadı:', error);
-    return {};
-  });
+  const [schedule, topicYaziliMeta] = await Promise.all([
+    fetchTopicOutcomeSchedule(createAnonClient(), data.topicId).catch((error): Record<number, WeekRange[]> => {
+      console.error('[konu] kazanım takvimi alınamadı:', error);
+      return {};
+    }),
+    getTopicYaziliMeta(Number(data.topicId), Number(data.gradeId), Number(data.lessonId)).catch(() => ({
+      classicalCount: 0,
+      exams: [],
+    })),
+  ]);
   const pageData = {
     ...data,
     outcomes: data.outcomes.map((o) => ({ ...o, weekRanges: (o.id != null && schedule[Number(o.id)]) || [] })),
@@ -474,6 +481,7 @@ export default async function TopicPage({ params }: PageProps) {
         lessonId={data.lessonId}
         week={data.week}
         currentWeek={data.currentWeek}
+        topicYaziliMeta={topicYaziliMeta}
       />
       <Suspense fallback={null}>
         <DersHighlight />
