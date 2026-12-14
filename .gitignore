@@ -44,3 +44,7 @@ next-env.d.ts
 /studio-worker/renders/
 /studio-worker/uploads/
 /public/studio/renders/
+/public/studio/audio/*.wav
+/public/studio/audio/*.mp3
+/public/studio/audio/projects/
+/public/studio/assets/
