@@ -1,0 +1,43 @@
+{
+  "keySource": "GEMINI_API_KEY",
+  "voice": "Charon",
+  "totalDurationSec": 132.25,
+  "scenes": [
+    {
+      "id": "turk_1_intro",
+      "label": "1. Ders Girişi — Ortak Mirasımız",
+      "startTime": 0,
+      "duration": 17.72
+    },
+    {
+      "id": "turk_2_map",
+      "label": "2. Gerçek Coğrafi Tarih Atlası",
+      "startTime": 17.72,
+      "duration": 20.12
+    },
+    {
+      "id": "turk_3_states",
+      "label": "3. İlk Türk Devletleri, Yönetim ve Ordu",
+      "startTime": 37.84,
+      "duration": 25.2
+    },
+    {
+      "id": "turk_4_artifacts",
+      "label": "4. Sosyal Hayat, Kültür ve Tarihî Eserler",
+      "startTime": 63.04,
+      "duration": 24.55
+    },
+    {
+      "id": "turk_5_islam",
+      "label": "5. İslam Medeniyetinin Ortak Mirasa Katkıları",
+      "startTime": 87.59,
+      "duration": 29.56
+    },
+    {
+      "id": "turk_6_timeline",
+      "label": "6. Kronolojik Özet ve Kapanış",
+      "startTime": 117.15,
+      "duration": 15.1
+    }
+  ]
+}

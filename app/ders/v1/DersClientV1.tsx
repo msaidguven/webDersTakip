@@ -36,6 +36,7 @@ import {
   Presentation,
   Share2,
   Sparkles,
+  Video,
   X,
 } from 'lucide-react';
 import SectionContent from '../SectionContent';
@@ -62,6 +63,12 @@ import type { TopicYaziliMeta } from '@/app/src/lib/yazili/publicData';
 import s from './DersClientV1.module.css';
 
 // Konu sayfasının sunucudan aldığı veri (bkz. app/[gradeSlug]/[lessonSlug]/[unitSlug]/[topicSlug]/page.tsx).
+export interface StudioVideoSummary {
+  id: string;
+  title: string;
+  durationSec?: number;
+}
+
 export interface DersClientProps {
   initialData: {
     gradeName: string;
@@ -88,6 +95,7 @@ export interface DersClientProps {
   week: number;
   currentWeek?: number | null;
   topicYaziliMeta?: TopicYaziliMeta;
+  studioVideos?: StudioVideoSummary[];
 }
 
 const NarrationPlayer = dynamic(() => import('@/app/src/components/narration/NarrationPlayer'), { ssr: false });
@@ -305,7 +313,7 @@ type Tool = {
   disabled?: boolean;
 };
 
-export default function DersClientV1({ initialData, gradeId, lessonId, week, currentWeek, topicYaziliMeta }: DersClientProps) {
+export default function DersClientV1({ initialData, gradeId, lessonId, week, currentWeek, topicYaziliMeta, studioVideos = [] }: DersClientProps) {
   const router = useRouter();
   const isAdmin = useIsAdmin();
   const { user, supabase } = useAuth();
@@ -647,7 +655,15 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
       icon: <MonitorPlay size={18} aria-hidden="true" />,
       onClick: () => setSimOpen(true),
     },
-    hasNarration && { key: 'listen', group: 'learn', label: 'Sesli anlatım', hint: 'Video / ses', icon: <Headphones size={18} aria-hidden="true" />, onClick: () => setNarrationOpen(true) },
+    ...(studioVideos.map((v, idx) => ({
+      key: `video-${v.id}`,
+      group: 'learn' as const,
+      label: studioVideos.length > 1 ? `Video ders · Bölüm ${idx + 1}` : 'Video ders',
+      hint: v.durationSec ? `${Math.max(1, Math.round(v.durationSec / 60))} dk video` : 'Video ders',
+      icon: <Video size={18} aria-hidden="true" />,
+      href: `/studio/izle/${v.id}`,
+    }))),
+    studioVideos.length === 0 && hasNarration && { key: 'listen', group: 'learn', label: 'Sesli anlatım', hint: 'Video / ses', icon: <Headphones size={18} aria-hidden="true" />, onClick: () => setNarrationOpen(true) },
     sections.length > 0 && { key: 'slides', group: 'learn', label: 'Slaytlar', hint: slidesState === 'loading' ? 'Yükleniyor…' : slidesState === 'error' ? 'Açılamadı, tekrar dene' : slideDeck ? `${slideDeck.slides.length} slayt` : 'Tam ekran sunum', icon: <Presentation size={18} aria-hidden="true" />, onClick: () => void openSlides(), disabled: slidesState === 'loading' },
     hasTest && { key: 'test', group: 'learn', label: 'Kavrama testi', hint: testSize ? `${testSize} soru` : 'Test', icon: <ListChecks size={18} aria-hidden="true" />, onClick: startTest, disabled: topicTest.loading },
     topicYaziliMeta && topicYaziliMeta.classicalCount > 0 && { key: 'yazili', group: 'learn', label: 'Örnek yazılı soruları', hint: `${topicYaziliMeta.classicalCount} soru`, icon: <FileText size={18} aria-hidden="true" />, onClick: () => setYaziliOpen(true) },

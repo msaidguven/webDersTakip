@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# video studio local render & upload artifacts
+/studio-worker/renders/
+/studio-worker/uploads/
+/public/studio/renders/

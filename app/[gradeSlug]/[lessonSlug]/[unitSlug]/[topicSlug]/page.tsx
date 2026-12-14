@@ -443,8 +443,9 @@ export default async function TopicPage({ params }: PageProps) {
   }
 
   // Kazanımların haftaları: alınamazsa sayfa yine açılır, kazanım kartı tüm kazanımları hafta seçmeden gösterir.
-  const [schedule, topicYaziliMeta] = await Promise.all([
-    fetchTopicOutcomeSchedule(createAnonClient(), data.topicId).catch((error): Record<number, WeekRange[]> => {
+  const anon = createAnonClient();
+  const [schedule, topicYaziliMeta, studioVideos] = await Promise.all([
+    fetchTopicOutcomeSchedule(anon, data.topicId).catch((error): Record<number, WeekRange[]> => {
       console.error('[konu] kazanım takvimi alınamadı:', error);
       return {};
     }),
@@ -452,6 +453,26 @@ export default async function TopicPage({ params }: PageProps) {
       classicalCount: 0,
       exams: [],
     })),
+    (async () => {
+      try {
+        const { data: rows } = await anon
+          .from('studio_video_projects')
+          .select('id, title, project_json')
+          .eq('topic_id', Number(data.topicId))
+          .eq('status', 'published')
+          .order('updated_at', { ascending: false });
+        return (rows ?? []).map((r) => ({
+          id: String(r.id),
+          title: String(r.title),
+          durationSec:
+            typeof (r.project_json as { audio?: { durationInSeconds?: unknown } } | null)?.audio?.durationInSeconds === 'number'
+              ? (r.project_json as { audio: { durationInSeconds: number } }).audio.durationInSeconds
+              : undefined,
+        }));
+      } catch {
+        return [];
+      }
+    })(),
   ]);
   const pageData = {
     ...data,
@@ -482,6 +503,7 @@ export default async function TopicPage({ params }: PageProps) {
         week={data.week}
         currentWeek={data.currentWeek}
         topicYaziliMeta={topicYaziliMeta}
+        studioVideos={studioVideos}
       />
       <Suspense fallback={null}>
         <DersHighlight />

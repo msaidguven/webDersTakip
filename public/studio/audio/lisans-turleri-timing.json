@@ -1,0 +1,56 @@
+{
+  "voice": "tr-TR-AhmetNeural",
+  "totalDurationSec": 83.16,
+  "narrationUrl": "/studio/audio/lisans-turleri-narration.mp3",
+  "musicUrl": "/studio/audio/ambient-doc-bed.wav",
+  "scenes": [
+    {
+      "id": "doc_scene_1_intro",
+      "label": "Giriş — Yazılım Lisansları",
+      "startTime": 0,
+      "duration": 12.24,
+      "narrationStartSec": 0.45,
+      "narrationEndSec": 11.64
+    },
+    {
+      "id": "doc_scene_2_licensed",
+      "label": "Lisanslı Yazılımlar",
+      "startTime": 12.24,
+      "duration": 12.79,
+      "narrationStartSec": 12.59,
+      "narrationEndSec": 24.38
+    },
+    {
+      "id": "doc_scene_3_opensource",
+      "label": "Açık Kaynak Kodlu Yazılımlar",
+      "startTime": 25.03,
+      "duration": 14.57,
+      "narrationStartSec": 25.38,
+      "narrationEndSec": 38.95
+    },
+    {
+      "id": "doc_scene_4_freeware_shareware",
+      "label": "Freeware ve Shareware",
+      "startTime": 39.6,
+      "duration": 13.34,
+      "narrationStartSec": 39.95,
+      "narrationEndSec": 52.29
+    },
+    {
+      "id": "doc_scene_5_security",
+      "label": "Güvenlik ve Dijital Sorumluluk",
+      "startTime": 52.94,
+      "duration": 16.9,
+      "narrationStartSec": 53.29,
+      "narrationEndSec": 69.19
+    },
+    {
+      "id": "doc_scene_6_finale",
+      "label": "Final — Karşılaştırma ve Mesaj",
+      "startTime": 69.84,
+      "duration": 13.32,
+      "narrationStartSec": 70.19,
+      "narrationEndSec": 81.76
+    }
+  ]
+}

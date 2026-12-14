@@ -1,0 +1,36 @@
+{
+  "voice": "tr-TR-AhmetNeural",
+  "totalDurationSec": 78.62,
+  "scenes": [
+    {
+      "id": "turk_1_intro",
+      "label": "1. Sinematik Açılış — Türkistan",
+      "startTime": 0,
+      "duration": 13.08
+    },
+    {
+      "id": "turk_2_map",
+      "label": "2. Katmanlı Orta Asya Haritası",
+      "startTime": 13.08,
+      "duration": 13.94
+    },
+    {
+      "id": "turk_3_states",
+      "label": "3. İlk Türk Devletleri, Yönetim ve Ordu",
+      "startTime": 27.02,
+      "duration": 21.26
+    },
+    {
+      "id": "turk_4_artifacts",
+      "label": "4. Tarihî Eserler ve Kültür Mirası",
+      "startTime": 48.28,
+      "duration": 19.08
+    },
+    {
+      "id": "turk_5_timeline",
+      "label": "5. Kronoloji ve Ortak Miras",
+      "startTime": 67.36,
+      "duration": 11.26
+    }
+  ]
+}
