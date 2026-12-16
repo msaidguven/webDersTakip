@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { LessonProgress } from '../models/types';
 import { getLessonColor } from '../lib/homeMapping';

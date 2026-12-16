@@ -39,7 +39,11 @@ const RIGHTS = [
   },
 ];
 
-export const DocOpenSourceScene: React.FC<{ scene: SceneDefinition }> = ({ scene }) => {
+export const DocOpenSourceScene: React.FC<{
+  scene: SceneDefinition;
+  chapterIndex?: number;
+  totalChapters?: number;
+}> = ({ scene, chapterIndex = 3, totalChapters = 6 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -71,8 +75,8 @@ export const DocOpenSourceScene: React.FC<{ scene: SceneDefinition }> = ({ scene
   return (
     <DocumentaryShell
       scene={scene}
-      chapterIndex={3}
-      totalChapters={6}
+      chapterIndex={chapterIndex}
+      totalChapters={totalChapters}
       chapterLabel="AÇIK KAYNAK"
       accentColor="#10B981"
     >

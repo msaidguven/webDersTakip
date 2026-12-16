@@ -22,7 +22,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { QUESTION_BANK_STATS_REFRESH_EVENT } from '@/app/src/hooks/useQuestionBankViewer';
 import { START_TOPIC_TEST_EVENT } from '@/app/src/lib/soruBankasiEvents';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { usePathname } from 'next/navigation';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import type { SoruBankasiTestStatus } from '@/app/src/lib/soruBankasiStatus';

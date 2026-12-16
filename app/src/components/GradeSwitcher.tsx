@@ -1,7 +1,7 @@
 // Sınıf düzeyindeki sayfaların başlık kartında sınıf kutuları (2026-10-23): sınıf sayfası (/5-sinif)
 // ve soru bankası sınıf sayfası (/soru-bankasi/5-sinif). Her kutu o sınıfın aynı türdeki sayfasına
 // giden bağlantı; seçili sınıf dolgulu neon (ana düğme stili), diğerleri çerçeveli kutu.
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import r from './robotic/robotic.module.css';
 
 export type GradeSwitcherItem = { level: number; href: string; current: boolean };

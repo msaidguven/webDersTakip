@@ -1,10 +1,25 @@
 'use client';
 import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import { CameraKeyframeConfig, SceneTransitionType } from '../../types/scenePlan';
+import {
+  CameraKeyframeConfig,
+  MultiCameraKeyframe,
+  SceneAudioAsset,
+  SceneDefinition,
+  SceneTransitionType,
+} from '../../types/scenePlan';
+import { Point2D } from '../../utils/physicsMath';
+import { evaluateCameraAtSec } from '../engine/cameraMath';
 
 interface CinematicCameraRigProps {
   camera?: CameraKeyframeConfig;
+  /** v2: Çoklu keyframe kamera hareketleri (verilmezse klasik `camera` birebir aynı çalışır) */
+  keyframes?: MultiCameraKeyframe[];
+  audio?: SceneAudioAsset;
+  scene?: Pick<SceneDefinition, 'duration' | 'syncCues'>;
+  lonLatProjector?: (lon: number, lat: number) => [number, number];
+  objectPositionResolver?: (objectId: string) => Point2D | undefined;
+  clampToStageBounds?: boolean;
   transitionIn?: SceneTransitionType;
   transitionOut?: SceneTransitionType;
   accentColor?: string;
@@ -28,6 +43,12 @@ function getEasingFn(easing?: CameraKeyframeConfig['easing']) {
 
 export const CinematicCameraRig: React.FC<CinematicCameraRigProps> = ({
   camera,
+  keyframes,
+  audio,
+  scene,
+  lonLatProjector,
+  objectPositionResolver,
+  clampToStageBounds = false,
   transitionIn = 'crossfade',
   transitionOut = 'crossfade',
   accentColor = '#22D3EE',
@@ -35,7 +56,10 @@ export const CinematicCameraRig: React.FC<CinematicCameraRigProps> = ({
   children,
 }) => {
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
+  const { durationInFrames, fps } = useVideoConfig();
+  const safeFps = Math.max(1, fps);
+
+  const hasMultiKeyframes = Array.isArray(keyframes) && keyframes.length > 0;
 
   const cam: CameraKeyframeConfig = camera ?? {
     startX: 0,
@@ -49,17 +73,42 @@ export const CinematicCameraRig: React.FC<CinematicCameraRigProps> = ({
     easing: 'ease-in-out',
   };
 
-  const progress = interpolate(frame, [0, Math.max(1, durationInFrames - 1)], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-    easing: getEasingFn(cam.easing),
-  });
+  let x: number;
+  let y: number;
+  let zoom: number;
+  let tiltX: number;
+  let tiltY: number;
 
-  const x = interpolate(progress, [0, 1], [cam.startX, cam.endX]);
-  const y = interpolate(progress, [0, 1], [cam.startY, cam.endY]);
-  const zoom = interpolate(progress, [0, 1], [cam.startZoom, cam.endZoom]);
-  const tiltX = interpolate(progress, [0, 1], [(cam.tiltX ?? 0) * 0.4, cam.tiltX ?? 0]);
-  const tiltY = interpolate(progress, [0, 1], [(cam.tiltY ?? 0) * 0.4, cam.tiltY ?? 0]);
+  if (hasMultiKeyframes) {
+    const evaluated = evaluateCameraAtSec({
+      currentSec: frame / safeFps,
+      sceneDurationSec: Math.max(1, durationInFrames - 1) / safeFps,
+      legacyCamera: camera,
+      keyframes,
+      audio,
+      scene,
+      lonLatProjector,
+      objectPositionResolver,
+      clampToStageBounds,
+    });
+    x = evaluated.x;
+    y = evaluated.y;
+    zoom = evaluated.zoom;
+    tiltX = evaluated.tiltX;
+    tiltY = evaluated.tiltY;
+  } else {
+    const progress = interpolate(frame, [0, Math.max(1, durationInFrames - 1)], [0, 1], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+      easing: getEasingFn(cam.easing),
+    });
+
+    x = interpolate(progress, [0, 1], [cam.startX, cam.endX]);
+    y = interpolate(progress, [0, 1], [cam.startY, cam.endY]);
+    zoom = interpolate(progress, [0, 1], [cam.startZoom, cam.endZoom]);
+    tiltX = interpolate(progress, [0, 1], [(cam.tiltX ?? 0) * 0.4, cam.tiltX ?? 0]);
+    tiltY = interpolate(progress, [0, 1], [(cam.tiltY ?? 0) * 0.4, cam.tiltY ?? 0]);
+  }
 
   // Smooth cinematic transitions (16 frames in, 14 frames out)
   const inFrames = 18;

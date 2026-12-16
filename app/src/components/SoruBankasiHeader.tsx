@@ -1,7 +1,7 @@
 // Soru bankası sayfalarının ortak üst bölümü (2026-10-03 yenilemesi; sınıf/ders/ünite/konu):
 // ders ikonlu üst satır (konum yolu ya da eyebrow), H1, özet etiketleri, veriden türetilmiş özgün giriş metni,
 // isteğe bağlı ek içerik (kazanım, düğmeler) ve sağ alan: masaüstünde görsel ya da `aside` (ör. sınıf kutuları).
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ArrowLeft } from 'lucide-react';
 import { NeonSubjectIcon } from './robotic/NeonSubjectIcon';
 import { roboticFontVars } from './robotic/fonts';

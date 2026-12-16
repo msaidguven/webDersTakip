@@ -5,7 +5,7 @@
 // "Okulda bu hafta" — her derste bir konu; "Yeni eklenen konular" — sınıf sekmeli.
 // Görünüm: robotik kontrol paneli teması (metal paneller, HUD köşebentleri, neon, krom başlık).
 import { useState, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ArrowRight, Sparkles, Sun } from 'lucide-react';
 import type { Grade } from '@/app/src/models/homeTypes';
 import type {

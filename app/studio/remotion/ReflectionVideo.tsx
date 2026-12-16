@@ -34,12 +34,411 @@ import { ReflectionElementsScene } from './animations/ReflectionElementsScene';
 import { SpecularReflectionScene } from './animations/SpecularReflectionScene';
 import { DynamicLessonScene } from './animations/DynamicLessonScene';
 import { SyncOverlayLayer } from './components/SyncOverlayLayer';
+import { resolveSceneFromRegistry } from '../registry/sceneRegistry';
+import { ClimateMapScene } from './library/geography/ClimateMapScene';
+import { ElevationScene } from './library/geography/ElevationScene';
+import { PopulationMapScene } from './library/geography/PopulationMapScene';
+import { WorldMapScene } from './library/geography/WorldMapScene';
+import { HistoricalMapScene } from './library/history/HistoricalMapScene';
+import { HistoricalTimelineScene } from './library/history/HistoricalTimelineScene';
+import { MigrationRouteScene } from './library/history/MigrationRouteScene';
+import { TerritoryChangeScene } from './library/history/TerritoryChangeScene';
+import { CellStructureScene } from './library/science/CellStructureScene';
+import { ElectricCircuitScene } from './library/science/ElectricCircuitScene';
+import { ExperimentScene } from './library/science/ExperimentScene';
+import { LightReflectionScene } from './library/science/LightReflectionScene';
+import { LightRefractionScene } from './library/science/LightRefractionScene';
+import { ParticleSimulationScene } from './library/science/ParticleSimulationScene';
+import { SolarSystemScene } from './library/science/SolarSystemScene';
+import { SolarEclipseSchematic } from './library/science/eclipse/SolarEclipseScene';
+import { SolarEclipseScene3D } from './library/science/eclipse/SolarEclipseScene3D';
+import { EquationScene } from './library/mathematics/EquationScene';
+import { FractionScene } from './library/mathematics/FractionScene';
+import { GeometryScene } from './library/mathematics/GeometryScene';
+import { GraphScene } from './library/mathematics/GraphScene';
+import { StepByStepSolutionScene } from './library/mathematics/StepByStepSolutionScene';
+import { SentenceAnalysisScene } from './library/turkish/SentenceAnalysisScene';
+import { WordHighlightScene } from './library/turkish/WordHighlightScene';
+import { ParagraphAnalysisScene } from './library/turkish/ParagraphAnalysisScene';
+import { GrammarScene } from './library/turkish/GrammarScene';
+import { NetworkTopologyScene } from './library/informatics/NetworkTopologyScene';
+import { DataFlowScene } from './library/informatics/DataFlowScene';
+import { ComputerHardwareScene } from './library/informatics/ComputerHardwareScene';
+import { AlgorithmScene } from './library/informatics/AlgorithmScene';
+import { InterfaceSimulationScene } from './library/informatics/InterfaceSimulationScene';
+import { HistoricalEventScene } from './library/history/HistoricalEventScene';
+import { NaturalDisasterScene } from './library/geography/NaturalDisasterScene';
+import { CivicScenarioScene } from './library/social/CivicScenarioScene';
+import { EconomicActivityScene } from './library/social/EconomicActivityScene';
+import { HookIntroScene } from './library/pedagogy/HookIntroScene';
+import { SummaryRecapScene } from './library/pedagogy/SummaryRecapScene';
+import { LearningCheckScene } from './library/pedagogy/LearningCheckScene';
+
+const MissingSceneDiagnosticFrame: React.FC<{
+  sceneId: string;
+  requestedComponent: string;
+  reason: string;
+}> = ({ sceneId, requestedComponent, reason }) => (
+  <AbsoluteFill
+    style={{
+      backgroundColor: '#1E1B4B',
+      color: '#F8FAFC',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 80,
+      fontFamily: 'Inter, system-ui, sans-serif',
+      border: '8px solid #EF4444',
+    }}
+  >
+    <div
+      style={{
+        padding: '8px 20px',
+        borderRadius: 999,
+        background: '#EF4444',
+        fontSize: 16,
+        fontWeight: 900,
+        letterSpacing: '0.1em',
+      }}
+    >
+      SCENEREGISTRY UYARISI · EKSİK SAHNE BİLEŞENİ (SESSİZ KART DÜŞÜŞÜ ENGELLENDİ)
+    </div>
+    <h1 style={{ fontSize: 44, fontWeight: 900, marginTop: 24, marginBottom: 12 }}>
+      {requestedComponent}
+    </h1>
+    <p style={{ fontSize: 22, color: '#CBD5E1', textAlign: 'center', maxWidth: 1100 }}>
+      Sahne ({sceneId}): {reason}
+    </p>
+  </AbsoluteFill>
+);
 
 const renderSceneComponent = (
   scene: SceneDefinition,
   chapterIndex: number,
   totalChapters: number
 ) => {
+  const targetComponent = scene.componentId || scene.animationType;
+
+  // Aşama 4.1: v2 Tarih ve Coğrafya Sahne Kütüphanesi (SceneRegistry 'ready' bileşenleri)
+  switch (targetComponent) {
+    case 'HistoricalMapScene':
+      return (
+        <HistoricalMapScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'MigrationRouteScene':
+      return (
+        <MigrationRouteScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'HistoricalTimelineScene':
+      return (
+        <HistoricalTimelineScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'TerritoryChangeScene':
+      return (
+        <TerritoryChangeScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'WorldMapScene':
+      return (
+        <WorldMapScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'ClimateMapScene':
+      return (
+        <ClimateMapScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'PopulationMapScene':
+      return (
+        <PopulationMapScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'ElevationScene':
+      return (
+        <ElevationScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    // Aşama 4.2: v2 Fen Bilimleri Sahne Kütüphanesi (7 sahne)
+    case 'LightReflectionScene':
+      return (
+        <LightReflectionScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'LightRefractionScene':
+      return (
+        <LightRefractionScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'SolarSystemScene':
+      return (
+        <SolarSystemScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'SolarEclipseScene':
+      return <SolarEclipseSchematic scene={scene} chapterIndex={chapterIndex} totalChapters={totalChapters} />;
+    case 'SolarEclipseScene3D':
+      return <SolarEclipseScene3D scene={scene} chapterIndex={chapterIndex} totalChapters={totalChapters} />;
+    case 'CellStructureScene':
+      return (
+        <CellStructureScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'ElectricCircuitScene':
+      return (
+        <ElectricCircuitScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'ParticleSimulationScene':
+      return (
+        <ParticleSimulationScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'ExperimentScene':
+      return (
+        <ExperimentScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    // Aşama 4.2: v2 Matematik Sahne Kütüphanesi (5 sahne)
+    case 'EquationScene':
+      return (
+        <EquationScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'FractionScene':
+      return (
+        <FractionScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'GeometryScene':
+      return (
+        <GeometryScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'GraphScene':
+      return (
+        <GraphScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'StepByStepSolutionScene':
+      return (
+        <StepByStepSolutionScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    // Aşama 4.3: Türkçe, Bilişim Teknolojileri, Sosyal Bilgiler & Ortak Pedagojik Sahneler (16 sahne)
+    case 'SentenceAnalysisScene':
+      return (
+        <SentenceAnalysisScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'WordHighlightScene':
+      return (
+        <WordHighlightScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'ParagraphAnalysisScene':
+      return (
+        <ParagraphAnalysisScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'GrammarScene':
+      return (
+        <GrammarScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'NetworkTopologyScene':
+      return (
+        <NetworkTopologyScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'DataFlowScene':
+      return (
+        <DataFlowScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'ComputerHardwareScene':
+      return (
+        <ComputerHardwareScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'AlgorithmScene':
+      return (
+        <AlgorithmScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'InterfaceSimulationScene':
+      return (
+        <InterfaceSimulationScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'HistoricalEventScene':
+      return (
+        <HistoricalEventScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'NaturalDisasterScene':
+      return (
+        <NaturalDisasterScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'CivicScenarioScene':
+      return (
+        <CivicScenarioScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'EconomicActivityScene':
+      return (
+        <EconomicActivityScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'HookIntroScene':
+      return (
+        <HookIntroScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'SummaryRecapScene':
+      return (
+        <SummaryRecapScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    case 'LearningCheckScene':
+      return (
+        <LearningCheckScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
+    default:
+      break;
+  }
+
+  // Kural 4: Eğer açıkça bir v2 componentId istenmişse ve henüz 'ready' değilse, sessizce eski sahneye düşme!
+  if (scene.componentId && scene.componentId !== scene.animationType) {
+    const check = resolveSceneFromRegistry({
+      sceneId: scene.id,
+      componentId: scene.componentId,
+      requireReadyImplementation: true,
+    });
+    if (!check.ok) {
+      return (
+        <MissingSceneDiagnosticFrame
+          sceneId={scene.id}
+          requestedComponent={scene.componentId}
+          reason={check.error.message}
+        />
+      );
+    }
+  }
+
   switch (scene.animationType) {
     // 7. Dinamik AI Sahne Planlayıcı Sahnesi
     case 'dynamic-lesson-scene':
@@ -86,17 +485,17 @@ const renderSceneComponent = (
       return <HistoryEmevilerAbbasilerScene scene={scene} />;
     // 4. Sinematik Eğitim Belgeseli (Professional Edition)
     case 'cinematic-doc-intro':
-      return <DocIntroScene scene={scene} />;
+      return <DocIntroScene scene={scene} chapterIndex={chapterIndex} totalChapters={totalChapters} />;
     case 'cinematic-licensed-software':
-      return <DocLicensedScene scene={scene} />;
+      return <DocLicensedScene scene={scene} chapterIndex={chapterIndex} totalChapters={totalChapters} />;
     case 'cinematic-open-source':
-      return <DocOpenSourceScene scene={scene} />;
+      return <DocOpenSourceScene scene={scene} chapterIndex={chapterIndex} totalChapters={totalChapters} />;
     case 'cinematic-freeware-shareware':
-      return <DocFreewareSharewareScene scene={scene} />;
+      return <DocFreewareSharewareScene scene={scene} chapterIndex={chapterIndex} totalChapters={totalChapters} />;
     case 'cinematic-security-risk':
-      return <DocSecurityScene scene={scene} />;
+      return <DocSecurityScene scene={scene} chapterIndex={chapterIndex} totalChapters={totalChapters} />;
     case 'cinematic-finale-summary':
-      return <DocFinaleScene scene={scene} />;
+      return <DocFinaleScene scene={scene} chapterIndex={chapterIndex} totalChapters={totalChapters} />;
     // 5. Katmanlı Tarih & Medeniyet Belgeseli (Pro)
     case 'doc-history-intro':
       return <DocHistoryIntroScene scene={scene} />;
@@ -116,7 +515,13 @@ const renderSceneComponent = (
     case 'doc-math-step':
       return <DocMathStepScene scene={scene} />;
     default:
-      return <ReflectionElementsScene scene={scene} />;
+      return (
+        <MissingSceneDiagnosticFrame
+          sceneId={scene.id}
+          requestedComponent={String(targetComponent)}
+          reason={`"${String(targetComponent)}" bileşeni SceneRegistry veya render motorunda tanımlı değil.`}
+        />
+      );
   }
 };
 
@@ -176,12 +581,16 @@ export const ReflectionVideo: React.FC<ReflectionVideoProps> = ({
           <React.Fragment key={scene.id}>
             <Sequence from={from} durationInFrames={sceneDurFrames}>
               {renderSceneComponent(scene, idx + 1, sortedScenes.length)}
-              {scene.animationType !== 'dynamic-lesson-scene' &&
-                ((scene.syncCues && scene.syncCues.length > 0) ||
-                  (scene.sceneAudio?.sentenceTimings &&
-                    scene.sceneAudio.sentenceTimings.length > 0)) && (
-                  <SyncOverlayLayer scene={scene} />
-                )}
+              {((scene.syncCues && scene.syncCues.length > 0) ||
+                (scene.sceneAudio?.sentenceTimings &&
+                  scene.sceneAudio.sentenceTimings.length > 0) ||
+                (scene.sceneAudio?.wordTimings &&
+                  scene.sceneAudio.wordTimings.length > 0)) && (
+                <SyncOverlayLayer
+                  scene={scene}
+                  showCaptions={!scene.componentId?.startsWith('cinematic-')}
+                />
+              )}
               {hasPerSceneAudio && scene.sceneAudio?.url && (
                 <Audio src={scene.sceneAudio.url} volume={narrationVol} />
               )}

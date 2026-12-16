@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import logoIcon from '@/public/icons/icon-192.png';

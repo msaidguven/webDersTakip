@@ -748,6 +748,73 @@ export const AudioSyncModal: React.FC<AudioSyncModalProps> = ({
               })}
             </div>
           </div>
+
+          {/* Sahne Bazlı Ses-Görüntü Kelime Senkronizasyon Denetçisi */}
+          <div
+            style={{
+              padding: 12,
+              borderRadius: 10,
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+            }}
+          >
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#F8FAFC' }}>
+              Sahne Bazlı Kelime & Zamanlama Senkronizasyon Denetçisi
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 190, overflowY: 'auto' }}>
+              {scenes.map((sc, idx) => {
+                const extra = sc as unknown as { wordTimings?: unknown[]; sentenceTimings?: unknown[] };
+                const wordCount = Array.isArray(extra.wordTimings) ? extra.wordTimings.length : 0;
+                const sentenceCount =
+                  (Array.isArray(sc.sceneAudio?.sentenceTimings) ? sc.sceneAudio.sentenceTimings.length : 0) ||
+                  (Array.isArray(extra.sentenceTimings) ? extra.sentenceTimings.length : 0);
+                const cueCount = Array.isArray(sc.syncCues) ? sc.syncCues.length : 0;
+                const hasRealAudio = Boolean(sc.sceneAudio?.url || audio.url);
+                const synced = wordCount > 0 || sentenceCount > 0 || cueCount > 0;
+                return (
+                  <div
+                    key={sc.id}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr auto auto auto',
+                      alignItems: 'center',
+                      gap: 10,
+                      padding: '6px 10px',
+                      borderRadius: 6,
+                      background: 'var(--bg-input)',
+                      border: '1px solid var(--border)',
+                      fontSize: 11,
+                    }}
+                  >
+                    <span style={{ fontWeight: 600, color: '#E2E8F0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {idx + 1}. {sc.title}
+                    </span>
+                    <span style={{ fontFamily: 'var(--font-mono)', color: '#94A3B8' }}>
+                      {sc.startTime.toFixed(1)}s–{(sc.startTime + sc.duration).toFixed(1)}s
+                    </span>
+                    <span style={{ color: '#22D3EE', fontFamily: 'var(--font-mono)' }}>
+                      {wordCount > 0 ? `${wordCount} kelime` : sentenceCount > 0 ? `${sentenceCount} cümle` : `${cueCount} ipucu`}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        padding: '2px 7px',
+                        borderRadius: 999,
+                        background: synced && hasRealAudio ? 'rgba(52,211,153,0.16)' : 'rgba(251,191,36,0.16)',
+                        color: synced && hasRealAudio ? '#34D399' : '#FBBF24',
+                      }}
+                    >
+                      {synced && hasRealAudio ? 'Senkron' : 'Taslak'}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
     </div>

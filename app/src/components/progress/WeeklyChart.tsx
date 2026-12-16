@@ -5,7 +5,7 @@
 // Veri aylık çizelgeyle aynı RPC'den (get_my_monthly_subject_activity); 7 gün iki aya yayılırsa
 // önceki ay da çekilir. Tam ay tablosu /ders-takip-cizelgesi'nde.
 import { useMemo } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ArrowRight } from 'lucide-react';
 import { useTopicMastery } from '@/app/src/hooks/useTopicMastery';
 import { useMonthlyActivity } from '@/app/src/hooks/useMonthlyActivity';

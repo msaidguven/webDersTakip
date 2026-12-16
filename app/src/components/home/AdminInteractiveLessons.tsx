@@ -4,7 +4,7 @@
 // açılır/kapanır elle yazılmış örnekler, son üretilenler ve worker durum ayrıntıları.
 // Veri: /api/admin/etkilesimli-ders (admin_interactive_lesson_stats RPC'si + konu linkleri).
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ChevronDown, ExternalLink, Gamepad2, RefreshCw } from 'lucide-react';
 import { HAND_WRITTEN_LESSON_TOPIC_IDS } from '@/app/src/lib/interactiveLesson/handWritten';
 import r from '@/app/src/components/robotic/robotic.module.css';

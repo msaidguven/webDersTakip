@@ -4,7 +4,7 @@
 // Üstte sınıf sekmeleri (GradeTabs), altında seçili sınıfın ders kartları ve her dersin
 // içinde 4 yazılı (1. Dönem 1-2, 2. Dönem 1-2) eşit 2x2 ızgarada.
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ChevronRight } from 'lucide-react';
 import type { YaziliIndexGrade } from '@/app/src/lib/yazili/publicData';
 import { examLabel, type ExamNo, type ExamTerm } from '@/app/src/lib/yazili/common';

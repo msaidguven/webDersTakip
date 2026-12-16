@@ -10,7 +10,7 @@
 // "Günde bir" o cihaz için (localStorage, TR günü): pencere gösterilince o günün hakkı biter, "Sonra" deyince de.
 // Admin, giriş/kayıt ve profil sayfalarında (OAuth tamamlama orada) gösterilmez.
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { usePathname, useRouter } from 'next/navigation';
 import { X } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';

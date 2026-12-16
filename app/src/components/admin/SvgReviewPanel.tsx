@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { QuestionAnswerKeyItem } from '@/app/src/components/QuizClient';
 import { QuestionEditModal } from '@/app/src/components/admin/ManagementTab';
 import type { QuizQuestion } from '@/app/src/lib/quizQuestionTypes';

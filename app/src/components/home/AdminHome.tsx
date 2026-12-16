@@ -5,7 +5,7 @@
 // "Öğrenci / Öğretmen anasayfası" düğmeleri header'daki rol menüsüyle aynı seçimi yapar (lib/viewAs.ts):
 // admin'in kendi hesabıyla, değiştirilene kadar her sayfada o rolde görünüm.
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { BellRing, Check, GraduationCap, LayoutDashboard, MessageSquareHeart, Presentation, UserCheck } from 'lucide-react';
 import r from '@/app/src/components/robotic/robotic.module.css';
 import { AdminYaziliUsage } from './AdminYaziliUsage';

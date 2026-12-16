@@ -1,5 +1,5 @@
 // Renkli metalik sınıf kartı (2026-10-31): misafir anasayfası ve soru bankası "Sınıfını seç" ortak kartı.
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import styles from './GradeMetalCard.module.css';

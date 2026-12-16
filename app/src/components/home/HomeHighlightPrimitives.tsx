@@ -2,7 +2,7 @@
 
 // Ana sayfa (GuestHomeV1) ve Soru Bankası merkezi (SoruBankasiHubClient) tarafından
 // paylaşılan ortak UI parçaları (DRY UI): Sınıf sekmeleri ve konu/test satırları.
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ArrowRight } from 'lucide-react';
 import { SubjectIcon } from './SubjectIcon';
 import r from '../robotic/robotic.module.css';

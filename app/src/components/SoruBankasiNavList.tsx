@@ -3,7 +3,7 @@
 // ("buradasın"). Bulunulan sayfanın kendisi link değildir (aria-current="page"); üst seviyedeki
 // vurgulu öğe (ör. konu sayfasındaki ünite) kendi sayfasına link olarak kalır.
 // Sunucu bileşeni — tamamı ISR HTML'inde, iç linkleme (SEO) için.
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { NeonSubjectIcon } from './robotic/NeonSubjectIcon';
 import r from './robotic/robotic.module.css';
 

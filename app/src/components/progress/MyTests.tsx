@@ -7,7 +7,7 @@
 // (bkz. dashboardActivities.hasRemainingQuestions). "Devam et" soru bankası testlerini sayfa
 // değiştirmeden oynatıcıda açar (useQuizTestLauncher); sıralı testler kendi sayfasına gider.
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import { ArrowRight, Loader2 } from 'lucide-react';

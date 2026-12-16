@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { Icon } from './icons';
 import { useAuth } from '../context/AuthContext';
 import { useDismissOnBack } from '../hooks/useDismissOnBack';

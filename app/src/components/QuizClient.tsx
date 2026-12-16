@@ -12,7 +12,7 @@ import {
   recordGuestQuestionAttempt,
   type QuestionPublicStat,
 } from '@/app/src/lib/questionPublicStats';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowLeft, Bookmark, CheckCircle2, ChevronLeft, ChevronRight, Eye, Loader2, MessageCircle, Minus, Pencil, Play, Plus, RotateCcw, Share2, Sparkles, Trash2, Trophy, UserPlus, X, XCircle } from 'lucide-react';
 import type { QuizQuestion, MatchingQuestion, Pair } from '@/app/src/lib/quizQuestionTypes';

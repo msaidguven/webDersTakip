@@ -122,7 +122,7 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const response = NextResponse.next();
 
-  if (pathname.startsWith('/api/admin/')) {
+  if (pathname.startsWith('/api/admin/') || pathname.startsWith('/api/studio/')) {
     if (!READ_METHODS.has(request.method) && (await isReadOnlyUser(request, response))) {
       return demoReadOnlyResponse(request, pathname);
     }
@@ -132,7 +132,10 @@ export async function proxy(request: NextRequest) {
   // ?soru= paylaşım linklerinin "noindex" başlığı artık next.config.ts headers() kuralında —
   // middleware normal sayfa ziyaretlerinde hiç çalışmıyor (bkz. aşağıdaki matcher notu).
 
-  if (PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+  if (
+    pathname === '/studio' ||
+    PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+  ) {
     if (await isRequestBanned(request, response)) {
       const redirect = NextResponse.redirect(publicUrl('/banned', request));
       response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
@@ -189,6 +192,8 @@ export const config = {
     '/admin/:path*',
     '/admin',
     '/api/admin/:path*',
+    '/studio',
+    '/api/studio/:path*',
     '/ilerlemem/:path*',
     '/ilerlemem',
     '/profil/:path*',

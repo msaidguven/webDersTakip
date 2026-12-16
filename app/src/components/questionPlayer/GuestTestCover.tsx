@@ -5,7 +5,7 @@
 // yalnız mini testi tanıtır — kısa açıklama, üç madde, tek buton, giriş satırı.
 // SEO: kart sayfa AKIŞINDA (pop-up/interstitial değil).
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { usePathname } from 'next/navigation';
 import { Check, Play } from 'lucide-react';
 import dynamic from 'next/dynamic';

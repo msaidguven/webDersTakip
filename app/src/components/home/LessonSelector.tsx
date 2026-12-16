@@ -3,7 +3,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ArrowRight, BookOpenCheck, ChevronRight, FileText, Layers } from 'lucide-react';
 import { Grade, Lesson } from '../../models/homeTypes';
 import { buildSoruBankasiGradePath, buildSoruBankasiLessonPath } from '@/app/src/lib/soruBankasiPaths';

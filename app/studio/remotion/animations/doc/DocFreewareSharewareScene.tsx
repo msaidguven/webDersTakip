@@ -5,7 +5,11 @@ import { SceneDefinition } from '../../../types/scenePlan';
 import { CinematicCameraRig } from '../../components/CinematicCameraRig';
 import { DocumentaryShell } from '../../components/DocumentaryShell';
 
-export const DocFreewareSharewareScene: React.FC<{ scene: SceneDefinition }> = ({ scene }) => {
+export const DocFreewareSharewareScene: React.FC<{
+  scene: SceneDefinition;
+  chapterIndex?: number;
+  totalChapters?: number;
+}> = ({ scene, chapterIndex = 4, totalChapters = 6 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -37,8 +41,8 @@ export const DocFreewareSharewareScene: React.FC<{ scene: SceneDefinition }> = (
   return (
     <DocumentaryShell
       scene={scene}
-      chapterIndex={4}
-      totalChapters={6}
+      chapterIndex={chapterIndex}
+      totalChapters={totalChapters}
       chapterLabel="FREEWARE VE SHAREWARE"
       accentColor="#22D3EE"
     >

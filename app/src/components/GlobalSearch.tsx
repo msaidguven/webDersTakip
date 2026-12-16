@@ -6,7 +6,7 @@
 // - Boşken DB'deki en çok aranan gerçek eşleşmeleri ("En çok arananlar") gösterir.
 // - Yalnızca sonuca tıklandığında veya yazma durduktan 3 sn sonra /api/public/search-log'a kayıt atar.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { usePathname } from 'next/navigation';
 import { BookOpen, FileText, Flame, HelpCircle, Loader2, Search, TrendingUp, X } from 'lucide-react';
 import { normalizeSearchText } from '@/app/src/lib/searchNormalize';

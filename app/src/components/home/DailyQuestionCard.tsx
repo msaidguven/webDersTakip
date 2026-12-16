@@ -9,7 +9,7 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import useSWR from 'swr';
 import { ArrowRight, CheckCircle2, Sun, Users, X, XCircle } from 'lucide-react';
 import MathText from '@/app/src/components/MathText';

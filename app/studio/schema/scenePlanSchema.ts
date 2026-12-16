@@ -1,4 +1,15 @@
 import { z } from 'zod';
+import {
+  BookmarkTimingSchema,
+  MultiCameraKeyframeSchema,
+  PedagogicalStageRoleSchema,
+  RenderOutputQualityAuditSchema,
+  SceneComponentConfigSchema,
+  SceneComponentIdSchema,
+  SceneMotionEventSchema,
+  SubjectDomainIdSchema,
+  WordTimingSchema,
+} from './sceneLibrarySchema';
 
 export const NarrativeModeSchema = z.enum([
   'scientific',
@@ -85,6 +96,12 @@ export const SceneAudioAssetSchema = z.object({
   textHash: z.string().optional(),
   timingSource: z.enum(['measured', 'estimated']).optional(),
   sentenceTimings: z.array(SentenceTimingSchema).optional(),
+  wordTimings: z.array(WordTimingSchema).optional(),
+  bookmarkTimings: z.array(BookmarkTimingSchema).optional(),
+  ssmlWithBookmarks: z.string().optional(),
+  storageMode: z
+    .enum(['public-static', 'supabase-storage', 'worker-local', 'inline-data'])
+    .optional(),
   generatedAt: z.string().optional(),
 });
 
@@ -106,6 +123,112 @@ export const ReinforcementQuestionSchema = z.object({
   correctIndex: z.number().int().min(0).max(4),
   explanation: z.string().min(1),
 });
+
+export const SceneVisualPayloadSchema = z
+  .object({
+    scienceSimulation: z
+      .object({
+        kind: z.enum(['optics', 'cell', 'force', 'matter', 'system']).optional(),
+        subtitle: z.string().optional(),
+        nodes: z
+          .array(z.object({ label: z.string(), detail: z.string().optional() }))
+          .optional(),
+        flowDirection: z.enum(['cycle', 'linear', 'split']).optional(),
+      })
+      .optional(),
+    mathVisual: z
+      .object({
+        formula: z.string().optional(),
+        steps: z
+          .array(z.object({ expr: z.string(), note: z.string().optional() }))
+          .optional(),
+        fraction: z
+          .object({
+            numerator: z.number().int().min(0),
+            denominator: z.number().int().min(1),
+            label: z.string().optional(),
+          })
+          .optional(),
+      })
+      .optional(),
+    mapVisual: z
+      .object({
+        regionTitle: z.string().optional(),
+        eraLabel: z.string().optional(),
+        points: z
+          .array(
+            z.object({
+              label: z.string(),
+              lon: z.number(),
+              lat: z.number(),
+              role: z.enum(['origin', 'milestone', 'capital']).optional(),
+            })
+          )
+          .optional(),
+        routeLabel: z.string().optional(),
+      })
+      .optional(),
+    storyVisual: z
+      .object({
+        setting: z.string().optional(),
+        characters: z
+          .array(z.object({ name: z.string(), role: z.string() }))
+          .optional(),
+        dialogue: z
+          .array(z.object({ speaker: z.string(), line: z.string() }))
+          .optional(),
+        takeaway: z.string().optional(),
+      })
+      .optional(),
+    timelineVisual: z
+      .object({
+        eraLabel: z.string().optional(),
+        events: z
+          .array(
+            z.object({
+              date: z.string(),
+              title: z.string(),
+              detail: z.string().optional(),
+            })
+          )
+          .optional(),
+      })
+      .optional(),
+    comparisonVisual: z
+      .object({
+        leftTitle: z.string().optional(),
+        rightTitle: z.string().optional(),
+        rows: z
+          .array(
+            z.object({
+              label: z.string(),
+              left: z.string(),
+              right: z.string(),
+            })
+          )
+          .optional(),
+      })
+      .optional(),
+    archiveVisual: z
+      .object({
+        documentTitle: z.string().optional(),
+        dateBadge: z.string().optional(),
+        quote: z.string().optional(),
+        facts: z
+          .array(z.object({ label: z.string(), value: z.string() }))
+          .optional(),
+      })
+      .optional(),
+    infographicVisual: z
+      .object({
+        centerConcept: z.string().optional(),
+        pillars: z
+          .array(z.object({ title: z.string(), detail: z.string() }))
+          .optional(),
+      })
+      .optional(),
+  })
+  .optional();
 
 export const SceneLayerSchema = z.object({
   id: z.string().min(1),
@@ -287,8 +410,26 @@ export const SceneDefinitionSchema = z.object({
   humanReviewNote: z.string().optional(),
   learningObjective: z.string().optional(),
   keyInfo: z.string().optional(),
+  narrativeStyle: z.string().min(1).optional(),
+  compositionArchetype: z
+    .enum([
+      'science-simulation',
+      'documentary-archive',
+      'animated-map',
+      'climate-geo-layer',
+      'math-step-board',
+      'comparison-matrix',
+      'story-scenario',
+      'system-3d-flow',
+      'timeline-rail',
+      'experiment-lab',
+      'concept-infographic',
+      'interactive-quiz',
+    ])
+    .optional(),
   visualType: SceneVisualTypeSchema.optional(),
   visualPrompt: z.string().optional(),
+  visualDirection: z.string().max(1200).optional(),
   onScreenTexts: z.array(z.string()).optional(),
   highlights: z.array(z.string()).optional(),
   syncCues: z.array(SceneSyncCueSchema).optional(),
@@ -296,6 +437,13 @@ export const SceneDefinitionSchema = z.object({
   sceneAudio: SceneAudioAssetSchema.optional(),
   sourceVerification: SourceVerificationSchema.optional(),
   reinforcementQuestion: ReinforcementQuestionSchema.optional(),
+  visualPayload: SceneVisualPayloadSchema,
+  componentId: SceneComponentIdSchema.optional(),
+  subjectDomain: SubjectDomainIdSchema.optional(),
+  pedagogicalRole: PedagogicalStageRoleSchema.optional(),
+  componentConfig: SceneComponentConfigSchema.optional(),
+  motionTimeline: z.array(SceneMotionEventSchema).optional(),
+  cameraTimeline: z.array(MultiCameraKeyframeSchema).optional(),
 });
 
 export const AudioBookmarkSchema = z.object({
@@ -329,12 +477,44 @@ export const AudioConfigSchema = z.object({
 export const StudioProjectSchema = z.object({
   project: z.object({
     id: z.string().optional(),
+    schemaVersion: z.union([z.literal(1), z.literal(2)]).optional(),
+    subjectDomain: SubjectDomainIdSchema.optional(),
     title: z.string().min(1),
     grade: z.number().int().min(1).max(12),
     subject: z.string().min(1),
     unit: z.string().min(1),
     topic: z.string().min(1),
     narrativeMode: NarrativeModeSchema.optional(),
+    narrativePlan: z
+      .object({
+        topicName: z.string().min(1),
+        subject: z.string().min(1),
+        grade: z.number().int().min(1).max(12),
+        learningOutcome: z.string().min(1),
+        primaryNarrative: z.string().min(1),
+        supportingNarratives: z.array(z.string().min(1)).default([]),
+        selectionRationale: z.string().min(1),
+        visualLanguage: z.string().min(1),
+        animationTechniques: z.array(z.string()).default([]),
+        pedagogicalApproach: z.string().min(1),
+        estimatedSceneCount: z.number().int().min(1).max(24),
+        sceneSequence: z
+          .array(
+            z.object({
+              order: z.number().int().min(1),
+              title: z.string().min(1),
+              role: z.enum(['intro', 'core', 'supporting', 'application', 'summary', 'quiz']),
+              narrativeStyle: z.string().min(1),
+              visualType: SceneVisualTypeSchema,
+              animationTechnique: z.string().min(1),
+              focus: z.string().min(1),
+              visualDirection: z.string().max(1200).optional(),
+            })
+          )
+          .default([]),
+        generatedBy: z.enum(['gemini-2.5-flash', 'deterministic-analyzer', 'admin-edited']).optional(),
+      })
+      .optional(),
     aspectRatio: z.literal('16:9').default('16:9'),
     fps: z.number().int().default(30),
     width: z.number().int().default(1920),
@@ -345,7 +525,10 @@ export const StudioProjectSchema = z.object({
     status: z.enum(['draft', 'published']).optional(),
     topicId: z.number().int().optional(),
     sectionId: z.number().int().optional(),
+    episodeIndex: z.number().int().min(1).optional(),
+    totalEpisodes: z.number().int().min(1).optional(),
     updatedAt: z.string().optional(),
+    renderAudit: RenderOutputQualityAuditSchema.optional(),
     colorPalette: z
       .object({
         navy: z.string(),

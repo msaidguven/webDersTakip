@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import useSWR from 'swr';
 import { Bell, Check, CheckCircle2, ExternalLink, Loader2, Mail, MessageSquareReply, StickyNote, Trash2 } from 'lucide-react';
 import {

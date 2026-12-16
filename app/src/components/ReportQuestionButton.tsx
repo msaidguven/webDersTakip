@@ -5,7 +5,7 @@
 // (test oynatıcısının içinde ikinci bir pencere açmamak için). Yazma report_question RPC'siyle
 // (supabase/migrations/question_reports.sql); 3 farklı öğrenci "cevap yanlış" derse soru gizlenir.
 import { useId, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { Flag } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';
 

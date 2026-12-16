@@ -1,3 +1,28 @@
+import type { NarrativePlan, NarrativeStyleId, VisualLayoutArchetype } from './narrativeLibrary';
+import type {
+  BookmarkTiming,
+  MultiCameraKeyframe,
+  PedagogicalStageRole,
+  RenderOutputQualityAudit,
+  SceneComponentConfig,
+  SceneComponentId,
+  SceneMotionEvent,
+  SubjectDomainId,
+  WordTiming,
+} from './sceneLibraryModels';
+
+export type {
+  BookmarkTiming,
+  MultiCameraKeyframe,
+  PedagogicalStageRole,
+  RenderOutputQualityAudit,
+  SceneComponentConfig,
+  SceneComponentId,
+  SceneMotionEvent,
+  SubjectDomainId,
+  WordTiming,
+} from './sceneLibraryModels';
+
 export type NarrativeMode =
   | 'scientific'
   | 'concept-story'
@@ -87,6 +112,13 @@ export interface SceneAudioAsset {
   textHash?: string;
   timingSource?: 'measured' | 'estimated';
   sentenceTimings?: SentenceTiming[];
+  /** v2: Kelime düzeyinde (Azure WordBoundary) gerçek milisaniye zamanlamaları */
+  wordTimings?: WordTiming[];
+  /** v2: SSML <bookmark mark="..."/> gerçek milisaniye tetikleyicileri */
+  bookmarkTimings?: BookmarkTiming[];
+  /** v2: Bookmark etiketleri yerleştirilmiş kaynak SSML metni */
+  ssmlWithBookmarks?: string;
+  storageMode?: 'public-static' | 'supabase-storage' | 'worker-local' | 'inline-data';
   generatedAt?: string;
 }
 
@@ -107,6 +139,56 @@ export interface ReinforcementQuestion {
   options: string[];
   correctIndex: number;
   explanation: string;
+}
+
+export interface SceneVisualPayload {
+  scienceSimulation?: {
+    kind?: 'optics' | 'cell' | 'force' | 'matter' | 'system';
+    subtitle?: string;
+    nodes?: { label: string; detail?: string }[];
+    flowDirection?: 'cycle' | 'linear' | 'split';
+  };
+  mathVisual?: {
+    formula?: string;
+    steps?: { expr: string; note?: string }[];
+    fraction?: { numerator: number; denominator: number; label?: string };
+  };
+  mapVisual?: {
+    regionTitle?: string;
+    eraLabel?: string;
+    points?: {
+      label: string;
+      lon: number;
+      lat: number;
+      role?: 'origin' | 'milestone' | 'capital';
+    }[];
+    routeLabel?: string;
+  };
+  storyVisual?: {
+    setting?: string;
+    characters?: { name: string; role: string }[];
+    dialogue?: { speaker: string; line: string }[];
+    takeaway?: string;
+  };
+  timelineVisual?: {
+    eraLabel?: string;
+    events?: { date: string; title: string; detail?: string }[];
+  };
+  comparisonVisual?: {
+    leftTitle?: string;
+    rightTitle?: string;
+    rows?: { label: string; left: string; right: string }[];
+  };
+  archiveVisual?: {
+    documentTitle?: string;
+    dateBadge?: string;
+    quote?: string;
+    facts?: { label: string; value: string }[];
+  };
+  infographicVisual?: {
+    centerConcept?: string;
+    pillars?: { title: string; detail: string }[];
+  };
 }
 
 export type SceneLayerKind =
@@ -313,8 +395,12 @@ export interface SceneDefinition {
   // AI Scene Planner & Per-Scene Sync extensions (backward-compatible optional fields)
   learningObjective?: string;
   keyInfo?: string;
+  narrativeStyle?: NarrativeStyleId;
+  compositionArchetype?: VisualLayoutArchetype;
   visualType?: SceneVisualType;
   visualPrompt?: string;
+  /** Sahneye özel kompozisyon ve animasyon yönetmenliği notu. */
+  visualDirection?: string;
   onScreenTexts?: string[];
   highlights?: string[];
   syncCues?: SceneSyncCue[];
@@ -322,6 +408,14 @@ export interface SceneDefinition {
   sceneAudio?: SceneAudioAsset;
   sourceVerification?: SourceVerification;
   reinforcementQuestion?: ReinforcementQuestion;
+  visualPayload?: SceneVisualPayload;
+  // v2 SceneRegistry & Parametric Library extensions (100% backward-compatible)
+  componentId?: SceneComponentId;
+  subjectDomain?: SubjectDomainId;
+  pedagogicalRole?: PedagogicalStageRole;
+  componentConfig?: SceneComponentConfig;
+  motionTimeline?: SceneMotionEvent[];
+  cameraTimeline?: MultiCameraKeyframe[];
 }
 
 export interface AudioBookmark {
@@ -355,12 +449,16 @@ export interface AudioConfig {
 
 export interface ProjectMetadata {
   id?: string;
+  /** 1 = legacy/v1 StudioProject, 2 = SceneRegistry + parametric v2 library project */
+  schemaVersion?: 1 | 2;
+  subjectDomain?: SubjectDomainId;
   title: string;
   grade: number;
   subject: string;
   unit: string;
   topic: string;
   narrativeMode?: NarrativeMode;
+  narrativePlan?: NarrativePlan;
   aspectRatio: '16:9';
   fps: number;
   width: number;
@@ -371,7 +469,11 @@ export interface ProjectMetadata {
   status?: 'draft' | 'published';
   topicId?: number;
   sectionId?: number;
+  episodeIndex?: number;
+  totalEpisodes?: number;
   updatedAt?: string;
+  /** v2: Gerçek Remotion render çıktısı üzerinden yapılan görsel kalite denetimi kaydı */
+  renderAudit?: RenderOutputQualityAudit;
   colorPalette?: {
     navy: string;
     anthracite: string;
@@ -397,7 +499,9 @@ export interface QualityCheckItem {
     | 'audio-levels'
     | 'transitions'
     | 'render'
-    | 'pedagogy';
+    | 'pedagogy'
+    | 'scene-registry'
+    | 'render-frames';
   label: string;
   status: 'pass' | 'warn' | 'fail';
   detail: string;
@@ -418,11 +522,30 @@ export interface QualityCheckReport {
 
 export interface RenderJobStatus {
   jobId: string;
-  status: 'queued' | 'bundling' | 'rendering' | 'encoding' | 'done' | 'error';
+  projectId?: string;
+  status:
+    | 'queued'
+    | 'bundling'
+    | 'rendering'
+    | 'encoding'
+    | 'processing'
+    | 'uploading'
+    | 'done'
+    | 'completed'
+    | 'error'
+    | 'failed'
+    | 'cancelled';
   progress: number;
   message: string;
   outputUrl?: string;
   downloadUrl?: string;
+  outputSize?: number | null;
   error?: string;
   quality?: RenderQualityPreset;
+  cacheKey?: string;
+  cacheHit?: boolean;
+  deduplicated?: boolean;
+  attemptCount?: number;
+  maxAttempts?: number;
+  completedAt?: string | null;
 }

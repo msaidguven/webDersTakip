@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { usePathname } from 'next/navigation';
 import { UserRoundPen, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';

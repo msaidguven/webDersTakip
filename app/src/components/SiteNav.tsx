@@ -4,7 +4,7 @@
 // bir sayfadayken derslere/soru bankasına tek tıkla dönemiyordu. Masaüstünde header'da yazı
 // linkleri, mobilde altta sabit sekme çubuğu. Her hedefin HER YERDE tek adı var
 // (bilgi mimarisi kuralı): Anasayfa, Dersler, Soru Bankası, Yazılı Soruları, İlerlemem.
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { BookOpen, ChartNoAxesColumn, ClipboardList, Home, PencilLine, Table2, type LucideIcon } from 'lucide-react';
 import { roboticFontVars } from './robotic/fonts';
 import r from './robotic/robotic.module.css';

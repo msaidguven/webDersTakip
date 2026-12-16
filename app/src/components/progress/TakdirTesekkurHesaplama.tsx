@@ -6,7 +6,7 @@
 // Dersler burada SERBEST METİN — lessons tablosuna dokunulmaz, Resim/Beden/Müzik/seçmeli
 // dersler de aynı şekilde eklenebilir.
 import { useEffect, useId, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { Flag, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';
 import {

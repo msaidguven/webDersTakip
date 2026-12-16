@@ -1,4 +1,5 @@
 import { SUPPORTED_ANIMATION_TYPES, SUPPORTED_EFFECTS } from '../engine/sceneGenerator';
+import { auditProjectWithSceneRegistry } from '../registry/sceneRegistry';
 import { QualityCheckItem, QualityCheckReport, StudioProject } from '../types/scenePlan';
 
 const COMMON_TYPO_PATTERNS: { pattern: RegExp; label: string }[] = [
@@ -38,6 +39,35 @@ export function runStudioQualityCheck(project: StudioProject): QualityCheckRepor
           : `Tüm ${sortedScenes.length} sahnenin animasyon ve efekt tanımları render motoruyla tam uyumlu.`,
   });
 
+  // 1b. SceneRegistry & Anti-Silent-Fallback verification (Rules 2 & 4)
+  const registryAudit = auditProjectWithSceneRegistry(project, {
+    requireReadyImplementation: true,
+  });
+  if (!registryAudit.ok) {
+    items.push({
+      id: 'qc-scene-registry',
+      category: 'scene-registry',
+      label: 'SceneRegistry ve Eksik Sahne Kontrolü',
+      status: 'fail',
+      detail: registryAudit.errors.map((e) => e.message).join(' · '),
+    });
+  } else if (registryAudit.warnings.length > 0) {
+    items.push({
+      id: 'qc-scene-registry',
+      category: 'scene-registry',
+      label: 'SceneRegistry Ders Alanı Uyumluluğu',
+      status: 'warn',
+      detail: registryAudit.warnings.map((w) => w.message).join(' · '),
+    });
+  } else {
+    items.push({
+      id: 'qc-scene-registry',
+      category: 'scene-registry',
+      label: 'SceneRegistry ve Sahne Bileşeni Doğrulaması',
+      status: 'pass',
+      detail: `${registryAudit.totalScenes} sahnenin tamamı SceneRegistry içinde kayıtlı ve çalışır ('ready') durumda.`,
+    });
+  }
   // 2. Visual consistency across modes
   const modes = new Set(sortedScenes.map((s) => s.mode || project.project.narrativeMode || 'concept-story'));
   items.push({
@@ -142,6 +172,36 @@ export function runStudioQualityCheck(project: StudioProject): QualityCheckRepor
           : `Gerçek ses verisinden ölçümlendi: Ses (${audioDur.toFixed(2)}s) ve ${sortedScenes.length} sahne (${scenesTotalSec.toFixed(2)}s) tam senkronize.`,
   });
 
+  // 5b. Word & SSML Bookmark Sync Inspection (Aşama 8 QC Kapısı)
+  const wordSyncedScenes = sortedScenes.filter((s) => {
+    const extra = s as unknown as {
+      wordTimings?: unknown[];
+      sentenceTimings?: unknown[];
+    };
+    return (
+      (Array.isArray(extra.wordTimings) && extra.wordTimings.length > 0) ||
+      (Array.isArray(s.sceneAudio?.sentenceTimings) && s.sceneAudio.sentenceTimings.length > 0) ||
+      (Array.isArray(extra.sentenceTimings) && extra.sentenceTimings.length > 0) ||
+      (Array.isArray(s.syncCues) && s.syncCues.length > 0)
+    );
+  }).length;
+
+  items.push({
+    id: 'qc-word-sync',
+    category: 'audio-sync',
+    label: 'Kelime ve Bookmark Senkronizasyon Denetimi',
+    status:
+      sortedScenes.length === 0
+        ? 'fail'
+        : wordSyncedScenes === sortedScenes.length
+          ? 'pass'
+          : 'warn',
+    detail:
+      wordSyncedScenes === sortedScenes.length
+        ? `${wordSyncedScenes}/${sortedScenes.length} sahnede kelime/cümle zamanlaması mevcut.`
+        : `${wordSyncedScenes}/${sortedScenes.length} sahnede kelime/cümle zamanlaması var; eksik sahneler için Azure TTS çalıştırın.`,
+  });
+
   // 6. Audio levels balance
   const narrVol = project.audio.volume ?? 0.95;
   const musicVol = project.audio.musicTrack?.enabled ? project.audio.musicTrack.volume : 0;
@@ -157,8 +217,10 @@ export function runStudioQualityCheck(project: StudioProject): QualityCheckRepor
       : `Anlatım %${Math.round(narrVol * 100)}, Müzik %${Math.round(musicVol * 100)}, SFX %${Math.round(sfxVol * 100)} — konuşma net ön planda.`,
   });
 
-  // 7. Transitions & camera motion
-  const scenesWithCamera = sortedScenes.filter((s) => Boolean(s.camera)).length;
+  // 7. Transitions & camera motion (hem v1 camera hem v2 cameraTimeline desteklenir)
+  const scenesWithCamera = sortedScenes.filter((s) =>
+    Boolean(s.camera || (s.cameraTimeline && s.cameraTimeline.length > 0))
+  ).length;
   const scenesWithTransition = sortedScenes.filter((s) => Boolean(s.transitionIn)).length;
   items.push({
     id: 'qc-transitions',
@@ -179,6 +241,35 @@ export function runStudioQualityCheck(project: StudioProject): QualityCheckRepor
       ? `${project.project.width}×${project.project.height} @ ${project.project.fps} FPS · Süre: ${scenesTotalSec.toFixed(1)}s.`
       : `Beklenmeyen çözünürlük/FPS: ${project.project.width}×${project.project.height} @ ${project.project.fps}.`,
   });
+
+  // 8b. Real Remotion Render Output Visual Verification (Rule 6: JSON alone is not enough!)
+  const renderAudit = project.project.renderAudit;
+  if (renderAudit) {
+    const failedRender =
+      renderAudit.overallStatus === 'fail' ||
+      renderAudit.staticSlideDetected ||
+      !renderAudit.allScenesRendered;
+    items.push({
+      id: 'qc-render-frames',
+      category: 'render-frames',
+      label: 'Gerçek Remotion Render Çıktısı Görsel Denetimi',
+      status: failedRender ? 'fail' : renderAudit.overallStatus === 'warn' ? 'warn' : 'pass',
+      detail: renderAudit.staticSlideDetected
+        ? 'Render karelerinde durağan slayt tespit edildi; animasyonlar gerçekten hareket etmeli.'
+        : `Gerçek render kareleri doğrulandı (${renderAudit.sceneAudits.length} sahne, ses-görüntü farkı ${renderAudit.audioVideoDurationDeltaSec.toFixed(2)}s).`,
+    });
+  } else if (project.project.schemaVersion === 2) {
+    humanReviewReasons.push(
+      'Gerçek Remotion render çıktısı üzerinden kare bazlı görsel kalite kontrolü (renderAudit) henüz çalıştırılmadı.'
+    );
+    items.push({
+      id: 'qc-render-frames',
+      category: 'render-frames',
+      label: 'Gerçek Remotion Render Çıktısı Görsel Denetimi',
+      status: 'warn',
+      detail: 'JSON şeması geçerli; yayın öncesi gerçek Remotion render kare denetimi yapılmalıdır.',
+    });
+  }
 
   // 9. Pedagogical & Historical Accuracy (Honest Human Review Flag)
   const hasOutcomes = project.project.outcomes.length > 0;

@@ -5,7 +5,7 @@
 // 2) Kayıtlı yazılı taslakları + branşta yaklaşan yazılılar (yalnız veri varsa görünür)
 // 3) Derslerim (tek birleşik kart: sınıf satırında bu haftanın konusu + üniteler)
 // 4) Altta ince yardımcı bağlantılar (Yıllık plan, Ders takip çizelgesi, Yazılı soruları).
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import useSWR from 'swr';
 import { useState, useSyncExternalStore } from 'react';
 import { CalendarClock, ChevronRight, FileText, MessageSquareHeart, X } from 'lucide-react';

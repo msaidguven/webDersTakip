@@ -4,7 +4,7 @@
 // (telefonda seç → PC'de aç), seçilenleri tek listede görme ve doğrudan Word (.docx) indirme.
 // Öğrenci ve misafirlerde hiçbir ek UI çizmez; sunucu HTML'i (SEO/ISR) etkilenmez.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { Check, CloudCheck, Eye, FileText, Loader2, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { useIsTeacherOrAdmin } from '@/app/src/components/yazili/YaziliTeacherSection';
 import MathText from '@/app/src/components/MathText';

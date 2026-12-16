@@ -5,7 +5,7 @@
 // kişisel konu ustalığını (useTopicMastery) ve okuma ilerlemesini (useTopicContentProgress)
 // birleştirip en fazla 4 net çalışma adımı önerir.
 import { useMemo } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import useSWR from 'swr';
 import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, ClipboardCheck, Flame, ListChecks } from 'lucide-react';
 import { useTopicMastery } from '@/app/src/hooks/useTopicMastery';

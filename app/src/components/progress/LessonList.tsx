@@ -3,7 +3,7 @@
 // Ders raporları (2026-10-12, Sınav Hazırlık tasarımından). Her ders bir kart: ders ikonu, başarı oranı,
 // çözülen soru ve çubuk; dokununca /ilerlemem/[ders] raporu açılır (ünite grafiği, konular). İsabet en az
 // MASTERY_RULES.minSolvedToJudge soruda gösterilir.
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ArrowRight, BookOpen } from 'lucide-react';
 import { useTopicMastery } from '@/app/src/hooks/useTopicMastery';
 import { useTopicContentProgress } from '@/app/src/hooks/useTopicContentProgress';

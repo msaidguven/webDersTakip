@@ -5,7 +5,7 @@
 // çizelgesini görür. Alt kısım: sınıf + ay seçilip PDF olarak indirilebilen boş çizelge.
 // Görünüm: robotik tema (kök sınıf sayfada, bkz. app/ders-takip-cizelgesi/page.tsx).
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ChartColumn, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';

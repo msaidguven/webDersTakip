@@ -2,7 +2,7 @@
 
 // Anasayfa "Yaklaşan yazılılar" kartı (2026-10-21). Sayfa ISR'da haftalarca kalabildiği için geçmiş
 // sınavları ayıklamak ve gün saymak tarayıcıda yapılır; hiç yaklaşan yazılı yoksa kart görünmez.
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { useEffect, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import { istanbulToday } from '@/app/src/lib/progressActivity';

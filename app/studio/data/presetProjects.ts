@@ -1,9 +1,4 @@
-import { StudioProject } from '../types/scenePlan';
-import { DEFAULT_REFLECTION_PROJECT } from './defaultReflectionProject';
-import { PROJECT_A_LISANS_TURLERI } from './projectALisansTurleri';
-import { PROJECT_B_TURKISTAN_ISLAM } from './projectBTurkistanIslam';
-import { PROJECT_LISANS_TURLERI_PRO } from './projectLisansTurleriPro';
-import { PROJECT_TURKISTAN_PRO } from './projectTurkistanPro';
+﻿import { StudioProject } from '../types/scenePlan';
 
 export interface PresetProjectEntry {
   id: string;
@@ -12,42 +7,67 @@ export interface PresetProjectEntry {
   project: StudioProject;
 }
 
+const NEW_VIDEO_PROJECT: StudioProject = {
+  project: {
+    title: 'Yeni Video TaslaÄŸÄ±',
+    grade: 6,
+    subject: '',
+    unit: '',
+    topic: '',
+    aspectRatio: '16:9',
+    fps: 30,
+    width: 1920,
+    height: 1080,
+    outcomes: [],
+  },
+  audio: {
+    mode: 'none',
+    volume: 0.9,
+    ssmlText: '',
+    bookmarks: [],
+  },
+  scenes: [
+    {
+      id: 'new-video-scene-1',
+      title: 'Yeni ders videosu',
+      section: 'BaÅŸlangÄ±Ã§',
+      animationType: 'dynamic-lesson-scene',
+      startTime: 0,
+      duration: 5,
+      params: {
+        incidenceAngleDeg: 0,
+        rayCount: 1,
+        raySpeed: 1,
+        surfaceType: 'mirror',
+        showNormal: false,
+        showAngles: false,
+        showLabels: false,
+        showComparison: false,
+        showMoonExample: false,
+        incidentColor: '#FDE68A',
+        reflectedColor: '#22D3EE',
+        primaryColor: '#38BDF8',
+        fontSize: 28,
+        objectScale: 1,
+        offsetX: 0,
+        offsetY: 0,
+        direction: 'straight-down',
+      },
+      overlays: {
+        titleText: 'Ders URLâ€™si bekleniyor',
+        explanationText: 'AI Sahne Ãœret ile konu URLâ€™sinden yeni bir video planÄ± oluÅŸtur.',
+      },
+      elements: [],
+      visualType: 'intro_title',
+    },
+  ],
+};
+
 export const PRESET_PROJECTS: PresetProjectEntry[] = [
   {
-    id: 'turkistan-ilk-turk-devletleri-pro',
-    label: "Sosyal · Türkistan İlk Türk Devletleri (Pro Belgesel · 79s)",
-    modeLabel: 'PRO · Tarih Belgeseli',
-    project: PROJECT_TURKISTAN_PRO,
-  },
-  {
-    id: 'bilisim-lisans-turleri-pro',
-    label: 'Bilişim · Lisans Türleri (Pro Belgesel · 83s)',
-    modeLabel: 'PRO · Sinematik Belgesel',
-    project: PROJECT_LISANS_TURLERI_PRO,
-  },
-  {
-    id: 'fen-isigin-yansimasi',
-    label: 'Fen Bilimleri · Işığın Yansıması',
-    modeLabel: '1. Bilimsel Animasyon',
-    project: {
-      ...DEFAULT_REFLECTION_PROJECT,
-      project: {
-        ...DEFAULT_REFLECTION_PROJECT.project,
-        id: 'fen-isigin-yansimasi',
-        narrativeMode: 'scientific',
-      },
-    },
-  },
-  {
-    id: 'bilisim-lisans-turleri',
-    label: 'Bilişim · Lisans Türleri (Klasik Kartlar)',
-    modeLabel: '2. Kavram ve Hikâye',
-    project: PROJECT_A_LISANS_TURLERI,
-  },
-  {
-    id: 'sosyal-turkistan-islam',
-    label: 'Sosyal Bilgiler · Türkistan ve İslam Medeniyeti (Proje B)',
-    modeLabel: '3. Tarihî Belgesel & Harita',
-    project: PROJECT_B_TURKISTAN_ISLAM,
+    id: 'new-video',
+    label: 'URLâ€™den yeni video oluÅŸtur',
+    modeLabel: 'Yeni Taslak',
+    project: NEW_VIDEO_PROJECT,
   },
 ];

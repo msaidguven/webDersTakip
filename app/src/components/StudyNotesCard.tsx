@@ -9,7 +9,7 @@
 //       * Şıklı / Boşluk Doldurma Soru: Doğrudan kart içinde çözülür, SRS uyumlu (next_review_at > now ise son cevap + tekrar zamanı gösterilir; zamanı geldiğinde/ilk çözümde sunucu kontrollü istatistik + SRS kaydı yapılır)
 //       * Klasik Soru: "Örnek cevabı gör" (açılır/kapanır, sıfır AI maliyeti) + "Soruyu çöz →"
 //       * Konu: Modern önizleme (embed) kartı
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   ArrowRight,

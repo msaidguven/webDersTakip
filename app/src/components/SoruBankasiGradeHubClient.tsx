@@ -4,7 +4,7 @@
 // - Giriş yapmış öğrenciye özel ince günlük durum + tekrar şeridi (ISR'ı bozmaz)
 // - Sol ana sütun: Dersler + Günün Sorusu (yalnız bu sınıf)
 // - Sağ yan sütun: Bu haftanın kazanım testleri + Yeni sorular eklenen konular (yalnız bu sınıf)
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ArrowRight, ChevronRight, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';

@@ -1,10 +1,15 @@
 import {
+  getNarrativeStyle,
+  NarrativePlan,
+  NarrativeStyleId,
+} from '../types/narrativeLibrary';
+import { analyzeTopicNarrativeLocally } from './narrativeAnalyzer';
+import {
   AnimationType,
   NarrativeMode,
   SceneDefinition,
   SceneLayer,
   SceneSyncCue,
-  SceneTransitionType,
   SceneVisualType,
   SentenceTiming,
   SfxPresetType,
@@ -81,7 +86,8 @@ export interface GeneratePlanInput {
   unit: string;
   topic: string;
   subtopicFocus?: string;
-  mode: NarrativeMode;
+  mode?: NarrativeMode;
+  narrativePlan?: NarrativePlan;
   outcomes: string[];
   sourceText: string;
   targetDurationSec?: number;
@@ -318,6 +324,21 @@ export function recalculateSceneTimeline(scenes: SceneDefinition[]): SceneDefini
 }
 
 export function generateScenePlanLocally(input: GeneratePlanInput): StudioProject {
+  const narrativePlan: NarrativePlan =
+    input.narrativePlan ||
+    analyzeTopicNarrativeLocally({
+      grade: input.grade,
+      subject: input.subject,
+      unit: input.unit,
+      topic: input.topic,
+      subtopicFocus: input.subtopicFocus,
+      outcomes: input.outcomes,
+      sourceText: input.sourceText,
+    });
+
+  const primaryStyleDef = getNarrativeStyle(narrativePlan.primaryNarrative);
+  const effectiveMode: NarrativeMode = input.mode || primaryStyleDef.legacyMode;
+
   // Detect explicit sub-sections (paragraphs or numbered lines) first for natural segmentation
   const rawBlocks = input.sourceText
     .split(/\r?\n\s*\r?\n+/)
@@ -350,12 +371,28 @@ export function generateScenePlanLocally(input: GeneratePlanInput): StudioProjec
     );
   }
 
-  const templates = MODE_SCENE_TEMPLATES[input.mode] || MODE_SCENE_TEMPLATES['concept-story'];
-  const transitions: SceneTransitionType[] = ['crossfade', 'crossfade', 'cinema-wipe', 'crossfade'];
+  const templates = MODE_SCENE_TEMPLATES[effectiveMode] || MODE_SCENE_TEMPLATES['concept-story'];
 
   let cursor = 0;
   const scenes: SceneDefinition[] = chunks.map((narration, idx) => {
-    const visualType = inferVisualTypeForScene(input.mode, input.subject, narration, idx, chunks.length);
+    const outline = narrativePlan.sceneSequence[idx];
+    const sceneNarrativeStyle: NarrativeStyleId =
+      outline?.narrativeStyle ||
+      (idx === 0 || idx === chunks.length - 1
+        ? narrativePlan.primaryNarrative
+        : narrativePlan.supportingNarratives[idx % Math.max(1, narrativePlan.supportingNarratives.length)] ||
+          narrativePlan.primaryNarrative);
+    const styleDef = getNarrativeStyle(sceneNarrativeStyle);
+
+    const visualType: SceneVisualType =
+      idx === 0
+        ? 'intro_title'
+        : outline?.visualType
+          ? outline.visualType
+          : idx === chunks.length - 1 && chunks.length >= 3
+            ? 'summary_recap'
+            : inferVisualTypeForScene(effectiveMode, input.subject, narration, idx, chunks.length);
+
     const animType: AnimationType =
       idx < templates.length ? templates[idx] : 'dynamic-lesson-scene';
     const dur = estimateSpeechDurationSec(narration);
@@ -367,7 +404,9 @@ export function generateScenePlanLocally(input: GeneratePlanInput): StudioProjec
         ? focusLabel.slice(0, 56)
         : isLastSummary
           ? `${focusLabel.slice(0, 36)} — Özet`
-          : narration.split(/[,.:;]/)[0].slice(0, 52) || `${focusLabel} · Bölüm ${idx + 1}`;
+          : outline?.title?.slice(0, 52) ||
+            narration.split(/[,.:;]/)[0].slice(0, 52) ||
+            `${focusLabel} · Bölüm ${idx + 1}`;
 
     const highlights = extractKeyPhrases(narration, 3);
     const onScreenTexts = splitTurkishSentences(narration)
@@ -388,11 +427,14 @@ export function generateScenePlanLocally(input: GeneratePlanInput): StudioProjec
             sfxPreset: 'none' as SfxPresetType,
           };
 
+    const cam = styleDef.cameraProfile;
     const scene: SceneDefinition = {
       id,
       title: `${idx + 1}. ${shortTitle}`,
       section: input.unit || input.topic,
-      mode: input.mode,
+      mode: styleDef.legacyMode,
+      narrativeStyle: sceneNarrativeStyle,
+      compositionArchetype: styleDef.layoutArchetype,
       animationType: 'dynamic-lesson-scene',
       startTime: Number(cursor.toFixed(2)),
       duration: dur,
@@ -400,18 +442,20 @@ export function generateScenePlanLocally(input: GeneratePlanInput): StudioProjec
       narrationText: narration,
       learningObjective:
         input.outcomes[Math.min(idx, Math.max(0, input.outcomes.length - 1))] ||
+        outline?.focus ||
         `${shortTitle} kavramını ve temel özelliklerini açıklamak.`,
       keyInfo: narration.slice(0, 180),
       visualType,
-      visualPrompt: `${input.grade}. sınıf ${input.subject} dersi için "${shortTitle}" sahnesi (${visualType}). Kaynak metne sadık, temiz pedagojik görselleştirme; Türkçe metinler HTML/SVG katmanında gösterilir.`,
+      visualDirection: outline?.visualDirection,
+      visualPrompt: `${input.grade}. sınıf ${input.subject} dersi için "${shortTitle}" sahnesi (${styleDef.label} / ${visualType}). ${styleDef.visualLanguage} ${outline?.visualDirection || ''} Türkçe metinler HTML/SVG katmanında gösterilir.`,
       onScreenTexts,
       highlights,
       syncCues,
       sourceVerification: {
         groundedInSource: true,
-        needsVerification: input.mode === 'historical-doc' || input.mode === 'scientific',
+        needsVerification: effectiveMode === 'historical-doc' || effectiveMode === 'scientific',
         verificationNote:
-          input.mode === 'historical-doc'
+          effectiveMode === 'historical-doc'
             ? 'Tarihî isim, kronoloji ve coğrafi konumların MEB kaynak metniyle birebir uyumu kontrol edilmelidir.'
             : undefined,
       },
@@ -423,11 +467,12 @@ export function generateScenePlanLocally(input: GeneratePlanInput): StudioProjec
         showNormal: false,
         showAngles: false,
         showLabels: true,
-        showComparison: false,
+        showComparison: sceneNarrativeStyle === 'comparative-explanation',
         showMoonExample: false,
-        incidentColor: '#F59E0B',
-        reflectedColor: '#22D3EE',
-        primaryColor: input.mode === 'historical-doc' ? '#F59E0B' : '#22D3EE',
+        incidentColor: styleDef.palette.primary,
+        reflectedColor: styleDef.palette.secondary,
+        primaryColor: styleDef.palette.primary,
+        accentSecondary: styleDef.palette.secondary,
         fontSize: 26,
         objectScale: 1,
         offsetX: 0,
@@ -437,30 +482,30 @@ export function generateScenePlanLocally(input: GeneratePlanInput): StudioProjec
       overlays: {
         titleText: shortTitle,
         explanationText: narration.slice(0, 200),
-        badgeText: `${input.grade}. Sınıf · Bölüm ${idx + 1}`,
+        badgeText: `${styleDef.shortLabel} · Bölüm ${idx + 1}`,
       },
       camera: {
-        startX: idx % 2 === 0 ? -10 : 10,
-        startY: 5,
-        startZoom: 1.0,
-        endX: idx % 2 === 0 ? 10 : -10,
-        endY: -5,
-        endZoom: 1.06,
-        tiltX: 0.5,
-        tiltY: idx % 2 === 0 ? -0.5 : 0.5,
-        easing: 'cinematic-drift',
+        startX: idx % 2 === 0 ? -cam.panX : cam.panX,
+        startY: cam.panY,
+        startZoom: cam.startZoom,
+        endX: idx % 2 === 0 ? cam.panX : -cam.panX,
+        endY: -cam.panY,
+        endZoom: cam.endZoom,
+        tiltX: 0.4,
+        tiltY: idx % 2 === 0 ? -0.4 : 0.4,
+        easing: cam.easing,
         focalPoint: highlights[0] || shortTitle,
       },
-      transitionIn: transitions[idx % transitions.length],
-      transitionOut: idx === chunks.length - 1 ? 'dip-to-black' : 'crossfade',
+      transitionIn: styleDef.defaultTransitionIn,
+      transitionOut: idx === chunks.length - 1 ? 'dip-to-black' : styleDef.defaultTransitionOut,
       layers: defaultLayersForType(animType),
       effects: ['camera_drift'],
       audioCue,
-      humanReviewRequired: input.mode === 'historical-doc' || input.mode === 'scientific',
+      humanReviewRequired: effectiveMode === 'historical-doc' || effectiveMode === 'scientific',
       humanReviewNote:
-        input.mode === 'historical-doc'
+        effectiveMode === 'historical-doc'
           ? 'Tarihî isim, tarih ve harita konumlarının kaynak metinle birebir uyumu insan onayı gerektirir.'
-          : input.mode === 'scientific'
+          : effectiveMode === 'scientific'
             ? 'Bilimsel kavram ve yön/ölçüm doğruluğu öğretmen kontrolü gerektirir.'
             : undefined,
       elements: [],
@@ -483,7 +528,8 @@ export function generateScenePlanLocally(input: GeneratePlanInput): StudioProjec
       subject: input.subject,
       unit: input.unit,
       topic: input.topic,
-      narrativeMode: input.mode,
+      narrativeMode: effectiveMode,
+      narrativePlan,
       status: 'draft',
       aspectRatio: '16:9',
       fps: 30,

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { formatGradeRange } from '@/app/src/lib/homeMapping';
 import type { SiteStats } from '@/app/src/lib/homeStats';
 

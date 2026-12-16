@@ -40,7 +40,11 @@ const SUMMARY_CARDS = [
   },
 ];
 
-export const DocFinaleScene: React.FC<{ scene: SceneDefinition }> = ({ scene }) => {
+export const DocFinaleScene: React.FC<{
+  scene: SceneDefinition;
+  chapterIndex?: number;
+  totalChapters?: number;
+}> = ({ scene, chapterIndex = 6, totalChapters = 6 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
@@ -67,8 +71,8 @@ export const DocFinaleScene: React.FC<{ scene: SceneDefinition }> = ({ scene }) 
   return (
     <DocumentaryShell
       scene={scene}
-      chapterIndex={6}
-      totalChapters={6}
+      chapterIndex={chapterIndex}
+      totalChapters={totalChapters}
       chapterLabel="ÖZET VE FİNAL"
       accentColor="#22D3EE"
       showTopHud={quotePhase < 0.7}

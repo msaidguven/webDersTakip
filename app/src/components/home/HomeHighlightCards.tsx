@@ -1,7 +1,7 @@
 // Anasayfa (girişli) vurgu kartları. Renk ve efektler misafir anasayfası (GuestHomeV1) ile aynı
 // sistem (2026-10-19): mavi→camgöbeği gradyan, beyaz çerçeve + hafif mavi ton, hover'da kalkma +
 // mavi gölge. Ders rengi yalnız ikonda.
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { useSyncExternalStore } from 'react';
 import { CalendarDays, ChevronRight } from 'lucide-react';
 import type { RecentTopicItem, ThisWeekTopicItem } from '@/app/src/lib/homeHighlights';

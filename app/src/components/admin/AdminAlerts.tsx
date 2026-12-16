@@ -3,7 +3,7 @@
 // Admin ana sayfası üstündeki uyarı kutusu — bkz. app/api/admin/alerts/route.ts. Yapılacak iş yoksa
 // hiç görünmez.
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 
 type Alerts = {
   svgPending: number;

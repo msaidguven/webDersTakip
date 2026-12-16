@@ -61,6 +61,7 @@ export function StudioApp() {
   const [showAutoGenModal, setShowAutoGenModal] = useState(false);
   const [showAssetLibModal, setShowAssetLibModal] = useState(false);
   const [renderJob, setRenderJob] = useState<RenderJobStatus | null>(null);
+  const [lastCompletedRender, setLastCompletedRender] = useState<RenderJobStatus | null>(null);
   const [savingProject, setSavingProject] = useState(false);
   const [sceneTtsLoadingId, setSceneTtsLoadingId] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
@@ -187,22 +188,108 @@ export function StudioApp() {
     };
   }, []);
 
+  const mapApiJobToRenderStatus = (
+    apiJob: {
+      id: string;
+      projectId: string;
+      status: RenderJobStatus['status'];
+      progress: number;
+      statusMessage?: string | null;
+      errorMessage?: string | null;
+      quality?: RenderJobStatus['quality'];
+      outputUrl?: string | null;
+      outputSize?: number | null;
+      cacheKey?: string;
+      attemptCount?: number;
+      maxAttempts?: number;
+      completedAt?: string | null;
+    },
+    extra?: { cacheHit?: boolean; deduplicated?: boolean; message?: string }
+  ): RenderJobStatus => ({
+    jobId: apiJob.id,
+    projectId: apiJob.projectId,
+    status: apiJob.status,
+    progress: apiJob.progress ?? 0,
+    message: extra?.message || apiJob.statusMessage || 'Render işleniyor...',
+    outputUrl: apiJob.outputUrl || undefined,
+    downloadUrl: apiJob.outputUrl || undefined,
+    outputSize: apiJob.outputSize ?? null,
+    error: apiJob.errorMessage || undefined,
+    quality: apiJob.quality,
+    cacheKey: apiJob.cacheKey,
+    cacheHit: extra?.cacheHit,
+    deduplicated: extra?.deduplicated,
+    attemptCount: apiJob.attemptCount,
+    maxAttempts: apiJob.maxAttempts,
+    completedAt: apiJob.completedAt ?? null,
+  });
+
   useEffect(() => {
-    if (!renderJob || renderJob.status === 'done' || renderJob.status === 'error') return;
+    const pid = project.project.id;
+    if (!pid) return;
+    let cancelled = false;
+    fetch(`/api/studio/render-jobs?projectId=${encodeURIComponent(pid)}&limit=3`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        if (data.latestCompletedJob) {
+          setLastCompletedRender(mapApiJobToRenderStatus(data.latestCompletedJob));
+        } else {
+          setLastCompletedRender(null);
+        }
+        if (data.activeJob) {
+          setRenderJob(mapApiJobToRenderStatus(data.activeJob));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [project.project.id]);
+
+  useEffect(() => {
+    if (
+      !renderJob ||
+      renderJob.status === 'done' ||
+      renderJob.status === 'completed' ||
+      renderJob.status === 'error' ||
+      renderJob.status === 'failed' ||
+      renderJob.status === 'cancelled' ||
+      renderJob.jobId === 'baslatiliyor' ||
+      renderJob.jobId === 'hata' ||
+      renderJob.jobId === 'baglanti-hatasi'
+    ) {
+      return;
+    }
+
+    const isLegacyLocalJob = renderJob.jobId.startsWith('job_') || renderJob.jobId === 'tek-sahne';
     const timer = setInterval(async () => {
       try {
-        const res = await fetch(`${WORKER_URL}/api/render/${renderJob.jobId}`);
-        if (!res.ok) return;
-        const data: RenderJobStatus = await res.json();
-        setRenderJob({
-          ...data,
-          outputUrl: data.outputUrl ? `${WORKER_URL}${data.outputUrl}` : undefined,
-          downloadUrl: data.downloadUrl ? `${WORKER_URL}${data.downloadUrl}` : undefined,
-        });
+        if (isLegacyLocalJob) {
+          const res = await fetch(`${WORKER_URL}/api/render/${renderJob.jobId}`);
+          if (!res.ok) return;
+          const data: RenderJobStatus = await res.json();
+          setRenderJob({
+            ...data,
+            outputUrl: data.outputUrl ? `${WORKER_URL}${data.outputUrl}` : undefined,
+            downloadUrl: data.downloadUrl ? `${WORKER_URL}${data.downloadUrl}` : undefined,
+          });
+        } else {
+          const res = await fetch(`/api/studio/render-jobs/${encodeURIComponent(renderJob.jobId)}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data?.job) {
+            const mapped = mapApiJobToRenderStatus(data.job);
+            setRenderJob(mapped);
+            if (mapped.status === 'completed') {
+              setLastCompletedRender(mapped);
+            }
+          }
+        }
       } catch {
         // ignore transient poll error
       }
-    }, 900);
+    }, isLegacyLocalJob ? 900 : 2000);
 
     return () => clearInterval(timer);
   }, [renderJob]);
@@ -398,35 +485,83 @@ export function StudioApp() {
     try {
       setRenderJob({
         jobId: 'baslatiliyor',
+        projectId: project.project.id,
         status: 'queued',
         progress: 2,
-        message: 'Render worker kuyruğuna gönderiliyor...',
+        quality: project.project.renderQuality || 'hd-1080p',
+        message: 'Render talebi kuyruğa gönderiliyor...',
       });
-      const res = await fetch(`${WORKER_URL}/api/render`, {
+      const res = await fetch('/api/studio/render-jobs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(project),
+        body: JSON.stringify({
+          projectId: project.project.id,
+          project,
+          quality: project.project.renderQuality || 'hd-1080p',
+        }),
       });
       const data = await res.json();
-      if (!res.ok) {
+      if (!res.ok || !data?.job) {
         setRenderJob({
           jobId: 'hata',
-          status: 'error',
+          projectId: project.project.id,
+          status: 'failed',
           progress: 0,
           message: 'Render başlatılamadı.',
-          error: data.error || 'Bilinmeyen sunucu hatası',
+          error: data?.error || 'Bilinmeyen sunucu hatası',
         });
         return;
       }
-      setRenderJob(data);
+      const mapped = mapApiJobToRenderStatus(data.job, {
+        cacheHit: Boolean(data.cacheHit),
+        deduplicated: Boolean(data.deduplicated),
+        message: data.message,
+      });
+      setRenderJob(mapped);
+      if (mapped.status === 'completed') {
+        setLastCompletedRender(mapped);
+      }
     } catch (err) {
       setRenderJob({
         jobId: 'baglanti-hatasi',
-        status: 'error',
+        projectId: project.project.id,
+        status: 'failed',
         progress: 0,
-        message: `Render Worker (${WORKER_URL}) çalışmıyor. Lütfen "npm run dev:studio" veya "npm run studio:worker" ile başlatın.`,
+        message: 'Render API bağlantısı kurulamadı.',
         error: err instanceof Error ? err.message : String(err),
       });
+    }
+  };
+
+  const handleCancelRenderJob = async (jobId: string) => {
+    try {
+      const res = await fetch(`/api/studio/render-jobs/${encodeURIComponent(jobId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'cancel' }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.job) {
+        setRenderJob(mapApiJobToRenderStatus(data.job, { message: data.message }));
+      }
+    } catch {
+      showNotice('Render iptal edilemedi.');
+    }
+  };
+
+  const handleRetryRenderJob = async (jobId: string) => {
+    try {
+      const res = await fetch(`/api/studio/render-jobs/${encodeURIComponent(jobId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'retry' }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.job) {
+        setRenderJob(mapApiJobToRenderStatus(data.job, { message: data.message }));
+      }
+    } catch {
+      showNotice('Render yeniden başlatılamadı.');
     }
   };
 
@@ -571,6 +706,11 @@ export function StudioApp() {
   };
 
   const handleSaveProject = async (targetStatus: 'draft' | 'published') => {
+    if (targetStatus === 'published' && !qcReport.publishable) {
+      setShowQcModal(true);
+      showNotice('Yayınlamadan önce Kalite Kontrol (QC) hataları giderilmelidir.');
+      return;
+    }
     setSavingProject(true);
     try {
       const res = await fetch('/api/studio/projects', {
@@ -685,7 +825,7 @@ export function StudioApp() {
                 maxWidth: 290,
               }}
             >
-              <optgroup label="Hazır Şablon Projeler">
+              <optgroup label="Yeni Video">
                 {PRESET_PROJECTS.map((p) => (
                   <option key={p.id} value={p.id}>
                     [{p.modeLabel}] {p.label}
@@ -921,7 +1061,42 @@ export function StudioApp() {
           />
         )}
 
-        <RenderExportModal job={renderJob} onClose={() => setRenderJob(null)} />
+        {lastCompletedRender?.outputUrl && !renderJob && (
+          <div
+            style={{
+              position: 'fixed',
+              right: 16,
+              bottom: 16,
+              zIndex: 40,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '6px 10px',
+              borderRadius: 8,
+              background: 'rgba(15, 23, 42, 0.92)',
+              border: '1px solid rgba(52, 211, 153, 0.35)',
+              fontSize: 11,
+              color: '#A7F3D0',
+            }}
+          >
+            <span>Son MP4 hazır</span>
+            <button
+              type="button"
+              className="btn"
+              style={{ padding: '2px 8px', fontSize: 11 }}
+              onClick={() => setRenderJob(lastCompletedRender)}
+            >
+              Aç / İndir
+            </button>
+          </div>
+        )}
+
+        <RenderExportModal
+          job={renderJob}
+          onClose={() => setRenderJob(null)}
+          onCancel={handleCancelRenderJob}
+          onRetry={handleRetryRenderJob}
+        />
       </div>
     </div>
   );

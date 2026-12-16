@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { createClient } from '@/utils/supabase/client';
 import { QuestionEditModal } from '@/app/src/components/admin/ManagementTab';
 import MathText from '@/app/src/components/MathText';

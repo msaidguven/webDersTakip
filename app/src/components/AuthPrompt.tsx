@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 
 interface AuthPromptProps {
   message: string;

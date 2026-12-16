@@ -7,7 +7,7 @@
 // 2026-11-01 sadeleştirme: konu seçimi YaziliStudy'de; burada yalnız prova düğmesi + ⋯ menüsü (prova ayarları,
 // geçmiş yazılılarım). Dağılım seçilen konuların öğrenme çıktılarından kurulur.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { caveatPenFont as pen } from '@/app/src/lib/appFonts';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft, Camera, Loader2, Minus, MoreHorizontal, PenLine, Plus, Sparkles, X } from 'lucide-react';

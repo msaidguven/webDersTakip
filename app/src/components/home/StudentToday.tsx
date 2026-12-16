@@ -10,7 +10,7 @@
 // kartının altına alındı (mobilde en altta kalıyordu). Yarım soru bankası testi ("Kaldığın yerden devam et") sayfa değiştirmeden oynatıcıda açılır
 // (useQuizTestLauncher); sıralı testler kendi sayfasına gider.
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { useRouter } from 'next/navigation';
 import { BookOpen, CalendarDays, CheckCircle2, ChevronRight, Loader2, RotateCcw, Sun, Trophy } from 'lucide-react';
 import { useStudentToday, type StudentToday as StudentTodayData, type TodayTask } from '@/app/src/hooks/useStudentToday';

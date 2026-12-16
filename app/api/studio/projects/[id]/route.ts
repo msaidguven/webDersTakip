@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireStudioAdmin } from '@/app/studio/auth/studioAdminAuth';
+import { auditProjectWithSceneRegistry } from '@/app/studio/registry/sceneRegistry';
+import { normalizeStudioProject } from '@/app/studio/schema/projectCompatibility';
 import { validateScenePlan } from '@/app/studio/schema/scenePlanSchema';
+import { StudioProject } from '@/app/studio/types/scenePlan';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 
 interface Params {
@@ -7,6 +11,9 @@ interface Params {
 }
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<Params> }) {
+  const auth = await requireStudioAdmin({ allowReadOnly: true });
+  if (!auth.ok) return auth.response;
+
   try {
     const { id } = await params;
     const supabase = createServiceClient();
@@ -28,7 +35,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<P
       status: data.status,
       renderedVideoUrl: data.rendered_video_url,
       updatedAt: data.updated_at,
-      project: data.project_json,
+      project: normalizeStudioProject(data.project_json as StudioProject),
     });
   } catch (err) {
     return NextResponse.json(
@@ -39,6 +46,9 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<P
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<Params> }) {
+  const auth = await requireStudioAdmin();
+  if (!auth.ok) return auth.response;
+
   try {
     const { id } = await params;
     const body = (await request.json()) as {
@@ -58,10 +68,23 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       update.rendered_video_url = body.renderedVideoUrl;
     }
     if (body.project !== undefined) {
-      const validated = validateScenePlan(body.project);
+      const hydrated = normalizeStudioProject(body.project as StudioProject);
+      const validated = validateScenePlan(hydrated);
       if (!validated.success) {
         return NextResponse.json(
           { error: 'Geçersiz sahne planı.', issues: validated.error.issues.slice(0, 6) },
+          { status: 400 }
+        );
+      }
+      const registryAudit = auditProjectWithSceneRegistry(validated.data, {
+        requireReadyImplementation: body.status === 'published',
+      });
+      if (!registryAudit.ok) {
+        return NextResponse.json(
+          {
+            error: 'SceneRegistry doğrulaması başarısız (eksik veya desteklenmeyen sahne bileşeni).',
+            registryErrors: registryAudit.errors,
+          },
           { status: 400 }
         );
       }
@@ -95,6 +118,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 }
 
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<Params> }) {
+  const auth = await requireStudioAdmin();
+  if (!auth.ok) return auth.response;
+
   try {
     const { id } = await params;
     const supabase = createServiceClient();

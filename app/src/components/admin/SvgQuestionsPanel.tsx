@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { sanitizeMathSvg } from '@/app/src/lib/sanitizeSvg';
 import { SITE_URL } from '@/app/src/lib/site';
 import { buildAnswerSvgPrompt, buildSvgGenerationPrompt } from '@/app/src/lib/svgPromptRules';

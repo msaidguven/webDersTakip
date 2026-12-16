@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import type { QuestionMatrixLessonCol, QuestionMatrixTopicCell } from '@/app/api/admin/soru-matrisi/route';
 

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 
 const LEGAL_LINKS: { href: string; label: string; external?: boolean }[] = [
   { href: '/gizlilik-politikasi', label: 'Gizlilik Politikası' },

@@ -1,9 +1,11 @@
 'use client';
 import React from 'react';
 import { Easing, Img, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { getNarrativeStyle } from '../../types/narrativeLibrary';
 import { SceneDefinition, SceneVisualType } from '../../types/scenePlan';
 import { CinematicCameraRig } from '../components/CinematicCameraRig';
 import { DocumentaryShell } from '../components/DocumentaryShell';
+import { renderNarrativeArchetypeWidget } from './NarrativeVisualWidgets';
 
 interface DynamicLessonSceneProps {
   scene: SceneDefinition;
@@ -162,7 +164,18 @@ export const DynamicLessonScene: React.FC<DynamicLessonSceneProps> = ({
   const currentSec = frame / Math.max(1, fps);
 
   const visualType: SceneVisualType = scene.visualType || 'concept_card';
-  const palette = getAccentForVisualType(visualType);
+  const styleDef = scene.narrativeStyle ? getNarrativeStyle(scene.narrativeStyle) : null;
+  const basePalette = getAccentForVisualType(visualType);
+  const palette: VisualPalette = styleDef
+    ? {
+        ...basePalette,
+        main: styleDef.palette.primary,
+        secondary: styleDef.palette.secondary,
+        soft: styleDef.palette.surfaceTint,
+        badgeText: styleDef.palette.badgeText,
+        stageBg: styleDef.palette.stageGradient,
+      }
+    : basePalette;
   const accent = palette.main;
   const titleText = scene.overlays.titleText || scene.title;
   const onScreenTexts =
@@ -338,29 +351,49 @@ export const DynamicLessonScene: React.FC<DynamicLessonSceneProps> = ({
     </>
   );
 
-  // Gentle, distortion-free camera config (keeps typography razor sharp while preserving motion feel)
-  const gentleCamera = {
-    startX: 0,
-    startY: 0,
-    startZoom: 1,
-    endX: 0,
-    endY: 0,
-    endZoom: visualType === 'quiz_check' ? 1 : 1.015,
-    tiltX: 0,
-    tiltY: 0,
-    easing: 'ease-out' as const,
-  };
+  // Camera config driven by selected narrative style (keeps typography sharp while adapting motion)
+  const gentleCamera = styleDef
+    ? {
+        startX: 0,
+        startY: 0,
+        startZoom: styleDef.cameraProfile.startZoom,
+        endX: styleDef.cameraProfile.panX * 0.4,
+        endY: styleDef.cameraProfile.panY * 0.4,
+        endZoom: visualType === 'quiz_check' ? 1 : styleDef.cameraProfile.endZoom,
+        tiltX: 0,
+        tiltY: 0,
+        easing: styleDef.cameraProfile.easing,
+      }
+    : {
+        startX: 0,
+        startY: 0,
+        startZoom: 1,
+        endX: 0,
+        endY: 0,
+        endZoom: visualType === 'quiz_check' ? 1 : 1.015,
+        tiltX: 0,
+        tiltY: 0,
+        easing: 'ease-out' as const,
+      };
 
   const renderVisualCanvas = () => {
     // 1. Historical / Geography Map (clean atlas card + synced location pins)
     if (visualType === 'historical_map' || visualType === 'geography_map') {
+      const payloadPoints = scene.visualPayload?.mapVisual?.points?.map((p) => ({
+        keywords: [],
+        label: p.label,
+        lon: p.lon,
+        lat: p.lat,
+      }));
       const pins =
-        matchedGeoPoints.length > 0
-          ? matchedGeoPoints
-          : [
-              { keywords: [], label: 'Anadolu', lon: 34.5, lat: 39.2 },
-              { keywords: [], label: 'Akdeniz Havzası', lon: 25.0, lat: 35.5 },
-            ];
+        payloadPoints && payloadPoints.length > 0
+          ? payloadPoints
+          : matchedGeoPoints.length > 0
+            ? matchedGeoPoints
+            : [
+                { keywords: [], label: 'Anadolu', lon: 34.5, lat: 39.2 },
+                { keywords: [], label: 'Akdeniz Havzası', lon: 25.0, lat: 35.5 },
+              ];
 
       return (
         <div
@@ -636,7 +669,24 @@ export const DynamicLessonScene: React.FC<DynamicLessonSceneProps> = ({
       );
     }
 
-    // 4. Visual Showcase Card: when a scene has an illustration/image, showcase it cleanly on top + crisp Turkish text below
+    // 4a. Narrative-specific specialized interactive visual engine (takes priority over static images whenever archetype or visualPayload is active)
+    const archetype = scene.compositionArchetype || styleDef?.layoutArchetype;
+    if (
+      archetype &&
+      visualType !== 'intro_title' &&
+      visualType !== 'summary_recap'
+    ) {
+      const specialized = renderNarrativeArchetypeWidget(archetype, {
+        scene,
+        styleDef: styleDef || getNarrativeStyle('concept-explanation'),
+        onScreenTexts,
+        activeItemIndex,
+        titleText,
+      });
+      if (specialized) return specialized;
+    }
+
+    // 4b. Visual Showcase Card: fallback when a scene has a bespoke illustration and no specialized widget
     if (heroAsset) {
       return (
         <div
@@ -876,7 +926,9 @@ export const DynamicLessonScene: React.FC<DynamicLessonSceneProps> = ({
                   boxShadow: `0 6px 18px ${palette.orbA}`,
                 }}
               >
-                {getVisualTypeLabel(visualType)}
+                {styleDef && visualType !== 'intro_title' && visualType !== 'summary_recap'
+                  ? `${styleDef.shortLabel.toUpperCase()} · ${getVisualTypeLabel(visualType)}`
+                  : getVisualTypeLabel(visualType)}
               </div>
 
               <h1

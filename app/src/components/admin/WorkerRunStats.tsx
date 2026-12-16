@@ -1,6 +1,6 @@
 // AI worker sekmelerinin (Model Performansı, AI Anahtar Kavramlar) ortak özet parçaları —
 // sınıflandırma mantığı app/src/lib/workerRunStats.ts'te.
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ExternalLink } from 'lucide-react';
 import type { FailureKind, RunSummary } from '@/app/src/lib/workerRunStats';
 

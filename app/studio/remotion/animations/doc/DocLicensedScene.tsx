@@ -7,7 +7,11 @@ import { DocumentaryShell } from '../../components/DocumentaryShell';
 
 const LICENSE_KEY = 'DT9X-4K2M-8Q7P-2026';
 
-export const DocLicensedScene: React.FC<{ scene: SceneDefinition }> = ({ scene }) => {
+export const DocLicensedScene: React.FC<{
+  scene: SceneDefinition;
+  chapterIndex?: number;
+  totalChapters?: number;
+}> = ({ scene, chapterIndex = 2, totalChapters = 6 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -38,8 +42,8 @@ export const DocLicensedScene: React.FC<{ scene: SceneDefinition }> = ({ scene }
   return (
     <DocumentaryShell
       scene={scene}
-      chapterIndex={2}
-      totalChapters={6}
+      chapterIndex={chapterIndex}
+      totalChapters={totalChapters}
       chapterLabel="LİSANSLI YAZILIMLAR"
       accentColor="#F59E0B"
     >

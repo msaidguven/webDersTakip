@@ -1,56 +1,21 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { mp3DurationSeconds } from '@/app/src/lib/narration/mp3';
+import { requireStudioAdmin } from '@/app/studio/auth/studioAdminAuth';
 import { toSpeech } from '@/app/src/lib/narration/speech';
 import { estimateChunkStarts } from '@/app/src/lib/narration/timing';
 import {
   buildSyncCuesFromNarration,
   splitTurkishSentences,
 } from '@/app/studio/engine/sceneGenerator';
-import { SentenceTiming } from '@/app/studio/types/scenePlan';
+import { synthesizeWithAzureTts } from '@/app/studio/tts/azureSpeechService';
+import { assembleSceneSyncFromTts, extractSceneBookmarkCues } from '@/app/studio/tts/speechVisualSync';
+import type { AzureTurkishVoiceId, SsmlBookmarkCue, TtsAudioFormat } from '@/app/studio/tts/types';
+import { DEFAULT_COMPAT_SCENE_PARAMS } from '@/app/studio/schema/projectCompatibility';
+import { SceneDefinition, SentenceTiming } from '@/app/studio/types/scenePlan';
 
-const AZURE_OUTPUT_FORMAT = 'audio-24khz-48kbitrate-mono-mp3';
-const DEFAULT_AZURE_VOICE = 'tr-TR-AhmetNeural';
+const DEFAULT_AZURE_VOICE: AzureTurkishVoiceId = 'tr-TR-AhmetNeural';
 const GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
 const GEMINI_SAMPLE_RATE = 24000;
-
-const escapeXml = (s: string) =>
-  s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-
-async function synthesizeAzureSentence(
-  text: string,
-  key: string,
-  region: string,
-  voice: string
-): Promise<Uint8Array> {
-  const silence =
-    '<mstts:silence type="Leading-exact" value="0ms"/><mstts:silence type="Tailing-exact" value="220ms"/>';
-  const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="tr-TR"><voice name="${escapeXml(voice)}">${silence}${escapeXml(text)}</voice></speak>`;
-
-  const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
-    method: 'POST',
-    headers: {
-      'Ocp-Apim-Subscription-Key': key,
-      'Content-Type': 'application/ssml+xml',
-      'X-Microsoft-OutputFormat': AZURE_OUTPUT_FORMAT,
-      'User-Agent': 'derstakip-scene-tts',
-    },
-    body: ssml,
-    cache: 'no-store',
-  });
-
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`Azure TTS ${res.status}: ${err.slice(0, 260)}`);
-  }
-
-  return new Uint8Array(await res.arrayBuffer());
-}
 
 function createWavFromPcm16(pcmData: Uint8Array, sampleRate = GEMINI_SAMPLE_RATE): Uint8Array {
   const headerSize = 44;
@@ -125,14 +90,22 @@ async function synthesizeGeminiWholeScene(
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireStudioAdmin();
+  if (!auth.ok) return auth.response;
+
   try {
     const body = (await request.json()) as {
       sceneId?: string;
       narrationText?: string;
       provider?: 'azure' | 'gemini';
       voice?: string;
+      rate?: string;
+      pitch?: string;
+      format?: TtsAudioFormat;
+      fps?: number;
       onScreenTexts?: string[];
       highlights?: string[];
+      bookmarks?: SsmlBookmarkCue[];
       existingHash?: string;
       force?: boolean;
     };
@@ -176,7 +149,7 @@ export async function POST(request: NextRequest) {
     const onScreenTexts = Array.isArray(body.onScreenTexts) ? body.onScreenTexts : [];
     const highlights = Array.isArray(body.highlights) ? body.highlights : [];
 
-    // 1) Azure Neural TTS: sentence-by-sentence exact measured timing
+    // 1) Azure Neural TTS: Speech SDK WordBoundary + SentenceBoundary + SSML Bookmark
     if (requestedProvider === 'azure') {
       if (!azureKey || !azureRegion) {
         return NextResponse.json(
@@ -189,58 +162,62 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const buffers: Uint8Array[] = [];
-      const sentenceTimings: SentenceTiming[] = [];
-      let cursorSec = 0;
-
-      for (let i = 0; i < sentences.length; i++) {
-        const displaySentence = sentences[i];
-        const spokenSentence = toSpeech(displaySentence);
-        const mp3 = await synthesizeAzureSentence(spokenSentence, azureKey, azureRegion, voice);
-        const dur = mp3DurationSeconds(mp3);
-        const startSec = Number(cursorSec.toFixed(2));
-        const endSec = Number((cursorSec + dur).toFixed(2));
-        sentenceTimings.push({
-          index: i,
-          text: displaySentence,
-          startSec,
-          endSec,
-          timingMode: 'measured',
-        });
-        buffers.push(mp3);
-        cursorSec += dur;
-      }
-
-      const totalLength = buffers.reduce((acc, b) => acc + b.length, 0);
-      const merged = new Uint8Array(totalLength);
-      let offset = 0;
-      for (const b of buffers) {
-        merged.set(b, offset);
-        offset += b.length;
-      }
-
-      const durationSec = Number(cursorSec.toFixed(2));
-      const syncCues = buildSyncCuesFromNarration(
-        rawNarration,
+      const azureVoice: AzureTurkishVoiceId =
+        voice === 'tr-TR-EmelNeural' ? 'tr-TR-EmelNeural' : DEFAULT_AZURE_VOICE;
+      const sceneStub: SceneDefinition = {
+        id: body.sceneId || 'scene_tts',
+        title: body.sceneId || 'Sahne',
+        section: 'Studio',
+        animationType: 'dynamic-lesson-scene',
+        startTime: 0,
+        duration: 8,
+        narrationText: spokenText,
         onScreenTexts,
         highlights,
-        durationSec,
-        sentenceTimings
-      );
+        params: DEFAULT_COMPAT_SCENE_PARAMS,
+        overlays: { titleText: 'Sahne', explanationText: rawNarration },
+        elements: [],
+      };
+
+      const bookmarkCues = extractSceneBookmarkCues(sceneStub, body.bookmarks);
+      const ttsResult = await synthesizeWithAzureTts({
+        text: spokenText,
+        sceneId: sceneStub.id,
+        voice: azureVoice,
+        rate: body.rate,
+        pitch: body.pitch,
+        format: body.format ?? 'mp3',
+        fps: body.fps ?? 30,
+        emphasisWords: highlights,
+        highlights,
+        bookmarks: bookmarkCues,
+        sceneStartBookmark: `${sceneStub.id}_enter`,
+        autoPedagogicalPauses: true,
+        forceRefresh: body.force,
+      });
+
+      const assembly = assembleSceneSyncFromTts(sceneStub, ttsResult);
 
       return NextResponse.json({
         configured: true,
         skipped: false,
+        fromCache: ttsResult.fromCache,
         provider: 'azure',
-        voice,
-        textHash,
-        mimeType: 'audio/mpeg',
-        audioBase64: Buffer.from(merged).toString('base64'),
-        durationSec,
+        voice: ttsResult.voice,
+        textHash: ttsResult.cacheKey,
+        mimeType: ttsResult.mimeType,
+        audioBase64: Buffer.from(ttsResult.audioBuffer).toString('base64'),
+        publicAudioUrl: ttsResult.publicAudioUrl,
+        durationSec: ttsResult.durationSec,
+        durationMs: ttsResult.durationMs,
         timingSource: 'measured',
-        sentenceTimings,
-        syncCues,
-        message: `Azure Neural TTS (${voice}) ile ${sentences.length} cümle kesin zamanlamayla seslendirildi (${durationSec} sn).`,
+        sentenceTimings: ttsResult.sentenceTimings,
+        wordTimings: ttsResult.wordTimings,
+        bookmarkTimings: ttsResult.bookmarkTimings,
+        ssmlWithBookmarks: ttsResult.ssml,
+        syncCues: assembly.syncCues,
+        integrity: ttsResult.integrity,
+        message: `Azure Neural TTS (${ttsResult.voice}) ile ${ttsResult.wordTimings.length} kelime ve ${ttsResult.bookmarkTimings.length} bookmark kesin zamanlamayla seslendirildi (${ttsResult.durationSec} sn).`,
       });
     }
 

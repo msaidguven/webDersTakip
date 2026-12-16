@@ -7,7 +7,7 @@
 // gösterilir — misafire "0 doğru · 0 yanlış · %0" gösterilmez (eski kartların yarısı buydu).
 // Ünite toplamı TestStatusCard'da; burada tekrar edilmez.
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ChevronRight } from 'lucide-react';
 import { NeonSubjectIcon } from './robotic/NeonSubjectIcon';
 import { NeonCount } from './robotic/NeonCount';

@@ -4,7 +4,7 @@
 // Mobilde header'da yalnız logo + site adı + birkaç düğme kalsın diye giriş/kayıt, tema ve ikincil
 // sayfalar (Araçlar) burada. Alt sekme çubuğundaki ana gezinme (Anasayfa, Dersler…) burada tekrarlanmaz.
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { usePathname } from 'next/navigation';
 import { Calculator, CalendarRange, ChevronRight, LogOut, Menu, MessageSquareHeart, MessageSquarePlus, MonitorPlay, Moon, Sun, Table2, UserRound, X, type LucideIcon } from 'lucide-react';
 import { useThemeMode } from './ThemeToggle';

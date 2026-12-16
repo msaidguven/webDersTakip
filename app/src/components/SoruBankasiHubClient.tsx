@@ -6,7 +6,7 @@
 // - Sınıf sekmeli "Günün sorusu" (DailyQuestionOfTheDay — haftalık ISR seti, günlük tarayıcı seçimi)
 // - Sağ sütun: "Bu haftanın kazanım testleri" ve "Yeni sorular eklenen konular" (sınıf sekmeli)
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ChevronRight } from 'lucide-react';
 import type { SoruBankasiHubData } from '@/app/src/lib/soruBankasiHubData';
 import { buildSoruBankasiGradePath } from '@/app/src/lib/soruBankasiPaths';

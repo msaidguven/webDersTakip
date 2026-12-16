@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireStudioAdmin } from '@/app/studio/auth/studioAdminAuth';
+import { auditProjectWithSceneRegistry } from '@/app/studio/registry/sceneRegistry';
+import { normalizeStudioProject } from '@/app/studio/schema/projectCompatibility';
 import { validateScenePlan } from '@/app/studio/schema/scenePlanSchema';
 import { StudioProject } from '@/app/studio/types/scenePlan';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 
 export async function GET(request: NextRequest) {
+  const auth = await requireStudioAdmin({ allowReadOnly: true });
+  if (!auth.ok) return auth.response;
+
   try {
     const supabase = createServiceClient();
     const statusFilter = request.nextUrl.searchParams.get('status');
@@ -33,6 +39,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireStudioAdmin();
+  if (!auth.ok) return auth.response;
+
   try {
     const body = (await request.json()) as {
       project?: StudioProject;
@@ -44,7 +53,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'project alanı zorunludur.' }, { status: 400 });
     }
 
-    const validated = validateScenePlan(body.project);
+    const hydratedInput = normalizeStudioProject(body.project);
+    const validated = validateScenePlan(hydratedInput);
     if (!validated.success) {
       return NextResponse.json(
         {
@@ -67,6 +77,19 @@ export async function POST(request: NextRequest) {
     // Never auto-publish unless explicitly requested as 'published'
     const status: 'draft' | 'published' =
       body.status === 'published' ? 'published' : 'draft';
+
+    const registryAudit = auditProjectWithSceneRegistry(proj, {
+      requireReadyImplementation: status === 'published',
+    });
+    if (!registryAudit.ok) {
+      return NextResponse.json(
+        {
+          error: 'SceneRegistry sahne doğrulamasından geçemedi (eksik veya uygunsuz sahne bileşeni).',
+          registryErrors: registryAudit.errors,
+        },
+        { status: 400 }
+      );
+    }
 
     const nowIso = new Date().toISOString();
     const projectToSave: StudioProject = {

@@ -1,7 +1,7 @@
 // Yıllık plan: ders kartı (sınıf altında) → üniteler → konular. Her seviye açılır (details); varsayılan
 // kapalı, böylece sayfa tek seferde uzamaz. Metin HTML'de durur, arama motorları görür.
 // Ders kimliği (renk, ikon) subjectStyle'dan gelir.
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ChevronDown } from 'lucide-react';
 import { subjectStyle } from '@/app/src/lib/subjectStyle';
 import type { PlanItem, PlanLesson, PlanUnit } from '@/app/src/lib/yillikPlanPage';

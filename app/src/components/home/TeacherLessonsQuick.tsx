@@ -3,7 +3,7 @@
 // Öğretmen anasayfası "Derslerim" (2026-11-24 sadeleştirildi): iki ayrı kart ("Bu haftanın konuları" +
 // "Ünite ve konular") yerine tek birleşik kart. Her sınıf satırında sol tarafta bu haftanın konusu (varsa),
 // sağ tarafta o sınıfın tüm ünitelerine geçiş bağlantısı bulunur. Menüdeki "Dersler" öğretmende buraya iner (/#dersler).
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import useSWR from 'swr';
 import { useState } from 'react';
 import { ChevronRight, Pencil, X } from 'lucide-react';

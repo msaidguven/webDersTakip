@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import useSWR from 'swr';
 import { createClient } from '@/utils/supabase/client';
 import { useIsAdmin } from '@/app/src/hooks/useIsAdmin';

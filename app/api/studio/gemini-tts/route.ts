@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireStudioAdmin } from '@/app/studio/auth/studioAdminAuth';
 
 const GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
 const SAMPLE_RATE = 24000;
@@ -106,6 +107,9 @@ async function synthesizeGeminiSegment(
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireStudioAdmin();
+  if (!auth.ok) return auth.response;
+
   try {
     const body = (await request.json()) as {
       ssmlText?: string;

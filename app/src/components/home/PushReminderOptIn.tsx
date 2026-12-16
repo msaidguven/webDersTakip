@@ -5,7 +5,7 @@
 // Service worker da ancak o an kaydedilir. iPhone'da Web Push yalnızca "Ana ekrana ekle" ile
 // açılmış sitede çalışır — orada önce bunu anlatırız.
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { Bell, BellOff, Share } from 'lucide-react';
 import { usePushReminder } from '@/app/src/hooks/usePushReminder';
 

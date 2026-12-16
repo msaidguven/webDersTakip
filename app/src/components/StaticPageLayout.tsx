@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ArrowLeft } from 'lucide-react';
 
 export function StaticPageLayout({

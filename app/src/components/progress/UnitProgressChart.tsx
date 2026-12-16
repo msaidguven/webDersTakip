@@ -3,7 +3,7 @@
 // Ders raporu: üniteler ve konular (2026-10-18). Ünite açmak gerekmez. Her ünite tek çerçeveli bir kutu;
 // içinde her konu tek satır: solda konu adı, sağda çubuk ve tek satır sayı. Sorusu olmayan konu "Yakında"
 // yazar ve tıklanamaz değildir (konu anlatımına gider). Renk tek başına anlam taşımaz: sayılar yazıyla verir.
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { accuracyTone, totalsOf, type Totals, type UnitReport } from '@/app/src/lib/lessonReports';
 import { mergeWeekSpans, weekLabel, type WeekRange } from '@/app/src/lib/kazanimPlan';
 import type { TopicMastery } from '@/app/src/lib/topicMastery';

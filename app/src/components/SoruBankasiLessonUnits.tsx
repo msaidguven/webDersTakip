@@ -6,7 +6,7 @@
 // Başlık/sayılar/görsel SSR'dan (ISR'a uygun); ilerleme YALNIZ giriş yapmış kullanıcıya, client'ta
 // /api/soru-bankasi/units-progress ile tüm üniteler TEK istekte (misafir hiç istek atmaz).
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ChevronRight } from 'lucide-react';
 import { NeonSubjectIcon } from './robotic/NeonSubjectIcon';
 import { NeonCount } from './robotic/NeonCount';

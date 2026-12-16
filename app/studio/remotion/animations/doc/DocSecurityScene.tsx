@@ -11,7 +11,11 @@ const RISKS = [
   { title: 'Lisans İhlali', desc: 'Telif hakkı ihlali ve yasal yaptırım riski', delay: 156 },
 ];
 
-export const DocSecurityScene: React.FC<{ scene: SceneDefinition }> = ({ scene }) => {
+export const DocSecurityScene: React.FC<{
+  scene: SceneDefinition;
+  chapterIndex?: number;
+  totalChapters?: number;
+}> = ({ scene, chapterIndex = 5, totalChapters = 6 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
@@ -34,8 +38,8 @@ export const DocSecurityScene: React.FC<{ scene: SceneDefinition }> = ({ scene }
   return (
     <DocumentaryShell
       scene={scene}
-      chapterIndex={5}
-      totalChapters={6}
+      chapterIndex={chapterIndex}
+      totalChapters={totalChapters}
       chapterLabel="GÜVENLİK VE ETİK"
       accentColor={safePhase > 0.5 ? '#22D3EE' : '#F43F5E'}
     >

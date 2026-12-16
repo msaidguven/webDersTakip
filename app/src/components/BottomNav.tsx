@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { NavItem } from '../models/types';
 import { Icon } from './icons';
 
