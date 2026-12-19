@@ -1,0 +1,587 @@
+{
+    "title": "Mondros Ateşkes Antlaşması ve İşgaller",
+    "subject": "T.C. İnkılap Tarihi ve Atatürkçülük",
+    "grade": "8. Sınıf",
+    "scenes": [
+        {
+            "id": "scene-1",
+            "title": "Merak uyandıran giriş",
+            "narration": "Bir savaş bittiğinde ülke güvende olur mu? Osmanlı Devleti için durum böyle olmadı. 30 Ekim 1918'de imzalanan Mondros Ateşkes Antlaşması, devleti savunmasız bıraktı. Bu derste önce antlaşmanın ağır şartlarına bakacağız. Sonra Anadolu'nun işgallerine geçeceğiz. En sonda işgaller karşısında gösterilen üç farklı tutumu inceleyeceğiz.",
+            "componentId": "HookIntroScene",
+            "durationSec": 22,
+            "componentConfig": {
+                "kind": "HookIntroScene",
+                "curiosityQuestion": "Bir ateşkes antlaşması, bir devleti nasıl savunmasız bırakabilir?",
+                "keyTakeaways": [
+                    {
+                        "id": "kt-1",
+                        "title": "Mondros Ateşkes Antlaşması'nın ağır şartları",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "şartlarına",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "kt-2",
+                        "title": "Anadolu'nun işgali",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "işgallerine",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "kt-3",
+                        "title": "İşgaller karşısında üç farklı tutum",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "tutumu",
+                            "occurrence": 1
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene-2",
+            "title": "Mondros Ateşkes Antlaşması'nın imzalanması",
+            "narration": "30 Ekim 1918'de, Limni Adası'ndaki Mondros Limanı'nda Mondros Ateşkes Antlaşması imzalandı. Osmanlı Devleti adına görüşmeleri Bahriye Nazırı Rauf Bey yürüttü. İtilaf Devletleri adına ise İngiliz Amiral Calthorpe görüştü. Bu antlaşmayla Osmanlı Devleti fiilen sona erdi.",
+            "componentId": "HistoricalEventScene",
+            "durationSec": 18,
+            "componentConfig": {
+                "kind": "HistoricalEventScene",
+                "eventTitle": "Mondros Ateşkes Antlaşması'nın İmzalanması",
+                "dateLabel": "30 Ekim 1918",
+                "locationLabel": "Limni Adası, Mondros Limanı",
+                "stages": [
+                    {
+                        "id": "st-imza",
+                        "heading": "Antlaşmanın imzalanması",
+                        "detail": "30 Ekim 1918 tarihinde Limni Adası'nın Mondros Limanı'nda imzalandı.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Limni",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "st-rauf",
+                        "heading": "Osmanlı Devleti adına",
+                        "detail": "Bahriye Nazırı Rauf Bey",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Rauf",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "st-calthorpe",
+                        "heading": "İtilaf Devletleri adına",
+                        "detail": "İngiliz Amiral Calthorpe",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Calthorpe",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "st-sonuc",
+                        "heading": "Sonuç",
+                        "detail": "Osmanlı Devleti fiilen sona erdi.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "fiilen",
+                            "occurrence": 1
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene-3",
+            "title": "Antlaşmanın ağır şartları",
+            "narration": "Antlaşmanın şartları çok ağırdı. Yedinci madde, İtilaf Devletlerine güvenliklerini tehdit eden her stratejik noktayı işgal etme hakkı verdi. Bu madde, Anadolu'da yapılacak hukuksuz işgallere zemin hazırladı. Osmanlı ordusu, iç güvenlik ve sınırların korunması dışında terhis edildi. Haberleşme ve ulaşım araçları da İtilaf Devletlerinin denetimine bırakıldı.",
+            "componentId": "HistoricalEventScene",
+            "durationSec": 22,
+            "componentConfig": {
+                "kind": "HistoricalEventScene",
+                "eventTitle": "Antlaşmanın Ağır Şartları",
+                "dateLabel": "30 Ekim 1918",
+                "locationLabel": "Osmanlı Devleti",
+                "stages": [
+                    {
+                        "id": "st-madde7",
+                        "heading": "7. madde",
+                        "detail": "İtilaf Devletleri, güvenliklerini tehdit eden stratejik noktaları işgal etme hakkı elde etti.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Yedinci",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "st-ordu",
+                        "heading": "Ordunun terhisi",
+                        "detail": "Osmanlı ordusu, iç güvenlik ve sınırların korunması dışında terhis edildi.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "terhis",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "st-haberlesme",
+                        "heading": "Haberleşme ve ulaşım",
+                        "detail": "Haberleşme ve ulaşım araçları İtilaf Devletlerinin denetimine bırakıldı.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Haberleşme",
+                            "occurrence": 1
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene-4",
+            "title": "24. madde ve Vilayet-i Sitte",
+            "narration": "Yirmi dördüncü madde ise doğrudan Doğu Anadolu'yu hedef aldı. Bu madde, Vilayet-i Sitte denilen altı doğu ilinde karışıklık çıkması hâlinde işgal hakkı tanıdı. Bu iller Erzurum, Sivas, Van, Bitlis, Diyarbakır ve Elazığ illeridir. Bu madde ile bölgede bağımsız bir Ermeni devleti kurulması amaçlanmıştı. Kısacası yedinci madde genel işgallere zemin hazırlarken, yirmi dördüncü madde belirli bir bölgeyi hedef alıyordu.",
+            "componentId": "HistoricalMapScene",
+            "durationSec": 28,
+            "componentConfig": {
+                "kind": "HistoricalMapScene",
+                "geoDataset": {
+                    "datasetId": "natural-earth-50m-eurasia",
+                    "sourceName": "Natural Earth",
+                    "license": "Public Domain",
+                    "boundaryEpoch": "physical-geography-only",
+                    "historicalPeriodLabel": "Şematik harita: Vilayet-i Sitte illeri (dönem sınırları gösterilmez)",
+                    "projection": "anatolia-conic",
+                    "viewport": {
+                        "minLon": 35,
+                        "maxLon": 46,
+                        "minLat": 36,
+                        "maxLat": 41.5
+                    }
+                },
+                "features": [
+                    {
+                        "id": "city-erzurum",
+                        "label": "Erzurum",
+                        "lon": 41.27,
+                        "lat": 39.9,
+                        "category": "city",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Erzurum",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "city-sivas",
+                        "label": "Sivas",
+                        "lon": 37.02,
+                        "lat": 39.75,
+                        "category": "city",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Sivas",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "city-van",
+                        "label": "Van",
+                        "lon": 43.38,
+                        "lat": 38.49,
+                        "category": "city",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Van",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "city-bitlis",
+                        "label": "Bitlis",
+                        "lon": 42.11,
+                        "lat": 38.4,
+                        "category": "city",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Bitlis",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "city-diyarbakir",
+                        "label": "Diyarbakır",
+                        "lon": 40.22,
+                        "lat": 37.91,
+                        "category": "city",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Diyarbakır",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "city-elazig",
+                        "label": "Elazığ",
+                        "lon": 39.22,
+                        "lat": 38.67,
+                        "category": "city",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Elazığ",
+                            "occurrence": 1
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene-5",
+            "title": "Düşün: Ordu terhis edilirse",
+            "narration": "Şimdi düşünelim. Bir ülkenin ordusu terhis edilirse ve tüm haberleşme araçlarına el konulursa, bu ülkenin savunma gücü nasıl etkilenir? Biraz düşün. Ordunun terhis edilmesi, ülkeyi askerî açıdan savunmasız bırakır. Haberleşme araçlarının denetlenmesi ise halkın işgallerden haberdar olmasını ve örgütlenmesini engeller.",
+            "componentId": "LearningCheckScene",
+            "durationSec": 25,
+            "componentConfig": {
+                "kind": "LearningCheckScene",
+                "curiosityQuestion": "Bir ülkenin ordusu terhis edilir ve tüm haberleşme araçlarına el konulursa, bu ülkenin savunma gücü nasıl etkilenir?",
+                "keyTakeaways": [
+                    {
+                        "id": "kt-1",
+                        "title": "Ordunun terhis edilmesi ülkeyi askerî açıdan savunmasız bırakır.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "askerî",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "kt-2",
+                        "title": "Haberleşmenin denetlenmesi halkın işgallerden haberdar olmasını ve örgütlenmesini engeller.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "haberdar",
+                            "occurrence": 1
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene-6",
+            "title": "İşgallerin kronolojisi",
+            "narration": "Mondros imzalandıktan sonra işgaller hızla başladı. Yedinci maddeye dayanan İngilizler, 3 Kasım 1918'de Musul şehrini işgal etti. 13 Kasım 1918'de İtilaf donanması İstanbul limanına demirledi. 18 Ocak 1919'da Paris Barış Konferansı toplandı. Yunan ordusu ise 15 Mayıs 1919'da İzmir işgalini başlattı.",
+            "componentId": "HistoricalTimelineScene",
+            "durationSec": 21,
+            "componentConfig": {
+                "kind": "HistoricalTimelineScene",
+                "eraTitle": "Mondros'tan İzmir'in İşgaline",
+                "events": [
+                    {
+                        "id": "ev-1",
+                        "dateLabel": "30 Ekim 1918",
+                        "title": "Mondros Ateşkes Antlaşması",
+                        "summary": "Osmanlı Devleti savunmasız kaldı.",
+                        "causeEffectLinkToNext": "Yedinci madde işgallere zemin hazırladı.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Mondros",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "ev-2",
+                        "dateLabel": "3 Kasım 1918",
+                        "title": "Musul'un işgali",
+                        "summary": "İngiltere Musul şehrini işgal etti.",
+                        "causeEffectLinkToNext": "İtilaf Devletleri Anadolu topraklarını işgal etmeyi sürdürdü.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Musul",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "ev-3",
+                        "dateLabel": "13 Kasım 1918",
+                        "title": "İtilaf donanması İstanbul'da",
+                        "summary": "İtilaf donanması İstanbul limanına demirledi.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "İstanbul",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "ev-4",
+                        "dateLabel": "18 Ocak 1919",
+                        "title": "Paris Barış Konferansı",
+                        "summary": "Barış antlaşmalarının şartları görüşülmek üzere konferans toplandı.",
+                        "causeEffectLinkToNext": "Konferans kararı İzmir'in Yunanistan'a bırakılmasına yol açtı.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Paris",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "ev-5",
+                        "dateLabel": "15 Mayıs 1919",
+                        "title": "İzmir'in işgali",
+                        "summary": "Yunan ordusu İzmir'i işgal etmeye başladı.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "İzmir",
+                            "occurrence": 1
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene-7",
+            "title": "Paris Barış Konferansı ve İzmir'in işgali",
+            "narration": "Paris Barış Konferansı'nda İngiltere, güçlü bir İtalya yerine kendi kontrolünde tutabileceği Yunanistan'ı destekledi. Gizli antlaşmalarla İtalya'ya vaat edilen İzmir ve çevresi, konferans kararıyla Yunanistan'a bırakıldı. Bu karar, İtilaf Devletleri arasında ilk ciddi görüş ayrılığına yol açtı. Yunan ordusu 15 Mayıs 1919'da İzmir'i işgal etti ve bölgede katliamlara girişti. Gazeteci Hasan Tahsin, Yunan askerlerine ilk kurşunu sıkarak sembolik direnişi başlattı. Amiral Bristol Raporu ise Yunan işgalinin haksızlığını uluslararası alanda belgeleyen ilk resmi rapor oldu.",
+            "componentId": "HistoricalEventScene",
+            "durationSec": 35,
+            "componentConfig": {
+                "kind": "HistoricalEventScene",
+                "eventTitle": "Paris Barış Konferansı ve İzmir'in İşgali",
+                "dateLabel": "18 Ocak 1919 - 15 Mayıs 1919",
+                "locationLabel": "Paris ve İzmir",
+                "stages": [
+                    {
+                        "id": "st-ingiltere",
+                        "heading": "İngiltere'nin tercihi",
+                        "detail": "İngiltere, güçlü bir İtalya yerine kendi kontrolünde tutabileceği Yunanistan'ı destekledi.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "İngiltere",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "st-karar",
+                        "heading": "İzmir kararı",
+                        "detail": "Gizli antlaşmalarla İtalya'ya vaat edilen İzmir ve çevresi Yunanistan'a bırakıldı.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Gizli",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "st-ayrilik",
+                        "heading": "İlk görüş ayrılığı",
+                        "detail": "İzmir kararı, İtilaf Devletleri arasında ilk ciddi görüş ayrılığına yol açtı.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "ayrılığına",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "st-isgal",
+                        "heading": "İzmir'in işgali",
+                        "detail": "Yunan ordusu 15 Mayıs 1919'da İzmir'i işgal etti.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "katliamlara",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "st-tahsin",
+                        "heading": "İlk kurşun",
+                        "detail": "Gazeteci Hasan Tahsin, Yunan askerlerine ilk kurşunu sıktı.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Hasan",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "st-bristol",
+                        "heading": "Amiral Bristol Raporu",
+                        "detail": "Yunan işgalinin haksızlığını uluslararası alanda belgeleyen ilk resmi rapordur.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Bristol",
+                            "occurrence": 1
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene-8",
+            "title": "Karşılaştır: Gizli antlaşma ve Paris kararı",
+            "narration": "Şimdi karşılaştıralım. Paris Barış Konferansı öncesindeki gizli antlaşmalarla, konferansta alınan İzmir kararı arasındaki fark nedir? Bir düşün. Gizli antlaşmalarda İzmir ve çevresi İtalya'ya verilmişti. Konferansta ise İngiltere'nin baskısıyla Yunanistan'a devredildi. Bu durum, İtilaf Devletleri arasındaki ilk görüş ayrılığını ortaya çıkardı.",
+            "componentId": "LearningCheckScene",
+            "durationSec": 25,
+            "componentConfig": {
+                "kind": "LearningCheckScene",
+                "curiosityQuestion": "Paris Barış Konferansı öncesindeki gizli antlaşma kararları ile konferansta alınan İzmir kararı arasındaki fark nedir?",
+                "keyTakeaways": [
+                    {
+                        "id": "kt-1",
+                        "title": "Gizli antlaşmalarda İzmir ve çevresi İtalya'ya verilmişti.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "verilmişti",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "kt-2",
+                        "title": "Konferansta İngiltere'nin baskısıyla Yunanistan'a devredildi.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "devredildi",
+                            "occurrence": 1
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene-9",
+            "title": "İşgaller karşısında üç tutum",
+            "narration": "Mondros'tan sonraki işgaller karşısında üç farklı tutum görüldü. İstanbul Hükûmeti ve Sadrazam Damat Ferit Paşa teslimiyetçi ve uzlaşmacı davrandı. İşgallerin geçici olduğuna inanıp halkı sessiz kalmaya çağırdılar. Mustafa Kemal Paşa ise bu tutumu reddetti ve bağımsızlık yanlısı bir duruş gösterdi. İstanbul'a geldiğinde düşman gemilerini görünce \"Geldikleri gibi giderler!\" ifadesini kullandı. Sonra millî mücadeleyi örgütlemek üzere Anadolu'ya geçti. Türk halkı da tepki gösterdi. Sultanahmet Mitingi gibi kitlesel gösteriler düzenledi ve Müdafaa-i Hukuk cemiyetlerini kurdu. Ordu terhis edildiği için halk, kendi imkânlarıyla Kuvâ-yı Millîye adı verilen düzensiz silahlı direniş birliklerini oluşturdu.",
+            "componentId": "HistoricalEventScene",
+            "durationSec": 42,
+            "componentConfig": {
+                "kind": "HistoricalEventScene",
+                "eventTitle": "İşgaller Karşısında Tutumlar",
+                "dateLabel": "Mondros sonrası",
+                "locationLabel": "İstanbul ve Anadolu",
+                "stages": [
+                    {
+                        "id": "st-hukumet",
+                        "heading": "İstanbul Hükûmeti",
+                        "detail": "Teslimiyetçi, uzlaşmacı ve pasif bir tutum izledi; halkı sessiz kalmaya çağırdı.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "teslimiyetçi",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "st-mustafa-kemal",
+                        "heading": "Mustafa Kemal",
+                        "detail": "Teslimiyetçi tutumu reddetti; \"Geldikleri gibi giderler!\" dedi ve millî mücadeleyi örgütlemek üzere Anadolu'ya geçti.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Mustafa",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "st-halk",
+                        "heading": "Türk halkı",
+                        "detail": "Sultanahmet Mitingi gibi gösteriler düzenledi, Müdafaa-i Hukuk cemiyetlerini ve Kuvâ-yı Millîye birliklerini kurdu.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Sultanahmet",
+                            "occurrence": 1
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene-10",
+            "title": "Sen olsan: Teslimiyet mi, direniş mi?",
+            "narration": "Şimdi sıra sende. Ülken işgal edilmiş olsun. Yönetim sana teslim olmanı söylüyor, halk ise örgütleniyor. Sen nasıl bir karar verirdin? Biraz düşün. Örnek bir cevap şöyle: Vatanın bağımsızlığını korumak amacıyla teslimiyetçi yönetimin emirlerini reddeder, halkın kurduğu direniş cemiyetlerine katılarak bağımsızlık mücadelesini desteklerdim.",
+            "componentId": "LearningCheckScene",
+            "durationSec": 26,
+            "componentConfig": {
+                "kind": "LearningCheckScene",
+                "curiosityQuestion": "Ülken işgal edildiğinde yönetim teslim olmanı söylerken halkın örgütlendiğini görsen nasıl bir karar verirdin?",
+                "keyTakeaways": [
+                    {
+                        "id": "kt-1",
+                        "title": "Örnek cevap: Teslimiyetçi yönetimin emirlerini reddeder, halkın kurduğu direniş cemiyetlerine katılarak bağımsızlık mücadelesini desteklerdim.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "reddeder",
+                            "occurrence": 1
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "scene-11",
+            "title": "Konu özeti",
+            "narration": "Kısaca tekrar edelim. Mondros Ateşkes Antlaşması, Osmanlı Devleti'ni fiilen sona erdirdi. Yedinci madde genel işgallere, yirmi dördüncü madde ise Vilayet-i Sitte'ye yönelikti. İngiltere ilk olarak Musul şehrini işgal etti. Paris Barış Konferansı, İzmir ve çevresini Yunanistan'a bıraktı. İzmir'de Hasan Tahsin ilk kurşunu sıktı, Amiral Bristol Raporu ise işgalin haksızlığını duyurdu. İstanbul Hükûmeti teslimiyetçi davrandı. Mustafa Kemal işgallere karşı çıktı, halk ise Kuvâ-yı Millîye birliklerini kurdu.",
+            "componentId": "SummaryRecapScene",
+            "durationSec": 32,
+            "componentConfig": {
+                "kind": "SummaryRecapScene",
+                "curiosityQuestion": "Mondros Ateşkes Antlaşması'ndan sonra neler yaşandı?",
+                "keyTakeaways": [
+                    {
+                        "id": "kt-1",
+                        "title": "Mondros Ateşkes Antlaşması Osmanlı Devleti'ni fiilen sona erdirdi.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "fiilen",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "kt-2",
+                        "title": "7. madde genel işgallere, 24. madde Vilayet-i Sitte'ye yönelikti.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "genel",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "kt-3",
+                        "title": "Musul, ilk işgal edilen yer oldu.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Musul",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "kt-4",
+                        "title": "Paris Barış Konferansı İzmir'i Yunanistan'a bıraktı.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Paris",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "kt-5",
+                        "title": "Hasan Tahsin ilk kurşunu sıktı; Amiral Bristol Raporu haksızlığı duyurdu.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "Bristol",
+                            "occurrence": 1
+                        }
+                    },
+                    {
+                        "id": "kt-6",
+                        "title": "İstanbul Hükûmeti teslimiyetçi davrandı; halk Kuvâ-yı Millîye'yi kurdu.",
+                        "trigger": {
+                            "mode": "word-match",
+                            "wordPhrase": "teslimiyetçi",
+                            "occurrence": 1
+                        }
+                    }
+                ]
+            }
+        }
+    ]
+}

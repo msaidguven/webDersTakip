@@ -856,7 +856,7 @@ a.kickerUnitName:hover { color: var(--accent); }
 @media (max-width: 1023px) {
   /* minmax(0, 1fr): yatay kaydırmalı şeritler grid izini içerik genişliğine büyütüp sayfayı taşırmasın. */
   .layout { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 16px; }
-  .rail { display: none; }
+  .panel, .rail { display: none; }
   .toolbar { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
   .chips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; position: sticky; top: var(--header-h); z-index: 20; margin-bottom: 14px; background: var(--bg); scrollbar-width: none; }
 }

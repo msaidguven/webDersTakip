@@ -1,5 +1,6 @@
 'use client';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { PlayerRef } from '@remotion/player';
 import {
   AudioLines,
@@ -44,6 +45,7 @@ import { RightInspectorPanel } from './RightInspectorPanel';
 const WORKER_URL = process.env.NEXT_PUBLIC_STUDIO_WORKER_URL || 'http://localhost:3100';
 
 export function StudioApp() {
+  const searchParams = useSearchParams();
   const [project, setProject] = useState<StudioProject>(PRESET_PROJECTS[0].project);
   const [selectedPresetId, setSelectedPresetId] = useState<string>(PRESET_PROJECTS[0].id);
   const [selectedSceneId, setSelectedSceneId] = useState<string>(
@@ -105,6 +107,7 @@ export function StudioApp() {
       active = false;
     };
   }, []);
+
 
   const playerRef = useRef<PlayerRef | null>(null);
   const lastSpokenSceneRef = useRef<string | null>(null);
@@ -755,6 +758,13 @@ export function StudioApp() {
       showNotice('Kayıtlı proje yüklenemedi.');
     }
   };
+
+  useEffect(() => {
+    const projectId = searchParams.get('projectId');
+    if (projectId) void Promise.resolve().then(() => handleLoadSavedProject(projectId));
+    // Load the project named by the initial deep link only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSelectPreset = (presetId: string) => {
     if (presetId.startsWith('saved:')) {

@@ -110,6 +110,7 @@ export interface SceneAudioAsset {
   voice?: string;
   provider?: 'azure' | 'gemini' | 'upload';
   textHash?: string;
+  narrationHash?: string;
   timingSource?: 'measured' | 'estimated';
   sentenceTimings?: SentenceTiming[];
   /** v2: Kelime düzeyinde (Azure WordBoundary) gerçek milisaniye zamanlamaları */

@@ -50,3 +50,13 @@ next-env.d.ts
 /public/studio/assets/
 
 .cache/
+
+# Video dosyalarý asla git'e eklenmez
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.avi
+
+# Temporary Firebase CLI authentication state
+.firebase-cli-tmp/

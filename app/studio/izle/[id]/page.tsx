@@ -11,6 +11,7 @@ export const dynamic = 'force-dynamic';
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ silent?: string }>;
 }
 
 interface EmbeddedTopicRow {
@@ -51,8 +52,9 @@ async function resolveTopicQuizLink(
   }
 }
 
-export default async function StudioWatchPage({ params }: PageProps) {
+export default async function StudioWatchPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  const { silent } = await searchParams;
 
   // Local preset previews are fully self-contained and must not depend on Supabase.
   const preset = PRESET_PROJECTS.find((p) => p.id === id || p.project.project.id === id);
@@ -105,6 +107,11 @@ export default async function StudioWatchPage({ params }: PageProps) {
     }
 
     const normalized = normalizeStudioProject(dbRow.project_json as StudioProject);
+    if (silent === '1') {
+      normalized.audio.mode = 'none';
+      normalized.audio.url = undefined;
+      normalized.scenes = normalized.scenes.map(scene => ({ ...scene, sceneAudio: undefined }));
+    }
     const resolvedTopicId = dbRow.topic_id ?? normalized.project.topicId;
     const topicQuizLink = await resolveTopicQuizLink(supabase, resolvedTopicId);
 

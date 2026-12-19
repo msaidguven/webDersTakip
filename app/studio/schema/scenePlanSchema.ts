@@ -94,6 +94,7 @@ export const SceneAudioAssetSchema = z.object({
   voice: z.string().optional(),
   provider: z.enum(['azure', 'gemini', 'upload']).optional(),
   textHash: z.string().optional(),
+  narrationHash: z.string().optional(),
   timingSource: z.enum(['measured', 'estimated']).optional(),
   sentenceTimings: z.array(SentenceTimingSchema).optional(),
   wordTimings: z.array(WordTimingSchema).optional(),

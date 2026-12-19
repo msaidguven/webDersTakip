@@ -5,7 +5,6 @@ import {
   SceneAudioAsset,
   SceneDefinition,
   SceneMotionEvent,
-  SentenceTiming,
   WordTiming,
 } from '../../types/scenePlan';
 import { SyncTrigger } from '../../types/sceneLibraryModels';
@@ -14,7 +13,7 @@ export interface ResolvedTriggerWindow {
   found: boolean;
   startSec: number;
   endSec: number;
-  source: 'bookmark' | 'word-boundary' | 'sentence-match' | 'sync-cue' | 'time-sec' | 'fallback';
+  source: 'bookmark' | 'word-boundary' | 'sentence-match' | 'sync-cue' | 'time-sec' | 'scene-fallback' | 'fallback';
 }
 
 /**
@@ -134,20 +133,14 @@ export function resolveTriggerWindow(
       };
     }
 
-    // WordTiming henüz yoksa ölçülmüş cümle zamanlamalarından (SentenceTiming) eşleştir
-    const normNeedle = normalizeTurkishToken(trigger.wordPhrase);
-    const matchedSentence: SentenceTiming | undefined = audio?.sentenceTimings?.find((st) =>
-      normalizeTurkishToken(st.text).includes(normNeedle)
-    );
-    if (matchedSentence) {
-      const startSec = Math.max(0, matchedSentence.startSec + offset);
+    // Word-phrase triggers need word boundaries. If a provider lacks them, expose a
+    // scene-wide fallback instead of pretending an estimated sentence match is exact.
+    if (scene?.duration) {
       return {
-        found: true,
-        startSec,
-        endSec: trigger.durationSec
-          ? startSec + defaultSpan
-          : Math.max(startSec + 0.3, matchedSentence.endSec),
-        source: 'sentence-match',
+        found: false,
+        startSec: 0,
+        endSec: scene.duration,
+        source: 'scene-fallback',
       };
     }
   }
