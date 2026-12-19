@@ -19,8 +19,8 @@ export default function AboutPage() {
       <p>
         Ders Takip, ortaokul ve lise öğrencileri için hazırlanan, güncel MEB ve Türkiye Yüzyılı Maarif Modeli (TYMM)
         müfredatına uygun, ücretsiz ve bağımsız bir online konu anlatımı, soru bankası ve yazılı hazırlık platformudur.
-        Şu anda 5, 6, 7 ve 9. sınıflarda aktif olarak yayın yapılmakta olup diğer sınıf düzeyleri de kademeli olarak
-        eklenmektedir.
+        Şu anda 5. sınıftan 12. sınıfa kadar ortaokul ve lise düzeylerinde aktif olarak yayın yapılmakta olup
+        içeriklerimiz müfredat güncellemelerine göre sürekli genişletilmektedir.
       </p>
       <p>
         Amacımız; öğrencilerin &ldquo;Bu hafta okulda hangi konudayız, nereden çalışmalıyım?&rdquo; karmaşasını

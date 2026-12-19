@@ -14,6 +14,7 @@ const ADSENSE_EXCLUDED_PREFIXES = [
   '/banned',
   '/dashboard',
   '/ders',
+  '/ders-takip-cizelgesi',
   '/geri-bildirimlerim',
   '/gizlilik-politikasi',
   '/hakkimizda',
@@ -30,8 +31,10 @@ const ADSENSE_EXCLUDED_PREFIXES = [
   '/register',
   '/sifre-yenile',
   '/sifremi-unuttum',
+  '/simulasyonlar',
   '/sinif',
   '/sirali-test',
+  '/takdir-tesekkur-hesaplama',
   '/tekrar',
   '/uye',
 ];
@@ -44,11 +47,26 @@ export function isAdSenseAllowedPath(pathname: string | null): boolean {
   );
 }
 
+const CHILD_DIRECTED_PREFIXES = ['/5-sinif', '/6-sinif', '/7-sinif', '/8-sinif'];
+
+function isChildDirectedPath(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return CHILD_DIRECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
 export function AdSenseLoader({ clientId }: { clientId: string }) {
   const pathname = usePathname();
   const allowed = isAdSenseAllowedPath(pathname);
 
   useEffect(() => {
+    const win = window as Window & {
+      adsbygoogle?: unknown[] & { requestNonPersonalizedAds?: number };
+    };
+    win.adsbygoogle = win.adsbygoogle || [];
+    win.adsbygoogle.requestNonPersonalizedAds = isChildDirectedPath(pathname) ? 1 : 0;
+
     if (!allowed || !clientId) return;
     if (document.querySelector('[data-no-ads="true"]')) return;
     const robotsMeta = document.querySelector('meta[name="robots"]')?.getAttribute('content') ?? '';
@@ -61,7 +79,7 @@ export function AdSenseLoader({ clientId }: { clientId: string }) {
     script.crossOrigin = 'anonymous';
     script.dataset.adsenseLoader = 'true';
     document.head.appendChild(script);
-  }, [allowed, clientId]);
+  }, [allowed, clientId, pathname]);
 
   return null;
 }

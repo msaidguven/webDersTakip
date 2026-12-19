@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { hydrateLesson } from './hydrate';
 import { lessonLines, ttsText, voiceAudioPath, voiceKey, voiceManifestPath, VOICE_BUCKET } from './guide';
 import { isHydratedV3 } from './typesV3';
+import { getR2PublicUrl, isR2Configured, uploadToR2 } from '@/app/src/lib/r2Storage';
 
 // Atom'un seslerini üretir (Azure): dersin bütün cümleleri içerik adresli olarak yüklenir (aynı cümle bütün
 // derslerde tek dosya, var olan yeniden üretilmez), hepsi tamamlanınca konunun ses listesi yazılır.
@@ -69,7 +70,11 @@ export async function voiceLesson(
   const isV4 = isHydratedV3(result.lesson) && result.lesson.schemaVersion === '4.0';
   const resolvedProfile = !isV4 && activeProfile === PITCH_VOICE_PROFILE ? PITCH_VOICE_PROFILE : LESSON_VOICE_PROFILE;
   const lines = lessonLines(result.lesson);
-  const publicUrl = (path: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${path}`;
+  const useR2 = isR2Configured();
+  const publicUrl = (path: string) =>
+    useR2
+      ? getR2PublicUrl(`${VOICE_BUCKET}/${path}`)
+      : `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${path}`;
   let made = 0;
   for (const text of lines) {
     // Bir sentez + yükleme + bekleme ~6 sn; süre yetmeyecekse dur (Vercel 300 sn sınırı).
@@ -79,14 +84,23 @@ export async function voiceLesson(
     const key = voiceKey(text);
     if (!opts.redo?.test(text) && (await fetch(publicUrl(voiceAudioPath(key)), { method: 'HEAD' })).ok) continue;
     const mp3 = await synthesize(ttsText(text), resolvedProfile);
-    const { error } = await supabase.storage.from(VOICE_BUCKET).upload(voiceAudioPath(key), mp3, { contentType: 'audio/mpeg', cacheControl: '31536000', upsert: true });
-    if (error) throw new Error(`Ses yüklenemedi: ${error.message}`);
+    if (useR2) {
+      await uploadToR2(`${VOICE_BUCKET}/${voiceAudioPath(key)}`, mp3, 'audio/mpeg', 'public, max-age=31536000, immutable');
+    } else {
+      const { error } = await supabase.storage.from(VOICE_BUCKET).upload(voiceAudioPath(key), mp3, { contentType: 'audio/mpeg', cacheControl: '31536000', upsert: true });
+      if (error) throw new Error(`Ses yüklenemedi: ${error.message}`);
+    }
     made++;
     await sleep(REQUEST_GAP_MS);
   }
-  const { error } = await supabase.storage
-    .from(VOICE_BUCKET)
-    .upload(voiceManifestPath(topicId), JSON.stringify({ voice: LESSON_VOICE, profile: resolvedProfile, keys: lines.map(voiceKey) }), { contentType: 'application/json', cacheControl: '60', upsert: true });
-  if (error) throw new Error(`Ses listesi yazılamadı: ${error.message}`);
+  const manifestJson = JSON.stringify({ voice: LESSON_VOICE, profile: resolvedProfile, keys: lines.map(voiceKey) });
+  if (useR2) {
+    await uploadToR2(`${VOICE_BUCKET}/${voiceManifestPath(topicId)}`, manifestJson, 'application/json', 'public, max-age=60');
+  } else {
+    const { error } = await supabase.storage
+      .from(VOICE_BUCKET)
+      .upload(voiceManifestPath(topicId), manifestJson, { contentType: 'application/json', cacheControl: '60', upsert: true });
+    if (error) throw new Error(`Ses listesi yazılamadı: ${error.message}`);
+  }
   return { lines: lines.length, made, done: true, profile: resolvedProfile };
 }

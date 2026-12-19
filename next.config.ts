@@ -56,6 +56,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     domains: [],
+    unoptimized: true,
   },
   // Soru bankasına ?soru=ID paylaşım linkiyle gelindiğinde parametreli varyasyon ayrı sayfa olarak
   // indekslenmesin (canonical zaten parametresiz taban URL). Önceden middleware ekliyordu; middleware

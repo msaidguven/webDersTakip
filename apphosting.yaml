@@ -43,55 +43,24 @@ env:
     availability:
       - BUILD
       - RUNTIME
-  - variable: CRON_SECRET
-    secret: CRON_SECRET
-    availability:
-      - RUNTIME
-  - variable: RAG_QUEUE_WORKER_SECRET
-    secret: RAG_QUEUE_WORKER_SECRET
-    availability:
-      - RUNTIME
-  - variable: GEMINI_API_KEY
-    secret: GEMINI_API_KEY
-    availability:
-      - RUNTIME
-  - variable: GEMINI_API_KEY_CONTENT
-    secret: GEMINI_API_KEY_CONTENT
-    availability:
-      - RUNTIME
-  - variable: NEW_GEMINI_API_KEY_CONTENT
-    secret: NEW_GEMINI_API_KEY_CONTENT
-    availability:
-      - RUNTIME
-  - variable: GEMINI_API_KEY_QUESTIONS
-    secret: GEMINI_API_KEY_QUESTIONS
-    availability:
-      - RUNTIME
-  - variable: GEMINI_API_KEY_IMAGE
-    secret: GEMINI_API_KEY_IMAGE
-    availability:
-      - RUNTIME
-  - variable: GEMINI_API_KEY_YAZILI
-    secret: GEMINI_API_KEY_YAZILI
-    availability:
-      - RUNTIME
-  - variable: AZURE_SPEECH_KEY
-    secret: AZURE_SPEECH_KEY
+  # Diğer tüm sunucu gizli anahtarları tek JSON secret içinde tutulur (Secret Manager maliyeti için)
+  - variable: APP_SECRETS_JSON
+    secret: APP_SECRETS_JSON
     availability:
       - RUNTIME
   - variable: AZURE_SPEECH_REGION
     value: northeurope
     availability:
       - RUNTIME
-  - variable: RESEND_API_KEY
-    secret: RESEND_API_KEY
+  - variable: R2_ACCOUNT_ID
+    value: 82bbbdaa78ea651c6cdf2f3b581c1e74
     availability:
       - RUNTIME
-  - variable: VAPID_PRIVATE_KEY
-    secret: VAPID_PRIVATE_KEY
+  - variable: R2_BUCKET_NAME
+    value: derstakip-studio-media
     availability:
       - RUNTIME
-  - variable: VAPID_SUBJECT
-    secret: VAPID_SUBJECT
+  - variable: R2_PUBLIC_BASE_URL
+    value: https://media.derstakip.net
     availability:
       - RUNTIME

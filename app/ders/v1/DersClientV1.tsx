@@ -61,6 +61,7 @@ import TopicSwitcher from './TopicSwitcher';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
 import type { TopicYaziliMeta } from '@/app/src/lib/yazili/publicData';
 import s from './DersClientV1.module.css';
+import VideoPromptCopyButton from './VideoPromptCopyButton';
 
 // Konu sayfasının sunucudan aldığı veri (bkz. app/[gradeSlug]/[lessonSlug]/[unitSlug]/[topicSlug]/page.tsx).
 export interface StudioVideoSummary {
@@ -1133,6 +1134,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
             </section>
 
             {/* Özet (kapalı details) + düşün ve yorumla */}
+            <VideoPromptCopyButton data={{ ...initialData, topicTitle: topic.title }} week={week} topicId={topic.id} />
             {(topic.summaryHtml || topic.discussionPromptHtml) && (
               <section className={s.block} id="ozet" data-step="ozet">
                 <div className={s.wrapup}>

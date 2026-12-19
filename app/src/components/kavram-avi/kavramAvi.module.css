@@ -31,7 +31,7 @@
 /* Çember */
 .cemberKap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .cemberAlan { position: relative; display: flex; justify-content: center; width: 100%; }
-.secilen { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; pointer-events: none; max-width: 62%; padding: 2px 12px; border-radius: 999px; text-align: center; font-family: var(--font-r-display), system-ui, sans-serif; font-weight: 700; letter-spacing: .08em; line-height: 1.5; color: #fff; background: linear-gradient(135deg, var(--neon-2), var(--neon)); overflow-wrap: anywhere; transition: background .2s; }
+.secilen { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; pointer-events: none; max-width: 62%; padding: 2px 12px; border-radius: 999px; text-align: center; font-family: var(--font-inter), system-ui, sans-serif; font-weight: 700; letter-spacing: .08em; line-height: 1.5; color: #fff; background: linear-gradient(135deg, var(--neon-2), var(--neon)); overflow-wrap: anywhere; transition: background .2s; }
 .secilenYanlis { background: #DC2626; }
 .aktifKutu { border-color: var(--neon); }
 .cember { width: min(100%, clamp(190px, calc(100svh - 460px), 320px)); aspect-ratio: 1; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; overflow: visible; }
@@ -39,7 +39,7 @@
 .cizgi { fill: none; stroke: var(--neon); stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; opacity: .55; pointer-events: none; }
 .harf { outline: none; }
 .harfDaire { fill: var(--panel-solid); stroke: var(--edge); stroke-width: 2; transition: fill .15s, stroke .15s; }
-.harfYazi { fill: var(--ink); font-family: var(--font-r-display), system-ui, sans-serif; font-weight: 700; pointer-events: none; }
+.harfYazi { fill: var(--ink); font-family: var(--font-inter), system-ui, sans-serif; font-weight: 700; pointer-events: none; }
 .harfSecili .harfDaire { fill: var(--neon); stroke: var(--neon-2); }
 .harfSecili .harfYazi { fill: #fff; }
 .harf:focus-visible .harfDaire { stroke: var(--neon-2); stroke-width: 4; }

@@ -51,7 +51,8 @@ type UnitRow = {
   end_week: number | null;
   is_active: boolean;
 };
-type TopicRow = { id: number; unit_id: number; title: string; slug: string | null; order_no: number };
+type TopicRow = { id: number; unit_id: number; title: string; slug: string | null; order_no: number; unit_section_id: number | null };
+type UnitSectionRow = { id: number; title: string; order_no: number };
 type GradeRow = { id: number; name: string; order_no: number; slug: string | null };
 type LessonRow = { id: number; name: string; slug: string | null; icon: string | null };
 type LessonGradeRow = { lesson_id: number };
@@ -149,19 +150,26 @@ const getMufredatOverviewData = cache(async function getMufredatOverviewData(gra
   const unitIds = units.map((u) => u.id);
   let topicsByUnit: Record<
     number,
-    { id: number; loId?: number; title: string; slug: string | null; sectionAnchor?: string | null; order_no: number; questionCount: number; hasContent: boolean; heroImageUrl: string | null; weekSpan: WeekRange | null }[]
+    { id: number; loId?: number; title: string; slug: string | null; sectionAnchor?: string | null; order_no: number; sectionId: number | null; sectionTitle: string | null; sectionOrder: number | null; questionCount: number; hasContent: boolean; heroImageUrl: string | null; weekSpan: WeekRange | null }[]
   > = {};
   const unitQuestionCounts = new Map<number, number>();
   if (unitIds.length > 0) {
     const { data: topicsData } = await supabase
       .from('topics')
-      .select('id, unit_id, title, slug, order_no')
+      .select('id, unit_id, title, slug, order_no, unit_section_id')
       .in('unit_id', unitIds)
       .eq('is_active', true)
       .order('order_no', { ascending: true });
 
     const topicRows = (topicsData as TopicRow[] | null) || [];
     const topicIds = topicRows.map((t) => t.id);
+    const sectionIds = [...new Set(topicRows.map((t) => t.unit_section_id).filter((id): id is number => id != null))];
+    const { data: sectionRows } = sectionIds.length
+      ? await supabase.from('unit_sections').select('id, title, order_no').in('id', sectionIds)
+      : { data: [] as UnitSectionRow[] };
+    const sectionById = new Map(
+      ((sectionRows as UnitSectionRow[] | null) || []).map((section) => [section.id, section])
+    );
     // Konu öğretim haftası (İlerlemem ders raporundaki etiketle aynı kaynak). Yalnız etiket: sorgu
     // hata verirse sayfa etiketsiz üretilir.
     const [questionCountsByTopic, { data: contentRows }, weekSpans, loModulesByTopic] = await Promise.all([
@@ -193,6 +201,9 @@ const getMufredatOverviewData = cache(async function getMufredatOverviewData(gra
               slug: t.slug,
               sectionAnchor: mod.sectionAnchor,
               order_no: t.order_no,
+              sectionId: t.unit_section_id,
+              sectionTitle: t.unit_section_id == null ? null : sectionById.get(t.unit_section_id)?.title ?? null,
+              sectionOrder: t.unit_section_id == null ? null : sectionById.get(t.unit_section_id)?.order_no ?? null,
               questionCount: qCount,
               hasContent,
               heroImageUrl,
@@ -205,6 +216,9 @@ const getMufredatOverviewData = cache(async function getMufredatOverviewData(gra
             title: t.title,
             slug: t.slug,
             order_no: t.order_no,
+            sectionId: t.unit_section_id,
+            sectionTitle: t.unit_section_id == null ? null : sectionById.get(t.unit_section_id)?.title ?? null,
+            sectionOrder: t.unit_section_id == null ? null : sectionById.get(t.unit_section_id)?.order_no ?? null,
             questionCount: qCount,
             hasContent,
             heroImageUrl,
@@ -215,7 +229,7 @@ const getMufredatOverviewData = cache(async function getMufredatOverviewData(gra
       },
       {} as Record<
         number,
-        { id: number; loId?: number; title: string; slug: string | null; sectionAnchor?: string | null; order_no: number; questionCount: number; hasContent: boolean; heroImageUrl: string | null; weekSpan: WeekRange | null }[]
+        { id: number; loId?: number; title: string; slug: string | null; sectionAnchor?: string | null; order_no: number; sectionId: number | null; sectionTitle: string | null; sectionOrder: number | null; questionCount: number; hasContent: boolean; heroImageUrl: string | null; weekSpan: WeekRange | null }[]
       >
     );
   }

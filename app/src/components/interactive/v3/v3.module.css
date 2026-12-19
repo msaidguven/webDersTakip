@@ -49,6 +49,23 @@
   --visual-h: clamp(320px, 58dvh, 760px);
 }
 
+/* Akıllı tahtada arkadaki öğrenciler için okunabilirlik: büyük ekranlarda
+   metin ve soru kartları birlikte büyür; küçük ekran ölçüleri etkilenmez. */
+@media (min-width: 1600px) and (min-height: 850px) {
+  .gameShell {
+    --fs-brand: clamp(24px, 1.5vw, 34px);
+    --fs-title: clamp(40px, 2.8vw, 58px);
+    --fs-body: clamp(32px, 2vw, 42px);
+    --fs-choice: clamp(30px, 1.9vw, 40px);
+    --fs-label: clamp(26px, 1.6vw, 34px);
+    --fs-sm: clamp(22px, 1.35vw, 28px);
+    --fs-btn: clamp(25px, 1.6vw, 34px);
+    --stage-max: min(94vw, 1780px);
+    --content-stage-max: min(var(--stage-max), 1600px);
+    --quiz-stage-max: min(var(--stage-max), 1500px);
+  }
+}
+
 /* ==================== ÜST GECE-LACİVERT CAM OYUN HUD ==================== */
 .gameTopBar {
   flex: none;

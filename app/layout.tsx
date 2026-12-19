@@ -14,6 +14,7 @@ import { AnswerOutboxFlusher } from "./src/components/AnswerOutboxFlusher";
 import { InAppNavigationTracker } from "./src/components/InAppNavigationTracker";
 import { DemoReadOnlyNotice } from "./src/components/DemoReadOnlyNotice";
 import { AdSenseLoader } from "./src/components/AdSenseLoader";
+import { CookieConsent } from "./src/components/CookieConsent";
 
 const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
@@ -76,6 +77,7 @@ export default function RootLayout({
           </MainLayout>
         </AuthProvider>
         <StructuredData />
+        <CookieConsent />
       </body>
     </html>
   );

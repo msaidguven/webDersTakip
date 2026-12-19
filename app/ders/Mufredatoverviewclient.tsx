@@ -31,6 +31,9 @@ export type UnitTopic = {
   slug: string | null;
   sectionAnchor?: string | null;
   order_no: number;
+  sectionId: number | null;
+  sectionTitle: string | null;
+  sectionOrder: number | null;
   questionCount?: number;
   hasContent?: boolean;
   heroImageUrl?: string | null;
@@ -207,7 +210,7 @@ export default function MufredatOverviewClient({
           </div>
         </div>
 
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-6 lg:items-start">
+        <div className="lg:grid lg:grid-cols-[210px_minmax(0,1fr)_210px] xl:grid-cols-[240px_minmax(0,1fr)_240px] lg:gap-6 lg:items-start">
 
           {/* Ana İçerik */}
           <div className="min-w-0">
@@ -289,6 +292,36 @@ export default function MufredatOverviewClient({
                   const displayNo = unitIdx + 1;
                   const anchorId = unit.slug ?? `unit-${unit.id}`;
                   const topics = unit.topics ?? [];
+                  const hasSectionGroups = topics.some((topic) => topic.sectionId != null);
+                  const groupedTopics = new Map<number | null, {
+                    title: string | null;
+                    order: number | null;
+                    items: { topic: UnitTopic; index: number }[];
+                  }>();
+                  topics.forEach((topic, index) => {
+                    const key = topic.sectionId ?? null;
+                    const group = groupedTopics.get(key) ?? {
+                      title: topic.sectionTitle,
+                      order: topic.sectionOrder,
+                      items: [],
+                    };
+                    group.items.push({ topic, index });
+                    groupedTopics.set(key, group);
+                  });
+                  const topicGroups = [...groupedTopics.entries()]
+                    .sort(([aId, a], [bId, b]) => {
+                      if (aId == null) return 1;
+                      if (bId == null) return -1;
+                      return (a.order ?? 999) - (b.order ?? 999);
+                    })
+                    .map(([sectionId, group]) => ({
+                      id: sectionId == null ? 'unassigned' : `section-${sectionId}`,
+                      order: group.order,
+                      title: sectionId == null
+                        ? (hasSectionGroups ? 'Diğer konular' : null)
+                        : group.title,
+                      items: group.items,
+                    }));
                   // Ünitenin kendi haftası yoksa konularının haftaları birleştirilir (İlerlemem ders raporundaki gibi).
                   const topicWeeks = mergeWeekSpans(topics.map((t) => t.weekSpan));
                   const start = unit.start_week ?? topicWeeks?.start ?? null;
@@ -379,8 +412,23 @@ export default function MufredatOverviewClient({
                           Henüz konu eklenmemiş.
                         </div>
                       ) : (
-                        <div className={`divide-y ${r.divider}`}>
-                          {topics.map((topic, idx) => {
+                        <div>
+                          {topicGroups.map((topicGroup, groupIndex) => (
+                            <div key={topicGroup.id} className={groupIndex > 0 ? `border-t ${r.divider}` : ''}>
+                              {topicGroup.title && (
+                                <h4 className={`flex items-center gap-2.5 bg-[color-mix(in_srgb,var(--neon)_4%,transparent)] px-4 py-2.5 sm:px-5 ${r.ink}`}>
+                                  {topicGroup.order != null && (
+                                    <span className={`inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-[10px] font-bold ${r.mono} ${r.tint}`}>
+                                      {topicGroup.order}
+                                    </span>
+                                  )}
+                                  <span className="text-xs font-semibold leading-snug tracking-normal sm:text-[13px]">
+                                    {topicGroup.title}
+                                  </span>
+                                </h4>
+                              )}
+                              <div className={`divide-y ${r.divider}`}>
+                          {topicGroup.items.map(({ topic, index: idx }) => {
                             const hasContent = topic.hasContent !== false;
                             const rowKey = topic.loId ? `${topic.id}-lo-${topic.loId}` : topic.id;
                             const anchor = topic.sectionAnchor ? `#${topic.sectionAnchor}` : '';
@@ -440,11 +488,11 @@ export default function MufredatOverviewClient({
                               return (
                                 <div
                                   key={rowKey}
-                                  className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5 sm:py-3 opacity-70"
+                                  className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5 sm:py-3"
                                 >
                                   <div className="flex min-w-0 flex-1 items-center gap-3">
                                     {leftInner}
-                                    <span className={`min-w-0 flex-1 text-[14px] font-medium leading-snug ${r.muted}`}>
+                                    <span className={`min-w-0 flex-1 text-[14px] font-medium leading-snug ${r.ink}`}>
                                       {topic.title}
                                       {mobileSubMeta}
                                     </span>
@@ -498,6 +546,9 @@ export default function MufredatOverviewClient({
                               </div>
                             );
                           })}
+                              </div>
+                            </div>
+                          ))}
                         </div>
                       )}
                     </section>
@@ -516,10 +567,8 @@ export default function MufredatOverviewClient({
             </p>
 
           </div>
-          {/* Dersler + Sınıflar (2026-10-03): eskiden ana içeriğin SOLUNDA iki sütundu ve h2'leri
-              sayfanın h1'inden önce okunuyordu (SEO/ekran okuyucu başlık sırası). Artık sağda, içerikten
-              sonra — soru bankası ve ünite sayfalarıyla aynı yer. */}
-          <aside className="hidden lg:flex lg:flex-col lg:gap-4 sticky top-24 self-start" aria-label="Ders gezinmesi">
+          {/* Sol Sidebar (Masaüstü): Dersler — DOM'da ana içerikten sonra gelir (h1 -> h2 sırası), görselde lg:order-first ile solda durur */}
+          <aside className="hidden lg:block lg:order-first sticky top-24 self-start" aria-label="Dersler">
             <div className={`${FRAME} p-3`}>
               <h2 className={`mb-2 flex items-center gap-2 px-2 ${r.label}`}>
                 <BookOpen className="h-4 w-4" /> Dersler
@@ -540,6 +589,9 @@ export default function MufredatOverviewClient({
                 })}
               </nav>
             </div>
+          </aside>
+          {/* Sağ Sidebar (Masaüstü): Sınıflar */}
+          <aside className="hidden lg:block sticky top-24 self-start" aria-label="Sınıflar">
             <div className={`${FRAME} p-3`}>
               <h2 className={`mb-2 flex items-center gap-2 px-2 ${r.label}`}>
                 <GraduationCap className="h-4 w-4" /> Sınıflar

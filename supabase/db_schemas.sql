@@ -70,8 +70,21 @@ CREATE TABLE public.topics (
   learning_outcome text,
   rag_last_checked_at timestamp with time zone,
   is_archived boolean NOT NULL DEFAULT false,
+  unit_section_id bigint,
   CONSTRAINT topics_pkey PRIMARY KEY (id),
-  CONSTRAINT topics_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES public.units(id)
+  CONSTRAINT topics_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES public.units(id),
+  CONSTRAINT topics_unit_section_same_unit_fkey FOREIGN KEY (unit_section_id, unit_id) REFERENCES public.unit_sections(id, unit_id)
+);
+CREATE TABLE public.unit_sections (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  unit_id bigint NOT NULL,
+  title text NOT NULL,
+  order_no integer NOT NULL CHECK (order_no >= 1),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT unit_sections_pkey PRIMARY KEY (id),
+  CONSTRAINT unit_sections_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES public.units(id),
+  CONSTRAINT unit_sections_unit_order_unique UNIQUE (unit_id, order_no),
+  CONSTRAINT unit_sections_id_unit_unique UNIQUE (id, unit_id)
 );
 CREATE TABLE public.outcomes (
   id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,

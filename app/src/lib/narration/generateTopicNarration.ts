@@ -5,6 +5,7 @@ import { NARRATION_BUCKET, narrationAudioPath, narrationManifestPath } from './c
 import type { NarrationEngine } from './engine';
 import { estimateChunkStarts } from './timing';
 import { NARRATION_MANIFEST_VERSION, type NarrationManifest, type NarrationSection } from './types';
+import { downloadFromR2, isR2Configured, listR2Prefix } from '@/app/src/lib/r2Storage';
 
 // Bir konunun sesli anlatımını üretir — saatlik worker (app/api/narration/worker) ve elle çalıştırılan
 // betik (scripts/generate-narration.ts) aynı çekirdeği kullanır. Service-role istemci gerektirir.
@@ -42,8 +43,17 @@ const fileStem = (hash: string, durationMs: number) => `${hash}-d${durationMs}-$
 async function findCachedAudio(supabase: Supabase, hash: string): Promise<{ path: string; duration: number } | null> {
   const probe = narrationAudioPath(hash);
   const dir = probe.slice(0, probe.lastIndexOf('/'));
-  const { data } = await supabase.storage.from(NARRATION_BUCKET).list(dir, { search: hash, sortBy: { column: 'created_at', order: 'desc' } });
   const re = new RegExp(`^${hash}-d(\\d+)-[a-z0-9]+\\.mp3$`);
+  if (isR2Configured()) {
+    const keys = await listR2Prefix(`${NARRATION_BUCKET}/${dir}/${hash}`);
+    for (const key of keys.sort().reverse()) {
+      const name = key.slice(key.lastIndexOf('/') + 1);
+      const m = name.match(re);
+      if (m) return { path: `${dir}/${name}`, duration: Number(m[1]) / 1000 };
+    }
+    return null;
+  }
+  const { data } = await supabase.storage.from(NARRATION_BUCKET).list(dir, { search: hash, sortBy: { column: 'created_at', order: 'desc' } });
   for (const f of data ?? []) {
     const m = f.name.match(re);
     if (m) return { path: `${dir}/${f.name}`, duration: Number(m[1]) / 1000 };
@@ -56,10 +66,17 @@ async function findCachedAudio(supabase: Supabase, hash: string): Promise<{ path
 // ayrı list çağrısı, worker'ın saatte ~100-150 boşa Storage isteği üretmesine yol açıyordu).
 async function loadPreviousAudio(supabase: Supabase, topicId: number): Promise<Map<string, { path: string; duration: number }>> {
   const map = new Map<string, { path: string; duration: number }>();
-  const { data } = await supabase.storage.from(NARRATION_BUCKET).download(narrationManifestPath(topicId));
-  if (!data) return map;
+  let rawText: string | null = null;
+  if (isR2Configured()) {
+    const buf = await downloadFromR2(`${NARRATION_BUCKET}/${narrationManifestPath(topicId)}`);
+    if (buf) rawText = buf.toString('utf8');
+  } else {
+    const { data } = await supabase.storage.from(NARRATION_BUCKET).download(narrationManifestPath(topicId));
+    if (data) rawText = await data.text();
+  }
+  if (!rawText) return map;
   try {
-    const prev = JSON.parse(await data.text()) as NarrationManifest;
+    const prev = JSON.parse(rawText) as NarrationManifest;
     for (const sec of prev.sections) for (const sc of sec.screens) map.set(sc.id, sc.audio);
   } catch {
     /* bozuk manifest — önbellek aramasına düşülür */

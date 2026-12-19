@@ -48,3 +48,5 @@ next-env.d.ts
 /public/studio/audio/*.mp3
 /public/studio/audio/projects/
 /public/studio/assets/
+
+.cache/

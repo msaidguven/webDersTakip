@@ -10,6 +10,7 @@ import { logDownload } from '@/app/src/lib/downloadEvents';
 import { markdownToHtml, escapeHtml } from '@/app/src/lib/topicContentV11';
 import { slugifyHeading, SITE_URL } from '@/app/src/lib/site';
 import { normalizeRecapCard, recapCardToHtml, type RecapCardHtml } from '@/app/src/lib/recapCards';
+import { deleteFromR2, isR2Configured, listR2Prefix, uploadToR2 } from '@/app/src/lib/r2Storage';
 
 // Ders sayfasındaki "PDF Olarak İndir" butonu (kullanıcı isteği, 2026-09-12: güzel bir
 // kapak + her sayfada başlık/site linki taşıyan bir üstbilgi). Bunu tarayıcının kendi
@@ -431,6 +432,18 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // Yanıt gönderildikten sonra önbelleğe yaz + konunun eski sürümlerini sil. Kayıt başarısız olursa
     // kullanıcı yine PDF'ini alır; bir sonraki indirme yeniden üretir.
     after(async () => {
+      if (isR2Configured()) {
+        try {
+          const r2Key = `${PDF_BUCKET}/${cachedPath}`;
+          await uploadToR2(r2Key, Buffer.from(pdf), 'application/pdf', 'public, max-age=86400');
+          const keys = await listR2Prefix(`${PDF_BUCKET}/${topicId}/`);
+          const stale = keys.filter((k) => k !== r2Key);
+          if (stale.length) await deleteFromR2(stale);
+        } catch (err) {
+          console.error('[topic-pdf] R2 önbelleğe yazılamadı:', err);
+        }
+        return;
+      }
       const { error: uploadError } = await supabase.storage
         .from(PDF_BUCKET)
         .upload(cachedPath, pdf, { contentType: 'application/pdf', upsert: true });

@@ -845,18 +845,18 @@ a.kickerUnitName:hover { color: var(--accent); }
 .chip { flex: none; max-width: 72vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: 500; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); text-decoration: none; color: var(--muted); }
 .chipActive { composes: chip; background: var(--ink); border-color: var(--ink); color: var(--surface); }
 
-/* Araçlar: geniş ekranda sağ kartta, daha dar ekranda hero altındaki çubukta — hiçbir ekranda ikisi birden yok. */
+/* Araçlar: masaüstünde sağ rayda, mobilde sabit erişim çubuğunda. */
 @media (min-width: 1281px) {
   .toolDock { display: none; }
 }
 @media (max-width: 1280px) {
-  .rail { display: none; }
-  .layout { grid-template-columns: clamp(230px, 23vw, 290px) minmax(0, 1fr); gap: clamp(20px, 2.5vw, 32px); }
+  .toolDock { display: none; }
+  .layout { grid-template-columns: clamp(200px, 18vw, 235px) minmax(0, 1fr) clamp(230px, 21vw, 270px); gap: clamp(16px, 1.5vw, 24px); }
 }
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   /* minmax(0, 1fr): yatay kaydırmalı şeritler grid izini içerik genişliğine büyütüp sayfayı taşırmasın. */
   .layout { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 16px; }
-  .panel { display: none; }
+  .rail { display: none; }
   .toolbar { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
   .chips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; position: sticky; top: var(--header-h); z-index: 20; margin-bottom: 14px; background: var(--bg); scrollbar-width: none; }
 }
