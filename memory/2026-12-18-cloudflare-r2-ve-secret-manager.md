@@ -14,3 +14,41 @@
 - Kullanıcı Cloudflare geçişinden sonra yavaşlık ve cache sorunu bildirdi. Cloudflare API erişimi/yanıt başlığı ölçümü bu oturumda yapılamadı; DNS proxy/cache kuralı Cloudflare panelinden ayrıca doğrulanmalı. `apphosting.yaml` hâlâ `minInstances: 0`, soğuk başlangıçlar da gecikme yaratabilir.
 - `unoptimized: true` yalnızca geçiş commitinde eklenmişti ve Next.js görsel optimizasyonunu kapatıyordu. Önceki davranışa dönmek için bu ayar `next.config.ts` dosyasından kaldırıldı; Next.js varsayılan görsel optimizasyonu yeniden etkin.
 - HTML cache davranışı `Cloudflare Cache Rules` ile güvenle doğrulanmalı; kişiselleştirilmiş sayfalar cache'e alınmamalı. Bu oturumda canlıya DNS/cache kuralı yazılmadı.
+
+## 2026-12-21 Cloudflare Aktivasyonu & R2 Senkronizasyonu
+- Güzel Hosting'de kalan eski NS kayıtları (`sg.guzelhosting.com`, `us.guzelhosting.com`) silindi; `derstakip.net` Cloudflare'de **`ACTIVE`** oldu (`curt.ns.cloudflare.com`, `joan.ns.cloudflare.com`).
+- `scripts/migrate-storage-to-r2.ts` çalıştırıldı ve tüm dosyalar R2'ye senkronize edildi:
+  - `topic-pdfs`: 86 toplam (56 mevcut + 30 yeni aktarıldı)
+  - `interactive-lesson-voice`: 0 dosya
+  - `topic-narration`: 13.639 toplam (13.592 mevcut + 47 yeni aktarıldı)
+- **BEKLETME KARARI:** Supabase Storage temizliği (`topic-pdfs`, `topic-narration`) **1 gün bekletilecek** (`2026-12-22` tarihinden önce silme yapılmayacak). Önce canlıda `https://media.derstakip.net` üzerinden R2 kullanımı doğrulanacak.
+
+## 2026-12-21 `media.derstakip.net` Custom Domain & SSL Doğrulaması
+- İlk kontrolde `derstakip.net` ve `www.derstakip.net` tamamen sağlıklı bulundu (Cloudflare NS aktif, A kayıtları `35.219.200.198`, `_acme-challenge` CNAME'ler mevcut, SSL sertifikaları `authorized: true` / 2027-02-18'e kadar geçerli, `www.derstakip.net` → `200 OK`).
+- Ancak `media.derstakip.net` için R2 Custom Domain eksik olduğu için DNS'te `NXDOMAIN` dönüyordu.
+- Cloudflare Dashboard → R2 → `derstakip-studio-media` → Settings → Custom Domains altında `media.derstakip.net` eklendi (`Status: Active`, `Access: Enabled`). Cloudflare `DNS → Records` içinde `R2 media.derstakip.net → derstakip-studio-media` (`Proxied`) kaydı oluşturuldu.
+- Canlı kontrolde `media.derstakip.net` tüm resolver'larda (`1.1.1.1`, `8.8.8.8`, `curt.ns.cloudflare.com`) çözülüyor ve TLS sertifikası geçerli (`authorized: true`, `*.derstakip.net`, 2027-03-20'ye kadar).
+
+## 2026-12-21 `APP_SECRETS_JSON` Doğrulama & BOM Düzeltmesi
+- `ders-takip-507306` Secret Manager içindeki `APP_SECRETS_JSON` (v1) başında **UTF-8 BOM (`0xFEFF`)** tespit edildi; bu durum `app/instrumentation.ts` içindeki `JSON.parse()` çağrısını canlıda düşürüp 14 anahtarın tamamının yüklenmesini engelleyecekti.
+- İçerikteki 14 anahtarın tamamının (12 eski secret + `R2_ACCESS_KEY_ID` + `R2_SECRET_ACCESS_KEY`) mevcut, boş olmayan ve `.env.local` ile birebir eşleştiği doğrulandı.
+- BOM temizlenmiş temiz UTF-8 olarak **version 2** (`APP_SECRETS_JSON`) yüklendi ve doğrudan `JSON.parse()` ile doğrulandı (`first char code: 123`, `hasBOM: false`, `keys: 14`).
+- `APP_SECRETS_JSON` ve `SUPABASE_SERVICE_KEY` IAM politikaları birebir aynı (secret-level binding yok, proje düzeyinden miras alınıyor). `app/instrumentation.ts` doğru konumda (Next.js proje kökü `app/`).
+- **Kalan tek adım:** Deploy sonrası yeni sürüm sorunsuz çalıştığında eski 12 tekil secret Secret Manager'dan silinebilir.
+
+## 2026-12-21 `r2Storage.ts` Dinamik Env Okuma Düzeltmesi
+- Canlı kontrolde AI worker'ın oluşturduğu etkileşimli ders seslerinin hâlâ Supabase'e yüklendiği (`topic-narration/interactive-voice/71d009be2ced6894.mp3`, `2026-12-21T08:46:38Z` Supabase'de `200 OK`, R2'de `NotFound`) doğrulandı.
+- Sebep 1: Canlı deploy'un BOM'lu `APP_SECRETS_JSON` v1 ile açılması (`R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` yüklenemedi).
+- Sebep 2: `app/src/lib/r2Storage.ts` içinde `process.env` değerlerinin modül-seviyesi `const` olarak bir kez okunup sabitlenmesi (`instrumentation.ts` sırası riski).
+- `app/src/lib/r2Storage.ts` artık `getR2Config()` ile her çağrıda `process.env`'i dinamik okuyor ve `S3Client` önbelleğini config imzasına göre yeniliyor.
+- **Sonraki adım:** Değişiklik (`app/src/lib/r2Storage.ts`) push/deploy edildiğinde yeni rollout `APP_SECRETS_JSON` v2 + dinamik R2 okuyucuyla canlıya geçecek; ardından yarın (`2026-12-22`) Supabase temizliği öncesi `scripts/migrate-storage-to-r2.ts` tekrar çalıştırılacak.
+
+## 2026-12-21 Ek R2 Düzeltmeleri (push yapılmadı)
+- **`app/src/lib/narration/generateTopicNarration.ts`:** R2'den okuma yapıyordu ancak MP3 ve `manifest.json` yüklemelerini hâlâ doğrudan Supabase'e yapıyordu. `isR2Configured()` true iken R2'ye (`uploadToR2`) yükleyecek şekilde düzeltildi (`tsc` + `eslint` hatasız).
+- **`scripts/migrate-storage-to-r2.ts`:** `listAllFiles` içinde `offset` sayfalama yoktu; `limit: 1000` yüzünden `topic-narration/interactive-voice/` gibi 1000+ dosyalık klasörler kesiliyordu (ör. bugün oluşan `71d009be2ced6894.mp3` aktarılamadı). `offset` sayfalaması ve `.json` manifestler için `public, max-age=60` cacheControl eklendi.
+- **Tamamlanan Senkronizasyon (2026-12-22 01:06 TSİ):** Sayfalamalı `scripts/migrate-storage-to-r2.ts` hatasız tamamlandı (`1h13m11s`, sıfır hata):
+  - `topic-pdfs`: `88` toplam, `88` R2'de (`0` eksik).
+  - `interactive-lesson-voice`: `0` dosya.
+  - `topic-narration`: `39.423` toplam (`13.714` mevcut + **`25.709/25.709` yeni dosya aktarıldı**).
+  - Doğrulama: `topic-narration/interactive-voice/71d009be2ced6894.mp3` hem R2 S3 hem `https://media.derstakip.net/` üzerinden **`200 OK`** (`audio/mpeg`, `36.864` byte).
+- **Sonraki adım:** `r2Storage.ts`, `generateTopicNarration.ts` ve `migrate-storage-to-r2.ts` değişiklikleri push/deploy edildiğinde AI worker tüm yeni sesleri doğrudan R2'ye yükleyecek. Supabase Storage temizliği yalnızca yeni deploy canlıda doğrulandıktan ve son kısa bir fark senkronizasyonu yapıldıktan sonra gerçekleştirilmeli.

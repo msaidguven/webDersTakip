@@ -354,7 +354,10 @@ export async function synthesizeWithAzureTts(
     expectedBookmarks: ssmlResult.declaredBookmarks,
   });
 
-  if (!integrity.valid) {
+  const isMaiVoice = voice.includes(':MAI-Voice-');
+  const hasAudioWithoutWords =
+    isMaiVoice && audioBuffer.length > 200 && durationMs > 0 && normalized.wordTimings.length === 0;
+  if (!integrity.valid && !hasAudioWithoutWords) {
     throw new Error(
       `Zamanlama bütünlüğü doğrulaması başarısız: ${integrity.errors.join(' | ')}`
     );

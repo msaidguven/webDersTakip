@@ -1,0 +1,253 @@
+/**
+ * Tek merkezli telaffuz sözlüğü (SSML).
+ *
+ * Amaç: Sahnelerin ekran/altyazı metnini (`narrationScript`) değiştirmeden:
+ * - Yerel Türkçe seslerde (Emel / Ahmet): yabancı kelimeleri `<sub alias="...">` ile Türkçe okunuşa çevirmek.
+ * - Çok dilli seslerde (Ava / Andrew): aynı kelimeleri `<lang xml:lang="en-US">...</lang>` ile gerçek
+ *   İngilizce telaffuzla okutmak.
+ *
+ * Yeni bir kelime takıldığında yalnızca bu dosyaya bir satır eklenir; tüm derslerde otomatik geçerli olur.
+ */
+
+export interface PronunciationEntry {
+  /** Yerel Türkçe sesler (Emel / Ahmet) için okunuş karşılığı */
+  trAlias: string;
+  /** Çok dilli sesler (Ava / Andrew) için kaynak dil kodu (varsayılan: en-US) */
+  lang?: string;
+}
+
+/**
+ * Anahtarlar küçük harf yazılmalıdır. Eşleştirme büyük/küçük harf duyarsızdır.
+ * Çok kelimeli ifadeler otomatik olarak tek kelimelerden önce eşleştirilir.
+ */
+export const FOREIGN_TERM_LEXICON: Record<string, PronunciationEntry> = {
+  // Bilişim / Yazılım / Lisans Türleri
+  'open source': { trAlias: 'opın sors', lang: 'en-US' },
+  'public domain': { trAlias: 'pablik domeyn', lang: 'en-US' },
+  'creative commons': { trAlias: 'kriyeytiv kamıns', lang: 'en-US' },
+  'artificial intelligence': { trAlias: 'artifişıl intelicıns', lang: 'en-US' },
+  'machine learning': { trAlias: 'maşin lörning', lang: 'en-US' },
+  'cloud computing': { trAlias: 'klaud kompyuting', lang: 'en-US' },
+  freeware: { trAlias: 'friveyr', lang: 'en-US' },
+  shareware: { trAlias: 'şerveyr', lang: 'en-US' },
+  malware: { trAlias: 'malveyr', lang: 'en-US' },
+  spyware: { trAlias: 'spayveyr', lang: 'en-US' },
+  adware: { trAlias: 'edveyr', lang: 'en-US' },
+  ransomware: { trAlias: 'rensımveyr', lang: 'en-US' },
+  firmware: { trAlias: 'förmveyr', lang: 'en-US' },
+  software: { trAlias: 'softveyr', lang: 'en-US' },
+  hardware: { trAlias: 'hardveyr', lang: 'en-US' },
+  demo: { trAlias: 'demo', lang: 'en-US' },
+  trial: { trAlias: 'trayıl', lang: 'en-US' },
+  copyright: { trAlias: 'kapirayt', lang: 'en-US' },
+  copyleft: { trAlias: 'kapileft', lang: 'en-US' },
+  crack: { trAlias: 'krek', lang: 'en-US' },
+  keygen: { trAlias: 'kiycen', lang: 'en-US' },
+  warez: { trAlias: 'veyrz', lang: 'en-US' },
+  patch: { trAlias: 'peç', lang: 'en-US' },
+  browser: { trAlias: 'brauzır', lang: 'en-US' },
+  download: { trAlias: 'daunloud', lang: 'en-US' },
+  upload: { trAlias: 'aploud', lang: 'en-US' },
+  online: { trAlias: 'onlayn', lang: 'en-US' },
+  offline: { trAlias: 'oflayn', lang: 'en-US' },
+  firewall: { trAlias: 'fayırvol', lang: 'en-US' },
+  phishing: { trAlias: 'fişing', lang: 'en-US' },
+  cookie: { trAlias: 'kuki', lang: 'en-US' },
+  cookies: { trAlias: 'kukiz', lang: 'en-US' },
+  bluetooth: { trAlias: 'blutut', lang: 'en-US' },
+  'wi-fi': { trAlias: 'vayfay', lang: 'en-US' },
+  wifi: { trAlias: 'vayfay', lang: 'en-US' },
+  router: { trAlias: 'rautır', lang: 'en-US' },
+  server: { trAlias: 'sörvır', lang: 'en-US' },
+  client: { trAlias: 'klayınt', lang: 'en-US' },
+  cloud: { trAlias: 'klaud', lang: 'en-US' },
+  backup: { trAlias: 'bekap', lang: 'en-US' },
+  update: { trAlias: 'apdeyt', lang: 'en-US' },
+  bug: { trAlias: 'bag', lang: 'en-US' },
+  debug: { trAlias: 'dibag', lang: 'en-US' },
+  cache: { trAlias: 'keş', lang: 'en-US' },
+  streaming: { trAlias: 'striming', lang: 'en-US' },
+  podcast: { trAlias: 'podkest', lang: 'en-US' },
+  pixel: { trAlias: 'piksel', lang: 'en-US' },
+  python: { trAlias: 'paytın', lang: 'en-US' },
+  javascript: { trAlias: 'cavaskript', lang: 'en-US' },
+  windows: { trAlias: 'vindovs', lang: 'en-US' },
+  linux: { trAlias: 'linuks', lang: 'en-US' },
+  android: { trAlias: 'android', lang: 'en-US' },
+  google: { trAlias: 'gugıl', lang: 'en-US' },
+  youtube: { trAlias: 'yutub', lang: 'en-US' },
+  microsoft: { trAlias: 'maykrosoft', lang: 'en-US' },
+  github: { trAlias: 'githab', lang: 'en-US' },
+  excel: { trAlias: 'eksel', lang: 'en-US' },
+  word: { trAlias: 'vörd', lang: 'en-US' },
+  powerpoint: { trAlias: 'pavırpoynt', lang: 'en-US' },
+  email: { trAlias: 'imeyl', lang: 'en-US' },
+  'e-mail': { trAlias: 'imeyl', lang: 'en-US' },
+  website: { trAlias: 'vebsayt', lang: 'en-US' },
+  username: { trAlias: 'yuzırneym', lang: 'en-US' },
+  password: { trAlias: 'pesvörd', lang: 'en-US' },
+  qrcode: { trAlias: 'küar kod', lang: 'en-US' },
+  scratch: { trAlias: 'skreç', lang: 'en-US' },
+  algorithm: { trAlias: 'algoritma', lang: 'en-US' },
+  flowchart: { trAlias: 'flovçart', lang: 'en-US' },
+
+  // Bilişim / Dosya Uzantıları / İnternet (DB taramasından)
+  web: { trAlias: 'veb', lang: 'en-US' },
+  writer: { trAlias: 'raytır', lang: 'en-US' },
+  yandex: { trAlias: 'yandeks', lang: 'en-US' },
+  firefox: { trAlias: 'fayırfoks', lang: 'en-US' },
+  deepfake: { trAlias: 'dipfeyk', lang: 'en-US' },
+  ethernet: { trAlias: 'eternet', lang: 'en-US' },
+  filetype: { trAlias: 'fayltayp', lang: 'en-US' },
+  wan: { trAlias: 'van', lang: 'en-US' },
+  docx: { trAlias: 'doks', lang: 'en-US' },
+  pptx: { trAlias: 'pe pe te iks', lang: 'en-US' },
+  xlsx: { trAlias: 'iks el es iks', lang: 'en-US' },
+  exe: { trAlias: 'ekse', lang: 'en-US' },
+  wav: { trAlias: 'vav', lang: 'en-US' },
+  txt: { trAlias: 'te iks te', lang: 'en-US' },
+  swot: { trAlias: 'svot', lang: 'en-US' },
+  wwf: { trAlias: 'dabıl yu dabıl yu ef', lang: 'en-US' },
+  wmo: { trAlias: 'dabıl yu em o', lang: 'en-US' },
+  'ex-situ': { trAlias: 'eks situ', lang: 'la' },
+  'x-ray': { trAlias: 'iks rey', lang: 'en-US' },
+  xenon: { trAlias: 'ksenon', lang: 'en-US' },
+  micrographia: { trAlias: 'mikrografiya', lang: 'la' },
+
+  // Bilim İnsanları (DB taramasından)
+  newton: { trAlias: 'nivtın', lang: 'en-GB' },
+  maxwell: { trAlias: 'meksvell', lang: 'en-GB' },
+  lewis: { trAlias: 'lüis', lang: 'en-US' },
+  lowry: { trAlias: 'lavri', lang: 'en-GB' },
+  waals: { trAlias: 'vals', lang: 'nl-NL' },
+  wegener: { trAlias: 'vegener', lang: 'de-DE' },
+  watson: { trAlias: 'vatsın', lang: 'en-US' },
+  crick: { trAlias: 'krik', lang: 'en-GB' },
+  'watson-crick': { trAlias: 'vatsın krik', lang: 'en-US' },
+  bowman: { trAlias: 'bovmın', lang: 'en-GB' },
+  webb: { trAlias: 'veb', lang: 'en-US' },
+  wilmut: { trAlias: 'vilmıt', lang: 'en-GB' },
+  hawking: { trAlias: 'hoking', lang: 'en-GB' },
+  schwann: { trAlias: 'şvan', lang: 'de-DE' },
+  virchow: { trAlias: 'firhov', lang: 'de-DE' },
+  weber: { trAlias: 'veber', lang: 'de-DE' },
+  ostwald: { trAlias: 'ostvald', lang: 'de-DE' },
+  weinberg: { trAlias: 'vaynberg', lang: 'en-US' },
+  leeuwenhoek: { trAlias: 'lövenhuk', lang: 'nl-NL' },
+  becquerel: { trAlias: 'bekerel', lang: 'fr-FR' },
+  wright: { trAlias: 'rayt', lang: 'en-US' },
+  planck: { trAlias: 'plank', lang: 'de-DE' },
+  thomson: { trAlias: 'tomsın', lang: 'en-GB' },
+  rutherford: { trAlias: 'radırford', lang: 'en-GB' },
+  hooke: { trAlias: 'huk', lang: 'en-GB' },
+  griffith: { trAlias: 'grifit', lang: 'en-GB' },
+  eratosthenes: { trAlias: 'eratostenes', lang: 'en-US' },
+  thales: { trAlias: 'tales', lang: 'en-US' },
+  newlands: { trAlias: 'nivlınds', lang: 'en-GB' },
+  wilhelm: { trAlias: 'vilhelm', lang: 'de-DE' },
+  werner: { trAlias: 'verner', lang: 'de-DE' },
+  walther: { trAlias: 'valter', lang: 'de-DE' },
+  walter: { trAlias: 'volter', lang: 'en-US' },
+  william: { trAlias: 'vilyım', lang: 'en-US' },
+  edward: { trAlias: 'edvırd', lang: 'en-US' },
+  edwin: { trAlias: 'edvin', lang: 'en-US' },
+  howard: { trAlias: 'havırd', lang: 'en-US' },
+  alexander: { trAlias: 'aleksandır', lang: 'en-US' },
+  joseph: { trAlias: 'cozıf', lang: 'en-US' },
+  thomas: { trAlias: 'tomas', lang: 'en-US' },
+  arthur: { trAlias: 'artır', lang: 'en-GB' },
+
+  // Tarih / İnkılap / Coğrafya / Özel İsimler
+  calthorpe: { trAlias: 'Kaltorp', lang: 'en-GB' },
+  wilson: { trAlias: 'Vilsın', lang: 'en-US' },
+  entente: { trAlias: 'antant', lang: 'fr-FR' },
+  monroe: { trAlias: 'Monro', lang: 'en-US' },
+  montesquieu: { trAlias: 'Monteskiyö', lang: 'fr-FR' },
+  montreux: { trAlias: 'Montrö', lang: 'fr-FR' },
+  'jean-jacques': { trAlias: 'Jan Jak', lang: 'fr-FR' },
+  washington: { trAlias: 'Vaşingtın', lang: 'en-US' },
+  greenwich: { trAlias: 'Griniç', lang: 'en-GB' },
+  oxford: { trAlias: 'Oksford', lang: 'en-GB' },
+  mexico: { trAlias: 'Meksiko', lang: 'en-US' },
+  hawai: { trAlias: 'Havayi', lang: 'en-US' },
+  wellington: { trAlias: 'Velingtın', lang: 'en-GB' },
+  gondwana: { trAlias: 'Gondvana', lang: 'en-US' },
+};
+
+const SORTED_LEXICON_KEYS = Object.keys(FOREIGN_TERM_LEXICON).sort((a, b) => b.length - a.length);
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function escapeXml(text: string): string {
+  return (text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+/**
+ * Türkçe alfabede bulunmayan w / q / x harflerini içeren ve sözlükte henüz yer almayan
+ * muhtemel yabancı kelimeleri bulur. (Kısaltma/tek harf birimleri hariç.)
+ */
+export function findUnknownForeignTerms(text: string): string[] {
+  if (!text) return [];
+  const matches = text.match(/\b[a-zA-ZçğıöşüÇĞİÖŞÜ'-]*[wqxWQX][a-zA-ZçğıöşüÇĞİÖŞÜ'-]*\b/g) ?? [];
+  const unknown = new Set<string>();
+  for (const raw of matches) {
+    const cleaned = raw.replace(/['’].*$/, '').trim();
+    if (cleaned.length < 3) continue;
+    // Tamamı büyük kısaltmaları (WWW, SQL vb.) atla
+    if (cleaned === cleaned.toUpperCase() && cleaned.length <= 4) continue;
+    const key = cleaned.toLowerCase();
+    if (!FOREIGN_TERM_LEXICON[key]) {
+      unknown.add(cleaned);
+    }
+  }
+  return [...unknown];
+}
+
+/**
+ * Verilen düz metin içindeki yabancı terimleri sese göre SSML etiketlerine dönüştürür.
+ * `pushToken` ile placeholder kullanılır ki sonraki XML escaping aşaması etiketleri bozmasın.
+ */
+export function applyPronunciationRules(params: {
+  text: string;
+  isMultilingual: boolean;
+  pushToken: (xml: string) => string;
+}): string {
+  let working = params.text;
+  if (!working) return working;
+
+  // 1. Sözlükteki terimleri uzunluktan kısaya eşleştir
+  for (const key of SORTED_LEXICON_KEYS) {
+    const entry = FOREIGN_TERM_LEXICON[key];
+    // Placeholder token (__SSML_TOK_0__) içini bozmamak için kelime sınırı + apostrof desteği
+    const regex = new RegExp(`(^|[^a-zA-ZçğıöşüÇĞİÖŞÜ_])(${escapeRegExp(key)})(?=$|[^a-zA-ZçğıöşüÇĞİÖŞÜ_])`, 'gi');
+    working = working.replace(regex, (full, prefix: string, matched: string) => {
+      if (full.includes('__SSML_TOK_')) return full;
+      const xml = params.isMultilingual
+        ? `<lang xml:lang="${escapeXml(entry.lang ?? 'en-US')}">${escapeXml(matched)}</lang>`
+        : `<sub alias="${escapeXml(entry.trAlias)}">${escapeXml(matched)}</sub>`;
+      return `${prefix}${params.pushToken(xml)}`;
+    });
+  }
+
+  // 2. Çok dilli seslerde sözlükte henüz olmayan bariz İngilizce (w/q/x içeren) kelimeleri otomatik en-US oku
+  if (params.isMultilingual) {
+    working = working.replace(
+      /(^|[^a-zA-ZçğıöşüÇĞİÖŞÜ_])([a-zA-Z]*[wqxWQX][a-zA-Z]{2,})(?=$|[^a-zA-ZçğıöşüÇĞİÖŞÜ_])/g,
+      (full, prefix: string, matched: string) => {
+        if (full.includes('__SSML_TOK_')) return full;
+        if (matched === matched.toUpperCase() && matched.length <= 4) return full;
+        const xml = `<lang xml:lang="en-US">${escapeXml(matched)}</lang>`;
+        return `${prefix}${params.pushToken(xml)}`;
+      }
+    );
+  }
+
+  return working;
+}

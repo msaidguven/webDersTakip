@@ -7,7 +7,8 @@ export function cleanLessonText(value: string): string {
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/^\s{0,3}#{1,6}\s*/gm, '')
     .replace(/^\s{0,3}>\s?/gm, '')
-    .replace(/^\s{0,3}(?:[-+*]|\d+[.)])\s+/gm, '')
+    // A numbered list marker must be followed by whitespace; keep headings such as "7. madde".
+    .replace(/^\s{0,3}(?:[-+*]|\d+[.)](?!\s*madde\b))\s+/gim, '')
     .replace(/(\*\*|__)(.*?)\1/g, '$2')
     .replace(/~~(.*?)~~/g, '$1')
     .replace(/`{1,3}/g, '')

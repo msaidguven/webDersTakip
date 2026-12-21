@@ -290,6 +290,10 @@ export interface ThisWeekTopicItem {
   href: string | null;
   // Konu kapak görseli (topic_contents.hero_image_url); varsa kartta ikon yerine o.
   imageUrl: string | null;
+  // Kısa konu özeti/alt başlığı (topic_contents.subtitle).
+  subtitle?: string | null;
+  // Ünite başlığı (kartta bağlam göstermek için).
+  unitTitle?: string | null;
 }
 
 export async function getThisWeekTopicsByGrade(supabase: AnySupabaseClient): Promise<{ week: number; byGradeId: Record<string, ThisWeekTopicItem[]> }> {
@@ -299,7 +303,7 @@ export async function getThisWeekTopicsByGrade(supabase: AnySupabaseClient): Pro
   const [{ data }, published] = await Promise.all([
     supabase
       .from('outcome_weeks')
-      .select('start_week, end_week, outcomes!inner(is_current, topics!inner(id, title, slug, is_active, is_archived, topic_contents!inner(is_published, hero_image_url), units!inner(lesson_id, grade_id, slug, is_active, grades(slug), lessons!inner(name, slug, is_active))))')
+      .select('start_week, end_week, outcomes!inner(is_current, topics!inner(id, title, slug, is_active, is_archived, topic_contents!inner(is_published, hero_image_url, subtitle), units!inner(title, lesson_id, grade_id, slug, is_active, grades(slug), lessons!inner(name, slug, is_active))))')
       .lte('start_week', week)
       .eq('outcomes.is_current', true)
       .eq('outcomes.topics.is_active', true)
@@ -318,8 +322,8 @@ export async function getThisWeekTopicsByGrade(supabase: AnySupabaseClient): Pro
         id: number;
         title: string;
         slug: string | null;
-        topic_contents: Rel<{ hero_image_url: string | null }>;
-        units: Rel<{ lesson_id: number; grade_id: number; slug: string | null; grades: Rel<{ slug: string | null }>; lessons: Rel<{ name: string; slug: string | null }> }>;
+        topic_contents: Rel<{ hero_image_url: string | null; subtitle: string | null }>;
+        units: Rel<{ title: string | null; lesson_id: number; grade_id: number; slug: string | null; grades: Rel<{ slug: string | null }>; lessons: Rel<{ name: string; slug: string | null }> }>;
       }>;
     }>;
   };
@@ -335,13 +339,16 @@ export async function getThisWeekTopicsByGrade(supabase: AnySupabaseClient): Pro
     seen.add(topic.id);
     const lesson = one(unit.lessons);
     const grade = one(unit.grades);
+    const content = one(topic.topic_contents);
     (byGradeId[String(unit.grade_id)] ||= []).push({
       id: topic.id,
       title: topic.title,
       lessonId: unit.lesson_id,
       lessonName: lesson?.name ?? '',
       href: topicHref(grade?.slug, lesson?.slug, unit.slug, topic.slug),
-      imageUrl: one(topic.topic_contents)?.hero_image_url ?? null,
+      imageUrl: content?.hero_image_url ?? null,
+      subtitle: content?.subtitle ?? null,
+      unitTitle: unit.title ?? null,
     });
   }
   for (const list of Object.values(byGradeId)) list.sort((a, b) => a.lessonName.localeCompare(b.lessonName, 'tr'));

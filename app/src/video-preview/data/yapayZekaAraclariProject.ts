@@ -1,0 +1,780 @@
+import type { PreviewLessonProject } from '../types';
+
+export const yapayZekaAraclariProject: PreviewLessonProject = {
+  id: 'preview-yapay-zeka-araclari',
+  slug: 'yapay-zeka-araclari',
+  gradeLabel: '6. Sınıf',
+  subjectLabel: 'Bilişim Teknolojileri ve Yazılım',
+  unitLabel: 'Yapay Zekâ',
+  topicTitle: 'Yapay Zekâ Araçları',
+  sourceRoute:
+    'https://www.derstakip.net/6-sinif/bilisim-teknolojileri-ve-yazilim/yapay-zeka/yapay-zeka-araclari',
+  outcomes: [
+    'Yapay zekâ araçlarını ve teknoloji ile araç arasındaki farkı açıklar.',
+    'Yaygın yapay zekâ araç türlerini kullanım amaçlarına göre sınıflandırır ve ihtiyaca uygun aracı seçer.',
+    'Girdi-çıktı ilişkisini ve açık komut (prompt) yazma ilkelerini uygular.',
+    'Araçların verimliliğini, çıktıların doğruluğunu, kişisel veri, telif, deepfake ve hukuki sorumluluk boyutlarını değerlendirir.',
+  ],
+  scenes: [
+    {
+      id: 'scene-00-giris-ve-hedefler',
+      order: 0,
+      title: 'Yapay Zekâ Araçları',
+      subtitle: 'Neler öğreneceğiz ve nereden başlıyoruz?',
+      learningObjective:
+        'Dersin başlığını, temel öğrenme hedeflerini ve konuya hangi adımdan başlanacağını net biçimde görmek.',
+      curriculumOutcome:
+        'Yapay zekâ araçlarını seçme, verimli kullanma ve etik sorumluluk kazanımlarına giriş.',
+      phase: 'giris',
+      durationSec: 20,
+      transition: 'crossfade',
+      badgeLabel: 'Giriş • Ders Başlangıcı',
+      accentColor: '#0369a1',
+      backgroundGradient:
+        'linear-gradient(135deg, #f8fbff 0%, #eef5fc 55%, #e2edf8 100%)',
+      visualDescription:
+        'Ders başlığı kartı, 3 öğrenme hedefi kartı ve ilk başlangıç adımını gösteren yol haritası şeridi.',
+      visualElements: [
+        { id: 'lesson-title', label: 'Ders başlığı', role: 'hero' },
+        { id: 'learning-goals', label: 'Öğrenme hedefleri', role: 'concept' },
+        { id: 'start-roadmap', label: 'Başlangıç adımı', role: 'annotation' },
+      ],
+      animations: [
+        { id: 'a1', target: 'lesson-title', type: 'reveal', startRatio: 0, endRatio: 0.25, description: 'Ders başlığı belirir.' },
+        { id: 'a2', target: 'learning-goals', type: 'slide-in', startRatio: 0.25, endRatio: 0.72, description: 'Üç öğrenme hedefi sırayla vurgulanır.' },
+        { id: 'a3', target: 'start-roadmap', type: 'highlight', startRatio: 0.72, endRatio: 1, description: 'Başlangıç adımı aydınlanır.' },
+      ],
+      onScreenTexts: [
+        'Yapay Zekâ Araçları',
+        'Bu Derste Neler Öğreneceğiz?',
+        'Nereden Başlıyoruz?',
+      ],
+      narrationScript:
+        'Merhaba! Bu dersimizin konusu: Yapay Zekâ Araçları. Bu derste yapay zekâ araçlarının ne olduğunu, ihtiyacımıza göre nasıl seçileceğini ve güvenli, etik biçimde nasıl kullanılacağını öğreneceğiz. Hazırsanız günlük hayattan örneklerle başlayalım.',
+    },
+    {
+      id: 'scene-1',
+      order: 1,
+      title: 'Merak Uyandıran Giriş',
+      subtitle: 'Günlük yaşamda yapay zekâ araçları',
+      learningObjective: 'Yapay zekâ araçlarına dair merak uyandırmak ve dersin iki ana hedefini tanıtmak.',
+      curriculumOutcome: 'Yapay zekâ araçlarını ve temel kullanım çerçevesini fark eder.',
+      phase: 'merak-uyandirma',
+      durationSec: 22,
+      transition: 'zoom-through',
+      badgeLabel: '01 • Merak Uyandırma',
+      accentColor: '#0284c7',
+      backgroundGradient: 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 55%, #f8fafc 100%)',
+      visualDescription:
+        'Solda konuşarak alarm kuran sesli asistan, sağda yazıyla tarif edilip ekranda beliren resim; ortada merak sorusu ve altta iki ders hedefi kartı.',
+      visualElements: [
+        { id: 'voice-alarm', label: 'Konuşarak alarm kurma', role: 'example' },
+        { id: 'text-to-image', label: 'Yazıdan görsel üretme', role: 'example' },
+        { id: 'curiosity-question', label: 'Merak sorusu', role: 'hero' },
+        { id: 'kt-1', label: 'Aracı amacına göre seçmek', role: 'concept' },
+        { id: 'kt-2', label: 'Güvenle ve eleştirel kullanmak', role: 'concept' },
+      ],
+      animations: [
+        { id: 'a1', target: 'voice-alarm', type: 'reveal', startRatio: 0, endRatio: 0.24, description: 'Sesli asistan ve alarm dalgası belirir.' },
+        { id: 'a2', target: 'text-to-image', type: 'reveal', startRatio: 0.2, endRatio: 0.48, description: 'Tarif edilen resim ekranda oluşur.' },
+        { id: 'a3', target: 'kt-1', type: 'slide-in', startRatio: 0.62, endRatio: 0.82, description: 'Birinci hedef kartı vurgulanır.' },
+        { id: 'a4', target: 'kt-2', type: 'slide-in', startRatio: 0.78, endRatio: 1, description: 'İkinci hedef kartı vurgulanır.' },
+      ],
+      onScreenTexts: [
+        'Yapay Zekâ Araçları',
+        'Aracı amacına göre seçmek',
+        'Güvenle ve eleştirel kullanmak',
+      ],
+      narrationScript:
+        'Çocuklar, hiç bir araca konuşarak alarm kurdurdunuz mu? Ya da yazıyla tarif ettiğiniz bir resmin ekranda belirdiğini gördünüz mü? Bunları yapay zekâ araçları yapar. Bugün bu araçların ne olduğunu, nasıl seçildiğini ve nasıl güvenle kullanıldığını öğreneceğiz.',
+    },
+    {
+      id: 'scene-2',
+      order: 2,
+      title: 'Yapay Zekâ Aracı Nedir?',
+      subtitle: 'Belirli görevler için geliştirilmiş dijital uygulamalar',
+      learningObjective:
+        'Yapay zekâ araçlarının cihazlarda internet bağlantısıyla çalışan, belirli bir göreve özel uygulamalar olduğunu kavramak.',
+      curriculumOutcome: 'Yapay zekâ araçlarını tanımlar ve çalışma ortamını açıklar.',
+      phase: 'kavram-ogretimi',
+      durationSec: 28,
+      transition: 'slide-left',
+      badgeLabel: '02 • Temel Kavram',
+      accentColor: '#1d4ed8',
+      backgroundGradient: 'linear-gradient(135deg, #f8fafc 0%, #eff6ff 55%, #e2e8f0 100%)',
+      visualDescription:
+        'Bilgisayar, tablet ve telefondan internet bağlantısıyla yapay zekâ aracına ve oradan belirli göreve (metin, görsel, ses, çeviri, veri analizi) uzanan akış.',
+      visualElements: [
+        { id: 'device', label: 'Bilgisayar, tablet veya telefon', role: 'input' },
+        { id: 'tool', label: 'Yapay zekâ aracı', role: 'hero' },
+        { id: 'task', label: 'Belirli görev', role: 'output' },
+      ],
+      animations: [
+        { id: 'a1', target: 'tool', type: 'reveal', startRatio: 0, endRatio: 0.25, description: 'Yapay zekâ aracı kartı öne çıkar.' },
+        { id: 'a2', target: 'device', type: 'reveal', startRatio: 0.42, endRatio: 0.65, description: 'Kullanım cihazları ve internet bağlantısı görünür.' },
+        { id: 'a3', target: 'task', type: 'highlight', startRatio: 0.68, endRatio: 1, description: 'Her aracın kendi görevi olduğu vurgulanır.' },
+      ],
+      onScreenTexts: [
+        'Bilgisayar, tablet veya telefon',
+        'İnternet bağlantısı',
+        'Her araç kendi görevi için',
+      ],
+      narrationScript:
+        'Yapay zekâ araçları, belirli görevleri yapmak için geliştirilmiş dijital uygulamalardır. Metin, görsel, ses, çeviri veya veri analizi gibi işler yapabilirler. Bilgisayar, tablet ya da telefonda internet bağlantısıyla kullanılırlar. Ama her araç her işi yapmaz. Her araç, kendi görevi için özel olarak geliştirilmiştir.',
+    },
+    {
+      id: 'scene-3',
+      order: 3,
+      title: 'Teknoloji ile Araç Arasındaki Fark',
+      subtitle: 'Elektrik altyapısı ve ev aleti benzetmesi',
+      learningObjective:
+        'Yapay zekâ teknolojisi (altyapı) ile yapay zekâ aracı (doğrudan kullanılan uygulama) arasındaki farkı benzetmeyle ayırt etmek.',
+      curriculumOutcome: 'Teknoloji ve araç kavramlarını birbirinden ayırır.',
+      phase: 'kavram-ayrimi',
+      durationSec: 30,
+      transition: 'crossfade',
+      badgeLabel: '03 • Kavram Ayrımı',
+      accentColor: '#7c3aed',
+      backgroundGradient: 'linear-gradient(135deg, #f8f7ff 0%, #ede9fe 55%, #f0f9ff 100%)',
+      visualDescription:
+        'Üst katmanda yapay zekâ teknolojisi → yapay zekâ aracı ilişkisi; alt katmanda şehirdeki elektrik altyapısı → tost makinesi ve süpürge benzetmesi.',
+      visualElements: [
+        { id: 'infra', label: 'Yapay zekâ teknolojisi', role: 'concept' },
+        { id: 'app', label: 'Yapay zekâ aracı', role: 'hero' },
+        { id: 'grid', label: 'Elektrik altyapısı', role: 'comparison' },
+        { id: 'appliance', label: 'Tost makinesi veya süpürge', role: 'comparison' },
+      ],
+      animations: [
+        { id: 'a1', target: 'infra', type: 'reveal', startRatio: 0, endRatio: 0.25, description: 'Altyapı kartı belirir.' },
+        { id: 'a2', target: 'app', type: 'travel', startRatio: 0.22, endRatio: 0.48, description: 'Altyapı üzerine kurulan araç bağlantısı çizilir.' },
+        { id: 'a3', target: 'grid', type: 'reveal', startRatio: 0.48, endRatio: 0.7, description: 'Elektrik altyapısı benzetmesi görünür.' },
+        { id: 'a4', target: 'appliance', type: 'highlight', startRatio: 0.68, endRatio: 1, description: 'Tost makinesi ve süpürge araç olarak eşleşir.' },
+      ],
+      onScreenTexts: [
+        'Altyapı: Yapay zekâ teknolojisi',
+        'Uygulama: Yapay zekâ aracı',
+        'Benzetme: Elektrik şebekesi → Ev aleti',
+      ],
+      narrationScript:
+        'Yapay zekâ teknolojisi, arka planda çalışan temel altyapıdır. Yapay zekâ aracı ise bu altyapının üzerine kurulan ve bizim doğrudan kullandığımız uygulamadır. Şehirdeki elektrik altyapısını düşünün. O, teknolojidir. Tost makinesi ya da süpürge ise araçtır. Ekranda gördüğümüz program, araçtır.',
+    },
+    {
+      id: 'scene-4',
+      order: 4,
+      title: 'Yapay Zekânın Öncüleri',
+      subtitle: 'Bilim insanlarının sistemli çalışmaları',
+      learningObjective:
+        'Alan Turing, John McCarthy ve Fei-Fei Li’nin yapay zekânın gelişimine yaptıkları temel katkıları tanımak.',
+      curriculumOutcome: 'Yapay zekâ tarihindeki öncü isimleri ve katkılarını ilişkilendirir.',
+      phase: 'kavram-ogretimi',
+      durationSec: 40,
+      transition: 'slide-left',
+      badgeLabel: '04 • Öncüler',
+      accentColor: '#0369a1',
+      backgroundGradient: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 50%, #e0f2fe 100%)',
+      visualDescription:
+        'Zaman çizelgesi üzerinde üç temsili portre kartı: Alan Turing (1950), John McCarthy (1956) ve Fei-Fei Li (ImageNet).',
+      visualElements: [
+        { id: 'pioneer-1', label: 'Alan Turing (1950)', role: 'hero' },
+        { id: 'pioneer-2', label: 'John McCarthy (1956)', role: 'hero' },
+        { id: 'pioneer-3', label: 'Fei-Fei Li (ImageNet)', role: 'hero' },
+      ],
+      animations: [
+        { id: 'a1', target: 'pioneer-1', type: 'reveal', startRatio: 0.16, endRatio: 0.44, description: 'Alan Turing kartı ve taklit oyunu vurgulanır.' },
+        { id: 'a2', target: 'pioneer-2', type: 'reveal', startRatio: 0.42, endRatio: 0.72, description: 'John McCarthy ve Dartmouth 1956 kartı belirir.' },
+        { id: 'a3', target: 'pioneer-3', type: 'reveal', startRatio: 0.7, endRatio: 0.96, description: 'Fei-Fei Li ve ImageNet kartı açılır.' },
+      ],
+      onScreenTexts: [
+        'Alan Turing, 1950: Taklit oyunu',
+        'John McCarthy, 1956: Yapay zekâ terimi',
+        'Fei-Fei Li: ImageNet ve görüntü tanıma',
+        'Görseller temsilidir',
+      ],
+      narrationScript:
+        'Yapay zekâ tesadüfen gelişmedi. Bilim insanlarının sistemli çalışmaları sonucunda gelişti. Alan Turing, 1950 yılında makineler düşünebilir mi diye sordu ve taklit oyunu fikrini geliştirdi. John McCarthy, 1956 yılındaki Dartmouth Konferansı hazırlığı sırasında yapay zekâ terimini ilk kez kullandı. Fei-Fei Li ise ImageNet gibi büyük görsel veri kümeleriyle bilgisayarların görüntüleri tanımasının önünü açtı. Görseller temsilidir.',
+    },
+    {
+      id: 'scene-5',
+      order: 5,
+      title: 'Düşün: Teknoloji ve Araç Farkı',
+      subtitle: 'Kısa öğrenme kontrolü',
+      learningObjective:
+        'Teknoloji ve araç ayrımını elektrik şebekesi ve ev aleti benzetmesiyle kendi cümleleriyle açıklayabilmek.',
+      curriculumOutcome: 'Öğrenilen kavram ayrımını örnek benzetmeyle pekiştirir.',
+      phase: 'dusunme-ve-degerlendirme',
+      durationSec: 35,
+      transition: 'wipe-up',
+      badgeLabel: '05 • Düşün ve Kontrol Et',
+      accentColor: '#d97706',
+      backgroundGradient: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, #f8fafc 100%)',
+      visualDescription:
+        'Üstte düşünme sorusu ve kısa bekleme sayacı; ardından teknoloji (görünmez güç) ve araç (somut uygulama) cevap kartları.',
+      visualElements: [
+        { id: 'question', label: 'Düşünme sorusu', role: 'hero' },
+        { id: 'lc1-a', label: 'Teknoloji cevabı', role: 'output' },
+        { id: 'lc1-b', label: 'Araç cevabı', role: 'output' },
+      ],
+      animations: [
+        { id: 'a1', target: 'question', type: 'reveal', startRatio: 0, endRatio: 0.4, description: 'Soru ve düşünme süresi göstergesi çalışır.' },
+        { id: 'a2', target: 'lc1-a', type: 'slide-in', startRatio: 0.46, endRatio: 0.72, description: 'Teknoloji cevap kartı açılır.' },
+        { id: 'a3', target: 'lc1-b', type: 'slide-in', startRatio: 0.72, endRatio: 1, description: 'Araç cevap kartı açılır.' },
+      ],
+      onScreenTexts: [
+        'Teknoloji: Arka planda çalışan görünmez güç',
+        'Araç: Belirli işi yapan somut uygulama',
+      ],
+      narrationScript:
+        'Şimdi düşünme zamanı. Yapay zekâ teknolojisi ile yapay zekâ aracı arasındaki farkı, elektrik şebekesi ve ev aleti benzetmesiyle açıklayabilir misin? Birkaç saniye düşün. Cevap şu. Teknoloji, şehirdeki elektrik altyapısı gibi arka planda çalışan görünmez bir güçtür. Araç ise bu altyapıyı kullanarak belirli bir işi yapan tost makinesi veya süpürge gibi somut bir uygulamadır.',
+    },
+    {
+      id: 'scene-6',
+      order: 6,
+      title: 'Yaygın Yapay Zekâ Araç Türleri',
+      subtitle: 'Kullanım amaçlarına göre 8 araç türü',
+      learningObjective:
+        'Sesli asistan, öneri sistemi, metin/görsel üretici, çeviri, seslendirme, müzik ve veri analizi araçlarını görevleriyle eşleştirmek.',
+      curriculumOutcome: 'Yaygın yapay zekâ araç türlerini görevlerine göre ayırt eder.',
+      phase: 'arac-turleri',
+      durationSec: 55,
+      transition: 'slide-left',
+      badgeLabel: '06 • Araç Türleri Ağı',
+      accentColor: '#0284c7',
+      backgroundGradient: 'linear-gradient(135deg, #f0f9ff 0%, #f8fafc 50%, #f5f3ff 100%)',
+      visualDescription:
+        'Merkezde Yapay Zekâ Araçları düğümü ve çevresinde anlatım sırasıyla aydınlanan 8 görev düğümü.',
+      visualElements: [
+        { id: 'ai-tools', label: 'Yapay zekâ araçları merkezi', role: 'hero' },
+        { id: 'voice', label: 'Sesli asistan', role: 'tool' },
+        { id: 'recommend', label: 'Öneri sistemi', role: 'tool' },
+        { id: 'text', label: 'Metin üretici', role: 'tool' },
+        { id: 'image', label: 'Görsel üretici', role: 'tool' },
+        { id: 'translate', label: 'Çeviri aracı', role: 'tool' },
+        { id: 'tts', label: 'Seslendirme aracı', role: 'tool' },
+        { id: 'music', label: 'Müzik aracı', role: 'tool' },
+        { id: 'data', label: 'Veri analizi aracı', role: 'tool' },
+      ],
+      animations: [
+        { id: 'a1', target: 'voice', type: 'reveal', startRatio: 0.08, endRatio: 0.22, description: 'Sesli asistan aydınlanır.' },
+        { id: 'a2', target: 'recommend', type: 'reveal', startRatio: 0.19, endRatio: 0.34, description: 'Öneri sistemi aydınlanır.' },
+        { id: 'a3', target: 'text', type: 'reveal', startRatio: 0.31, endRatio: 0.46, description: 'Metin üretici aydınlanır.' },
+        { id: 'a4', target: 'image', type: 'reveal', startRatio: 0.43, endRatio: 0.57, description: 'Görsel üretici aydınlanır.' },
+        { id: 'a5', target: 'translate', type: 'reveal', startRatio: 0.54, endRatio: 0.69, description: 'Çeviri aracı aydınlanır.' },
+        { id: 'a6', target: 'tts', type: 'reveal', startRatio: 0.66, endRatio: 0.8, description: 'Seslendirme aracı aydınlanır.' },
+        { id: 'a7', target: 'music', type: 'reveal', startRatio: 0.77, endRatio: 0.9, description: 'Müzik aracı aydınlanır.' },
+        { id: 'a8', target: 'data', type: 'reveal', startRatio: 0.87, endRatio: 1, description: 'Veri analizi aracı aydınlanır.' },
+      ],
+      onScreenTexts: [
+        'Sesli Asistan • Öneri Sistemi • Metin Üretici • Görsel Üretici',
+        'Çeviri • Seslendirme • Müzik • Veri Analizi',
+      ],
+      narrationScript:
+        'Yapay zekâ araçları kullanım amaçlarına göre türlere ayrılır. Sesli asistanlar, konuşarak verilen komutları anlar ve alarm kurma gibi işleri yapar. Öneri sistemleri, izlenen ve dinlenen içeriklere bakarak yeni listeler önerir. Metin üreticiler yazı yazma, özet çıkarma ve fikir geliştirmede kullanılır. Görsel üreticiler, yazıyla tarif edilen resimleri çizer. Çeviri araçları yabancı dildeki metinleri aktarır, ama deyimlerde hata yapabilir. Seslendirme araçları yazıyı sese dönüştürür. Müzik araçları melodi ve şarkı taslağı hazırlar. Veri analizi araçları sayısal verilerdeki ilişkileri ortaya çıkarır.',
+    },
+    {
+      id: 'scene-7',
+      order: 7,
+      title: 'İhtiyaca Uygun Araç Seçimi',
+      subtitle: 'Popülerliğe değil, ölçüte göre karar ver',
+      learningObjective:
+        'Araç seçiminin ilk adımının ihtiyacı tanımlamak olduğunu ve 6 değerlendirme ölçütünü (kolaylık, hız, doğruluk, dil, yaş sınırı, veri saklama) bilmek.',
+      curriculumOutcome: 'Bir göreve uygun yapay zekâ aracını ölçütlere göre seçer.',
+      phase: 'karar-verme',
+      durationSec: 40,
+      transition: 'crossfade',
+      badgeLabel: '07 • Karar Verme',
+      accentColor: '#059669',
+      backgroundGradient: 'linear-gradient(135deg, #ecfdf5 0%, #f0f9ff 55%, #f8fafc 100%)',
+      visualDescription:
+        'Solda İhtiyaç düğümünden Güneş Sistemi bilgisi (metin aracı) ve afiş tasarlama (görsel aracı) dalları; sağda 6 seçim ölçütü listesi.',
+      visualElements: [
+        { id: 'need', label: 'İhtiyaç', role: 'hero' },
+        { id: 'info', label: 'Bilgi edinmek → Metin aracı', role: 'example' },
+        { id: 'poster', label: 'Afiş tasarlamak → Görsel aracı', role: 'example' },
+        { id: 'criteria', label: '6 seçim ölçütü', role: 'process' },
+      ],
+      animations: [
+        { id: 'a1', target: 'need', type: 'reveal', startRatio: 0, endRatio: 0.2, description: 'İhtiyaç kutusu belirir.' },
+        { id: 'a2', target: 'info', type: 'draw', startRatio: 0.16, endRatio: 0.36, description: 'Metin aracı dalı çizilir.' },
+        { id: 'a3', target: 'poster', type: 'draw', startRatio: 0.32, endRatio: 0.54, description: 'Görsel aracı dalı çizilir.' },
+        { id: 'a4', target: 'criteria', type: 'slide-in', startRatio: 0.62, endRatio: 1, description: 'Altı ölçüt sırayla işaretlenir.' },
+      ],
+      onScreenTexts: [
+        'Kullanım kolaylığı • Hız • Doğruluk',
+        'Desteklenen diller • Yaş sınırı • Veri saklama koşulları',
+      ],
+      narrationScript:
+        'Başarılı bir çalışmanın ilk adımı, ihtiyacı doğru tanımlamaktır. Güneş Sistemi hakkında bilgi edinmek isteyen öğrenci metin aracını seçer. Aynı konuda bir afiş tasarlamak isteyen öğrenci ise görsel aracını seçer. Bir aracın popüler olması, onu seçmek için geçerli bir gerekçe değildir. Araç seçerken kullanım kolaylığına, hıza, doğruluğa, desteklenen dillere, yaş sınırına ve veri saklama koşullarına bakılır.',
+    },
+    {
+      id: 'scene-8',
+      order: 8,
+      title: 'Sen Olsan: Okul Panosu İçin Araç Seçimi',
+      subtitle: 'Gerekçeli araç seçimi uygulaması',
+      learningObjective:
+        'Çevre kirliliği panosu senaryosunda metin ve görsel üretici araçları gerekçeleriyle eşleştirmek.',
+      curriculumOutcome: 'Günlük okul görevinde uygun yapay zekâ araçlarını seçer.',
+      phase: 'dusunme-ve-degerlendirme',
+      durationSec: 38,
+      transition: 'wipe-up',
+      badgeLabel: '08 • Sen Olsan?',
+      accentColor: '#d97706',
+      backgroundGradient: 'linear-gradient(135deg, #fffbeb 0%, #ecfdf5 55%, #f8fafc 100%)',
+      visualDescription:
+        'Çevre kirliliği okul panosu senaryosu ve düşünme sayacı; ardından metin üretici ve görsel üretici çözüm kartları.',
+      visualElements: [
+        { id: 'scenario', label: 'Okul panosu senaryosu', role: 'hero' },
+        { id: 'lc2-a', label: 'Metin üretici seçimi', role: 'output' },
+        { id: 'lc2-b', label: 'Görsel üretici seçimi', role: 'output' },
+      ],
+      animations: [
+        { id: 'a1', target: 'scenario', type: 'reveal', startRatio: 0, endRatio: 0.44, description: 'Senaryo ve düşünme zamanlayıcısı gösterilir.' },
+        { id: 'a2', target: 'lc2-a', type: 'slide-in', startRatio: 0.48, endRatio: 0.74, description: 'Metin üretici gerekçesi açılır.' },
+        { id: 'a3', target: 'lc2-b', type: 'slide-in', startRatio: 0.72, endRatio: 1, description: 'Görsel üretici gerekçesi açılır.' },
+      ],
+      onScreenTexts: [
+        'Metin üretici: Temel verileri düzenli paragraflara dönüştürür',
+        'Görsel üretici: Özgün doğa manzarası tasarlar',
+      ],
+      narrationScript:
+        'Sıra sende. Çevre kirliliği konusunda bir okul panosu hazırlıyorsun. Hem bilgilendirici bir yazı hem de dikkat çekici bir resim istiyorsun. Hangi araç türlerini seçerdin ve neden? Biraz düşün. Cevap şu. Kirlilik hakkındaki temel verileri düzenli paragraflar hâline getirmek için bir metin üretici seçilir. Panoda ilgi toplayacak özgün bir doğa manzarası için ise görsel üretici tercih edilir.',
+    },
+    {
+      id: 'scene-9',
+      order: 9,
+      title: 'Girdi ve Çıktı İlişkisi',
+      subtitle: 'Net girdi, işe yarar çıktı',
+      learningObjective: 'Girdi (komut, metin, görsel, ses) ile çıktı arasındaki neden-sonuç ilişkisini kavramak.',
+      curriculumOutcome: 'Yapay zekâ araçlarının girdi-işlem-çıktı mantığını açıklar.',
+      phase: 'sistem-mantigi',
+      durationSec: 25,
+      transition: 'slide-left',
+      badgeLabel: '09 • Sistem Mantığı',
+      accentColor: '#0891b2',
+      backgroundGradient: 'linear-gradient(135deg, #ecfeff 0%, #f0f9ff 55%, #f8fafc 100%)',
+      visualDescription:
+        'Girdi kartından (komut, metin, görsel, ses) yapay zekâ işlem ünitesine ve oradan çıktı kartına ilerleyen animasyonlu veri hattı.',
+      visualElements: [
+        { id: 'input', label: 'Girdi', role: 'input' },
+        { id: 'ai', label: 'Yapay zekâ aracı', role: 'hero' },
+        { id: 'output', label: 'Çıktı', role: 'output' },
+      ],
+      animations: [
+        { id: 'a1', target: 'input', type: 'reveal', startRatio: 0, endRatio: 0.34, description: 'Girdi türleri belirir.' },
+        { id: 'a2', target: 'ai', type: 'travel', startRatio: 0.3, endRatio: 0.72, description: 'Veri işleme hattından geçer.' },
+        { id: 'a3', target: 'output', type: 'highlight', startRatio: 0.68, endRatio: 1, description: 'Net girdiden işe yarar çıktı vurgulanır.' },
+      ],
+      onScreenTexts: ['Girdi → Yapay Zekâ Aracı → Çıktı', 'Net girdi = İşe yarar çıktı'],
+      narrationScript:
+        'Yapay zekâ araçları, aldıkları girdiye göre çıktı üretir. Girdi, araca verdiğimiz komut, metin, görsel veya ses verisidir. Çıktı ise aracın bu veriyi işleyerek sunduğu sonuçtur. Girdi ne kadar net olursa, çıktı da o kadar işe yarar olur.',
+    },
+    {
+      id: 'scene-10',
+      order: 10,
+      title: 'İyi Bir Komut (Prompt) Nasıl Yazılır?',
+      subtitle: 'Belirsiz komut ve net komut karşılaştırması',
+      learningObjective:
+        'İyi bir komutta konu, istenen biçim, ton ve sınırlamaların yer aldığını kavrayıp zayıf ve güçlü komutları karşılaştırmak.',
+      curriculumOutcome: 'Yapay zekâ araçları için açık ve tanımlayıcı komut yazar.',
+      phase: 'uygulamali-karsilastirma',
+      durationSec: 45,
+      transition: 'zoom-through',
+      badgeLabel: '10 • Prompt Yazımı',
+      accentColor: '#7c3aed',
+      backgroundGradient: 'linear-gradient(135deg, #f8fafc 0%, #fef2f2 30%, #ecfdf5 100%)',
+      visualDescription:
+        'Üstte "Şehir çiz" (belirsiz komut → amaçtan uzak sonuç), altta "Gelecekteki şehri yüksek binalar ve uçan araçlarla parlak renklerde tasvir et" (net komut → amaca yakın görsel); sağda 4 prompt bileşeni.',
+      visualElements: [
+        { id: 'weak', label: 'Belirsiz komut: Şehir çiz', role: 'warning' },
+        { id: 'strong', label: 'Net komut örneği', role: 'hero' },
+        { id: 'parts', label: 'Konu, biçim, ton, sınırlamalar', role: 'process' },
+      ],
+      animations: [
+        { id: 'a1', target: 'parts', type: 'slide-in', startRatio: 0.25, endRatio: 0.52, description: 'Dört komut unsuru sırayla belirir.' },
+        { id: 'a2', target: 'weak', type: 'compare', startRatio: 0.48, endRatio: 0.7, description: 'Zayıf komut ve belirsiz sonuç gösterilir.' },
+        { id: 'a3', target: 'strong', type: 'compare', startRatio: 0.68, endRatio: 1, description: 'Güçlü komut ve amaca yakın görsel öne çıkar.' },
+      ],
+      onScreenTexts: [
+        'Konu • İstenen biçim • Ton • Sınırlamalar',
+        'Zayıf: Şehir çiz',
+        'Güçlü: Gelecekteki şehri yüksek binalar ve uçan araçlarla parlak renklerde tasvir et',
+      ],
+      narrationScript:
+        'Komut, yani prompt, yapay zekâdan istenen çıktıyı almak için yazdığımız açık, net ve tanımlayıcı yönlendirme metnidir. Sonucun kalitesi komutun kalitesine bağlıdır. İyi bir komutta konu, istenen biçim, ton ve sınırlamalar açıkça belirtilir. Görsel üreticiye sadece Şehir çiz yazarsak belirsiz sonuç alırız. Ama Gelecekteki şehri yüksek binalar ve uçan araçlarla parlak renklerde tasvir et dersek, amaca çok daha yakın bir görsel çıkar.',
+    },
+    {
+      id: 'scene-11',
+      order: 11,
+      title: 'Aşamalı Geliştirme ve Kişisel Veri',
+      subtitle: 'Tek komut yetmez: İncele ve iyileştir',
+      learningObjective:
+        'Çıktının düzeltme komutlarıyla aşamalı geliştirildiğini; komutlara kişisel veri ve çelişkili ifade yazılmaması gerektiğini kavramak.',
+      curriculumOutcome: 'Komutları adım adım geliştirir ve kişisel veriyi korur.',
+      phase: 'kavram-ogretimi',
+      durationSec: 28,
+      transition: 'slide-left',
+      badgeLabel: '11 • Aşamalı Geliştirme',
+      accentColor: '#2563eb',
+      backgroundGradient: 'linear-gradient(135deg, #eff6ff 0%, #f8fafc 60%, #fffbeb 100%)',
+      visualDescription:
+        'İlk komut → İlk çıktıyı incele → Düzeltme komutu ("Metni yarıya indir") döngüsü ve altta Kişisel Veri / Çelişkili İfade uyarı şeridi.',
+      visualElements: [
+        { id: 'first', label: 'İlk komut', role: 'input' },
+        { id: 'review', label: 'İlk çıktıyı incele', role: 'process' },
+        { id: 'fix', label: 'Düzeltme komutu', role: 'output' },
+        { id: 'warning', label: 'Kişisel veri uyarısı', role: 'warning' },
+      ],
+      animations: [
+        { id: 'a1', target: 'first', type: 'reveal', startRatio: 0, endRatio: 0.25, description: 'İlk komut adımı görünür.' },
+        { id: 'a2', target: 'review', type: 'reveal', startRatio: 0.25, endRatio: 0.5, description: 'İnceleme adımı öne çıkar.' },
+        { id: 'a3', target: 'fix', type: 'highlight', startRatio: 0.48, endRatio: 0.78, description: 'Düzeltme komutu vurgulanır.' },
+        { id: 'a4', target: 'warning', type: 'reveal', startRatio: 0.72, endRatio: 1, description: 'Kişisel veri ve çelişkili ifade uyarısı belirir.' },
+      ],
+      onScreenTexts: [
+        'Komut yaz → Çıktıyı incele → Düzeltme komutu ver',
+        'Kişisel veri yazma • Çelişkili ifadeden kaçın',
+      ],
+      narrationScript:
+        'İstediğimiz sonuca çoğu zaman tek komutla ulaşamayız. İlk çıktıyı inceleriz. Sonra Metni yarıya indir gibi düzeltme komutlarıyla sonucu adım adım geliştiririz. Komutlara kişisel veri yazmamalıyız. Çelişkili ifadelerden de kaçınmalıyız.',
+    },
+    {
+      id: 'scene-12',
+      order: 12,
+      title: 'Yaratıcı Süreçte İnsanın Rolü',
+      subtitle: 'Fikri kurgulayan ve yöneten her zaman insandır',
+      learningObjective:
+        'Yapay zekânın ilham/taslak sunabildiğini ancak karakterleri, olay akışını ve ana fikri tasarlayan asıl kaynağın insan olduğunu anlamak.',
+      curriculumOutcome: 'Yaratıcı üretimde insan ve yapay zekâ rollerini ayırt eder.',
+      phase: 'kavram-ogretimi',
+      durationSec: 30,
+      transition: 'crossfade',
+      badgeLabel: '12 • İnsan ve Yaratıcılık',
+      accentColor: '#7c3aed',
+      backgroundGradient: 'linear-gradient(135deg, #f5f3ff 0%, #f0f9ff 55%, #f8fafc 100%)',
+      visualDescription:
+        'Solda yapay zekâ görsel ilham kartları (rüya gören robot, fantastik tavşan); sağda hikâyenin kurgusunu yöneten insan yazar/tasarımcı şeması.',
+      visualElements: [
+        { id: 'cr-1', label: 'Yapay zekâ görselle fikir verir', role: 'example' },
+        { id: 'cr-2', label: 'İnsan karakter, akış ve ana fikri tasarlar', role: 'hero' },
+      ],
+      animations: [
+        { id: 'a1', target: 'cr-1', type: 'reveal', startRatio: 0, endRatio: 0.45, description: 'İlham görselleri belirir.' },
+        { id: 'a2', target: 'cr-2', type: 'highlight', startRatio: 0.46, endRatio: 1, description: 'İnsanın yönetici rolü vurgulanır.' },
+      ],
+      onScreenTexts: [
+        'Yapay zekâ: Fikir ve taslak verebilir',
+        'İnsan: Karakterleri, olay akışını ve ana fikri tasarlar',
+      ],
+      narrationScript:
+        'Yapay zekâ ile Bir robotun rüya gördüğü an ya da Doğada fantastik bir tavşan gibi görseller üretilebilir. Bu görsel bir hikâye için fikir verebilir. Ama karakterleri, olay akışını ve ana fikri tasarlayan asıl kaynak insandır. Yapay zekâ yaratıcı sürecin sahibi değildir. Fikri kurgulayan ve yöneten her zaman kullanıcıdır.',
+    },
+    {
+      id: 'scene-13',
+      order: 13,
+      title: 'Düşün: Komut Hazırla',
+      subtitle: 'Fantastik uzay manzarası için net prompt',
+      learningObjective: 'Bir görsel üretici için konu, nesneler ve renkleri içeren net bir komut oluşturabilmek.',
+      curriculumOutcome: 'Görsel üretim görevi için yapılandırılmış komut yazar.',
+      phase: 'dusunme-ve-degerlendirme',
+      durationSec: 38,
+      transition: 'wipe-up',
+      badgeLabel: '13 • Görev: Komut Yaz',
+      accentColor: '#7c3aed',
+      backgroundGradient: 'linear-gradient(135deg, #f5f3ff 0%, #fff7ed 55%, #f8fafc 100%)',
+      visualDescription:
+        'Üstte görev kartı ve düşünme sayacı; ortada halkalı gezegen ve cam fanuslu üs temsili çizimi; altta Nesne ve Renk bileşen rozetleri.',
+      visualElements: [
+        { id: 'task', label: 'Komut görevi', role: 'hero' },
+        { id: 'lc3-a', label: 'Nesne bileşeni', role: 'output' },
+        { id: 'lc3-b', label: 'Renk bileşeni', role: 'output' },
+      ],
+      animations: [
+        { id: 'a1', target: 'task', type: 'reveal', startRatio: 0, endRatio: 0.4, description: 'Görev ve bekleme göstergesi çalışır.' },
+        { id: 'a2', target: 'lc3-a', type: 'slide-in', startRatio: 0.48, endRatio: 0.76, description: 'Halkalı gezegen ve üs örneği belirir.' },
+        { id: 'a3', target: 'lc3-b', type: 'slide-in', startRatio: 0.74, endRatio: 1, description: 'Mor-turuncu gökyüzü renkleri vurgulanır.' },
+      ],
+      onScreenTexts: [
+        'Nesne: Halkalı gezegen + cam fanuslu araştırma üssü',
+        'Renk: Mor ve turuncu gökyüzü ışıkları',
+      ],
+      narrationScript:
+        'Şimdi bir görev. Bir görsel üreticiye vermek için fantastik bir uzay manzarasını anlatan net bir komut hazırla. Konuyu, nesneleri ve renkleri yaz. Biraz düşün. Örnek cevap şu. Halkalı bir gezegenin yüzeyinde duran cam fanuslu bir araştırma üssünü, mor ve turuncu gökyüzü ışıkları altında detaylı olarak çiz. Bu komutta nesne, mekân ve renkler açıkça belirtilmiştir.',
+    },
+    {
+      id: 'scene-14',
+      order: 14,
+      title: 'Uygunluk ve Verimlilik Değerlendirmesi',
+      subtitle: 'Verimlilik sadece hız demek değildir',
+      learningObjective:
+        'Yapay zekâ aracını kullanım kolaylığı, süre, komutu anlama ve doğruluk ölçütleriyle değerlendirmek.',
+      curriculumOutcome: 'Araç performansını hız ve doğruluk dengesiyle değerlendirir.',
+      phase: 'degerlendirme',
+      durationSec: 42,
+      transition: 'slide-left',
+      badgeLabel: '14 • Verimlilik',
+      accentColor: '#059669',
+      backgroundGradient: 'linear-gradient(135deg, #f8fafc 0%, #fef2f2 25%, #ecfdf5 100%)',
+      visualDescription:
+        'Solda 4 değerlendirme sorusu kontrol listesi; sağda "Hızlı ama hatalı çıktı (verimli değil)" ve "Az düzeltmeyle doğru sonuç (verimli)" karşılaştırması.',
+      visualElements: [
+        { id: 'criteria', label: 'Değerlendirme soruları', role: 'process' },
+        { id: 'fast-wrong', label: 'Hızlı ama hatalı çıktı', role: 'warning' },
+        { id: 'less-fix', label: 'Az düzeltmeyle doğru sonuç', role: 'output' },
+      ],
+      animations: [
+        { id: 'a1', target: 'criteria', type: 'slide-in', startRatio: 0.08, endRatio: 0.42, description: 'Dört kontrol sorusu sırayla görünür.' },
+        { id: 'a2', target: 'fast-wrong', type: 'compare', startRatio: 0.48, endRatio: 0.74, description: 'Hızlı ama hatalı çıktı uyarılır.' },
+        { id: 'a3', target: 'less-fix', type: 'highlight', startRatio: 0.74, endRatio: 1, description: 'Az düzeltmeyle doğru sonuç öne çıkar.' },
+      ],
+      onScreenTexts: [
+        'Kullanım kolaylığı • İşlem süresi • Komutu anlama • Doğruluk',
+        'Verimli = Az düzeltmeyle doğru sonuç',
+      ],
+      narrationScript:
+        'Bir aracı kullandıktan sonra onu değerlendirmeliyiz. Kullanımı kolay mıydı? İşlem ne kadar sürdü? Komutu ne kadar anladı? Sonucu doğru muydu? Verimlilik sadece hız demek değildir. Çok kısa sürede üretilen ama hata dolu ya da çok düzeltme isteyen bir çıktı verimli sayılmaz. İki aracı karşılaştırırken, hangisi daha az düzeltmeyle doğru sonuca ulaştı diye bakarız.',
+    },
+    {
+      id: 'scene-15',
+      order: 15,
+      title: 'Düşün: On Saniyede Hazırlanan Ödev',
+      subtitle: 'Hız tek başına verimlilik kanıtı mıdır?',
+      learningObjective: 'Hızlı üretilen bir çıktının bilimsel hata veya uydurma bilgi içerebileceğini gerekçelendirmek.',
+      curriculumOutcome: 'Yapay zekâ çıktısında hız ve doğruluk arasındaki ilişkiyi yorumlar.',
+      phase: 'dusunme-ve-degerlendirme',
+      durationSec: 32,
+      transition: 'wipe-up',
+      badgeLabel: '15 • Düşün ve Karar Ver',
+      accentColor: '#dc2626',
+      backgroundGradient: 'linear-gradient(135deg, #fffbeb 0%, #fef2f2 50%, #f8fafc 100%)',
+      visualDescription:
+        'Üstte 10 saniye kronometreli fen ödevi sorusu; ardından "Hayır, göstermez" ve "Bilimsel hata / uydurma bilgi riski" kartları.',
+      visualElements: [
+        { id: 'question', label: '10 saniye sorusu', role: 'hero' },
+        { id: 'lc4-a', label: 'Hayır, göstermez', role: 'warning' },
+        { id: 'lc4-b', label: 'Hata ve uydurma bilgi riski', role: 'output' },
+      ],
+      animations: [
+        { id: 'a1', target: 'question', type: 'reveal', startRatio: 0, endRatio: 0.45, description: 'Kronometre ve soru görünür.' },
+        { id: 'a2', target: 'lc4-a', type: 'slide-in', startRatio: 0.48, endRatio: 0.72, description: 'Hayır cevabı belirir.' },
+        { id: 'a3', target: 'lc4-b', type: 'slide-in', startRatio: 0.72, endRatio: 1, description: 'Hata ayıklama maliyeti vurgulanır.' },
+      ],
+      onScreenTexts: ['Cevap: Hayır, göstermez', 'Hızlı metinde hata veya uydurma bilgi olabilir'],
+      narrationScript:
+        'Düşün. Bir yapay zekâ aracı bir fen ödevini on saniyede hazırladı. Bu, aracın kesinlikle verimli çalıştığını gösterir mi? Biraz düşün. Cevap, hayır. Hızlı üretilen metinde bilimsel hatalar veya uydurma bilgiler olabilir. Bu hataları ayıklamak çok zaman alırsa, çalışma genel olarak verimsiz hâle gelir.',
+    },
+    {
+      id: 'scene-16',
+      order: 16,
+      title: 'Eleştirel İnceleme ve İki Yanılgı',
+      subtitle: 'Yapay zekâ çıktıları neden denetlenir?',
+      learningObjective:
+        'Çıktıların her zaman doğru/tarafsız olmadığını ve yapay zekânın insan yaratıcılığının yerini almadığını kavramak.',
+      curriculumOutcome: 'Yapay zekâyla ilgili yaygın kavram yanılgılarını düzeltir.',
+      phase: 'yanilgi-giderme',
+      durationSec: 62,
+      transition: 'crossfade',
+      badgeLabel: '16 • Eleştirel Bakış',
+      accentColor: '#b91c1c',
+      backgroundGradient: 'linear-gradient(135deg, #f8fafc 0%, #f0f9ff 40%, #fef2f2 100%)',
+      visualDescription:
+        'Üstte Metin/Görsel denetim soruları; altta Yanılgı 1 (Her zaman %100 doğru değildir → Teyit et) ve Yanılgı 2 (İnsan yaratıcılığının yerini almaz) kartları.',
+      visualElements: [
+        { id: 'mis-0', label: 'Metin ve görsel denetimi', role: 'process' },
+        { id: 'mis-1', label: 'Yanılgı 1: Her zaman doğru değildir', role: 'warning' },
+        { id: 'mis-2', label: 'Yanılgı 2: İnsanın yerini almaz', role: 'concept' },
+      ],
+      animations: [
+        { id: 'a1', target: 'mis-0', type: 'reveal', startRatio: 0.04, endRatio: 0.28, description: 'Metin ve görsel kontrol soruları belirir.' },
+        { id: 'a2', target: 'mis-1', type: 'slide-in', startRatio: 0.28, endRatio: 0.66, description: 'Birinci yanılgı ve teyit gereği açıklanır.' },
+        { id: 'a3', target: 'mis-2', type: 'slide-in', startRatio: 0.66, endRatio: 1, description: 'İkinci yanılgı ve insan kontrolü vurgulanır.' },
+      ],
+      onScreenTexts: [
+        'Metin: Bilgiler doğru mu? • Görsel: Ayrıntılar eksiksiz mi?',
+        'Yanılgı 1: Çıktılar %100 doğru ve tarafsız değildir',
+        'Yanılgı 2: İnsan yaratıcılığının yerini almaz',
+      ],
+      narrationScript:
+        'Yapay zekânın ilk çıktısını doğrudan kabul etmeyiz. Metinler için Bilgiler doğru mu diye sorarız. Görseller için İstenen ayrıntılar eksiksiz mi diye bakarız. Burada iki yanılgıyı düzeltelim. Birinci yanılgı, yapay zekâ çıktılarının her zaman yüzde yüz doğru ve tarafsız olduğu düşüncesidir. Bu sistemler insan verileriyle eğitilir. Bu yüzden önyargı taşıyabilir ve var olmayan bilgileri doğru gibi sunabilir. Bilgileri güvenilir kaynaklardan teyit etmeliyiz. İkinci yanılgı, yapay zekânın insan yaratıcılığının yerini tamamen aldığı sanısıdır. Neyin üretileceğine karar veren, komutu yazan ve sonucu denetleyen her zaman insandır.',
+    },
+    {
+      id: 'scene-17',
+      order: 17,
+      title: 'Kişisel Veriler ve Telif Hakkı',
+      subtitle: 'Mahremiyet ve eser sahibine saygı',
+      learningObjective:
+        'Kişisel verileri gelişigüzel girmemeyi, telif hakkı/izin denetimini ve yapay zekâ çıktısını kendi emeği gibi sunmamanın önemini kavramak.',
+      curriculumOutcome: 'Yapay zekâ kullanımında gizlilik ve telif kurallarını uygular.',
+      phase: 'etik-guvenlik',
+      durationSec: 42,
+      transition: 'slide-left',
+      badgeLabel: '17 • Gizlilik ve Telif',
+      accentColor: '#0284c7',
+      backgroundGradient: 'linear-gradient(135deg, #f0f9ff 0%, #fef2f2 55%, #ecfdf5 100%)',
+      visualDescription:
+        'Solda Kullanıcı düğümünden kırmızı engelli çizgiyle Kişisel Veriler (Ad, adres, telefon, fotoğraf) ve yeşil onaylı çizgiyle Telif/İzin Kontrolü + EBA duvarı notu.',
+      visualElements: [
+        { id: 'user', label: 'Kullanıcı', role: 'hero' },
+        { id: 'personal', label: 'Kişisel veriler', role: 'warning' },
+        { id: 'copyright', label: 'Telif ve izin kontrolü', role: 'output' },
+      ],
+      animations: [
+        { id: 'a1', target: 'user', type: 'reveal', startRatio: 0, endRatio: 0.2, description: 'Kullanıcı kartı belirir.' },
+        { id: 'a2', target: 'personal', type: 'compare', startRatio: 0.16, endRatio: 0.5, description: 'Kişisel veri paylaşımı kırmızı kalkanla engellenir.' },
+        { id: 'a3', target: 'copyright', type: 'highlight', startRatio: 0.5, endRatio: 1, description: 'Telif hakkı ve EBA izin kontrolü öne çıkar.' },
+      ],
+      onScreenTexts: [
+        'Ad, adres, telefon, fotoğraf gelişigüzel girilmez',
+        'Telif hakkı ve izin kontrolü yapılır',
+      ],
+      narrationScript:
+        'Yapay zekâ araçlarını kullanırken ad, adres, telefon ve kişisel fotoğrafları gelişigüzel girmemeliyiz. Başkalarının verilerini ya da görüntülerini izinsiz kullanmak mahremiyet ihlalidir. Ayrıca telif haklarına saygı göstermeliyiz. Başkasının eserini izinsiz kullanmak yanlıştır. Yapay zekâ çıktısını tamamen kendi emeğimiz gibi sunmak da etik ve hukuki açıdan yanlıştır. EBA sınıf duvarında paylaşılan poster ve raporlarda telif ve izin durumları mutlaka denetlenmelidir.',
+    },
+    {
+      id: 'scene-18',
+      order: 18,
+      title: 'Deepfake ve Manipülasyon',
+      subtitle: 'Şüpheli içerikte 3 doğru davranış',
+      learningObjective:
+        'Deepfake ve manipülasyon kavramlarını ayırt etmek; şüpheli içeriği paylaşmamak, sorgulamak ve yetişkine bildirmek.',
+      curriculumOutcome: 'Sahte ve manipülatif dijital içeriklere karşı doğru tutum sergiler.',
+      phase: 'etik-guvenlik',
+      durationSec: 38,
+      transition: 'zoom-through',
+      badgeLabel: '18 • Güvenlik',
+      accentColor: '#dc2626',
+      backgroundGradient: 'linear-gradient(135deg, #fef2f2 0%, #fffbeb 55%, #ecfdf5 100%)',
+      visualDescription:
+        'Solda Şüpheli İçerik (Deepfake / Manipülasyon), sağa doğru üç kol: Paylaşmak (Yasak/Kırmızı), Güvenilir Kaynaktan Sorgula (Mavi), Bir Yetişkine Bildir (Yeşil).',
+      visualElements: [
+        { id: 'fake', label: 'Şüpheli içerik', role: 'warning' },
+        { id: 'share', label: 'Paylaşma', role: 'warning' },
+        { id: 'source', label: 'Güvenilir kaynaktan sorgula', role: 'process' },
+        { id: 'adult', label: 'Yetişkine bildir', role: 'output' },
+      ],
+      animations: [
+        { id: 'a1', target: 'fake', type: 'reveal', startRatio: 0, endRatio: 0.4, description: 'Deepfake ve manipülasyon tanımları belirir.' },
+        { id: 'a2', target: 'share', type: 'compare', startRatio: 0.48, endRatio: 0.68, description: 'Paylaşma yolu engellenir.' },
+        { id: 'a3', target: 'source', type: 'highlight', startRatio: 0.66, endRatio: 0.85, description: 'Güvenilir kaynaktan sorgulama aydınlanır.' },
+        { id: 'a4', target: 'adult', type: 'highlight', startRatio: 0.82, endRatio: 1, description: 'Yetişkine bildirme adımı öne çıkar.' },
+      ],
+      onScreenTexts: ['Paylaşma', 'Güvenilir kaynakta sorgula', 'Bir yetişkine bildir'],
+      narrationScript:
+        'Deepfake, yapay zekâ ile bir kişinin yüzünü veya sesini taklit ederek oluşturulan sahte içeriklerdir. Manipülasyon ise insanların düşüncelerini etkilemek için bilgilerin yanıltıcı biçimde sunulmasıdır. Bu içerikler kişileri yanıltabilir ve itibarlarını zedeleyebilir. Şüpheli içerikleri paylaşmamalıyız. Güvenilir kaynaklardan sormalı ve bir yetişkine bildirmeliyiz.',
+    },
+    {
+      id: 'scene-19',
+      order: 19,
+      title: 'Düşün: Deepfake İpuçları',
+      subtitle: 'Videonun sahte olabileceğini nasıl anlarız?',
+      learningObjective:
+        'Dudak-ses uyumsuzluğu, anormal göz kırpma ve yüz çevresi gölge hatalarını deepfake ipucu olarak tanımak.',
+      curriculumOutcome: 'Sahte videolardaki görsel ve işitsel ipuçlarını fark eder.',
+      phase: 'dusunme-ve-degerlendirme',
+      durationSec: 35,
+      transition: 'wipe-up',
+      badgeLabel: '19 • Düşün: İpuçlarını Bul',
+      accentColor: '#d97706',
+      backgroundGradient: 'linear-gradient(135deg, #fffbeb 0%, #f0f9ff 55%, #f8fafc 100%)',
+      visualDescription:
+        'Üstte düşünme sorusu; merkezde video inceleme çerçevesi ve sırayla işaretlenen 3 ipucu: dudak-ses uyumu, göz kırpma, yüz çevresi gölgeleri.',
+      visualElements: [
+        { id: 'lc5-a', label: 'Dudak-ses uyumsuzluğu', role: 'warning' },
+        { id: 'lc5-b', label: 'Anormal göz kırpma', role: 'warning' },
+        { id: 'lc5-c', label: 'Yüz çevresinde gölge hatası', role: 'warning' },
+      ],
+      animations: [
+        { id: 'a1', target: 'lc5-a', type: 'slide-in', startRatio: 0.42, endRatio: 0.62, description: 'Dudak-ses uyuşmazlığı işaretlenir.' },
+        { id: 'a2', target: 'lc5-b', type: 'slide-in', startRatio: 0.6, endRatio: 0.8, description: 'Göz kırpma ipucu açılır.' },
+        { id: 'a3', target: 'lc5-c', type: 'slide-in', startRatio: 0.78, endRatio: 1, description: 'Gölge hatası vurgulanır.' },
+      ],
+      onScreenTexts: [
+        'Dudak hareketi ile ses uyumsuz olabilir',
+        'Göz kırpma hareketi anormal olabilir',
+        'Yüz çevresinde gölge hataları görülebilir',
+      ],
+      narrationScript:
+        'Günlük hayattan bir soru. İnternette gördüğün bir videonun deepfake ya da manipülasyon olduğunu hangi ipuçlarından anlayabilirsin? Biraz düşün. Cevap şu. Konuşan kişinin dudak hareketleri ile çıkan ses uyumsuz olabilir. Göz kırpma hareketleri anormal olabilir. Yüz çevresinde gölge hataları görülebilir. Bunlar videonun sahte olduğuna işaret edebilir.',
+    },
+    {
+      id: 'scene-20',
+      order: 20,
+      title: 'Yapay Zekâ ve Hukuk: Sorumluluk',
+      subtitle: '“Bilgisayar öyle dedi” mazeret değildir',
+      learningObjective:
+        'Hatalı karar veya zararda sorumluluğun teknoloji şirketi, yasa koyucu, kullanıcı ve mağdur bağlamında ele alındığını kavramak.',
+      curriculumOutcome: 'Yapay zekâ kullanımında hukuki ve etik sorumluluğu fark eder.',
+      phase: 'etik-guvenlik',
+      durationSec: 48,
+      transition: 'slide-left',
+      badgeLabel: '20 • Yapay Zekâ ve Hukuk',
+      accentColor: '#4338ca',
+      backgroundGradient: 'linear-gradient(135deg, #eef2ff 0%, #f8fafc 55%, #f5f3ff 100%)',
+      visualDescription:
+        'Merkezde Hatalı Karar / Zarar düğümü ve çevresinde 4 aktör: Teknoloji Şirketi, Yasa Koyucu, Kullanıcı ve Mağdur; altta sorumluluk kuralı bandı.',
+      visualElements: [
+        { id: 'case', label: 'Hatalı karar veya zarar', role: 'hero' },
+        { id: 'company', label: 'Teknoloji şirketi', role: 'concept' },
+        { id: 'lawmaker', label: 'Yasa koyucu', role: 'concept' },
+        { id: 'user2', label: 'Kullanıcı', role: 'concept' },
+        { id: 'victim', label: 'Mağdur', role: 'concept' },
+      ],
+      animations: [
+        { id: 'a1', target: 'case', type: 'reveal', startRatio: 0, endRatio: 0.28, description: 'Merkez soru ve sorumluluk başlığı belirir.' },
+        { id: 'a2', target: 'company', type: 'highlight', startRatio: 0.34, endRatio: 0.54, description: 'Teknoloji şirketinin güvenli üretim rolü açılır.' },
+        { id: 'a3', target: 'user2', type: 'highlight', startRatio: 0.5, endRatio: 0.72, description: 'Kullanıcının kontrol rolü vurgulanır.' },
+        { id: 'a4', target: 'lawmaker', type: 'reveal', startRatio: 0.24, endRatio: 0.44, description: 'Yasa koyucu ve mağdur bağlamı gösterilir.' },
+      ],
+      onScreenTexts: [
+        'Teknoloji şirketi • Yasa koyucu • Kullanıcı • Mağdur',
+        'Sorumluluk, sistemi üreten ve kullanan insanlardadır',
+      ],
+      narrationScript:
+        'Yapay zekâ ve hukuk; sistemlerin kararlarında, kullanımında ve yol açtığı zararlarda adaleti, telifi ve sorumluluğu inceler. Hatalı bir kararda sorumluluk; teknoloji şirketi, yasa koyucu, kullanıcı ve mağdur açısından ele alınır. Bir sağlık uygulaması yanlış öneri verirse, teknoloji şirketi güvenli üretimden, kullanıcı ise kontrol yapmaktan sorumludur. Bilgisayar öyle dedi mazereti, kullanıcıyı yasal sorumluluktan kurtarmaz. Yapay zekâ tek başına sorumlu tutulamaz. Sorumluluk, sistemi üreten ve kullanan insanlardadır.',
+    },
+    {
+      id: 'scene-21',
+      order: 21,
+      title: 'Dersin Özeti',
+      subtitle: 'Yapay zekâ araçlarını amaca uygun, verimli ve sorumlu kullanmak',
+      learningObjective: 'Dersin 10 temel kavramını ve kuralını tek bir bütüncül özet ekranında pekiştirmek.',
+      curriculumOutcome: 'Konudaki tüm temel kavram ve sorumlulukları özetler.',
+      phase: 'butuncul-ozet',
+      durationSec: 65,
+      transition: 'crossfade',
+      badgeLabel: '21 • Ders Özeti',
+      accentColor: '#0369a1',
+      backgroundGradient: 'linear-gradient(135deg, #f0f9ff 0%, #f8fafc 50%, #ecfdf5 100%)',
+      visualDescription:
+        'Üç sütunlu / iki sıralı temiz özet panosu: 10 anahtar kart anlatım sırasıyla belirir ve ders tamamlanır.',
+      visualElements: [
+        { id: 'sum-1', label: 'Yapay zekâ araçları', role: 'concept' },
+        { id: 'sum-2', label: 'Alan Turing (1950)', role: 'concept' },
+        { id: 'sum-3', label: 'John McCarthy', role: 'concept' },
+        { id: 'sum-4', label: 'Fei-Fei Li', role: 'concept' },
+        { id: 'sum-5', label: 'Komut (prompt)', role: 'concept' },
+        { id: 'sum-6', label: 'Verimlilik', role: 'concept' },
+        { id: 'sum-7', label: 'Doğruluk denetimi', role: 'concept' },
+        { id: 'sum-8', label: 'Deepfake', role: 'concept' },
+        { id: 'sum-9', label: 'Manipülasyon', role: 'concept' },
+        { id: 'sum-10', label: 'Yapay zekâ ve hukuk', role: 'concept' },
+      ],
+      animations: [
+        { id: 'a1', target: 'sum-1', type: 'reveal', startRatio: 0.04, endRatio: 0.16, description: 'Araç tanımı belirir.' },
+        { id: 'a2', target: 'sum-2', type: 'reveal', startRatio: 0.14, endRatio: 0.25, description: 'Alan Turing kartı belirir.' },
+        { id: 'a3', target: 'sum-3', type: 'reveal', startRatio: 0.24, endRatio: 0.34, description: 'John McCarthy kartı belirir.' },
+        { id: 'a4', target: 'sum-4', type: 'reveal', startRatio: 0.32, endRatio: 0.43, description: 'Fei-Fei Li kartı belirir.' },
+        { id: 'a5', target: 'sum-5', type: 'reveal', startRatio: 0.42, endRatio: 0.54, description: 'Prompt kartı belirir.' },
+        { id: 'a6', target: 'sum-6', type: 'reveal', startRatio: 0.52, endRatio: 0.64, description: 'Verimlilik kartı belirir.' },
+        { id: 'a7', target: 'sum-7', type: 'reveal', startRatio: 0.62, endRatio: 0.72, description: 'Doğruluk denetimi kartı belirir.' },
+        { id: 'a8', target: 'sum-8', type: 'reveal', startRatio: 0.7, endRatio: 0.81, description: 'Deepfake kartı belirir.' },
+        { id: 'a9', target: 'sum-9', type: 'reveal', startRatio: 0.79, endRatio: 0.9, description: 'Manipülasyon kartı belirir.' },
+        { id: 'a10', target: 'sum-10', type: 'highlight', startRatio: 0.88, endRatio: 1, description: 'Hukuk ve sorumluluk kartı vurgulanır.' },
+      ],
+      onScreenTexts: [
+        'Araç • Öncüler • Prompt • Verimlilik',
+        'Teyit • Deepfake • Manipülasyon • Hukuk',
+      ],
+      narrationScript:
+        'Şimdi öğrendiklerimizi toparlayalım. Yapay zekâ araçları, belirli görevleri yapmak için geliştirilmiş dijital yardımcı yazılımlardır. Alan Turing taklit oyunu testini tasarladı. John McCarthy yapay zekâ terimini ilk kez kullandı. Fei-Fei Li, ImageNet ile görüntü tanımanın önünü açtı. Komut, istediğimiz sonucu almak için yazdığımız açık yönlendirme metnidir. Verimlilik sadece hız değil, az düzeltmeyle doğru sonuç demektir. Çıktıları güvenilir kaynaklardan teyit ederiz. Deepfake, yüz veya sesin taklit edildiği sahte içeriktir. Manipülasyon ise bilgilerin kasıtlı olarak değiştirilmesidir. Yapay zekâ ve hukuk da adalet, telif ve sorumluluğu inceler.',
+    },
+  ],
+};

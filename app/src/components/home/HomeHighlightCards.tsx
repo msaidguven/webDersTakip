@@ -9,8 +9,6 @@ import { subjectStyle } from '@/app/src/lib/subjectStyle';
 import { SubjectIcon } from './SubjectIcon';
 import r from '../robotic/robotic.module.css';
 
-const titleCls = 'block font-medium leading-snug text-default';
-
 export function SchoolThisWeekCard({
   gradeName,
   week,
@@ -41,8 +39,8 @@ export function SchoolThisWeekCard({
               </span>
             )}
             <span className="min-w-0 flex-1">
-              <span className={`${titleCls} text-[15px]`}>{t.title}</span>
-              <span className="text-xs text-muted-foreground">{t.lessonName}</span>
+              <span className="block text-[15px] font-bold leading-snug text-default">{t.lessonName}</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">{t.title}</span>
             </span>
             {t.href && <ChevronRight className={`h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 ${r.accent}`} aria-hidden="true" />}
           </>

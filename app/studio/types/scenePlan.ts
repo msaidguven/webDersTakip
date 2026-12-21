@@ -381,6 +381,10 @@ export interface SceneDefinition {
   bookmarkId?: string;
   params: SceneParams;
   overlays: SceneOverlays;
+  /** Optional project-level display metadata; absent in older saved projects. */
+  projectGrade?: number;
+  projectSubject?: string;
+  lessonTheme?: 'documentary' | 'legacy-dark';
   elements: SceneElement[];
   // Professional Edition extensions (backward-compatible optional fields)
   camera?: CameraKeyframeConfig;

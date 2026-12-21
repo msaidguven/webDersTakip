@@ -3,6 +3,7 @@ import React from 'react';
 import { SceneDefinition } from '../../../types/scenePlan';
 import { CinematicCameraRig } from '../../components/CinematicCameraRig';
 import { DocumentaryShell } from '../../components/DocumentaryShell';
+import { getLessonTheme } from '../../theme/lessonTheme';
 
 export interface LibrarySceneFrameProps {
   scene: SceneDefinition;
@@ -10,7 +11,7 @@ export interface LibrarySceneFrameProps {
   totalChapters?: number;
   chapterLabel: string;
   accentColor: string;
-  theme?: 'dark' | 'light' | 'balanced';
+  theme?: 'dark' | 'light' | 'balanced' | 'documentary' | 'legacy-dark' | 'legacy-light' | 'legacy-balanced';
   eyebrow: string;
   title?: string;
   subtitle?: string;
@@ -37,9 +38,10 @@ export const LibrarySceneFrame: React.FC<LibrarySceneFrameProps> = ({
   backgroundGradient,
   children,
 }) => {
-  const isLight = theme === 'light' || theme === 'balanced';
+  const resolvedTheme = scene.lessonTheme || theme;
+  const tokens = getLessonTheme(resolvedTheme);
+  const isLight = resolvedTheme !== 'dark' && resolvedTheme !== 'legacy-dark';
   const resolvedTitle = title || scene.overlays.titleText;
-  const resolvedSubtitle = subtitle ?? scene.overlays.explanationText;
 
   return (
     <DocumentaryShell
@@ -48,7 +50,7 @@ export const LibrarySceneFrame: React.FC<LibrarySceneFrameProps> = ({
       totalChapters={totalChapters}
       chapterLabel={chapterLabel}
       accentColor={accentColor}
-      theme={theme}
+      theme={resolvedTheme}
     >
       <CinematicCameraRig
         camera={scene.camera}
@@ -59,7 +61,7 @@ export const LibrarySceneFrame: React.FC<LibrarySceneFrameProps> = ({
         transitionIn={scene.transitionIn || 'crossfade'}
         transitionOut={scene.transitionOut || 'crossfade'}
         accentColor={accentColor}
-        theme={theme}
+        theme={resolvedTheme}
       >
         <div
           style={{
@@ -68,7 +70,7 @@ export const LibrarySceneFrame: React.FC<LibrarySceneFrameProps> = ({
             background:
               backgroundGradient ||
               (isLight
-                ? 'radial-gradient(circle at 50% 35%, #FFFFFF 0%, #F1F5F9 68%, #E2E8F0 100%)'
+                ? `radial-gradient(circle at 50% 35%, ${tokens.surface} 0%, ${tokens.background} 68%, ${tokens.border} 100%)`
                 : 'radial-gradient(circle at 50% 32%, #0F2342 0%, #060E20 65%, #030712 100%)'),
           }}
         />
@@ -97,9 +99,9 @@ export const LibrarySceneFrame: React.FC<LibrarySceneFrameProps> = ({
         <div
           style={{
             position: 'absolute',
-            top: 86,
-            left: 76,
-            right: 76,
+            top: tokens.headerTop,
+            left: tokens.pagePadding,
+            right: tokens.pagePadding,
             zIndex: 15,
             pointerEvents: 'none',
           }}
@@ -127,20 +129,6 @@ export const LibrarySceneFrame: React.FC<LibrarySceneFrameProps> = ({
           >
             {resolvedTitle}
           </h2>
-          {resolvedSubtitle && (
-            <p
-              style={{
-                margin: '8px 0 0',
-                fontSize: 19,
-                fontWeight: 500,
-                lineHeight: 1.4,
-                color: isLight ? '#475569' : '#CBD5E1',
-                maxWidth: 1340,
-              }}
-            >
-              {resolvedSubtitle}
-            </p>
-          )}
         </div>
 
         {/* Main stage */}
@@ -153,7 +141,7 @@ export const LibrarySceneFrame: React.FC<LibrarySceneFrameProps> = ({
               position: 'absolute',
               left: 76,
               right: 76,
-              bottom: 84,
+              bottom: tokens.footerBottom,
               padding: '12px 24px',
               borderRadius: 14,
               background: isLight ? 'rgba(255,255,255,0.92)' : 'rgba(15, 23, 42, 0.86)',

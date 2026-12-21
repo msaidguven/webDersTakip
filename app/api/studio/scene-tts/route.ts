@@ -162,8 +162,17 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const azureVoice: AzureTurkishVoiceId =
-        voice === 'tr-TR-EmelNeural' ? 'tr-TR-EmelNeural' : DEFAULT_AZURE_VOICE;
+      const ALLOWED_AZURE_VOICES: AzureTurkishVoiceId[] = [
+        'tr-TR-EmelNeural',
+        'tr-TR-AhmetNeural',
+        'en-US-AvaMultilingualNeural',
+        'en-US-AndrewMultilingualNeural',
+      ];
+      const azureVoice: AzureTurkishVoiceId = ALLOWED_AZURE_VOICES.includes(
+        voice as AzureTurkishVoiceId
+      )
+        ? (voice as AzureTurkishVoiceId)
+        : DEFAULT_AZURE_VOICE;
       const sceneStub: SceneDefinition = {
         id: body.sceneId || 'scene_tts',
         title: body.sceneId || 'Sahne',

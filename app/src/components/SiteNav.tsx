@@ -39,9 +39,10 @@ export function buildNavItems({
     {
       id: 'lessons',
       label: 'Dersler',
-      // Sınıf sayfası tüm dersleri ve konu anlatımlarını listeliyor; sınıfı bilinmeyen için
-      // anasayfadaki sınıf/ders seçici (misafir ve öğretmen anasayfası) ya da profil (öğrencinin sınıf seçimi).
-      href: gradeSlug ? `/${gradeSlug}` : isAuthenticated && !isTeacher ? '/profil' : '/#dersler',
+      // Sınıf sayfası tüm dersleri ve konu anlatımlarını listeliyor (üstte sınıf sekmeleri var);
+      // sınıfı bilinmeyen girişli kullanıcıda (öğretmen veya sınıf seçmemiş öğrenci) /5-sinif,
+      // misafirde anasayfadaki sınıf/ders seçici.
+      href: gradeSlug ? `/${gradeSlug}` : isAuthenticated ? '/5-sinif' : '/#dersler',
       icon: BookOpen,
       active: GRADE_SEGMENT.test(first) || first === 'ders',
     },

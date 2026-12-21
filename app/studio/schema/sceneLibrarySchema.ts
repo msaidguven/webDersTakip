@@ -93,6 +93,7 @@ export const LibrarySceneComponentIdSchema = z.enum([
   'GrammarScene',
   'CivicScenarioScene',
   'EconomicActivityScene',
+  'ConceptFlowScene',
   'HookIntroScene',
   'SummaryRecapScene',
   'LearningCheckScene',
@@ -739,7 +740,43 @@ export const PedagogicalFrameSceneConfigSchema = z.object({
     .optional(),
 });
 
+export const ConceptFlowIconSchema = z.enum([
+  'army',
+  'shield',
+  'ship',
+  'pin',
+  'document',
+  'antenna',
+  'flag',
+  'fort',
+  'people',
+]);
+
+export const ConceptFlowAccentSchema = z.enum(['cyan', 'purple', 'amber']);
+
+export const ConceptFlowNodeSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  lines: z.array(z.string().min(1)).max(3),
+  icon: ConceptFlowIconSchema,
+  accent: ConceptFlowAccentSchema,
+  dateLabel: z.string().min(1).optional(),
+  trigger: z.object({
+    mode: z.literal('word-match'),
+    wordPhrase: z.string().min(1),
+    occurrence: z.number().int().min(1).optional(),
+  }),
+});
+
+export const ConceptFlowSceneConfigSchema = z.object({
+  kind: z.literal('ConceptFlowScene'),
+  heading: z.string().min(1),
+  connector: z.enum(['arrow', 'none']).optional(),
+  nodes: z.array(ConceptFlowNodeSchema).min(2).max(5),
+});
+
 export const SceneComponentConfigSchema = z.union([
+  ConceptFlowSceneConfigSchema,
   LightReflectionSceneConfigSchema,
   LightRefractionSceneConfigSchema,
   SolarSystemSceneConfigSchema,

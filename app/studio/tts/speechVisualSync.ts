@@ -1,5 +1,5 @@
 import { toSpeech } from '@/app/src/lib/narration/speech';
-import { normalizeTurkishToken } from '../remotion/engine/syncTimelineEngine';
+import { normalizeTurkishToken } from './normalizeTurkishToken';
 import type {
   SceneAudioAsset,
   SceneDefinition,

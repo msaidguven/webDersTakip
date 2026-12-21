@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { ChevronRight, Pencil, X } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { TeacherLessonsEditor } from '@/app/src/components/teacher/TeacherLessonsEditor';
+import { NeonSubjectIcon } from '@/app/src/components/robotic/NeonSubjectIcon';
 import type { ThisWeekTopicItem } from '@/app/src/lib/homeHighlights';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
@@ -107,48 +108,93 @@ export function TeacherLessonsQuick({
             </div>
           )}
 
-          <div className={`rounded-[22px] p-5 ${r.panel}`}>
-            <p className={r.label}>{active.name} · {thisWeek.week}. hafta</p>
+          <div className={`rounded-[22px] p-4 sm:p-5 ${r.panel}`}>
+            <div className="flex items-center justify-between gap-2">
+              <p className={r.label}>{active.name} · {thisWeek.week}. hafta</p>
+              <span className={`shrink-0 text-[11px] font-semibold text-muted-foreground`}>Bu haftanın dersleri</span>
+            </div>
 
             {activeGrades.length ? (
-              <ul className={`mt-3 divide-y divide-[var(--border)] ${r.divider}`}>
+              <div className="mt-4 flex flex-col gap-5">
                 {activeGrades.map((g) => {
                   const topics = (thisWeek.byGradeId[g.id] ?? []).filter((t) => t.lessonId === active.id && t.href);
                   const lessonHref = `/${g.slug}/${active.slug}`;
                   return (
-                    <li key={g.id} className="py-3.5 first:pt-1 last:pb-1">
+                    <div key={g.id} className="flex flex-col gap-2.5">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{g.name}</span>
+                        <span className={`inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground`}>
+                          <span className={r.led} aria-hidden="true" />
+                          {g.name}
+                        </span>
                         <Link
                           href={lessonHref}
                           className={`inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold hover:underline ${r.accent}`}
                         >
-                          Üniteler
+                          Tüm üniteler
                           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </Link>
                       </div>
 
                       {topics.length > 0 ? (
-                        <ul className="mt-1.5 flex flex-col gap-1">
+                        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
                           {topics.map((t) => (
                             <li key={t.id}>
                               <Link
                                 href={t.href!}
-                                className="group flex items-center justify-between gap-2 rounded-lg py-1 text-sm font-semibold text-default transition-colors hover:text-[var(--accent)]"
+                                className={`group flex h-full items-stretch gap-3 overflow-hidden rounded-2xl p-2.5 transition-transform hover:-translate-y-0.5 ${r.item} ${r.itemHover}`}
                               >
-                                <span className="min-w-0 leading-snug">{t.title}</span>
-                                <ChevronRight className={`h-4 w-4 shrink-0 text-muted-foreground ${r.groupHoverAccent}`} aria-hidden="true" />
+                                <div className="relative w-24 shrink-0 overflow-hidden rounded-xl bg-[color-mix(in_srgb,var(--neon)_7%,var(--panel-solid))] sm:w-28">
+                                  {t.imageUrl ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                      src={t.imageUrl}
+                                      alt={t.title}
+                                      loading="lazy"
+                                      className="h-full min-h-[72px] w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                    />
+                                  ) : (
+                                    <div className="flex h-full min-h-[72px] w-full items-center justify-center">
+                                      <NeonSubjectIcon lessonName={active.name} className="h-11 w-11" iconClassName="h-5 w-5" />
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
+                                  <div className="min-w-0">
+                                    {t.unitTitle && (
+                                      <p className={`truncate text-[10px] font-bold uppercase tracking-wider ${r.accent}`}>
+                                        {t.unitTitle}
+                                      </p>
+                                    )}
+                                    <p className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-default transition-colors group-hover:text-[var(--neon)]">
+                                      {t.title}
+                                    </p>
+                                    {t.subtitle && (
+                                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                                        {t.subtitle}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <span className={`mt-1.5 inline-flex items-center gap-0.5 text-[11px] font-bold ${r.accent}`}>
+                                    Konuya git
+                                    <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                                  </span>
+                                </div>
                               </Link>
                             </li>
                           ))}
                         </ul>
                       ) : (
-                        <p className="mt-1 text-sm text-muted-foreground">Bu hafta atanmış konu yok</p>
+                        <div className={`flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3 text-xs text-muted-foreground ${r.item}`}>
+                          <span>Bu hafta atanmış konu yok.</span>
+                          <Link href={lessonHref} className={`shrink-0 font-bold hover:underline ${r.accent}`}>
+                            Üniteleri aç
+                          </Link>
+                        </div>
                       )}
-                    </li>
+                    </div>
                   );
                 })}
-              </ul>
+              </div>
             ) : (
               <p className="mt-3 text-sm text-muted-foreground">Bu dersin henüz içeriği yok.</p>
             )}

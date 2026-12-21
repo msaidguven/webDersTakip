@@ -117,6 +117,7 @@ export type LibrarySceneComponentId =
   | 'CivicScenarioScene'
   | 'EconomicActivityScene'
   // ORTAK PEDAGOJİK SAHNELER
+  | 'ConceptFlowScene'
   | 'HookIntroScene'
   | 'SummaryRecapScene'
   | 'LearningCheckScene';
@@ -542,7 +543,42 @@ export interface PedagogicalFrameSceneConfig {
   keyTakeaways?: { id: string; title: string; visualIcon?: string; trigger?: SyncTrigger }[];
 }
 
+export type ConceptFlowIcon =
+  | 'army'
+  | 'shield'
+  | 'ship'
+  | 'pin'
+  | 'document'
+  | 'antenna'
+  | 'flag'
+  | 'fort'
+  | 'people';
+
+export type ConceptFlowAccent = 'cyan' | 'purple' | 'amber';
+
+export interface ConceptFlowNode {
+  id: string;
+  title: string;
+  lines: string[];
+  icon: ConceptFlowIcon;
+  accent: ConceptFlowAccent;
+  dateLabel?: string;
+  trigger: {
+    mode: 'word-match';
+    wordPhrase: string;
+    occurrence?: number;
+  };
+}
+
+export interface ConceptFlowSceneConfig {
+  kind: 'ConceptFlowScene';
+  heading: string;
+  connector?: 'arrow' | 'none';
+  nodes: ConceptFlowNode[];
+}
+
 export type SceneComponentConfig =
+  | ConceptFlowSceneConfig
   | LightReflectionSceneConfig
   | LightRefractionSceneConfig
   | SolarSystemSceneConfig

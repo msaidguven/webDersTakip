@@ -13,6 +13,7 @@ import { YaziliLiveExam, type LiveExamProps } from '@/app/src/components/yazili/
 import { useYaziliPaperPicker } from '@/app/src/components/yazili/YaziliPaperPickerContext';
 import { DIFFICULTY_BAND_LABEL, type DifficultyBand } from '@/app/src/lib/yazili/papers';
 import { useDismiss } from '@/app/src/lib/useDismiss';
+import { BottomSheet } from '@/app/src/components/ui/BottomSheet';
 import r from '@/app/src/components/robotic/robotic.module.css';
 import y from '@/app/src/components/yazili/yazili.module.css';
 
@@ -391,74 +392,108 @@ function FilterMenu({
   bands: Set<DifficultyBand>;
   onToggleBand: (b: DifficultyBand) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [openMode, setOpenMode] = useState<'sheet' | 'popover' | null>(null);
+  const open = openMode !== null;
   const ref = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => setOpen(false), []);
-  useDismiss(ref, open, close);
+  const close = useCallback(() => setOpenMode(null), []);
+  useDismiss(ref, openMode === 'popover', close);
   const box = 'h-4 w-4 shrink-0 accent-[var(--neon)]';
   const row = 'flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-sm text-default hover:bg-[color-mix(in_srgb,var(--neon)_8%,transparent)]';
 
+  const toggleMenu = () => {
+    if (open) {
+      setOpenMode(null);
+      return;
+    }
+    const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches;
+    setOpenMode(isMobile ? 'sheet' : 'popover');
+  };
+
+  const filterBody = (
+    <>
+      <div role="group" aria-labelledby="filtre-zorluk">
+        <p id="filtre-zorluk" className={`mb-1 ${r.label}`}>Zorluk</p>
+        <div className="flex flex-wrap gap-x-2">
+          {BANDS.map((b) => (
+            <label key={b} className={row}>
+              <input type="checkbox" className={box} checked={bands.has(b)} onChange={() => onToggleBand(b)} />
+              {DIFFICULTY_BAND_LABEL[b]}
+            </label>
+          ))}
+        </div>
+      </div>
+      <div role="group" aria-labelledby="filtre-konu" className="mt-3 border-t border-[var(--edge)] pt-3">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <p id="filtre-konu" className={r.label}>Ünite ve Konu</p>
+          <button type="button" onClick={onToggleAll} className={`text-xs font-semibold ${r.accent} hover:underline`}>
+            {allSelected ? 'Temizle' : 'Tümünü seç'}
+          </button>
+        </div>
+        <div className="flex max-h-72 flex-col gap-2 overflow-y-auto sm:max-h-72">
+          {unitGroups.map((group) => {
+            const checkedCount = group.topics.filter((t) => selected.has(t.id)).length;
+            const unitAll = checkedCount === group.topics.length;
+            const unitSome = checkedCount > 0 && !unitAll;
+            return (
+              <div key={group.unitTitle}>
+                {hasMultipleUnits && (
+                  <label className={`${row} font-semibold`}>
+                    <input
+                      type="checkbox"
+                      className={box}
+                      checked={unitAll}
+                      ref={(el) => {
+                        if (el) el.indeterminate = unitSome;
+                      }}
+                      onChange={() => onToggleUnit(group)}
+                    />
+                    <span className={`min-w-0 flex-1 text-xs uppercase ${r.accent}`}>{group.unitTitle}</span>
+                  </label>
+                )}
+                <div className={hasMultipleUnits ? 'pl-4' : ''}>
+                  {group.topics.map((t) => (
+                    <label key={t.id} className={row}>
+                      <input type="checkbox" className={box} checked={selected.has(t.id)} onChange={() => onToggleTopic(t.id)} />
+                      <span className="min-w-0 flex-1">{t.title}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+
   return (
     <div ref={ref} className="relative shrink-0">
-      <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-bold ${r.btnGhost}`}>
+      <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={toggleMenu} className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-bold ${r.btnGhost}`}>
         <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Ünite / Konu
       </button>
-      {open && (
-        <div role="dialog" aria-label="Soruları süz" className={`absolute right-0 z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] p-3 ${r.menu}`}>
-          <div role="group" aria-labelledby="filtre-zorluk">
-            <p id="filtre-zorluk" className={`mb-1 ${r.label}`}>Zorluk</p>
-            <div className="flex flex-wrap gap-x-2">
-              {BANDS.map((b) => (
-                <label key={b} className={row}>
-                  <input type="checkbox" className={box} checked={bands.has(b)} onChange={() => onToggleBand(b)} />
-                  {DIFFICULTY_BAND_LABEL[b]}
-                </label>
-              ))}
-            </div>
-          </div>
-          <div role="group" aria-labelledby="filtre-konu" className="mt-3 border-t border-[var(--edge)] pt-3">
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <p id="filtre-konu" className={r.label}>Ünite ve Konu</p>
-              <button type="button" onClick={onToggleAll} className={`text-xs font-semibold ${r.accent} hover:underline`}>
-                {allSelected ? 'Temizle' : 'Tümünü seç'}
-              </button>
-            </div>
-            <div className="flex max-h-72 flex-col gap-2 overflow-y-auto">
-              {unitGroups.map((group) => {
-                const checkedCount = group.topics.filter((t) => selected.has(t.id)).length;
-                const unitAll = checkedCount === group.topics.length;
-                const unitSome = checkedCount > 0 && !unitAll;
-                return (
-                  <div key={group.unitTitle}>
-                    {hasMultipleUnits && (
-                      <label className={`${row} font-semibold`}>
-                        <input
-                          type="checkbox"
-                          className={box}
-                          checked={unitAll}
-                          ref={(el) => {
-                            if (el) el.indeterminate = unitSome;
-                          }}
-                          onChange={() => onToggleUnit(group)}
-                        />
-                        <span className={`min-w-0 flex-1 text-xs uppercase ${r.accent}`}>{group.unitTitle}</span>
-                      </label>
-                    )}
-                    <div className={hasMultipleUnits ? 'pl-4' : ''}>
-                      {group.topics.map((t) => (
-                        <label key={t.id} className={row}>
-                          <input type="checkbox" className={box} checked={selected.has(t.id)} onChange={() => onToggleTopic(t.id)} />
-                          <span className="min-w-0 flex-1">{t.title}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+      {openMode === 'popover' && (
+        <div role="dialog" aria-label="Soruları süz" className={`absolute right-0 z-30 mt-2 w-[22rem] p-3 ${r.menu}`}>
+          {filterBody}
         </div>
       )}
+      <BottomSheet
+        open={openMode === 'sheet'}
+        onClose={close}
+        title="Soruları süz"
+        subtitle="Zorluk ve ünite/konu seçin"
+        icon={<SlidersHorizontal className={`h-5 w-5 ${r.accent}`} />}
+        footer={
+          <button
+            type="button"
+            onClick={close}
+            className={`inline-flex min-h-11 w-full items-center justify-center rounded-xl text-sm font-bold ${r.btnNeon} ${r.btnText}`}
+          >
+            Tamam
+          </button>
+        }
+      >
+        {filterBody}
+      </BottomSheet>
     </div>
   );
 }

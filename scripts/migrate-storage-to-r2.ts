@@ -10,16 +10,23 @@ const CONCURRENCY = 15;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function listAllFiles(supabase: SupabaseClient<any, any, any>, bucket: string, prefix = ''): Promise<string[]> {
-  const { data, error } = await supabase.storage.from(bucket).list(prefix, { limit: 1000 });
-  if (error || !data) return [];
   const paths: string[] = [];
-  for (const item of data) {
-    const full = prefix ? `${prefix}/${item.name}` : item.name;
-    if (item.id === null) {
-      paths.push(...(await listAllFiles(supabase, bucket, full)));
-    } else {
-      paths.push(full);
+  const pageSize = 1000;
+  let offset = 0;
+
+  while (true) {
+    const { data, error } = await supabase.storage.from(bucket).list(prefix, { limit: pageSize, offset });
+    if (error || !data || data.length === 0) break;
+    for (const item of data) {
+      const full = prefix ? `${prefix}/${item.name}` : item.name;
+      if (item.id === null) {
+        paths.push(...(await listAllFiles(supabase, bucket, full)));
+      } else {
+        paths.push(full);
+      }
     }
+    if (data.length < pageSize) break;
+    offset += data.length;
   }
   return paths;
 }
@@ -63,7 +70,10 @@ async function main() {
             : filePath.endsWith('.json')
               ? 'application/json'
               : 'application/octet-stream';
-        await uploadToR2(`${bucket}/${filePath}`, buf, contentType);
+        const cacheControl = filePath.endsWith('.json')
+          ? 'public, max-age=60'
+          : 'public, max-age=31536000, immutable';
+        await uploadToR2(`${bucket}/${filePath}`, buf, contentType, cacheControl);
         ok++;
         if (ok % 200 === 0) {
           console.log(`  [${bucket}] ${ok}/${pending.length} aktarıldı...`);

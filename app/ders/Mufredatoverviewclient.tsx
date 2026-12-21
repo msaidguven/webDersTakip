@@ -258,28 +258,30 @@ export default function MufredatOverviewClient({
                   { icon: Layers, value: units.length, label: 'Ünite' },
                   { icon: BookOpen, value: totalTopics, label: 'Konu' },
                 ].map(({ icon: Icon, value, label }) => (
-                  <div key={label} className={`flex flex-col items-center gap-1 py-3 ${r.stat}`}>
+                  <div key={label} className={`flex flex-col items-center justify-center gap-1 px-2 py-3 text-center ${r.stat}`}>
                     <Icon className={`h-4 w-4 ${r.accent}`} aria-hidden="true" />
                     <span className={`text-xl ${r.statValue}`}>{value}</span>
-                    <span className={`${r.mono} text-[10.5px] font-semibold uppercase tracking-[0.14em] ${r.muted}`}>{label}</span>
+                    <span className={`${r.mono} whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.14em] ${r.muted}`}>{label}</span>
                   </div>
                 ))}
                 {totalQuestions > 0 && gradeSlug && lessonSlug ? (
                   <Link
                     href={`/soru-bankasi/${gradeSlug}/${lessonSlug}`}
-                    className={`group flex flex-col items-center gap-1 py-3 transition-transform hover:-translate-y-0.5 ${r.stat} ${r.itemHover}`}
+                    className={`group flex flex-col items-center justify-center gap-1 px-2 py-3 text-center transition-transform hover:-translate-y-0.5 ${r.stat} ${r.itemHover}`}
                   >
                     <ListChecks className={`h-4 w-4 ${r.accent}`} aria-hidden="true" />
                     <span className={`text-xl ${r.statValue}`}>{totalQuestions}</span>
-                    <span className={`inline-flex items-center gap-1 ${r.mono} text-[10.5px] font-semibold uppercase tracking-[0.14em] ${r.accent}`}>
-                      Soru Bankası <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    <span className={`inline-flex items-center justify-center gap-1 whitespace-nowrap ${r.mono} text-[10.5px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.14em] ${r.accent}`}>
+                      <span className="sm:hidden">Soru</span>
+                      <span className="hidden sm:inline">Soru Bankası</span>
+                      <ArrowRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                     </span>
                   </Link>
                 ) : (
-                  <div className={`flex flex-col items-center gap-1 py-3 ${r.stat}`}>
+                  <div className={`flex flex-col items-center justify-center gap-1 px-2 py-3 text-center ${r.stat}`}>
                     <ListChecks className={`h-4 w-4 ${r.accent}`} aria-hidden="true" />
                     <span className={`text-xl ${r.statValue}`}>{totalQuestions}</span>
-                    <span className={`${r.mono} text-[10.5px] font-semibold uppercase tracking-[0.14em] ${r.muted}`}>Soru</span>
+                    <span className={`${r.mono} whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.14em] ${r.muted}`}>Soru</span>
                   </div>
                 )}
               </div>

@@ -5,7 +5,7 @@
     "scenes": [
         {
             "id": "scene-1",
-            "title": "Merak uyandıran giriş",
+            "title": "Mondros Ateşkes Antlaşması ve İşgaller",
             "narration": "Bir savaş bittiğinde ülke güvende olur mu? Osmanlı Devleti için durum böyle olmadı. 30 Ekim 1918'de imzalanan Mondros Ateşkes Antlaşması, devleti savunmasız bıraktı. Bu derste önce antlaşmanın ağır şartlarına bakacağız. Sonra Anadolu'nun işgallerine geçeceğiz. En sonda işgaller karşısında gösterilen üç farklı tutumu inceleyeceğiz.",
             "componentId": "HookIntroScene",
             "durationSec": 22,
@@ -45,7 +45,7 @@
         },
         {
             "id": "scene-2",
-            "title": "Mondros Ateşkes Antlaşması'nın imzalanması",
+            "title": "Mondros Ateşkes Antlaşması İmzalandı",
             "narration": "30 Ekim 1918'de, Limni Adası'ndaki Mondros Limanı'nda Mondros Ateşkes Antlaşması imzalandı. Osmanlı Devleti adına görüşmeleri Bahriye Nazırı Rauf Bey yürüttü. İtilaf Devletleri adına ise İngiliz Amiral Calthorpe görüştü. Bu antlaşmayla Osmanlı Devleti fiilen sona erdi.",
             "componentId": "HistoricalEventScene",
             "durationSec": 18,
@@ -100,7 +100,7 @@
         },
         {
             "id": "scene-3",
-            "title": "Antlaşmanın ağır şartları",
+            "title": "Antlaşmanın Ağır Şartları",
             "narration": "Antlaşmanın şartları çok ağırdı. Yedinci madde, İtilaf Devletlerine güvenliklerini tehdit eden her stratejik noktayı işgal etme hakkı verdi. Bu madde, Anadolu'da yapılacak hukuksuz işgallere zemin hazırladı. Osmanlı ordusu, iç güvenlik ve sınırların korunması dışında terhis edildi. Haberleşme ve ulaşım araçları da İtilaf Devletlerinin denetimine bırakıldı.",
             "componentId": "HistoricalEventScene",
             "durationSec": 22,
@@ -112,7 +112,7 @@
                 "stages": [
                     {
                         "id": "st-madde7",
-                        "heading": "7. madde",
+                        "heading": "Madde 7",
                         "detail": "İtilaf Devletleri, güvenliklerini tehdit eden stratejik noktaları işgal etme hakkı elde etti.",
                         "trigger": {
                             "mode": "word-match",
@@ -145,7 +145,7 @@
         },
         {
             "id": "scene-4",
-            "title": "24. madde ve Vilayet-i Sitte",
+            "title": "Madde 24 ve Vilayet-i Sitte",
             "narration": "Yirmi dördüncü madde ise doğrudan Doğu Anadolu'yu hedef aldı. Bu madde, Vilayet-i Sitte denilen altı doğu ilinde karışıklık çıkması hâlinde işgal hakkı tanıdı. Bu iller Erzurum, Sivas, Van, Bitlis, Diyarbakır ve Elazığ illeridir. Bu madde ile bölgede bağımsız bir Ermeni devleti kurulması amaçlanmıştı. Kısacası yedinci madde genel işgallere zemin hazırlarken, yirmi dördüncü madde belirli bir bölgeyi hedef alıyordu.",
             "componentId": "HistoricalMapScene",
             "durationSec": 28,
@@ -243,7 +243,7 @@
         },
         {
             "id": "scene-5",
-            "title": "Düşün: Ordu terhis edilirse",
+            "title": "Düşün: Ordu Terhis Edilirse",
             "narration": "Şimdi düşünelim. Bir ülkenin ordusu terhis edilirse ve tüm haberleşme araçlarına el konulursa, bu ülkenin savunma gücü nasıl etkilenir? Biraz düşün. Ordunun terhis edilmesi, ülkeyi askerî açıdan savunmasız bırakır. Haberleşme araçlarının denetlenmesi ise halkın işgallerden haberdar olmasını ve örgütlenmesini engeller.",
             "componentId": "LearningCheckScene",
             "durationSec": 25,
@@ -274,7 +274,7 @@
         },
         {
             "id": "scene-6",
-            "title": "İşgallerin kronolojisi",
+            "title": "İşgaller Başlıyor",
             "narration": "Mondros imzalandıktan sonra işgaller hızla başladı. Yedinci maddeye dayanan İngilizler, 3 Kasım 1918'de Musul şehrini işgal etti. 13 Kasım 1918'de İtilaf donanması İstanbul limanına demirledi. 18 Ocak 1919'da Paris Barış Konferansı toplandı. Yunan ordusu ise 15 Mayıs 1919'da İzmir işgalini başlattı.",
             "componentId": "HistoricalTimelineScene",
             "durationSec": 21,
@@ -345,7 +345,7 @@
         },
         {
             "id": "scene-7",
-            "title": "Paris Barış Konferansı ve İzmir'in işgali",
+            "title": "Paris Barış Konferansı ve İzmir",
             "narration": "Paris Barış Konferansı'nda İngiltere, güçlü bir İtalya yerine kendi kontrolünde tutabileceği Yunanistan'ı destekledi. Gizli antlaşmalarla İtalya'ya vaat edilen İzmir ve çevresi, konferans kararıyla Yunanistan'a bırakıldı. Bu karar, İtilaf Devletleri arasında ilk ciddi görüş ayrılığına yol açtı. Yunan ordusu 15 Mayıs 1919'da İzmir'i işgal etti ve bölgede katliamlara girişti. Gazeteci Hasan Tahsin, Yunan askerlerine ilk kurşunu sıkarak sembolik direnişi başlattı. Amiral Bristol Raporu ise Yunan işgalinin haksızlığını uluslararası alanda belgeleyen ilk resmi rapor oldu.",
             "componentId": "HistoricalEventScene",
             "durationSec": 35,
@@ -420,7 +420,7 @@
         },
         {
             "id": "scene-8",
-            "title": "Karşılaştır: Gizli antlaşma ve Paris kararı",
+            "title": "Karşılaştır: Gizli Antlaşma ve Paris Kararı",
             "narration": "Şimdi karşılaştıralım. Paris Barış Konferansı öncesindeki gizli antlaşmalarla, konferansta alınan İzmir kararı arasındaki fark nedir? Bir düşün. Gizli antlaşmalarda İzmir ve çevresi İtalya'ya verilmişti. Konferansta ise İngiltere'nin baskısıyla Yunanistan'a devredildi. Bu durum, İtilaf Devletleri arasındaki ilk görüş ayrılığını ortaya çıkardı.",
             "componentId": "LearningCheckScene",
             "durationSec": 25,
@@ -451,7 +451,7 @@
         },
         {
             "id": "scene-9",
-            "title": "İşgaller karşısında üç tutum",
+            "title": "İşgaller Karşısında Üç Tutum",
             "narration": "Mondros'tan sonraki işgaller karşısında üç farklı tutum görüldü. İstanbul Hükûmeti ve Sadrazam Damat Ferit Paşa teslimiyetçi ve uzlaşmacı davrandı. İşgallerin geçici olduğuna inanıp halkı sessiz kalmaya çağırdılar. Mustafa Kemal Paşa ise bu tutumu reddetti ve bağımsızlık yanlısı bir duruş gösterdi. İstanbul'a geldiğinde düşman gemilerini görünce \"Geldikleri gibi giderler!\" ifadesini kullandı. Sonra millî mücadeleyi örgütlemek üzere Anadolu'ya geçti. Türk halkı da tepki gösterdi. Sultanahmet Mitingi gibi kitlesel gösteriler düzenledi ve Müdafaa-i Hukuk cemiyetlerini kurdu. Ordu terhis edildiği için halk, kendi imkânlarıyla Kuvâ-yı Millîye adı verilen düzensiz silahlı direniş birliklerini oluşturdu.",
             "componentId": "HistoricalEventScene",
             "durationSec": 42,
@@ -496,7 +496,7 @@
         },
         {
             "id": "scene-10",
-            "title": "Sen olsan: Teslimiyet mi, direniş mi?",
+            "title": "Sen Olsan?",
             "narration": "Şimdi sıra sende. Ülken işgal edilmiş olsun. Yönetim sana teslim olmanı söylüyor, halk ise örgütleniyor. Sen nasıl bir karar verirdin? Biraz düşün. Örnek bir cevap şöyle: Vatanın bağımsızlığını korumak amacıyla teslimiyetçi yönetimin emirlerini reddeder, halkın kurduğu direniş cemiyetlerine katılarak bağımsızlık mücadelesini desteklerdim.",
             "componentId": "LearningCheckScene",
             "durationSec": 26,
@@ -518,7 +518,7 @@
         },
         {
             "id": "scene-11",
-            "title": "Konu özeti",
+            "title": "Konu Özeti",
             "narration": "Kısaca tekrar edelim. Mondros Ateşkes Antlaşması, Osmanlı Devleti'ni fiilen sona erdirdi. Yedinci madde genel işgallere, yirmi dördüncü madde ise Vilayet-i Sitte'ye yönelikti. İngiltere ilk olarak Musul şehrini işgal etti. Paris Barış Konferansı, İzmir ve çevresini Yunanistan'a bıraktı. İzmir'de Hasan Tahsin ilk kurşunu sıktı, Amiral Bristol Raporu ise işgalin haksızlığını duyurdu. İstanbul Hükûmeti teslimiyetçi davrandı. Mustafa Kemal işgallere karşı çıktı, halk ise Kuvâ-yı Millîye birliklerini kurdu.",
             "componentId": "SummaryRecapScene",
             "durationSec": 32,
@@ -537,7 +537,7 @@
                     },
                     {
                         "id": "kt-2",
-                        "title": "7. madde genel işgallere, 24. madde Vilayet-i Sitte'ye yönelikti.",
+                        "title": "Madde 7 genel işgallere, madde 24 Vilayet-i Sitte'ye yönelikti.",
                         "trigger": {
                             "mode": "word-match",
                             "wordPhrase": "genel",

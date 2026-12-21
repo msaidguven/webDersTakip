@@ -193,7 +193,7 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
           pills={[
             `${exam.questionCount} soru`,
             'Cevap anahtarlı',
-            exam.national ? 'Ülke geneli sınav' : `${scenarioCount} MEB senaryosu`,
+            ...(exam.national ? ['Ülke geneli sınav'] : scenarioCount > 0 ? [`${scenarioCount} MEB senaryosu`] : []),
           ]}
         >
           {exam.examDate && (

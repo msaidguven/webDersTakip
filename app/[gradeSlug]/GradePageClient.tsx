@@ -3,6 +3,11 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { useRouter } from 'next/navigation';
+import Link from '@/app/src/components/AppLink';
+import { GraduationCap } from 'lucide-react';
+import { useAuth } from '../src/context/AuthContext';
+import { useProfileRole } from '../src/hooks/useIsAdmin';
+import { useMyProfileBasics } from '../src/hooks/useMyGradeSlug';
 import { LessonSelector, type GradeLink } from '../src/components/home/LessonSelector';
 import { Grade, Lesson } from '../src/models/homeTypes';
 import { getGradeColor, getGradeDescription, getGradeIcon } from '../src/lib/homeMapping';
@@ -42,10 +47,19 @@ interface GradePageClientProps {
 
 export default function GradePageClient({ gradeSlug, initialGrade = null, initialLessons = [], gradeLinks = [], children }: GradePageClientProps) {
   const router = useRouter();
+  const { isAuthenticated } = useAuth();
+  const role = useProfileRole();
+  const profileBasics = useMyProfileBasics();
   const [grade, setGrade] = useState<Grade | null>(initialGrade);
   const [lessons, setLessons] = useState<Lesson[]>(initialLessons);
   const [loading, setLoading] = useState(!initialGrade);
   const [error, setError] = useState<string | null>(null);
+  const showMissingGradeNotice =
+    isAuthenticated &&
+    role !== null &&
+    role !== 'teacher' &&
+    profileBasics !== null &&
+    profileBasics.gradeId == null;
 
   useEffect(() => {
     if (initialGrade) {
@@ -141,6 +155,27 @@ export default function GradePageClient({ gradeSlug, initialGrade = null, initia
 
   return (
     <div className={`${roboticFontVars} ${r.root} pt-4 pb-8 antialiased sm:py-10 lg:py-12`}>
+      {showMissingGradeNotice && (
+        <div className="mx-auto mb-4 max-w-6xl px-4 sm:px-6 2xl:max-w-[1440px]">
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-sm text-default"
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <GraduationCap className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              <p className="min-w-0">
+                Henüz sınıf seçmedin; varsayılan olarak {grade.name} gösteriliyor.
+              </p>
+            </div>
+            <Link
+              href="/profil"
+              className="shrink-0 rounded-lg bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-800 transition-colors hover:bg-amber-500/30 dark:text-amber-200"
+            >
+              Sınıf seç
+            </Link>
+          </div>
+        </div>
+      )}
       <LessonSelector
         grade={grade}
         lessons={lessons}

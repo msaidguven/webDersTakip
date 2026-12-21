@@ -70,9 +70,11 @@ import { HistoricalEventScene } from './library/history/HistoricalEventScene';
 import { NaturalDisasterScene } from './library/geography/NaturalDisasterScene';
 import { CivicScenarioScene } from './library/social/CivicScenarioScene';
 import { EconomicActivityScene } from './library/social/EconomicActivityScene';
+import { ConceptFlowScene } from './library/pedagogy/ConceptFlowScene';
 import { HookIntroScene } from './library/pedagogy/HookIntroScene';
 import { SummaryRecapScene } from './library/pedagogy/SummaryRecapScene';
 import { LearningCheckScene } from './library/pedagogy/LearningCheckScene';
+import { resolveLessonTheme } from './theme/lessonTheme';
 
 const MissingSceneDiagnosticFrame: React.FC<{
   sceneId: string;
@@ -393,6 +395,14 @@ const renderSceneComponent = (
           totalChapters={totalChapters}
         />
       );
+    case 'ConceptFlowScene':
+      return (
+        <ConceptFlowScene
+          scene={scene}
+          chapterIndex={chapterIndex}
+          totalChapters={totalChapters}
+        />
+      );
     case 'HookIntroScene':
       return (
         <HookIntroScene
@@ -534,6 +544,7 @@ export const ReflectionVideo: React.FC<ReflectionVideoProps> = ({
 }) => {
   const { fps, durationInFrames } = useVideoConfig();
   const sortedScenes = [...studioProject.scenes].sort((a, b) => a.startTime - b.startTime);
+  const lessonTheme = resolveLessonTheme(studioProject.project.subject, studioProject.project.subjectDomain);
 
   const narrationVol = studioProject.audio.volume ?? 0.95;
   const musicTrack = studioProject.audio.musicTrack;
@@ -569,7 +580,13 @@ export const ReflectionVideo: React.FC<ReflectionVideoProps> = ({
       )}
 
       {/* Visual Scenes + Channel 3: Per-Scene Synchronized Audio & SFX */}
-      {sortedScenes.map((scene, idx) => {
+      {sortedScenes.map((sourceScene, idx) => {
+        const scene = {
+          ...sourceScene,
+          projectGrade: studioProject.project.grade,
+          projectSubject: studioProject.project.subject,
+          lessonTheme,
+        };
         const from = Math.max(0, Math.round(scene.startTime * fps));
         const sceneDurFrames = Math.max(1, Math.round(scene.duration * fps));
         const cue = scene.audioCue;

@@ -3,11 +3,9 @@
 // Girişli öğrencinin anasayfası "Bugün" (yol haritası 3a, 2026-09-27): "Şimdi ne yapmalıyım?"
 // sorusunu tek bir görevle yanıtlar. Derin analiz (ustalık haritası, geçmiş, günlük hedef takvimi,
 // konu ilerlemesi) BURADA DEĞİL, "İlerlemem" sayfasında.
-// Düzen: karşılama kartı + hızlı erişim (Soru Bankası, Tekrar, Sıralama); altta görev kartı, Okulda bu
-// hafta ve Günün sorusu (sol), sağda yaklaşan yazılılar. 2026-11-17 sadeleştirme: Derslerim, "Bugünkü
-// durumun" (seri/hedef/sıralama zaten başka yerde) ve Yeni konular (girişli sayfa SEO'ya katkı vermez;
-// misafir anasayfasında duruyor) kaldırıldı; Derslerim'in aynısı İlerlemem'de. Okulda bu hafta görev
-// kartının altına alındı (mobilde en altta kalıyordu). Yarım soru bankası testi ("Kaldığın yerden devam et") sayfa değiştirmeden oynatıcıda açılır
+// Düzen: karşılama kartı + hızlı erişim (Soru Bankası, Tekrar, Sıralama); altta Derslerim, Okulda bu
+// hafta ve Günün sorusu (sol), sağda görev kartı ve yaklaşan yazılılar. Mobilde Derslerim yatay
+// şerit olarak görev kartının hemen altında yer alır. Yarım soru bankası testi ("Kaldığın yerden devam et") sayfa değiştirmeden oynatıcıda açılır
 // (useQuizTestLauncher); sıralı testler kendi sayfasına gider.
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import Link from "@/app/src/components/AppLink";
@@ -420,6 +418,48 @@ export function StudentToday({
 
         <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-6">
           <div className="flex min-w-0 flex-col gap-6">
+            {lessons.length > 0 && effectiveGradeSlug && (
+              <section aria-labelledby="derslerim-web-baslik" className={`${card} flex flex-col gap-4 p-6`}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-baseline gap-2">
+                    <h2 id="derslerim-web-baslik" className="text-base font-extrabold text-default">
+                      Derslerim
+                    </h2>
+                    {data.gradeName && (
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {data.gradeName}
+                      </span>
+                    )}
+                  </div>
+                  <Link href={`/${effectiveGradeSlug}`} className={`text-xs font-bold hover:underline ${r.accent}`}>
+                    Tümü →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+                  {lessons.map((lesson) => {
+                    const href = lesson.slug ? `/${effectiveGradeSlug}/${lesson.slug}` : `/${effectiveGradeSlug}`;
+                    return (
+                      <Link
+                        key={lesson.id}
+                        href={href}
+                        className={`group flex items-center gap-3 rounded-2xl p-3 transition duration-200 hover:-translate-y-0.5 ${r.item} ${r.itemHover}`}
+                      >
+                        <SubjectIcon lessonName={lesson.name} variant="solid" size="sm" />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm font-bold leading-tight text-default">
+                            {lesson.name}
+                          </div>
+                          <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                            {lesson.unitCount} ünite
+                            {lesson.questionCount > 0 ? ` · ${lesson.questionCount.toLocaleString('tr-TR')} soru` : ''}
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
             {thisWeek}
             {dailyQuestion}
           </div>

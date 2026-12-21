@@ -13,8 +13,9 @@ import { getR2PublicUrl, isR2Configured, uploadToR2 } from '@/app/src/lib/r2Stor
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Supabase = SupabaseClient<any, any, any>;
 
-export const LESSON_VOICE = 'tr-TR-EmelNeural';
-export const LESSON_VOICE_PROFILE = 'emel-plain';
+export const LESSON_VOICE = 'tr-TR-Elif:MAI-Voice-2.1';
+export const LESSON_VOICE_PROFILE = 'elif-hd-plain';
+export const LEGACY_EMEL_VOICE = 'tr-TR-EmelNeural';
 export const PITCH_VOICE_PROFILE = 'emel-pitch12-rate6';
 // Ücretsiz Azure katmanı dakikada ~20 istek.
 const REQUEST_GAP_MS = 3200;
@@ -25,10 +26,10 @@ async function synthesize(text: string, profile: string = LESSON_VOICE_PROFILE):
   const key = process.env.AZURE_SPEECH_KEY;
   const region = process.env.AZURE_SPEECH_REGION;
   if (!key || !region) throw new Error('AZURE_SPEECH_KEY / AZURE_SPEECH_REGION tanımlı değil');
-  // Eski ince-hızlı derslerin eksik cümlelerini kendi profiliyle tamamla; yeni derslerde yalın EmelNeural kullan.
+  // Eski ince-hızlı derslerin eksik cümlelerini kendi profiliyle tamamla; yeni derslerde en doğal yalın Elif HD (MAI-Voice-2.1) kullan.
   const ssml =
     profile === PITCH_VOICE_PROFILE
-      ? `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="tr-TR"><voice name="${LESSON_VOICE}"><mstts:silence type="Leading-exact" value="0ms"/><mstts:silence type="Tailing-exact" value="150ms"/><mstts:express-as style="cheerful"><prosody pitch="+12%" rate="+6%">${esc(text)}</prosody></mstts:express-as></voice></speak>`
+      ? `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="tr-TR"><voice name="${LEGACY_EMEL_VOICE}"><mstts:silence type="Leading-exact" value="0ms"/><mstts:silence type="Tailing-exact" value="150ms"/><mstts:express-as style="cheerful"><prosody pitch="+12%" rate="+6%">${esc(text)}</prosody></mstts:express-as></voice></speak>`
       : `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="tr-TR"><voice name="${LESSON_VOICE}">${esc(text)}</voice></speak>`;
   for (let attempt = 0; attempt < 4; attempt++) {
     const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
@@ -93,7 +94,8 @@ export async function voiceLesson(
     made++;
     await sleep(REQUEST_GAP_MS);
   }
-  const manifestJson = JSON.stringify({ voice: LESSON_VOICE, profile: resolvedProfile, keys: lines.map(voiceKey) });
+  const manifestVoice = resolvedProfile === PITCH_VOICE_PROFILE ? LEGACY_EMEL_VOICE : LESSON_VOICE;
+  const manifestJson = JSON.stringify({ voice: manifestVoice, profile: resolvedProfile, keys: lines.map(voiceKey) });
   if (useR2) {
     await uploadToR2(`${VOICE_BUCKET}/${voiceManifestPath(topicId)}`, manifestJson, 'application/json', 'public, max-age=60');
   } else {

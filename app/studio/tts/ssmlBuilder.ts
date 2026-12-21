@@ -1,5 +1,6 @@
 import { DOMParser } from '@xmldom/xmldom';
 import { splitTurkishSentences } from '../engine/sceneGenerator';
+import { applyPronunciationRules } from './pronunciationLexicon';
 import type {
   AzureTurkishVoiceId,
   PedagogicalPauseKind,
@@ -17,7 +18,7 @@ export const AZURE_TURKISH_VOICES: Record<AzureTurkishVoiceId, VoiceProfile> = {
     label: 'Ahmet Öğretmen (Sıcak & Akıcı Erkek)',
     gender: 'male',
     styleDescription: 'Belgesel ve sınıf içi anlatım için dengeli, net vurgu',
-    defaultRate: '+2%',
+    defaultRate: '-6%',
     defaultPitch: '-1%',
   },
   'tr-TR-EmelNeural': {
@@ -25,7 +26,71 @@ export const AZURE_TURKISH_VOICES: Record<AzureTurkishVoiceId, VoiceProfile> = {
     label: 'Emel Öğretmen (Net & Samimi Kadın)',
     gender: 'female',
     styleDescription: 'İlköğretim ve ortaokul dersleri için berrak telaffuz',
-    defaultRate: '+1%',
+    defaultRate: '-4%',
+    defaultPitch: '0%',
+  },
+  'tr-TR-Elif:MAI-Voice-2.1': {
+    id: 'tr-TR-Elif:MAI-Voice-2.1',
+    label: 'Elif HD (Kadın · Doğal TR)',
+    gender: 'female',
+    styleDescription: 'Yeni nesil MAI-Voice-2.1 NeuralHD Türkçe kadın anlatıcı',
+    defaultRate: '0%',
+    defaultPitch: '0%',
+  },
+  'tr-TR-Aydin:MAI-Voice-2.1': {
+    id: 'tr-TR-Aydin:MAI-Voice-2.1',
+    label: 'Aydın HD (Erkek · Doğal TR)',
+    gender: 'male',
+    styleDescription: 'Yeni nesil MAI-Voice-2.1 NeuralHD Türkçe erkek anlatıcı',
+    defaultRate: '0%',
+    defaultPitch: '0%',
+  },
+  'tr-TR-Grant:MAI-Voice-2.1': {
+    id: 'tr-TR-Grant:MAI-Voice-2.1',
+    label: 'Grant HD (Erkek · Eğitsel TR)',
+    gender: 'male',
+    styleDescription: 'Eğitsel ve anlatıcı tonunda MAI-Voice-2.1 NeuralHD',
+    defaultRate: '0%',
+    defaultPitch: '0%',
+  },
+  'tr-TR-Harper:MAI-Voice-2.1': {
+    id: 'tr-TR-Harper:MAI-Voice-2.1',
+    label: 'Harper HD (Kadın · Anlatıcı TR)',
+    gender: 'female',
+    styleDescription: 'Sesli kitap ve akıcı anlatım tonunda MAI-Voice-2.1 NeuralHD',
+    defaultRate: '0%',
+    defaultPitch: '0%',
+  },
+  'en-US-Ava:DragonHDOmniLatestNeural': {
+    id: 'en-US-Ava:DragonHDOmniLatestNeural',
+    label: 'Ava DragonHD Omni (Kadın · Çok Dilli)',
+    gender: 'female',
+    styleDescription: 'İngilizce terimlerin sık geçtiği dersler için yüksek kaliteli DragonHD Omni ses',
+    defaultRate: '0%',
+    defaultPitch: '0%',
+  },
+  'en-US-Andrew:DragonHDOmniLatestNeural': {
+    id: 'en-US-Andrew:DragonHDOmniLatestNeural',
+    label: 'Andrew DragonHD Omni (Erkek · Çok Dilli)',
+    gender: 'male',
+    styleDescription: 'İngilizce terimlerin sık geçtiği dersler için yüksek kaliteli DragonHD Omni ses',
+    defaultRate: '0%',
+    defaultPitch: '0%',
+  },
+  'en-US-AvaMultilingualNeural': {
+    id: 'en-US-AvaMultilingualNeural',
+    label: 'Ava (Çok Dilli Kadın)',
+    gender: 'female',
+    styleDescription: 'İngilizce teknik terimlerin sık geçtiği dersler için akıcı çok dilli ses',
+    defaultRate: '-8%',
+    defaultPitch: '0%',
+  },
+  'en-US-AndrewMultilingualNeural': {
+    id: 'en-US-AndrewMultilingualNeural',
+    label: 'Andrew (Çok Dilli Erkek)',
+    gender: 'male',
+    styleDescription: 'İngilizce teknik terimlerin sık geçtiği dersler için doğal çok dilli ses',
+    defaultRate: '-8%',
     defaultPitch: '0%',
   },
 };
@@ -121,6 +186,7 @@ function renderSentenceToSsmlFragment(params: {
   sentence: string;
   isFirst: boolean;
   isLast: boolean;
+  isMultilingual: boolean;
   autoPauses: boolean;
   emphasisWords: string[];
   pendingBookmarks: SsmlBookmarkCue[];
@@ -131,6 +197,7 @@ function renderSentenceToSsmlFragment(params: {
   const {
     sentence,
     isFirst,
+    isMultilingual,
     autoPauses,
     emphasisWords,
     pendingBookmarks,
@@ -217,7 +284,19 @@ function renderSentenceToSsmlFragment(params: {
     const regex = new RegExp(`(^|\\s)(${escapeRegExp(cleanWord)})(?=$|[\\s.,;:!?])`, 'iu');
     const m = regex.exec(working);
     if (m && !m[2].includes('__SSML_TOK_')) {
-      const tok = pushToken(`<emphasis level="moderate">${escapeSsmlText(m[2])}</emphasis>`);
+      const innerTokens: { key: string; xml: string }[] = [];
+      const innerWorking = applyPronunciationRules({
+        text: m[2],
+        isMultilingual,
+        pushToken: (xml) => {
+          const key = `__SSML_INNER_${innerTokens.length}__`;
+          innerTokens.push({ key, xml });
+          return key;
+        },
+      });
+      let innerXml = escapeSsmlText(innerWorking);
+      for (const it of innerTokens) innerXml = innerXml.replace(it.key, it.xml);
+      const tok = pushToken(`<emphasis level="moderate">${innerXml}</emphasis>`);
       working =
         working.slice(0, m.index) +
         m[1] +
@@ -225,6 +304,13 @@ function renderSentenceToSsmlFragment(params: {
         working.slice(m.index + m[0].length);
     }
   }
+
+  // 3.5. Yabancı terim telaffuz kurallarını uygula (Emel/Ahmet: <sub alias>, Ava/Andrew: <lang>)
+  working = applyPronunciationRules({
+    text: working,
+    isMultilingual,
+    pushToken,
+  });
 
   // 4. Metni XML escape et ve token'ları geri koy
   let fragment = escapeSsmlText(working);
@@ -255,6 +341,14 @@ function renderSentenceToSsmlFragment(params: {
   return `${prefixPause}${fragment}${suffixPause}`;
 }
 
+function isHdVoice(voice: string): boolean {
+  return voice.includes(':');
+}
+
+function isMultilingualVoice(voice: string): boolean {
+  return /MultilingualNeural$/i.test(voice) || (/DragonHD/i.test(voice) && !voice.startsWith('tr-TR-'));
+}
+
 function wrapVoiceSsml(params: {
   innerXml: string;
   voice: AzureTurkishVoiceId;
@@ -263,16 +357,27 @@ function wrapVoiceSsml(params: {
   leadingSilenceMs: number;
   tailingSilenceMs: number;
 }): string {
-  const silence =
-    `<mstts:silence type="Leading-exact" value="${Math.max(0, Math.round(params.leadingSilenceMs))}ms"/>` +
-    `<mstts:silence type="Tailing-exact" value="${Math.max(0, Math.round(params.tailingSilenceMs))}ms"/>`;
+  // HD / MAI-Voice sesleri doğal duraklamalara sahiptir; <mstts:silence> eklenmez.
+  const silence = isHdVoice(params.voice)
+    ? ''
+    : `<mstts:silence type="Leading-exact" value="${Math.max(0, Math.round(params.leadingSilenceMs))}ms"/>` +
+      `<mstts:silence type="Tailing-exact" value="${Math.max(0, Math.round(params.tailingSilenceMs))}ms"/>`;
+  const useDefaultProsody = isHdVoice(params.voice) && params.rate === '0%' && params.pitch === '0%';
+  const prosodyBlock = useDefaultProsody
+    ? params.innerXml
+    : `<prosody rate="${escapeSsmlText(params.rate)}" pitch="${escapeSsmlText(params.pitch)}">` +
+      `${params.innerXml}` +
+      `</prosody>`;
+  // Çok dilli seslerde (Ava/Andrew vb.) Türkçe tarih ve özel isimlerin doğru okunması için
+  // <voice> içinde açıkça <lang xml:lang="tr-TR"> kullanılır.
+  const body = isMultilingualVoice(params.voice)
+    ? `<lang xml:lang="tr-TR">${prosodyBlock}</lang>`
+    : prosodyBlock;
   return (
     `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="tr-TR">` +
     `<voice name="${escapeSsmlText(params.voice)}">` +
     `${silence}` +
-    `<prosody rate="${escapeSsmlText(params.rate)}" pitch="${escapeSsmlText(params.pitch)}">` +
-    `${params.innerXml}` +
-    `</prosody>` +
+    `${body}` +
     `</voice>` +
     `</speak>`
   );
@@ -313,11 +418,13 @@ export function buildPedagogicalSsml(options: SsmlBuildOptions): SsmlBuildResult
     fragments.push(`<bookmark mark="${startMark}"/>`);
   }
 
+  const isMultilingual = isMultilingualVoice(voice);
   sentences.forEach((sentence, idx) => {
     const frag = renderSentenceToSsmlFragment({
       sentence,
       isFirst: idx === 0,
       isLast: idx === sentences.length - 1,
+      isMultilingual,
       autoPauses,
       emphasisWords: options.emphasisWords ?? [],
       pendingBookmarks,

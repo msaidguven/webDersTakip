@@ -13,19 +13,12 @@ export interface ResolvedTriggerWindow {
   found: boolean;
   startSec: number;
   endSec: number;
-  source: 'bookmark' | 'word-boundary' | 'sentence-match' | 'sync-cue' | 'time-sec' | 'scene-fallback' | 'fallback';
+  source: 'bookmark' | 'word-boundary' | 'sentence-match' | 'sync-cue' | 'time-sec' | 'scene-fallback' | 'fallback' | 'narration-estimate';
 }
 
-/**
- * Türkçe büyük/küçük harf (İ/i, I/ı) duyarlı ve noktalama işaretlerinden arındırılmış kelime normalizasyonu.
- */
-export function normalizeTurkishToken(text: string): string {
-  return (text || '')
-    .toLocaleLowerCase('tr-TR')
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+import { normalizeTurkishToken } from '../../tts/normalizeTurkishToken';
+
+export { normalizeTurkishToken };
 
 /**
  * WordTiming dizisi içinde tek kelime veya çok kelimeli bir ifadeyi ("düzgün yüzeylere" gibi)
@@ -81,7 +74,7 @@ export function findWordPhraseWindow(
 export function resolveTriggerWindow(
   trigger: SyncTrigger,
   audio?: SceneAudioAsset,
-  scene?: Pick<SceneDefinition, 'duration' | 'syncCues'>
+  scene?: Pick<SceneDefinition, 'duration' | 'syncCues' | 'narrationText'>
 ): ResolvedTriggerWindow {
   const defaultSpan = Math.max(0.15, trigger.durationSec ?? 0.65);
   const offset = trigger.offsetSec ?? 0;
@@ -133,8 +126,18 @@ export function resolveTriggerWindow(
       };
     }
 
-    // Word-phrase triggers need word boundaries. If a provider lacks them, expose a
-    // scene-wide fallback instead of pretending an estimated sentence match is exact.
+    // Without word boundaries, estimate the phrase start from its narration character position.
+    // Scale to the real audio duration when available, otherwise to the planned scene duration.
+    if (scene?.duration && scene.narrationText) {
+      const normalizedText = normalizeTurkishToken(scene.narrationText);
+      const normalizedPhrase = normalizeTurkishToken(trigger.wordPhrase);
+      const phraseAt = normalizedText.indexOf(normalizedPhrase);
+      if (phraseAt >= 0 && normalizedText.length > 0) {
+        const totalSec = audio?.durationSec && audio.durationSec > 0 ? audio.durationSec : scene.duration;
+        const startSec = Math.min(totalSec, (phraseAt / normalizedText.length) * totalSec + offset);
+        return { found: false, startSec, endSec: Math.min(totalSec, startSec + defaultSpan), source: 'narration-estimate' };
+      }
+    }
     if (scene?.duration) {
       return {
         found: false,
@@ -193,7 +196,7 @@ export function computeTriggerProgressAtSec(params: {
   currentSec: number;
   trigger: SyncTrigger;
   audio?: SceneAudioAsset;
-  scene?: Pick<SceneDefinition, 'duration' | 'syncCues'>;
+  scene?: Pick<SceneDefinition, 'duration' | 'syncCues' | 'narrationText'>;
   easing?: TriggerEasingKind;
 }): {
   progress: number;

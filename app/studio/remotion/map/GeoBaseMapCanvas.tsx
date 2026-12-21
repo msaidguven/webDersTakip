@@ -38,6 +38,7 @@ export interface GeoLayerVisibility {
 export interface GeoBaseMapStyle {
   oceanFill: string;
   landFill: string;
+  neighborFill?: string;
   landStroke: string;
   lakeFill: string;
   lakeStroke: string;
@@ -369,7 +370,7 @@ export const GeoBaseMapCanvas: React.FC<GeoBaseMapCanvasProps> = ({
             <path
               key={c.isoA3 + c.nameTr}
               d={c.d}
-              fill={c.isTurkey ? palette.landFill : '#E7E3D8'}
+              fill={c.isTurkey ? palette.landFill : (palette.neighborFill ?? '#E7E3D8')}
               fillRule="evenodd"
               stroke={vis.modernPoliticalBorders ? palette.landStroke : 'rgba(148,163,184,0.45)'}
               strokeWidth={c.isTurkey ? 1.8 : 1.0}
@@ -450,9 +451,9 @@ export const GeoBaseMapCanvas: React.FC<GeoBaseMapCanvasProps> = ({
               strokeWidth={1.0}
             />
           )}
-          {projectedGeometry.namedLakes.map((lk) => (
+          {projectedGeometry.namedLakes.map((lk, idx) => (
             <path
-              key={lk.nameTr}
+              key={`${lk.nameTr}-${idx}`}
               d={lk.d}
               fill={palette.lakeFill}
               stroke={palette.lakeStroke}

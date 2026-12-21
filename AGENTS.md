@@ -49,7 +49,7 @@ Her yeni görevde kod yazmaya başlamadan **önce** bağlamı buradan yükle:
    - **İlk 2 Saniye Testi:** Tarayıcı yenilendiğinde kaba/sıkışık tablo gibi değil, profesyonel eğitim uygulaması gibi görünmeli.
 6. **SQL Migration'larını Doğrudan Çalıştırma:** `supabase/migrations/` altında yeni/güncel SQL migration oluşturulduğunda kullanıcıya "SQL Editor'de çalıştır" diye bırakma; `.env` / `.env.local` içindeki `SUPABASE_ACCESS_TOKEN` ve `NEXT_PUBLIC_SUPABASE_URL` proje ref'i ile Supabase Management API (`POST https://api.supabase.com/v1/projects/{ref}/database/query`) üzerinden doğrudan çalıştır ve doğrula (gizli anahtarları asla loglama). Yalnızca `DROP TABLE`, toplu `DELETE`/`TRUNCATE` gibi geri dönüşsüz yıkıcı işlemlerde önce uyar.
 7. **AI Worker Aç/Kapa & Kota Koruma:** Etkileşimli ders üretimi geçici durdurulup açılırken `pg_cron` job'ları pasife alınmaz; yalnızca `app/src/lib/questionWorkerProfiles.ts` içindeki `secondary.interactiveLesson` bayrağı (`true`/`false`) değiştirilir (`app/src/lib/workerRuns.ts` kapalıyken slotları otomatik soru üretimine yönlendirir). 6 API key kotasının boşa dönmemesi her zaman kontrol edilir.
-8. **Push Kuralı ("push yap"):** Kullanıcı "push yap" dediğinde çalışma alanındaki tüm değişiklikleri (diğer oturumlardan kalanlar dahil) kontrol et; yarım kalan, hatalı, gizli anahtar sızıntısı veya video dosyası (`.mp4`, `.mov`, `.webm`, `.mkv`, `.avi` — asla commit/push edilmez) yoksa commit'leyip `origin/master` dalına push et. Sorun varsa push öncesi uyar. *(Not: Bir sonraki push öncesi `memory/2026-12-18-cloudflare-r2-ve-secret-manager.md` içindeki `APP_SECRETS_JSON` hatırlatmasını kullanıcıya bildir.)*
+8. **Push Kuralı ("push yap"):** Kullanıcı "push yap" dediğinde çalışma alanındaki tüm değişiklikleri (diğer oturumlardan kalanlar dahil) kontrol et; yarım kalan, hatalı, gizli anahtar sızıntısı veya video dosyası (`.mp4`, `.mov`, `.webm`, `.mkv`, `.avi` — asla commit/push edilmez) yoksa commit'leyip `origin/master` dalına push et. Sorun varsa push öncesi uyar. *(Not: Bir sonraki push öncesi `memory/2026-12-18-cloudflare-r2-ve-secret-manager.md` içindeki `APP_SECRETS_JSON` hatırlatmasını ve deploy sonrası `memory/2026-12-22-weekly-cache-refresh-tetikleme.md` içindeki `weekly-cache-refresh` tetikleme hatırlatmasını kullanıcıya bildir; tetiklenip doğrulandıktan sonra o dosyayı ve bu notu sil.)*
 9. **Özel İş Akışı Tetikleyicileri:**
    - `"soru hazırla: <kapsam>"` (veya sıradaki konunun soruları): `docs/manuel-soru-taslagi-promptu.md` akışını uygula, inceleme ölçütleriyle (`app/prompt/37-questions-review.md` veya Türkçe için `app/prompt/36-turkce-questions-review.md`) düzeltip `NODE_OPTIONS=--conditions=react-server npx tsx scripts/manual-question-draft.ts save <sectionId> <json> --publish` ile kaydet/yayınla.
    - `"SVG çiz: <kapsam>"`: `docs/svg-cizim-promptu.md` ve `scripts/svg-questions.ts` üzerinden çizip varsayılan olarak onay kuyruğuna (`is_active=false`) kaydet.
@@ -64,3 +64,17 @@ Her yeni görevde kod yazmaya başlamadan **önce** bağlamı buradan yükle:
 - **Önce Sadelik:** İstenenden fazla özellik, tek kullanımlık gereksiz soyutlama veya hayali senaryo hata yönetimi ekleme.
 - **Cerrahi Değişiklik:** Yalnızca gereken yere dokun; ilgisiz çalışan kodu refactor etme, mevcut stile uy, kendi bıraktığın kullanılmayan import/değişkenleri temizle.
 - **Doğrulama Odaklı Çalış:** Değişiklik sonrası mutlaka ilgili doğrulamayı (`npx tsc --noEmit`, `npm run lint` veya ilgili script/test) çalıştırıp sonucu gör.
+
+---
+
+### Video Sistemi Çalışma Kuralları
+
+Video sistemiyle ilgili herhangi bir inceleme, geliştirme, hata düzeltme, yeni özellik veya kod değişikliği yapmadan önce `docs/VIDEO_SYSTEM_RULES.md` dosyasını baştan sona oku.
+
+Bu dosyada belirtilen mimari, pedagojik kalite, görsel tasarım, seslendirme, senkronizasyon, canlı önizleme, mevcut sistemin korunması ve teknik çalışma kurallarına eksiksiz uy.
+
+Bu dosya, video sistemiyle ilgili tüm görevlerde bağlayıcı çalışma standardıdır.
+
+Dosya mevcut değilse kuralları tahmin ederek işlem yapma; kullanıcıya dosyanın bulunamadığını bildir.
+
+- **2 Aşamalı Hibrit Video JSON Akışı:** Kullanıcı yeni bir oturumda `"preview-..."` / `scenes[]` yapısında bir video sahne planı JSON'u yapıştırdığında bunu mevcut `app/studio/` hattına dokunmadan `app/src/video-preview/` altında özgün 16:9 SVG/2.5D animasyonlu sahnelere, `app/api/video-preview/tts` (Azure Speech) seslendirmesine ve `/video-onizleme/<slug>` canlı önizleme sayfasına dönüştür (MP4/WebM/FFmpeg render yapma). **Kalıcı zorunlu iki standart:** (1) Her yeni projede en başa `scene-00-giris-ve-hedefler` (`order: 0`) olarak ortak `LessonIntroScene.tsx` (`createLessonIntroScene`) ekle. (2) Yan yana/birlikte duran kartlarda `opacity: 0.2–0.35` soluk bekletme, tahmini `progress` aralıklarına bağlı parlama (halo `rect`), kalınlaşan çerçeve veya büyüme (`scale`) yapma; tüm kartlar baştan sona `opacity: 1`, sabit boyut (`scale(1)`) ve net çerçeveyle (`strokeWidth: 2.5–3`) kalsın *(düşünme sorularının cevap kartları hariç)*.

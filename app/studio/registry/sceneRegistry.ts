@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   CellStructureSceneConfigSchema,
+  ConceptFlowSceneConfigSchema,
   ElectricCircuitSceneConfigSchema,
   EquationSceneConfigSchema,
   ExperimentSceneConfigSchema,
@@ -1116,6 +1117,31 @@ const REGISTRY_ENTRIES: SceneRegistryEntry[] = [
   },
 
   // ─── ORTAK PEDAGOJİK ÇERÇEVE SAHNELERİ ──────────────────────────────────────
+  {
+    id: 'ConceptFlowScene',
+    label: 'Kavram Akış Diyagramı (v2 Ortak)',
+    description: 'Koyu belgesel temada soldan sağa 2-4 kutu, oklu bağlantı ve inline SVG ikonlarla kavram akışını gösterir.',
+    generation: 'library-v2',
+    implementationStatus: 'ready',
+    primaryDomain: 'general-pedagogy',
+    allowedDomains: [
+      'general-pedagogy',
+      'history',
+      'social-studies',
+      'science',
+      'mathematics',
+      'geography',
+      'informatics',
+      'turkish',
+    ],
+    pedagogicalRoles: ['core_concept', 'visual_explanation'],
+    isGenericFallback: false,
+    isTopicReusable: true,
+    requiresVerifiedGeoData: false,
+    underlyingEngines: ['DocumentaryShell', 'syncTimelineEngine'],
+    topicKeywords: ['akış', 'süreç', 'neden-sonuç', 'aşama', 'kavram akışı'],
+    configSchema: ConceptFlowSceneConfigSchema,
+  },
   {
     id: 'HookIntroScene',
     label: 'Merak Uyandıran Pedagojik Ders Girişi (v2 Ortak)',

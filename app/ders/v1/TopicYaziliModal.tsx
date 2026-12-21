@@ -416,18 +416,6 @@ export default function TopicYaziliModal({
                           <YaziliSvg svgContent={q.answerSvgContent} />
                         </div>
                       )}
-                      {q.keyTerms.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mr-1">
-                            Anahtar kavramlar:
-                          </span>
-                          {q.keyTerms.map((term, i) => (
-                            <span key={i} className="rounded-md border border-border bg-background px-2 py-0.5 text-xs font-medium">
-                              {term}
-                            </span>
-                          ))}
-                        </div>
-                      )}
                     </div>
                   </details>
                 </article>

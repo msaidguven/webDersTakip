@@ -23,7 +23,7 @@ interface CinematicCameraRigProps {
   transitionIn?: SceneTransitionType;
   transitionOut?: SceneTransitionType;
   accentColor?: string;
-  theme?: 'dark' | 'light' | 'balanced';
+  theme?: 'dark' | 'light' | 'balanced' | 'documentary' | 'legacy-dark' | 'legacy-light' | 'legacy-balanced';
   children: React.ReactNode;
 }
 

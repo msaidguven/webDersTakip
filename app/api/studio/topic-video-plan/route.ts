@@ -86,6 +86,35 @@ function validatePlan(raw: unknown, topicId: number, unit: string, sourceUrl: st
   return errors.length ? { errors } : { errors, project };
 }
 
+export async function GET(request: NextRequest) {
+  const auth = await requireStudioAdmin();
+  if (!auth.ok) return auth.response;
+  const topicIdParam = Number(request.nextUrl.searchParams.get('topicId'));
+  if (!Number.isInteger(topicIdParam) || topicIdParam <= 0) {
+    return NextResponse.json({ error: 'Geçerli topicId gerekli.' }, { status: 400 });
+  }
+  const supabase = createServiceClient();
+  const { data, error } = await supabase
+    .from('studio_video_projects')
+    .select('id, title, status, project_json, updated_at')
+    .eq('topic_id', topicIdParam)
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+  if (!data?.project_json) {
+    return NextResponse.json({ id: null, project: null });
+  }
+  return NextResponse.json({
+    id: data.id,
+    title: data.title,
+    status: data.status,
+    project: normalizeStudioProject(data.project_json as StudioProject),
+  });
+}
+
 export async function POST(request: NextRequest) {
   const auth = await requireStudioAdmin();
   if (!auth.ok) return auth.response;

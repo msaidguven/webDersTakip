@@ -1,5 +1,5 @@
 import { splitTurkishSentences } from '../engine/sceneGenerator';
-import { normalizeTurkishToken } from '../remotion/engine/syncTimelineEngine';
+import { normalizeTurkishToken } from './normalizeTurkishToken';
 import type {
   NormalizedBookmarkTiming,
   NormalizedSentenceTiming,

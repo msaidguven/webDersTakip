@@ -8,7 +8,7 @@
 import Link from "@/app/src/components/AppLink";
 import useSWR from 'swr';
 import { useState, useSyncExternalStore } from 'react';
-import { CalendarClock, ChevronRight, FileText, MessageSquareHeart, X } from 'lucide-react';
+import { CalendarClock, CalendarDays, ChevronRight, ClipboardList, FileText, MessageSquareHeart, Table2, X } from 'lucide-react';
 import { TeacherVerifiedBadge } from '@/app/src/components/teacher/TeacherVerifiedBadge';
 import { FeedbackSheet } from '@/app/src/components/feedback/FeedbackSheet';
 import { istanbulToday } from '@/app/src/lib/progressActivity';
@@ -41,9 +41,9 @@ type TeacherHomeSummary = {
 };
 
 const QUICK_LINKS = [
-  { href: '/yillik-plan', label: 'Yıllık plan' },
-  { href: '/ders-takip-cizelgesi', label: 'Ders takip çizelgesi' },
-  { href: '/yazili-sorulari', label: 'Yazılı soruları' },
+  { href: '/yillik-plan', label: 'Yıllık Plan', desc: 'Haftalık müfredat akışı', icon: CalendarDays },
+  { href: '/ders-takip-cizelgesi', label: 'Takip Çizelgesi', desc: 'Sınıf kazanım tablosu', icon: Table2 },
+  { href: '/yazili-sorulari', label: 'Yazılı Soruları', desc: 'Açık uçlu soru havuzu', icon: ClipboardList },
 ] as const;
 
 const fetchTeacherSummary = async (): Promise<TeacherHomeSummary> => {
@@ -115,11 +115,11 @@ export function TeacherHome({
           </h1>
           {isVerified && <div className="mt-2"><TeacherVerifiedBadge verified /></div>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
           <Link href="/ogretmen/paketler" className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold ${r.item} ${r.itemHover}`}>
             Soru Paketlerim
           </Link>
-          <Link href="/ogretmen/yazili" className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-5 text-sm font-bold ${r.btnNeon} ${r.btnText}`}>
+          <Link href="/ogretmen/yazili" className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 sm:px-5 text-sm font-bold ${r.btnNeon} ${r.btnText}`}>
             Yazılı hazırla <ChevronRight className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
           </Link>
         </div>
@@ -228,21 +228,45 @@ export function TeacherHome({
         </aside>
       )}
 
-      <nav aria-label="Hızlı bağlantılar" className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-sm text-muted-foreground">
-        {QUICK_LINKS.map(({ href, label }) => (
-          <Link key={href} href={href} className={`font-semibold transition-colors hover:text-default hover:underline ${r.accent}`}>
-            {label}
-          </Link>
-        ))}
-        <button
-          type="button"
-          onClick={() => setFeedbackOpen(true)}
-          className={`inline-flex items-center gap-1.5 font-semibold transition-colors hover:text-default hover:underline ${r.accent}`}
-        >
-          <MessageSquareHeart className="h-3.5 w-3.5" aria-hidden="true" />
-          Görüş / Öneri İlet
-        </button>
-      </nav>
+      <section aria-labelledby="hizli-erisim-baslik" className="flex flex-col gap-3">
+        <h2 id="hizli-erisim-baslik" className={`text-lg font-bold text-default ${r.display}`}>Hızlı Erişim</h2>
+        <nav aria-label="Hızlı erişim araçları" className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+          {QUICK_LINKS.map(({ href, label, desc, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              className={`group flex flex-col gap-2.5 rounded-2xl p-3.5 transition-transform hover:-translate-y-0.5 sm:p-4 ${r.item} ${r.itemHover}`}
+            >
+              <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${r.chipBox}`} aria-hidden="true">
+                <Icon className="h-5 w-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="flex items-center justify-between gap-1 text-sm font-bold text-default group-hover:text-[var(--neon)]">
+                  <span className="truncate">{label}</span>
+                  <ChevronRight className={`h-4 w-4 shrink-0 text-muted-foreground ${r.groupHoverAccent}`} aria-hidden="true" />
+                </span>
+                <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{desc}</span>
+              </span>
+            </Link>
+          ))}
+          <button
+            type="button"
+            onClick={() => setFeedbackOpen(true)}
+            className={`group flex flex-col items-start gap-2.5 rounded-2xl p-3.5 text-left transition-transform hover:-translate-y-0.5 sm:p-4 ${r.item} ${r.itemHover}`}
+          >
+            <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${r.chipBox}`} aria-hidden="true">
+              <MessageSquareHeart className="h-5 w-5" />
+            </span>
+            <span className="w-full min-w-0">
+              <span className="flex items-center justify-between gap-1 text-sm font-bold text-default group-hover:text-[var(--neon)]">
+                <span className="truncate">Görüş / Öneri</span>
+                <ChevronRight className={`h-4 w-4 shrink-0 text-muted-foreground ${r.groupHoverAccent}`} aria-hidden="true" />
+              </span>
+              <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">İstek veya hata bildir</span>
+            </span>
+          </button>
+        </nav>
+      </section>
 
       <FeedbackSheet
         open={feedbackOpen}

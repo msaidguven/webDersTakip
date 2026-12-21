@@ -2,6 +2,7 @@
 import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { SceneDefinition } from '../../types/scenePlan';
+import { formatProjectBadge, getLessonTheme } from '../theme/lessonTheme';
 
 interface DocumentaryShellProps {
   scene: SceneDefinition;
@@ -10,7 +11,7 @@ interface DocumentaryShellProps {
   chapterLabel: string;
   accentColor?: string;
   showTopHud?: boolean;
-  theme?: 'dark' | 'light' | 'balanced';
+  theme?: 'dark' | 'light' | 'balanced' | 'documentary' | 'legacy-dark' | 'legacy-light' | 'legacy-balanced';
   children: React.ReactNode;
 }
 
@@ -40,18 +41,19 @@ export const DocumentaryShell: React.FC<DocumentaryShellProps> = ({
 
   const overallProgress = ((chapterIndex - 1 + sceneProgress) / Math.max(1, totalChapters)) * 100;
 
-  const isLight = theme === 'light';
-  const isBalanced = theme === 'balanced';
+  const tokens = getLessonTheme(theme);
+  const isLight = theme !== 'dark' && theme !== 'legacy-dark';
+  const isBalanced = theme === 'balanced' || theme === 'legacy-balanced';
 
   return (
     <div
       style={{
         position: 'absolute',
         inset: 0,
-        fontFamily: 'Inter, "Segoe UI", system-ui, -apple-system, sans-serif',
-        color: isLight || isBalanced ? '#0F172A' : '#F8FAFC',
+        fontFamily: tokens.fontFamily,
+        color: tokens.text,
         overflow: 'hidden',
-        backgroundColor: isLight ? '#F7F6F2' : isBalanced ? '#E4EAF1' : '#040A18',
+        backgroundColor: tokens.background,
       }}
     >
       {/* Main cinematic stage */}
@@ -62,7 +64,7 @@ export const DocumentaryShell: React.FC<DocumentaryShellProps> = ({
         <div
           style={{
             position: 'absolute',
-            top: 28,
+            top: 32,
             left: 64,
             right: 64,
             display: 'flex',
@@ -73,7 +75,7 @@ export const DocumentaryShell: React.FC<DocumentaryShellProps> = ({
             zIndex: 30,
           }}
         >
-          <div
+          {chapterLabel ? <div
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -109,7 +111,7 @@ export const DocumentaryShell: React.FC<DocumentaryShellProps> = ({
             >
               {String(chapterIndex).padStart(2, '0')} / {String(totalChapters).padStart(2, '0')} · {chapterLabel}
             </span>
-          </div>
+          </div> : <div />}
 
           <div
             style={{
@@ -153,7 +155,9 @@ export const DocumentaryShell: React.FC<DocumentaryShellProps> = ({
                 color: isLight || isBalanced ? '#334155' : '#CBD5E1',
               }}
             >
-              {scene.overlays.badgeText || '6. Sınıf · Sosyal Bilgiler'}
+              {scene.projectGrade !== undefined && scene.projectSubject
+                ? formatProjectBadge(scene.projectGrade, scene.projectSubject)
+                : scene.overlays.badgeText || formatProjectBadge(6, 'Sosyal Bilgiler')}
             </span>
           </div>
         </div>

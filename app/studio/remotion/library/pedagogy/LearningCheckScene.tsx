@@ -5,6 +5,7 @@ import { PedagogicalFrameSceneConfig } from '../../../types/sceneLibraryModels';
 import { SceneDefinition } from '../../../types/scenePlan';
 import { computeTriggerProgressAtSec, useSceneSyncClock } from '../../engine';
 import { LibrarySceneFrame } from '../shared/LibrarySceneFrame';
+import { getLessonTheme } from '../../theme/lessonTheme';
 
 export interface LearningCheckSceneProps {
   scene: SceneDefinition;
@@ -21,7 +22,7 @@ export const LearningCheckScene: React.FC<LearningCheckSceneProps> = ({
   chapterIndex = 1,
   totalChapters = 1,
 }) => {
-  const { currentSec, sceneProgress } = useSceneSyncClock(scene);
+  const { currentSec, sceneProgress, frame } = useSceneSyncClock(scene);
 
   const config: PedagogicalFrameSceneConfig =
     scene.componentConfig?.kind === 'LearningCheckScene'
@@ -42,21 +43,28 @@ export const LearningCheckScene: React.FC<LearningCheckSceneProps> = ({
   });
   const revealed = revealProgress > 0.4;
   const options = config.keyTakeaways || [];
+  const theme = getLessonTheme(scene.lessonTheme || 'legacy-dark');
+  const activeIdx = options.reduce((latest, item, idx) => {
+    const progress = item.trigger
+      ? computeTriggerProgressAtSec({ currentSec, trigger: item.trigger, audio: scene.sceneAudio, scene }).progress
+      : interpolate(sceneProgress, [0.1 + idx * 0.12, 0.25 + idx * 0.12], [0, 1], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        });
+    return progress > 0.1 ? idx : latest;
+  }, -1);
+  if (frame === 0) console.info('[trigger-starts]', scene.id, options.map((item) => ({ item: item.title, startSec: item.trigger ? computeTriggerProgressAtSec({ currentSec: 0, trigger: item.trigger, audio: scene.sceneAudio, scene }).window.startSec : null })));
 
   return (
     <LibrarySceneFrame
       scene={scene}
       chapterIndex={chapterIndex}
       totalChapters={totalChapters}
-      chapterLabel="ÖĞRENME KONTROLÜ · PEKİŞTİRME"
+      chapterLabel=""
       accentColor="#F59E0B"
-      theme="dark"
-      eyebrow="DÜŞÜN VE KONTROL ET · FORMATİF DEĞERLENDİRME"
-      bottomBanner={
-        revealed
-          ? 'Doğru yanıt ve gerekçesi ekranda vurgulandı.'
-          : 'Kısa bir süre düşün; birazdan doğru cevabı birlikte inceleyeceğiz.'
-      }
+      theme={scene.lessonTheme || 'legacy-dark'}
+      eyebrow=""
+      bottomBanner={undefined}
     >
       <div
         style={{
@@ -73,14 +81,14 @@ export const LearningCheckScene: React.FC<LearningCheckSceneProps> = ({
       >
         <div
           style={{
-            background: '#0F172A',
-            border: '2.5px solid #F59E0B',
+            background: theme.surface,
+            border: `2.5px solid ${theme.accent}`,
             borderRadius: 24,
             padding: '28px 36px',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 13, fontWeight: 900, color: '#FBBF24', letterSpacing: '0.14em' }}>
+            <span style={{ fontSize: 13, fontWeight: 900, color: theme.accent, letterSpacing: '0.14em' }}>
               KONTROL SORUSU
             </span>
             <span
@@ -96,7 +104,7 @@ export const LearningCheckScene: React.FC<LearningCheckSceneProps> = ({
               {revealed ? 'ÇÖZÜM AÇIKLANDI' : 'DÜŞÜNME SÜRESİ'}
             </span>
           </div>
-          <div style={{ fontSize: 32, fontWeight: 900, color: '#F8FAFC', marginTop: 12, lineHeight: 1.35 }}>
+          <div style={{ fontSize: 32, fontWeight: 900, color: theme.text, marginTop: 12, lineHeight: 1.35 }}>
             {config.curiosityQuestion || scene.overlays.titleText}
           </div>
         </div>
@@ -126,9 +134,9 @@ export const LearningCheckScene: React.FC<LearningCheckSceneProps> = ({
               <div
                 key={opt.id}
                 style={{
-                  opacity: 0.35 + p * 0.65,
-                  background: highlightCorrect ? 'rgba(16, 185, 129, 0.2)' : '#0F172A',
-                  border: `2.5px solid ${highlightCorrect ? '#10B981' : '#334155'}`,
+                  opacity: idx < activeIdx ? 0.68 : idx === activeIdx ? 1 : Math.max(0.18, p * 0.35),
+                  background: highlightCorrect ? '#E8F5EC' : theme.surface,
+                  border: `2.5px solid ${highlightCorrect ? '#2F855A' : theme.border}`,
                   borderRadius: 18,
                   padding: '22px 26px',
                   display: 'flex',
@@ -137,7 +145,14 @@ export const LearningCheckScene: React.FC<LearningCheckSceneProps> = ({
                   gap: 14,
                 }}
               >
-                <span style={{ fontSize: 21, fontWeight: 800, color: '#F8FAFC', lineHeight: 1.4 }}>
+                <span
+                  style={{
+                    fontSize: 21,
+                    fontWeight: 800,
+                    color: highlightCorrect ? '#064E3B' : theme.text,
+                    lineHeight: 1.4,
+                  }}
+                >
                   {opt.title}
                 </span>
                 {highlightCorrect && (

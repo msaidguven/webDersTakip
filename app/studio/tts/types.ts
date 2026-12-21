@@ -8,7 +8,15 @@ import type {
 
 export type AzureTurkishVoiceId =
   | 'tr-TR-AhmetNeural'
-  | 'tr-TR-EmelNeural';
+  | 'tr-TR-EmelNeural'
+  | 'tr-TR-Elif:MAI-Voice-2.1'
+  | 'tr-TR-Aydin:MAI-Voice-2.1'
+  | 'tr-TR-Grant:MAI-Voice-2.1'
+  | 'tr-TR-Harper:MAI-Voice-2.1'
+  | 'en-US-Ava:DragonHDOmniLatestNeural'
+  | 'en-US-Andrew:DragonHDOmniLatestNeural'
+  | 'en-US-AvaMultilingualNeural'
+  | 'en-US-AndrewMultilingualNeural';
 
 export interface VoiceProfile {
   id: AzureTurkishVoiceId;

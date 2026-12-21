@@ -5,7 +5,7 @@ import { NARRATION_BUCKET, narrationAudioPath, narrationManifestPath } from './c
 import type { NarrationEngine } from './engine';
 import { estimateChunkStarts } from './timing';
 import { NARRATION_MANIFEST_VERSION, type NarrationManifest, type NarrationSection } from './types';
-import { downloadFromR2, isR2Configured, listR2Prefix } from '@/app/src/lib/r2Storage';
+import { downloadFromR2, isR2Configured, listR2Prefix, uploadToR2 } from '@/app/src/lib/r2Storage';
 
 // Bir konunun sesli anlatımını üretir — saatlik worker (app/api/narration/worker) ve elle çalıştırılan
 // betik (scripts/generate-narration.ts) aynı çekirdeği kullanır. Service-role istemci gerektirir.
@@ -137,10 +137,14 @@ export async function generateTopicNarration(
         const { mp3, duration } = await engine.synthesize(sc.speech);
         const durationMs = Math.round(duration * 1000);
         const path = narrationAudioPath(fileStem(hash, durationMs));
-        const { error: upErr } = await supabase.storage
-          .from(NARRATION_BUCKET)
-          .upload(path, mp3, { contentType: 'audio/mpeg', cacheControl: '31536000', upsert: false });
-        if (upErr) throw new Error(`Ses yüklenemedi: ${upErr.message}`);
+        if (isR2Configured()) {
+          await uploadToR2(`${NARRATION_BUCKET}/${path}`, mp3, 'audio/mpeg', 'public, max-age=31536000, immutable');
+        } else {
+          const { error: upErr } = await supabase.storage
+            .from(NARRATION_BUCKET)
+            .upload(path, mp3, { contentType: 'audio/mpeg', cacheControl: '31536000', upsert: false });
+          if (upErr) throw new Error(`Ses yüklenemedi: ${upErr.message}`);
+        }
         audio = { path, duration: durationMs / 1000 };
         made++;
         opts.onScreen?.({ duration: audio.duration, speech: sc.speech });
@@ -166,10 +170,15 @@ export async function generateTopicNarration(
     generatedAt: new Date().toISOString(),
     sections,
   };
-  const { error: mErr } = await supabase.storage
-    .from(NARRATION_BUCKET)
-    .upload(narrationManifestPath(topicId), JSON.stringify(manifest), { contentType: 'application/json', cacheControl: '60', upsert: true });
-  if (mErr) throw new Error(`Manifest yazılamadı: ${mErr.message}`);
+  const manifestJson = JSON.stringify(manifest);
+  if (isR2Configured()) {
+    await uploadToR2(`${NARRATION_BUCKET}/${narrationManifestPath(topicId)}`, manifestJson, 'application/json', 'public, max-age=60');
+  } else {
+    const { error: mErr } = await supabase.storage
+      .from(NARRATION_BUCKET)
+      .upload(narrationManifestPath(topicId), manifestJson, { contentType: 'application/json', cacheControl: '60', upsert: true });
+    if (mErr) throw new Error(`Manifest yazılamadı: ${mErr.message}`);
+  }
 
   const screenCount = sections.reduce((n, s) => n + s.screens.length, 0);
   const durationSeconds = Math.round(sections.reduce((n, s) => n + s.screens.reduce((m, sc) => m + sc.audio.duration, 0), 0) * 100) / 100;

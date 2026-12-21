@@ -11,6 +11,7 @@ import {
   SvgPathDraw,
   useSceneSyncClock,
 } from '../../engine';
+import { getLessonTheme } from '../../theme/lessonTheme';
 
 export interface HistoricalTimelineSceneProps {
   scene: SceneDefinition;
@@ -23,7 +24,8 @@ export const HistoricalTimelineScene: React.FC<HistoricalTimelineSceneProps> = (
   chapterIndex = 1,
   totalChapters = 1,
 }) => {
-  const { currentSec, sceneProgress } = useSceneSyncClock(scene);
+  const { currentSec, sceneProgress, frame } = useSceneSyncClock(scene);
+  const theme = getLessonTheme(scene.lessonTheme || 'legacy-light');
 
   const config: HistoricalTimelineSceneConfig =
     scene.componentConfig?.kind === 'HistoricalTimelineScene'
@@ -56,6 +58,7 @@ export const HistoricalTimelineScene: React.FC<HistoricalTimelineSceneProps> = (
         };
 
   const events = config.events.slice(0, 6);
+  if (frame === 0) console.info('[trigger-starts]', scene.id, events.map((ev) => ({ item: ev.title, startSec: ev.trigger ? computeTriggerProgressAtSec({ currentSec: 0, trigger: ev.trigger, audio: scene.sceneAudio, scene }).window.startSec : null })));
   const count = Math.max(2, events.length);
   const startX = 210;
   const endX = 1710;
@@ -88,9 +91,9 @@ export const HistoricalTimelineScene: React.FC<HistoricalTimelineSceneProps> = (
       scene={scene}
       chapterIndex={chapterIndex}
       totalChapters={totalChapters}
-      chapterLabel="TARİHSEL KRONOLOJİ VE NEDEN-SONUÇ AKIŞI"
+      chapterLabel=""
       accentColor="#B45309"
-      theme="light"
+      theme={scene.lessonTheme || 'legacy-light'}
     >
       <CinematicCameraRig
         camera={scene.camera}
@@ -100,7 +103,7 @@ export const HistoricalTimelineScene: React.FC<HistoricalTimelineSceneProps> = (
         transitionIn={scene.transitionIn || 'crossfade'}
         transitionOut={scene.transitionOut || 'crossfade'}
         accentColor="#B45309"
-        theme="light"
+        theme={scene.lessonTheme || 'legacy-light'}
       >
         <LayeredStageComposer
           scene={scene}
@@ -255,7 +258,7 @@ export const HistoricalTimelineScene: React.FC<HistoricalTimelineSceneProps> = (
                         margin: '6px 0 0',
                         fontSize: 42,
                         fontWeight: 900,
-                        color: '#0F172A',
+                          color: theme.text,
                       }}
                     >
                       {config.eraTitle}
@@ -289,8 +292,8 @@ export const HistoricalTimelineScene: React.FC<HistoricalTimelineSceneProps> = (
                           transform: `translateY(${(1 - cardProg) * (isTop ? -18 : 18)}px) scale(${isActive ? 1.03 : 1})`,
                           padding: '16px 20px',
                           borderRadius: 16,
-                          background: isActive ? '#FFFFFF' : 'rgba(255, 255, 255, 0.88)',
-                          border: isActive ? '2.5px solid #B45309' : '1.5px solid #E2D6C3',
+                          background: isActive ? theme.surface : theme.surfaceRaised,
+                          border: isActive ? `2.5px solid ${theme.accent}` : `1.5px solid ${theme.border}`,
                           boxShadow: isActive
                             ? '0 16px 36px rgba(180, 83, 9, 0.18)'
                             : '0 6px 18px rgba(15, 23, 42, 0.07)',
@@ -320,17 +323,6 @@ export const HistoricalTimelineScene: React.FC<HistoricalTimelineSceneProps> = (
                           }}
                         >
                           {ev.title}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 15,
-                            fontWeight: 600,
-                            color: '#334155',
-                            marginTop: 6,
-                            lineHeight: 1.4,
-                          }}
-                        >
-                          {ev.summary}
                         </div>
                       </div>
                     );
