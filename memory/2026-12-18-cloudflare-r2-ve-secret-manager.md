@@ -52,3 +52,9 @@
   - `topic-narration`: `39.423` toplam (`13.714` mevcut + **`25.709/25.709` yeni dosya aktarıldı**).
   - Doğrulama: `topic-narration/interactive-voice/71d009be2ced6894.mp3` hem R2 S3 hem `https://media.derstakip.net/` üzerinden **`200 OK`** (`audio/mpeg`, `36.864` byte).
 - **Sonraki adım:** `r2Storage.ts`, `generateTopicNarration.ts` ve `migrate-storage-to-r2.ts` değişiklikleri push/deploy edildiğinde AI worker tüm yeni sesleri doğrudan R2'ye yükleyecek. Supabase Storage temizliği yalnızca yeni deploy canlıda doğrulandıktan ve son kısa bir fark senkronizasyonu yapıldıktan sonra gerçekleştirilmeli.
+
+## 2026-12-22 Deploy Sonrası Kritik Kök Neden: `instrumentation.ts` Konumu
+- `92b6ebc` deploy sonrası `POST /api/cron/weekly-cache-refresh` hâlâ **`401 Yetkisiz`** döndü.
+- **Kesin kök neden:** `next.config.ts` ve `package.json` proje kökündeyken (`./`), `instrumentation.ts` yanlışlıkla App Router klasörünün içine (`app/instrumentation.ts`) konmuştu. Next.js 16 `app/instrumentation.ts` dosyasını **hiç çalıştırmadığı** için `APP_SECRETS_JSON` canlıda hiç yüklenmiyordu.
+- **Düzeltme:** `app/instrumentation.ts` kaldırıldı, kök dizine `./instrumentation.ts` oluşturuldu (BOM temizleme `.replace(/^\uFEFF/, '')` ve anahtar sayısı logu eklendi; `tsc` + `eslint` hatasız).
+- **Kalan adım:** Bu tek dosya düzeltmesi push/deploy edildikten sonra `POST /api/cron/weekly-cache-refresh` tekrar tetiklenip `weekly_podium_snapshots` (`2026-12-14`) ve canlı R2 yüklemeleri doğrulanmalı.
