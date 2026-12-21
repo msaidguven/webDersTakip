@@ -108,11 +108,15 @@ function buildQuestionBankResourceJsonLd(data: TopicTestPageData, questions: Qui
 
 export default async function QuestionBankPage({ params }: PageProps) {
   const { sinif, ders, unite, konu } = await params;
-  const data = await getTopicPageBaseData(sinif, ders, unite, konu);
+  const [data, unitData, gradeData, lessonData] = await Promise.all([
+    getTopicPageBaseData(sinif, ders, unite, konu),
+    getSoruBankasiUnitData(sinif, ders, unite),
+    getSoruBankasiGradeData(sinif),
+    getSoruBankasiLessonData(sinif, ders),
+  ]);
   if (!data) notFound();
 
   if (data.questionCount === 0) {
-    const unitData = await getSoruBankasiUnitData(sinif, ders, unite);
     return <EmptyTopicQuestionBank data={data} unitData={unitData} sinif={sinif} ders={ders} unite={unite} />;
   }
 
@@ -122,9 +126,7 @@ export default async function QuestionBankPage({ params }: PageProps) {
     getQuestionCommentCounts(questionIds),
     fetchTopicLoQuestionFilters(createAnonClient(), data.topicId, questionIds).catch(() => []),
   ]);
-  const unitData = await getSoruBankasiUnitData(sinif, ders, unite);
   const unitPath = unitData ? buildSoruBankasiUnitPath(unitData.gradeSlug, unitData.lessonSlug, unitData.unitSlug) : null;
-  const [gradeData, lessonData] = await Promise.all([getSoruBankasiGradeData(sinif), getSoruBankasiLessonData(sinif, ders)]);
 
   const intro = buildIntro(data, questions);
 

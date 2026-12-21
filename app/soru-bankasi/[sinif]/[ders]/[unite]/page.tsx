@@ -49,20 +49,20 @@ export async function generateStaticParams(): Promise<Params[]> {
 
 export default async function SoruBankasiUnitPage({ params }: { params: Promise<Params> }) {
   const { sinif, ders, unite } = await params;
-  const data = await getSoruBankasiUnitData(sinif, ders, unite);
+  const [data, lessonData, gradeData] = await Promise.all([
+    getSoruBankasiUnitData(sinif, ders, unite),
+    getSoruBankasiLessonData(sinif, ders),
+    getSoruBankasiGradeData(sinif),
+  ]);
   // Sorusu olmayan ünite yayında değil (link de verilmiyor); ISR'ı korumak için admin istisnası yok.
   if (!data || !data.hasQuestions) notFound();
 
   const gradePath = buildSoruBankasiGradePath(data.gradeSlug);
   const lessonPath = buildSoruBankasiLessonPath(data.gradeSlug, data.lessonSlug);
   const path = buildSoruBankasiUnitPath(data.gradeSlug, data.lessonSlug, data.unitSlug);
-  // Konu sayfasındaki ("Bu Sınıftaki Diğer Dersler") ile aynı iç linkleme deseni (2026-09-10
-  // kullanıcı talebi) — bu sayfada hiç alt/kardeş linkleri yoktu.
-  const lessonData = await getSoruBankasiLessonData(sinif, ders);
   // Sağ sütunda dersin TÜM üniteleri + sınıfın TÜM dersleri (2026-10-03, kullanıcı isteği):
   // içindekiler gibi, bulunulan yer vurgulu (bkz. SoruBankasiNavList).
   const lessonUnits = (lessonData?.units ?? []).filter((unit) => unit.questionCount > 0);
-  const gradeData = await getSoruBankasiGradeData(sinif);
 
   const totalQuestions = data.topics.reduce((n, t) => n + t.questionCount, 0);
 

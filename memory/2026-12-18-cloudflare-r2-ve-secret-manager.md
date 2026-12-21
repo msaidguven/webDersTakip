@@ -58,3 +58,9 @@
 - **Kesin kök neden:** `next.config.ts` ve `package.json` proje kökündeyken (`./`), `instrumentation.ts` yanlışlıkla App Router klasörünün içine (`app/instrumentation.ts`) konmuştu. Next.js 16 `app/instrumentation.ts` dosyasını **hiç çalıştırmadığı** için `APP_SECRETS_JSON` canlıda hiç yüklenmiyordu.
 - **Düzeltme:** `app/instrumentation.ts` kaldırıldı, kök dizine `./instrumentation.ts` oluşturuldu (BOM temizleme `.replace(/^\uFEFF/, '')` ve anahtar sayısı logu eklendi; `tsc` + `eslint` hatasız).
 - **Kalan adım:** Bu tek dosya düzeltmesi push/deploy edildikten sonra `POST /api/cron/weekly-cache-refresh` tekrar tetiklenip `weekly_podium_snapshots` (`2026-12-14`) ve canlı R2 yüklemeleri doğrulanmalı.
+
+## 2026-12-22 `ba6dc47` Deploy Doğrulaması & Secret Manager Temizliği
+- `ba6dc47` deploy sonrası `POST https://www.derstakip.net/api/cron/weekly-cache-refresh` → **`200 OK`** (`{"refreshed":true,"podiumSnapshot":{"weeksProcessed":1,"totalRows":36}}`). `weekly_cache_refresh_runs` (`id: 9`, `2026-12-21T22:48:59Z`) ve `weekly_podium_snapshots` (`week_start = '2026-12-14'`, 36 satır) doğrulandı.
+- `memory/2026-12-22-weekly-cache-refresh-tetikleme.md` silindi.
+- `ders-takip-507306` Secret Manager'dan eski **12 tekil secret silindi**. Yalnızca **`APP_SECRETS_JSON`** ve **`SUPABASE_SERVICE_KEY`** kaldı.
+- **Bekleyen tek adım:** Supabase Storage (`topic-pdfs`, `topic-narration`) yedekleri şimdilik korunuyor; AI worker'ın yeni sesleri doğrudan R2'ye yazdığı doğrulandıktan sonra yarın temizlenecek.

@@ -40,13 +40,14 @@ export async function generateStaticParams(): Promise<Params[]> {
 
 export default async function SoruBankasiLessonPage({ params }: { params: Promise<Params> }) {
   const { sinif, ders } = await params;
-  const data = await getSoruBankasiLessonData(sinif, ders);
+  const [data, gradeData] = await Promise.all([
+    getSoruBankasiLessonData(sinif, ders),
+    getSoruBankasiGradeData(sinif),
+  ]);
   if (!data) notFound();
 
   const gradePath = buildSoruBankasiGradePath(data.gradeSlug);
   const path = buildSoruBankasiLessonPath(data.gradeSlug, data.lessonSlug);
-
-  const gradeData = await getSoruBankasiGradeData(sinif);
   const topicCount = data.units.reduce((n, u) => n + u.topics.length, 0);
   const questionCount = data.units.reduce((n, u) => n + u.questionCount, 0);
   // Giriş metni yalnız soruları olan üniteleri anar; sorusuz olanlar sayfada "Yakında eklenecek".
