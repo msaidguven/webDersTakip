@@ -7,6 +7,7 @@ import { balooDisplayFont as display } from '@/app/src/lib/appFonts';
 import { MonitorPlay, Music, Volume2, VolumeX, X } from 'lucide-react';
 import { lessonSound, type LessonSfx } from '@/app/src/lib/interactiveLesson/sound';
 import { trackContentEvent } from '@/app/src/lib/contentUsage';
+import { getPublicStorageUrl } from '@/app/src/lib/r2PublicUrl';
 import { ttsText, voiceAudioPath, voiceKey, voiceManifestPath, VOICE_BUCKET } from '@/app/src/lib/interactiveLesson/guide';
 import type { HydratedLessonV2, HydratedV2Step } from '@/app/src/lib/interactiveLesson/typesV2';
 import RobotGuide, { type RobotMood } from '../RobotGuide';
@@ -72,7 +73,7 @@ function saveProgress(topicId: number, data: SavedV2) {
 }
 
 function voiceUrl(text: string): string {
-  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${voiceAudioPath(voiceKey(text))}`;
+  return getPublicStorageUrl(VOICE_BUCKET, voiceAudioPath(voiceKey(text)));
 }
 
 function initialStepText(step: HydratedV2Step): string {
@@ -166,7 +167,7 @@ export default function PlayerV2({
     trackContentEvent('interactive_open', lesson.topicId);
     const controller = new AbortController();
     fetch(
-      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${voiceManifestPath(lesson.topicId)}`,
+      getPublicStorageUrl(VOICE_BUCKET, voiceManifestPath(lesson.topicId)),
       { signal: controller.signal, cache: 'no-store' },
     )
       .then((r) => (r.ok ? r.json() : null))

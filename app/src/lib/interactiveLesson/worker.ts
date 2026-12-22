@@ -10,6 +10,7 @@ import { expireTag } from '@/app/src/lib/cacheInvalidation';
 import { revalidateTopicPage } from '@/app/src/lib/topicPageRevalidation';
 import { interactiveLessonTag } from './hydrate';
 import { VOICE_BUCKET, voiceManifestPath } from './guide';
+import { getPublicStorageUrl } from '@/app/src/lib/r2PublicUrl';
 
 // Etkileşimli ders worker adımı (v4 üretim şablonu; mevcut v3 oynatıcısıyla uyumlu).
 // Her çalışmada TEK iş:
@@ -50,7 +51,7 @@ export async function runInteractiveVoiceStep(
   // pending voice kaydı bulunmaz. Yine de öğrenciye açılmadan önce Azure ses manifestini tamamla.
   if (process.env.AZURE_SPEECH_KEY) {
     const referenceTopicId = 577;
-    const manifestUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${voiceManifestPath(referenceTopicId)}`;
+    const manifestUrl = getPublicStorageUrl(VOICE_BUCKET, voiceManifestPath(referenceTopicId));
     const manifestExists = await fetch(manifestUrl, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
     if (!manifestExists) {
       const label = `Etkileşimli ders · Konu ${referenceTopicId} (referans robot sesi)`;

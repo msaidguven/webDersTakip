@@ -17,6 +17,7 @@ import { createGeminiEngine } from '../app/src/lib/narration/geminiTts';
 import { generateTopicNarration, loadNarrationSource } from '../app/src/lib/narration/generateTopicNarration';
 import type { NarrationEngine } from '../app/src/lib/narration/engine';
 import { NARRATION_BUCKET, narrationManifestPath } from '../app/src/lib/narration/config';
+import { downloadFromR2, isR2Configured } from '../app/src/lib/r2Storage';
 import type { NarrationManifest } from '../app/src/lib/narration/types';
 
 function loadEnv(): Record<string, string> {
@@ -55,10 +56,17 @@ async function pickEngine(): Promise<NarrationEngine> {
 }
 
 async function existingAzureVoice(): Promise<string | null> {
-  const { data } = await supabase.storage.from(NARRATION_BUCKET).download(narrationManifestPath(topicId));
-  if (!data) return null;
+  let raw: string | null = null;
+  if (isR2Configured()) {
+    const buf = await downloadFromR2(`${NARRATION_BUCKET}/${narrationManifestPath(topicId)}`);
+    if (buf) raw = buf.toString('utf8');
+  } else {
+    const { data } = await supabase.storage.from(NARRATION_BUCKET).download(narrationManifestPath(topicId));
+    if (data) raw = await data.text();
+  }
+  if (!raw) return null;
   try {
-    const manifest = JSON.parse(await data.text()) as NarrationManifest;
+    const manifest = JSON.parse(raw) as NarrationManifest;
     return manifest.voice.provider === 'azure' ? manifest.voice.voice : null;
   } catch {
     return null;

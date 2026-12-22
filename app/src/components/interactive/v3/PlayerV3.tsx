@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import MathText from '@/app/src/components/MathText';
 import { trackContentEvent } from '@/app/src/lib/contentUsage';
+import { getPublicStorageUrl } from '@/app/src/lib/r2PublicUrl';
 import {
   GUIDE,
   ttsText,
@@ -331,7 +332,7 @@ function getVisualStepLabel(visual: V3TeachBeat['visual'] | undefined, stepIdx: 
 }
 
 function voiceUrl(text: string, profile?: string | null): string {
-  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${voiceAudioPath(voiceKey(text))}`;
+  const base = getPublicStorageUrl(VOICE_BUCKET, voiceAudioPath(voiceKey(text)));
   return profile ? `${base}?p=${encodeURIComponent(profile)}` : base;
 }
 
@@ -531,7 +532,7 @@ export default function PlayerV3({
     trackContentEvent('interactive_open', lesson.topicId);
     const controller = new AbortController();
     fetch(
-      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${voiceManifestPath(lesson.topicId)}`,
+      getPublicStorageUrl(VOICE_BUCKET, voiceManifestPath(lesson.topicId)),
       { signal: controller.signal, cache: 'no-store' },
     )
       .then((r) => (r.ok ? r.json() : null))

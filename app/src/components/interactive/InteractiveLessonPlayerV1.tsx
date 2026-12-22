@@ -21,6 +21,7 @@ import { useFullscreen } from '@/app/src/components/questionPlayer/QuestionPlaye
 import type { BlankQuestion, MultipleChoiceQuestion } from '@/app/src/lib/quizQuestionTypes';
 import { TERM_LINK, termSlug, type LessonTerm } from '@/app/src/lib/interactiveLesson/types';
 import { conceptsIn, linkConcepts } from '@/app/src/lib/interactiveLesson/conceptLinks';
+import { getPublicStorageUrl } from '@/app/src/lib/r2PublicUrl';
 import { GUIDE, narrativeParts, narrativeSpeech, praiseAt, ROBOT_NAME, stepIntro, ttsText, type NarrativePart, voiceAudioPath, voiceKey, voiceManifestPath, VOICE_BUCKET } from '@/app/src/lib/interactiveLesson/guide';
 import { lessonSound, type LessonSfx } from '@/app/src/lib/interactiveLesson/sound';
 import {
@@ -45,7 +46,7 @@ type Props = {
 };
 
 const newSeed = () => Math.random().toString(36).slice(2);
-const voiceUrl = (text: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${voiceAudioPath(voiceKey(text))}`;
+const voiceUrl = (text: string) => getPublicStorageUrl(VOICE_BUCKET, voiceAudioPath(voiceKey(text)));
 
 type ChoiceQuestion = MultipleChoiceQuestion | BlankQuestion;
 // Bölüm sonu ara ekranı adım listesine sanal adım olarak girer (her bölümden sonra; yanlışların tekrarı orada).
@@ -1736,7 +1737,7 @@ export default function InteractiveLessonPlayerV1({
         });
     }
     // Seslendirilmiş cümlelerin listesi (yoksa Atom yalnız yazıyla konuşur).
-    fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${voiceManifestPath(topicId)}`, { signal: controller.signal, cache: 'no-store' })
+    fetch(getPublicStorageUrl(VOICE_BUCKET, voiceManifestPath(topicId)), { signal: controller.signal, cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((m: { keys?: string[] } | null) => setVoiced(new Set(m?.keys ?? [])))
       .catch(() => setVoiced(new Set()));

@@ -64,3 +64,8 @@ env:
     value: https://media.derstakip.net
     availability:
       - RUNTIME
+  - variable: NEXT_PUBLIC_R2_PUBLIC_BASE_URL
+    value: https://media.derstakip.net
+    availability:
+      - BUILD
+      - RUNTIME
