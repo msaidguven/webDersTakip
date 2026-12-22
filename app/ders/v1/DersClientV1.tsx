@@ -51,6 +51,9 @@ import SlidePlayer from '@/app/src/components/SlidePlayer';
 import type { SlideDeck } from '@/app/src/lib/topicSlideDeck';
 import { resolveTopicSimulation } from '@/app/src/lib/topicSimulations';
 import { findTopicVideoPreview } from '@/app/src/video-preview/topicVideoRegistry';
+import TopicVideoInlinePlayer from '@/app/src/video-preview/components/TopicVideoInlinePlayer';
+import { findTopicSlidePreview } from '@/app/src/slide-preview/topicSlideRegistry';
+const CustomSlideDeckPlayer = dynamic(() => import('@/app/src/slide-preview/components/CustomSlideDeckPlayer'), { ssr: false });
 import UnitDiscussion from '@/app/src/components/UnitDiscussion';
 import QuizWithAsk from '@/app/src/components/QuizWithAsk';
 import { useAuth } from '@/app/src/context/AuthContext';
@@ -105,16 +108,12 @@ const InteractiveLessonPlayer = dynamic(() => import('@/app/src/components/inter
 const GuestTopicTest = dynamic(() => import('@/app/src/components/questionPlayer/GuestTopicTest'), { ssr: false });
 const SimulationModal = dynamic(() => import('@/app/src/components/SimulationModal'), { ssr: false });
 const TopicYaziliModal = dynamic(() => import('./TopicYaziliModal'), { ssr: false });
-const TopicVideoPreviewModal = dynamic(
-  () => import('@/app/src/video-preview/components/TopicVideoPreviewModal'),
-  { ssr: false }
-);
 
 
 const NO_SECTIONS: NonNullable<Content['sections']> = [];
 
 // Sayfanın okuma blokları — içindekilerde hangisinde olunduğunu vurgulamak için.
-type StepId = 'kavramlar' | 'bolumler' | 'ozet';
+type StepId = 'video' | 'kavramlar' | 'bolumler' | 'ozet';
 
 type OutcomeGroup = {
   key: string;
@@ -308,7 +307,7 @@ function cx(...names: (string | false | null | undefined)[]) {
 
 type Tool = {
   key: string;
-  group: 'learn' | 'utility';
+  group: 'learn' | 'practice' | 'utility';
   featured?: boolean;
   label: string;
   hint: string;
@@ -392,9 +391,10 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
   // içerik bölümü olan konuda görünür (deste bölümlerden türetiliyor, bkz. topicSlideDeck.ts).
   const [slideDeck, setSlideDeck] = useState<SlideDeck | null>(null);
   const [slidesExpanded, setSlidesExpanded] = useState(false);
+  const [customSlidesOpen, setCustomSlidesOpen] = useState(false);
   const [slidesState, setSlidesState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [narrationOpen, setNarrationOpen] = useState(false);
-  const [videoPreviewOpen, setVideoPreviewOpen] = useState(false);
+  const [videoPlaySignal, setVideoPlaySignal] = useState(0);
   const [interactiveOpen, setInteractiveOpen] = useState(false);
   const [simOpen, setSimOpen] = useState(false);
   const [yaziliOpen, setYaziliOpen] = useState(false);
@@ -402,6 +402,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
   const topicId = topic?.id;
   const currentTopicPath = topic?.slug ? buildTopicHref(gradeSlug, lessonSlug, unitSlug, topic.slug) : null;
   const topicVideoPreview = useMemo(() => findTopicVideoPreview(currentTopicPath), [currentTopicPath]);
+  const topicSlidePreview = useMemo(() => findTopicSlidePreview(currentTopicPath), [currentTopicPath]);
   const topicSimulation = useMemo(
     () => (topic ? resolveTopicSimulation({ topicId: Number(topic.id), topicTitle: topic.title, eyebrowText: `${gradeName} · ${lessonName}` }) : null),
     [topic, gradeName, lessonName],
@@ -444,7 +445,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
       setSavingTopic(false);
     }
   };
-  const openSlides = async () => {
+  const openStandardSlides = async () => {
     if (slideDeck) return setSlidesExpanded(true);
     if (topicId == null || slidesState === 'loading') return;
     setSlidesState('loading');
@@ -458,6 +459,13 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
     } catch {
       setSlidesState('error');
     }
+  };
+  const openSlides = async () => {
+    if (topicSlidePreview) {
+      setCustomSlidesOpen(true);
+      return;
+    }
+    await openStandardSlides();
   };
 
   // ---- Admin araçları ----
@@ -525,6 +533,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [heroZoomed, setHeroZoomed] = useState(false);
   useDismissOnBack(slidesExpanded && Boolean(slideDeck), () => setSlidesExpanded(false));
+  useDismissOnBack(customSlidesOpen, () => setCustomSlidesOpen(false));
   useDismissOnBack(Boolean(topicTest.testData), topicTest.closeTest);
   useDismissOnBack(Boolean(topicTest.error), topicTest.closeTest);
   useDismissOnBack(switcherOpen, () => setSwitcherOpen(false));
@@ -556,7 +565,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
     let frame = 0;
     const update = () => {
       frame = 0;
-      setShowToTop(window.scrollY > window.innerHeight * 1.5);
+      setShowToTop(window.scrollY > 360);
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
       const ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
       setReadProgress(ratio);
@@ -643,11 +652,34 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
 
   // Tüm araçlar tek listede: masaüstünde Çalışma Paneli'nde, mobilde Araçlar çekmecesinde pedagojik 2 grupta.
   const tools: Tool[] = [
+    ...(studioVideos.map((v, idx) => ({
+      key: `video-${v.id}`,
+      group: 'learn' as const,
+      featured: true,
+      label: studioVideos.length > 1 ? `Video ders · Bölüm ${idx + 1}` : 'Video ders',
+      hint: v.durationSec ? `${Math.max(1, Math.round(v.durationSec / 60))} dk video` : 'Video ders',
+      icon: <Video size={18} aria-hidden="true" />,
+      href: `/studio/izle/${v.id}`,
+    }))),
+    topicVideoPreview && {
+      key: 'video-preview',
+      group: 'learn' as const,
+      featured: true,
+      label: 'Video ders',
+      hint: `${Math.max(1, Math.round(topicVideoPreview.durationSec / 60))} dk · Etkileşimli`,
+      icon: <Video size={18} aria-hidden="true" />,
+      onClick: () => {
+        scrollTo('video-ders');
+        setVideoPlaySignal((n) => n + 1);
+      },
+    },
+    studioVideos.length === 0 && !topicVideoPreview && hasNarration && { key: 'listen', group: 'learn', label: 'Sesli anlatım', hint: 'Video / ses', icon: <Headphones size={18} aria-hidden="true" />, onClick: () => setNarrationOpen(true) },
+    sections.length > 0 && { key: 'slides', group: 'learn', label: topicSlidePreview ? 'Etkileşimli slaytlar' : 'Slaytlar', hint: topicSlidePreview ? `${topicSlidePreview.slideCount} görsel slayt` : slidesState === 'loading' ? 'Yükleniyor…' : slidesState === 'error' ? 'Açılamadı, tekrar dene' : slideDeck ? `${slideDeck.slides.length} slayt` : 'Tam ekran sunum', icon: <Presentation size={18} aria-hidden="true" />, onClick: () => void openSlides(), disabled: slidesState === 'loading' },
     canOpenInteractive && {
       key: 'interactive',
-      group: 'learn',
+      group: 'practice',
       featured: true,
-      label: 'Etkileşimli derse başla',
+      label: 'Etkileşimli ders',
       hint: isAdminInteractivePreview ? 'Admin önizleme (sessiz)' : 'Oyunla öğren',
       icon: <Gamepad2 size={18} aria-hidden="true" />,
       onClick: () => {
@@ -658,51 +690,36 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
     },
     topicSimulation && {
       key: 'simulation',
-      group: 'learn',
+      group: 'practice',
       label: topicSimulation.title,
       hint: topicSimulation.subtitle,
       icon: <MonitorPlay size={18} aria-hidden="true" />,
       onClick: () => setSimOpen(true),
     },
-    ...(studioVideos.map((v, idx) => ({
-      key: `video-${v.id}`,
-      group: 'learn' as const,
-      label: studioVideos.length > 1 ? `Video ders · Bölüm ${idx + 1}` : 'Video ders',
-      hint: v.durationSec ? `${Math.max(1, Math.round(v.durationSec / 60))} dk video` : 'Video ders',
-      icon: <Video size={18} aria-hidden="true" />,
-      href: `/studio/izle/${v.id}`,
-    }))),
-    topicVideoPreview && {
-      key: 'video-preview',
-      group: 'learn' as const,
-      label: 'Video ders',
-      hint: `${Math.max(1, Math.round(topicVideoPreview.durationSec / 60))} dk · Etkileşimli`,
-      icon: <Video size={18} aria-hidden="true" />,
-      onClick: () => setVideoPreviewOpen(true),
-    },
-    studioVideos.length === 0 && !topicVideoPreview && hasNarration && { key: 'listen', group: 'learn', label: 'Sesli anlatım', hint: 'Video / ses', icon: <Headphones size={18} aria-hidden="true" />, onClick: () => setNarrationOpen(true) },
-    sections.length > 0 && { key: 'slides', group: 'learn', label: 'Slaytlar', hint: slidesState === 'loading' ? 'Yükleniyor…' : slidesState === 'error' ? 'Açılamadı, tekrar dene' : slideDeck ? `${slideDeck.slides.length} slayt` : 'Tam ekran sunum', icon: <Presentation size={18} aria-hidden="true" />, onClick: () => void openSlides(), disabled: slidesState === 'loading' },
-    hasTest && { key: 'test', group: 'learn', label: 'Kavrama testi', hint: testSize ? `${testSize} soru` : 'Test', icon: <ListChecks size={18} aria-hidden="true" />, onClick: startTest, disabled: topicTest.loading },
-    topicYaziliMeta && topicYaziliMeta.classicalCount > 0 && { key: 'yazili', group: 'learn', label: 'Örnek yazılı soruları', hint: `${topicYaziliMeta.classicalCount} soru`, icon: <FileText size={18} aria-hidden="true" />, onClick: () => setYaziliOpen(true) },
-    unitQuestionsHref && { key: 'bank', group: 'learn', label: 'Ünite soruları', hint: `${unit?.test_question_count ?? 0} soru`, icon: <Library size={18} aria-hidden="true" />, href: unitQuestionsHref },
-    { key: 'save-topic', group: 'utility', label: isTopicSaved ? 'Notlarda kayıtlı' : 'Konuyu kaydet', hint: isTopicSaved ? 'Kaldırmak için tıkla' : 'Ders notlarıma ekle', icon: <Bookmark size={18} className={isTopicSaved ? 'fill-current' : undefined} aria-hidden="true" />, onClick: () => void toggleSaveTopic(), disabled: savingTopic },
-    unit && { key: 'discuss', group: 'utility', label: 'Yorumlar', hint: 'Sor, tartış', icon: <MessageCircle size={18} aria-hidden="true" />, onClick: () => scrollTo('konu-tartisma') },
-    { key: 'pdf', group: 'utility', label: 'PDF indir', hint: 'Yazdır, sakla', icon: <Download size={18} aria-hidden="true" />, href: user ? `/api/topic-pdf/${topic.id}` : undefined, external: true, onClick: user ? undefined : () => setPdfGateOpen(true) },
-    { key: 'share', group: 'utility', label: shareCopied ? 'Kopyalandı' : 'Paylaş', hint: 'Bağlantı', icon: <Share2 size={18} aria-hidden="true" />, onClick: () => void share() },
+    hasTest && { key: 'test', group: 'practice', label: 'Kavrama testi', hint: testSize ? `${testSize} soru` : 'Test', icon: <ListChecks size={18} aria-hidden="true" />, onClick: startTest, disabled: topicTest.loading },
+    topicYaziliMeta && topicYaziliMeta.classicalCount > 0 && { key: 'yazili', group: 'practice', label: 'Örnek yazılı soruları', hint: `${topicYaziliMeta.classicalCount} soru`, icon: <FileText size={18} aria-hidden="true" />, onClick: () => setYaziliOpen(true) },
+    unitQuestionsHref && { key: 'bank', group: 'practice', label: 'Ünite soruları', hint: `${unit?.test_question_count ?? 0} soru`, icon: <Library size={18} aria-hidden="true" />, href: unitQuestionsHref },
+    { key: 'save-topic', group: 'utility', label: isTopicSaved ? 'Kayıtlı' : 'Kaydet', hint: isTopicSaved ? 'Kaldırmak için tıkla' : 'Ders notlarıma ekle', icon: <Bookmark size={16} className={isTopicSaved ? 'fill-current' : undefined} aria-hidden="true" />, onClick: () => void toggleSaveTopic(), disabled: savingTopic },
+    unit && { key: 'discuss', group: 'utility', label: 'Yorumlar', hint: 'Sor, tartış', icon: <MessageCircle size={16} aria-hidden="true" />, onClick: () => scrollTo('konu-tartisma') },
+    { key: 'pdf', group: 'utility', label: 'PDF indir', hint: 'Çevrimdışı sakla', icon: <Download size={16} aria-hidden="true" />, href: user ? `/api/topic-pdf/${topic.id}` : undefined, external: true, onClick: user ? undefined : () => setPdfGateOpen(true) },
+    { key: 'share', group: 'utility', label: shareCopied ? 'Kopyalandı' : 'Paylaş', hint: 'Bağlantı', icon: <Share2 size={16} aria-hidden="true" />, onClick: () => void share() },
   ].filter(Boolean) as Tool[];
   const learnTools = tools.filter((t) => t.group === 'learn');
+  const practiceTools = tools.filter((t) => t.group === 'practice');
+  const learnAndPracticeTools = [...learnTools, ...practiceTools];
   const utilityTools = tools.filter((t) => t.group === 'utility');
 
   const renderTool = (t: Tool) => {
+    const cls = cx(s.tool, t.featured && s.toolFeatured);
     const body = (
       <>
         <span className={s.toolIcon}>{t.icon}</span>
         <span className={s.toolText}><b>{t.label}</b><small>{t.hint}</small></span>
       </>
     );
-    if (t.href && t.external) return <a key={t.key} href={t.href} rel="nofollow" className={s.tool}>{body}</a>;
-    if (t.href) return <Link key={t.key} href={t.href} className={s.tool}>{body}</Link>;
-    return <button key={t.key} type="button" className={s.tool} onClick={t.onClick} disabled={t.disabled}>{body}</button>;
+    if (t.href && t.external) return <a key={t.key} href={t.href} rel="nofollow" className={cls}>{body}</a>;
+    if (t.href) return <Link key={t.key} href={t.href} className={cls}>{body}</Link>;
+    return <button key={t.key} type="button" className={cls} onClick={t.onClick} disabled={t.disabled}>{body}</button>;
   };
 
   return (
@@ -944,11 +961,19 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
         <div className={s.layout}>
           {/* ÇALIŞMA PANELİ (masaüstü, sabit) — içerik/başlık yoksa boş İçindekiler kutusu çizilmez. */}
           <aside className={s.panel} aria-label="Çalışma paneli">
-            {(highlights.length > 0 || sections.length > 0 || hasSummary) && (
+            {(topicVideoPreview || highlights.length > 0 || sections.length > 0 || hasSummary) && (
               <div className={s.panelCard}>
                 {/* Mini içindekiler (2026-10-23): öğrenme yolu, okundu halkası ve ✓ işaretleri kaldırıldı. */}
                 <p className={s.panelLabel}>İçindekiler</p>
                 <ol className={s.toc}>
+                  {topicVideoPreview && (
+                    <li>
+                      <a href="#video-ders" className={cx(s.tocLink, activeStep === 'video' && s.tocActive)} aria-current={activeStep === 'video' ? 'location' : undefined}>
+                        <span className={s.tocNo} aria-hidden="true" />
+                        <span>Video ders</span>
+                      </a>
+                    </li>
+                  )}
                   {highlights.length > 0 && (
                     <li>
                       <a href="#kavramlar" className={cx(s.tocLink, activeStep === 'kavramlar' && s.tocActive)} aria-current={activeStep === 'kavramlar' ? 'location' : undefined}>
@@ -983,6 +1008,18 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
           </aside>
 
           <main className={s.main} ref={mainContentRef}>
+            {/* YouTube tarzı gömülü video ders */}
+            {topicVideoPreview && (
+              <section className={s.block} id="video-ders" data-step="video">
+                <TopicVideoInlinePlayer
+                  meta={topicVideoPreview}
+                  gradeName={gradeName}
+                  lessonName={lessonName}
+                  playSignal={videoPlaySignal}
+                />
+              </section>
+            )}
+
             {/* Kavramlar */}
             {highlights.length > 0 && (
               <section className={s.block} id="kavramlar" data-step="kavramlar">
@@ -1307,11 +1344,49 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
           <aside className={s.rail} aria-label="Konu araçları">
             <div className={s.railCard}>
               <div className={s.railHead}>
-                <p className={s.railLabel}>Hızlı erişim</p>
-                <h2 className={s.railTitle}>Konu araçları</h2>
-                <p className={s.railSub}>Dinle, tekrar et, kendini dene.</p>
+                <h2 className={s.railTitle}>Konu Araçları</h2>
+                <p className={s.railSub}>Öğren, pekiştir, kaydet</p>
               </div>
-              <div className={s.railTools}>{tools.map(renderTool)}</div>
+              <div className={s.railGroups}>
+                {learnTools.length > 0 && (
+                  <div className={s.railGroup}>
+                    <p className={s.railGroupLabel}>ÖĞREN</p>
+                    <div className={s.railTools}>{learnTools.map(renderTool)}</div>
+                  </div>
+                )}
+                {practiceTools.length > 0 && (
+                  <div className={s.railGroup}>
+                    <p className={s.railGroupLabel}>PEKİŞTİR</p>
+                    <div className={s.railTools}>{practiceTools.map(renderTool)}</div>
+                  </div>
+                )}
+                {utilityTools.length > 0 && (
+                  <div className={s.railGroup}>
+                    <p className={s.railGroupLabel}>KAYDET VE PAYLAŞ</p>
+                    <div className={s.railUtilityGrid}>
+                      {utilityTools.map((t) => {
+                        const inner = (
+                          <>
+                            {t.icon}
+                            <span>{t.label}</span>
+                          </>
+                        );
+                        if (t.href && t.external) {
+                          return <a key={t.key} href={t.href} rel="nofollow" className={s.railUtilBtn} title={t.hint}>{inner}</a>;
+                        }
+                        if (t.href) {
+                          return <Link key={t.key} href={t.href} className={s.railUtilBtn} title={t.hint}>{inner}</Link>;
+                        }
+                        return (
+                          <button key={t.key} type="button" className={s.railUtilBtn} onClick={t.onClick} disabled={t.disabled} title={t.hint}>
+                            {inner}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </aside>
         </div>
@@ -1493,11 +1568,11 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
                   </div>
                 </div>
                 <div className={s.toolsPopoverBody}>
-                  {learnTools.length > 0 && (
+                  {learnAndPracticeTools.length > 0 && (
                     <div className={s.toolsGroup}>
                       <p className={s.toolsGroupLabel}>Öğren ve pekiştir</p>
                       <div className={s.toolsLearnList}>
-                        {learnTools.map((tool) => {
+                        {learnAndPracticeTools.map((tool) => {
                           const row = (
                             <>
                               <span className={cx(s.toolsPopIcon, tool.featured && s.toolsPopIconFeatured)}>{tool.icon}</span>
@@ -1619,6 +1694,21 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
         </div>,
         document.body
       )}
+      {customSlidesOpen && topicSlidePreview && createPortal(
+        <CustomSlideDeckPlayer
+          meta={topicSlidePreview}
+          onClose={() => setCustomSlidesOpen(false)}
+          onSwitchToStandard={() => {
+            setCustomSlidesOpen(false);
+            void openStandardSlides();
+          }}
+          onStartTest={hasTest ? () => {
+            setCustomSlidesOpen(false);
+            startTest();
+          } : undefined}
+        />,
+        document.body
+      )}
       {slidesExpanded && slideDeck && createPortal(
         <SlidePlayer
           deck={slideDeck}
@@ -1661,10 +1751,6 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
       )}
       {narrationOpen && hasNarration && createPortal(
         <NarrationPlayer topicId={Number(topic.id)} onClose={() => setNarrationOpen(false)} />,
-        document.body
-      )}
-      {videoPreviewOpen && topicVideoPreview && createPortal(
-        <TopicVideoPreviewModal meta={topicVideoPreview} onClose={() => setVideoPreviewOpen(false)} />,
         document.body
       )}
       {guestTestOpen && unit && createPortal(

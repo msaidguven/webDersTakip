@@ -70,51 +70,59 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Geçersiz istek' }, { status: 400 });
   }
 
-  const svgQuestionInstructions = await readFile(path.join(process.cwd(), 'app', 'prompt', '_svg-question-fragment.md'), 'utf8');
-  // Klasik soru şablonlarının 4'ü de (içerik/NotebookLM × alt başlık/konu geneli) aynı
-  // çıktı şeması + kalite kurallarını (kısa cevap vb.) paylaşıyor — kaynak (ders notu mu
-  // kitap mı) sadece kendi bağlam/giriş metinlerinde farklılaşıyor, kurallar tek yerden.
-  const classicalQuestionRules = await readFile(path.join(process.cwd(), 'app', 'prompt', '_classical-question-rules.md'), 'utf8');
-  // Konu anlatımı üreten 7 şablonun (kitaplı/kitapsız × tek alt başlık/konu geneli, artı tek
-  // alt başlık yeniden üretme akışları) hepsi aynı explanation_markdown + activity_prompt/
-  // example ikilisini paylaşıyor — tek yerden değişsin diye ortak parçaya taşındı.
-  const explanationNotebookRules = await readFile(path.join(process.cwd(), 'app', 'prompt', '_explanation-notebook-rules.md'), 'utf8');
-  // Konu sonunda TEK SEFER üretilen summary_markdown/discussion_prompt_markdown kuralları —
-  // SADECE 4 tam-konu şablonunda (plan/full/full_from_synthesis/content_refresh_*) kullanılır;
-  // tek alt başlık üreten şablonlara (02/09/22) bilerek EKLENMEZ, aksi halde AI o şablonlarda
-  // da konu geneline ait alanlar üretmeye çalışıp şemayla çelişen bir JSON döndürebilir
-  // (kullanıcının 2026-09-17 bulduğu tutarsızlık: tek alt başlık akışları eski notebook_markdown
-  // şemasında kalmıştı, ayrıca aynı ortak parçadan summary/discussion kuralı da sızıyordu).
-  const topicSummaryDiscussionRules = await readFile(path.join(process.cwd(), 'app', 'prompt', '_topic-summary-discussion-rules.md'), 'utf8');
-  const topicHighlightsRules = await readFile(path.join(process.cwd(), 'app', 'prompt', '_topic-highlights-rules.md'), 'utf8').catch(() => '');
+  const needsSvgFragment = isQuestionType || isNotebookQuestionType || (isTopicLevelType && type !== 'cover_image' && type !== 'highlights' && type !== 'review_summary_backfill');
+  const needsClassicalRules = type === 'classical_questions' || type === 'classical_questions_notebooklm' || type === 'topic_questions_classical' || type === 'topic_questions_classical_notebooklm' || type === 'topic_questions_classical_from_synthesis';
+  const needsExplanationRules = type === 'plan' || type === 'full' || type === 'full_from_synthesis' || type === 'content_refresh_notebooklm' || type === 'content_refresh_from_synthesis' || type === 'section' || type === 'section_notebooklm' || type === 'section_from_synthesis';
+  const needsSummaryDiscussionRules = type === 'plan' || type === 'full' || type === 'full_from_synthesis' || type === 'content_refresh_notebooklm' || type === 'content_refresh_from_synthesis';
+  const needsHighlightsRules = needsSummaryDiscussionRules || type === 'highlights';
 
+  const promptDir = path.join(process.cwd(), 'app', 'prompt');
   const supabase = createServiceClient();
 
-  const { data: topic } = await supabase.from('topics').select('id, title, unit_id').eq('id', topicId).maybeSingle();
+  const [
+    svgQuestionInstructions,
+    classicalQuestionRules,
+    explanationNotebookRules,
+    topicSummaryDiscussionRules,
+    topicHighlightsRules,
+    topicRes,
+  ] = await Promise.all([
+    needsSvgFragment ? readFile(path.join(promptDir, '_svg-question-fragment.md'), 'utf8') : Promise.resolve(''),
+    needsClassicalRules ? readFile(path.join(promptDir, '_classical-question-rules.md'), 'utf8') : Promise.resolve(''),
+    needsExplanationRules ? readFile(path.join(promptDir, '_explanation-notebook-rules.md'), 'utf8') : Promise.resolve(''),
+    needsSummaryDiscussionRules ? readFile(path.join(promptDir, '_topic-summary-discussion-rules.md'), 'utf8') : Promise.resolve(''),
+    needsHighlightsRules ? readFile(path.join(promptDir, '_topic-highlights-rules.md'), 'utf8').catch(() => '') : Promise.resolve(''),
+    supabase.from('topics').select('id, title, unit_id').eq('id', topicId).maybeSingle(),
+  ]);
+
+  const topic = topicRes.data;
   if (!topic) return NextResponse.json({ error: 'Konu bulunamadı' }, { status: 404 });
   const topicRow = topic as TopicRow;
 
-  const { data: unit } = await supabase.from('units').select('id, title, lesson_id, grade_id').eq('id', topicRow.unit_id).maybeSingle();
+  const [{ data: unit }, { data: outcomesData }] = await Promise.all([
+    supabase.from('units').select('id, title, lesson_id, grade_id').eq('id', topicRow.unit_id).maybeSingle(),
+    supabase
+      .from('outcomes')
+      .select('id, description, order_index, code, learning_outcome_id')
+      .eq('topic_id', topicRow.id)
+      .eq('is_current', true)
+      .order('order_index', { ascending: true }),
+  ]);
   const unitRow = unit as UnitRow | null;
 
   let gradeName = '';
   let lessonName = '';
   let lessonSlug: string | null = null;
   if (unitRow) {
-    const { data: lesson } = await supabase.from('lessons').select('name, slug').eq('id', unitRow.lesson_id).maybeSingle();
+    const [{ data: lesson }, { data: grade }] = await Promise.all([
+      supabase.from('lessons').select('name, slug').eq('id', unitRow.lesson_id).maybeSingle(),
+      supabase.from('grades').select('name').eq('id', unitRow.grade_id).maybeSingle(),
+    ]);
     lessonName = (lesson as { name: string } | null)?.name || '';
     lessonSlug = (lesson as { slug: string | null } | null)?.slug ?? null;
-    const { data: grade } = await supabase.from('grades').select('name').eq('id', unitRow.grade_id).maybeSingle();
     gradeName = (grade as { name: string } | null)?.name || '';
   }
   const unitTitle = unitRow?.title || '';
-
-  const { data: outcomesData } = await supabase
-    .from('outcomes')
-    .select('id, description, order_index, code, learning_outcome_id')
-    .eq('topic_id', topicRow.id)
-    .eq('is_current', true)
-    .order('order_index', { ascending: true });
 
   const outcomeRows = (outcomesData as OutcomeRow[] | null) || [];
 

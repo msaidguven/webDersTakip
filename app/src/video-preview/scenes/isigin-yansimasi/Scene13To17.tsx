@@ -5,6 +5,7 @@ import {
   cueProgress,
   easeInOutCubic,
   easeOutCubic,
+  hasReachedCue,
   segment,
 } from '../../timeline';
 import type { PreviewSceneProps } from '../../types';
@@ -263,9 +264,9 @@ export function IyScene15Ozet(props: PreviewSceneProps) {
 export function IyScene16aSoru1(props: PreviewSceneProps) {
   const { progress, thumbnail } = props;
 
-  const thinkP = segment(progress, 0.04, 0.5);
-  const revealed = progress >= 0.5;
-  const animT = easeInOutCubic(segment(progress, 0.52, 0.92));
+  const revealed = hasReachedCue(props, 'Doğru cevap', 0.55);
+  const thinkP = revealed ? 1 : segment(progress, 0.04, 0.55);
+  const animT = easeInOutCubic(cueProgress(props, 'Doğru cevap', 0.55, 0.92, 1.4));
 
   if (thumbnail) {
     return (
@@ -360,9 +361,9 @@ export function IyScene16aSoru1(props: PreviewSceneProps) {
 export function IyScene16bSoru2(props: PreviewSceneProps) {
   const { progress, thumbnail } = props;
 
-  const thinkP = segment(progress, 0.04, 0.5);
-  const revealed = progress >= 0.5;
-  const animT = easeInOutCubic(segment(progress, 0.52, 0.92));
+  const revealed = hasReachedCue(props, 'Doğru cevap', 0.55);
+  const thinkP = revealed ? 1 : segment(progress, 0.04, 0.55);
+  const animT = easeInOutCubic(cueProgress(props, 'Doğru cevap', 0.55, 0.92, 1.4));
 
   const cx = 340;
   const cy = 470;
@@ -443,9 +444,9 @@ export function IyScene16bSoru2(props: PreviewSceneProps) {
 export function IyScene16cSoru3(props: PreviewSceneProps) {
   const { progress, thumbnail } = props;
 
-  const thinkP = segment(progress, 0.04, 0.5);
-  const revealed = progress >= 0.5;
-  const animT = easeInOutCubic(segment(progress, 0.52, 0.92));
+  const revealed = hasReachedCue(props, 'Doğru cevap', 0.55);
+  const thinkP = revealed ? 1 : segment(progress, 0.04, 0.55);
+  const animT = easeInOutCubic(cueProgress(props, 'Doğru cevap', 0.55, 0.92, 1.4));
 
   const roughSegs = buildRoughSegments(690, 1140, 405, [12, -18, 20, -14, 22, -16, 12]);
 

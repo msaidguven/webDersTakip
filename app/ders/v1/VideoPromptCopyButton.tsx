@@ -1,9 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Copy } from 'lucide-react';
+import { Copy, Presentation } from 'lucide-react';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import { buildNewVideoSessionPrompt } from '@/app/studio/prompts/videoSessionPrompt';
+import { buildNewSlideSessionPrompt } from '@/app/studio/prompts/slideSessionPrompt';
 import { buildTopicPromptData } from '@/app/studio/prompts/topicPromptData';
 import type { Content, Outcome } from '../dersHelpers';
 
@@ -30,16 +31,15 @@ export default function VideoPromptCopyButton({ data, week, topicId }: {
 }) {
   const role = useProfileRole();
   const currentTopicKey = String(topicId);
-  const [copiedTopicKey, setCopiedTopicKey] = useState<string | null>(null);
+  const [copiedKind, setCopiedKind] = useState<'video' | 'slide' | null>(null);
   const [copyErrorState, setCopyErrorState] = useState<{ topicKey: string; message: string } | null>(null);
   const topic = data.contents.find((item) => String(item.id) === currentTopicKey);
 
-  const copied = copiedTopicKey === currentTopicKey;
   const copyError = copyErrorState?.topicKey === currentTopicKey ? copyErrorState.message : null;
 
-  const prompt = useMemo(() => {
-    if (!topic) return '';
-    const topicData = buildTopicPromptData({
+  const topicData = useMemo(() => {
+    if (!topic) return null;
+    return buildTopicPromptData({
       grade: data.gradeName,
       lesson: data.lessonName,
       unit: data.unitName,
@@ -55,38 +55,59 @@ export default function VideoPromptCopyButton({ data, week, topicId }: {
       summaryHtml: topic.summaryHtml,
       discussionPromptHtml: topic.discussionPromptHtml,
     });
-    return buildNewVideoSessionPrompt(topicData);
   }, [currentTopicKey, data, topic, topicId, week]);
 
+  const videoPrompt = useMemo(() => (topicData ? buildNewVideoSessionPrompt(topicData) : ''), [topicData]);
+  const slidePrompt = useMemo(() => (topicData ? buildNewSlideSessionPrompt(topicData) : ''), [topicData]);
+
   if (role !== 'admin') return null;
-  const markCopied = () => {
-    setCopiedTopicKey(currentTopicKey);
-    window.setTimeout(() => {
-      setCopiedTopicKey((prev) => (prev === currentTopicKey ? null : prev));
-    }, 1800);
-  };
-  const copy = async () => {
-    if (!prompt) {
+
+  const copyText = async (text: string, kind: 'video' | 'slide') => {
+    if (!text) {
       setCopyErrorState({ topicKey: currentTopicKey, message: 'Kopyalanacak konu verisi henüz hazır değil.' });
       return;
     }
     setCopyErrorState(null);
+    const mark = () => {
+      setCopiedKind(kind);
+      window.setTimeout(() => {
+        setCopiedKind((prev) => (prev === kind ? null : prev));
+      }, 1800);
+    };
     try {
-      await navigator.clipboard.writeText(prompt);
-      markCopied();
+      await navigator.clipboard.writeText(text);
+      mark();
     } catch {
-      if (fallbackCopyText(prompt)) {
-        markCopied();
+      if (fallbackCopyText(text)) {
+        mark();
       } else {
         setCopyErrorState({ topicKey: currentTopicKey, message: 'Kopyalama başarısız oldu.' });
       }
     }
   };
-  return <div className="flex flex-wrap items-center gap-2">
-    <button type="button" onClick={copy} disabled={!prompt} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
-      <Copy className="h-4 w-4" aria-hidden="true" />{copied ? 'Kopyalandı' : 'Video promptunu kopyala'}
-    </button>
-    <span className="text-xs text-slate-500">~{prompt.length.toLocaleString('tr-TR')} karakter</span>
-    {copyError && <span className="text-xs font-medium text-rose-600">{copyError}</span>}
-  </div>;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={() => void copyText(videoPrompt, 'video')}
+        disabled={!videoPrompt}
+        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <Copy className="h-4 w-4" aria-hidden="true" />
+        {copiedKind === 'video' ? 'Kopyalandı' : 'Video promptunu kopyala'}
+      </button>
+      <button
+        type="button"
+        onClick={() => void copyText(slidePrompt, 'slide')}
+        disabled={!slidePrompt}
+        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-sm font-semibold text-indigo-700 shadow-sm hover:bg-indigo-100/80 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <Presentation className="h-4 w-4" aria-hidden="true" />
+        {copiedKind === 'slide' ? 'Slayt promptu kopyalandı' : 'Slayt promptunu kopyala'}
+      </button>
+      <span className="text-xs text-slate-500">~{videoPrompt.length.toLocaleString('tr-TR')} karakter</span>
+      {copyError && <span className="text-xs font-medium text-rose-600">{copyError}</span>}
+    </div>
+  );
 }

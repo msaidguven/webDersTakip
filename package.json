@@ -11,6 +11,7 @@
     "export": "next export",
     "start": "next start",
     "lint": "eslint",
+    "validate:video": "tsx scripts/validate-video-preview.ts",
     "import:school-plans": "tsx scripts/import-school-yearly-plans.ts",
     "studio:worker": "node studio-worker/index.mjs",
     "studio:worker:v2": "tsx app/studio/worker/index.ts",

@@ -216,6 +216,13 @@ Anlatılan kavramı görsel olarak destekle.
 
 Ses tamamlanmadan sahneyi bitirme. Gereksiz uzun sessizlikler oluşturma.
 
+### Otomatik Zamanlama ve Çapraz Kontrol Standartları (Kalıcı)
+
+- **Sabit `progress` Bölme Yasağı:** Sahne içi aşama geçişlerinde, özet maddelerinde ve özellikle soru/cevap (`pauseAfterSec` içeren) sahnelerde sabit `progress` kesimleri (`progress < 0.30`, `Math.floor(progress * 8)`, `localT > 0.62` vb.) kullanma. Tüm zamanlamaları `app/src/video-preview/timeline.ts` içindeki `cueStage`, `hasReachedCue` ve `cueProgress` yardımcılarıyla `narrationScript` içindeki gerçek sözcüklere bağla; `wordTimings` geldiğinde tam konuşma anıyla eşleşsin.
+- **Ölü İpucu Yasağı:** `cueStage`, `hasReachedCue` ve `cueProgress` içinde verilen her sözcük/ifade, o sahnenin `narrationScript` (veya `narrationSegments`) metninde birebir geçmelidir.
+- **Teslim Öncesi Otomatik Doğrulama:** Yeni bir video önizlemesi oluşturulduğunda veya mevcut sahneler güncellendiğinde `npm run validate:video` komutunu çalıştırıp tüm zamanlama/ipucu kontrollerini geçir.
+- **Çapraz Video Hata Tarama Kuralı:** Kullanıcı herhangi bir videoda bir zamanlama, görsel veya pedagojik hata bildirdiğinde, yalnızca o videoyu değil `TOPIC_VIDEO_PREVIEW_REGISTRY` içindeki diğer aktif videoları da aynı hata kalıbına karşı tara, varsa düzelt ve kuralı/doğrulayıcıyı güncelle.
+
 ## 9. CANLI ÖNİZLEME VE GERÇEK VİDEO ÜRETİMİ
 
 Bu iki işlem birbirinden kesinlikle ayrı tutulmalıdır.

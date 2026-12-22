@@ -77,6 +77,122 @@ export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
+function normalizeWordToken(token: string): string {
+  return token
+    .toLocaleLowerCase('tr-TR')
+    .replace(/[^\p{L}\p{N}]+/gu, '')
+    .trim();
+}
+
+/**
+ * Finds the start time (in seconds) of the Nth (1-indexed) occurrence of a phrase
+ * in Azure Speech wordTimings, stripping punctuation for reliable Turkish matching.
+ */
+export function findCueTimeSec(
+  wordTimings: PreviewWordTiming[] | undefined,
+  phrase: string,
+  occurrence = 1
+): number | null {
+  if (!wordTimings || wordTimings.length === 0 || !phrase.trim()) return null;
+
+  const tokens = phrase
+    .split(/\s+/)
+    .map(normalizeWordToken)
+    .filter(Boolean);
+  if (tokens.length === 0) return null;
+
+  const normalizedTimings = wordTimings.map((w) => normalizeWordToken(w.word));
+  let hits = 0;
+
+  for (let i = 0; i <= normalizedTimings.length - tokens.length; i++) {
+    let matched = true;
+    for (let offset = 0; offset < tokens.length; offset++) {
+      const word = normalizedTimings[i + offset];
+      const tok = tokens[offset];
+      if (!word || (!word.includes(tok) && word !== tok)) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) {
+      hits += 1;
+      if (hits === occurrence) {
+        return wordTimings[i].startSec;
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Returns whether narration has reached the specified spoken phrase (with optional lead time),
+ * falling back to normalized scene progress when wordTimings are unavailable.
+ */
+export function hasReachedCue(
+  props: {
+    progress: number;
+    sceneTime: number;
+    wordTimings?: PreviewWordTiming[];
+  },
+  phrase: string,
+  fallbackProgress: number,
+  occurrence = 1,
+  leadSec = 0.12
+): boolean {
+  const cueSec = findCueTimeSec(props.wordTimings, phrase, occurrence);
+  if (cueSec !== null) {
+    return props.sceneTime >= Math.max(0, cueSec - leadSec);
+  }
+  return props.progress >= fallbackProgress;
+}
+
+export interface CueStageDef {
+  phrase: string;
+  occurrence?: number;
+  fallbackProgress: number;
+}
+
+/**
+ * Determines the active 0-indexed stage and its local 0..1 progress based on spoken cues.
+ * Stage 0 spans from scene start until cues[0]; stage i+1 spans from cues[i] until cues[i+1].
+ */
+export function cueStage(
+  props: {
+    progress: number;
+    sceneTime: number;
+    durationSec: number;
+    wordTimings?: PreviewWordTiming[];
+  },
+  cues: CueStageDef[],
+  leadSec = 0.12
+): { stage: number; stageProgress: number } {
+  const totalDur = Math.max(0.1, props.durationSec);
+  const boundaries: number[] = [0];
+
+  for (let i = 0; i < cues.length; i++) {
+    const cue = cues[i];
+    const prev = boundaries[boundaries.length - 1];
+    const cueSec = findCueTimeSec(props.wordTimings, cue.phrase, cue.occurrence ?? 1);
+    const rawSec = cueSec !== null ? Math.max(0, cueSec - leadSec) : cue.fallbackProgress * totalDur;
+    boundaries.push(Math.max(prev + 0.05, Math.min(totalDur, rawSec)));
+  }
+  boundaries.push(totalDur);
+
+  const t = Math.max(0, Math.min(totalDur, props.sceneTime));
+  for (let i = 0; i < boundaries.length - 1; i++) {
+    const start = boundaries[i];
+    const end = boundaries[i + 1];
+    const isLast = i === boundaries.length - 2;
+    if (t < end || isLast) {
+      const span = Math.max(0.05, end - start);
+      return { stage: i, stageProgress: clamp01((t - start) / span) };
+    }
+  }
+
+  return { stage: cues.length, stageProgress: 1 };
+}
+
 /**
  * Computes a 0..1 animation progress anchored to the exact spoken keyword in Azure Speech
  * wordTimings when available, falling back to deterministic normalized scene progress.
@@ -91,39 +207,14 @@ export function cueProgress(
   keyword: string,
   fallbackStart: number,
   fallbackEnd: number,
-  windowSec = 0.65
+  windowSec = 0.65,
+  occurrence = 1
 ): number {
-  const timings = props.wordTimings;
-  if (timings && timings.length > 0 && keyword.trim().length > 0) {
-    const tokens = keyword
-      .toLocaleLowerCase('tr-TR')
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
-    let match: PreviewWordTiming | undefined;
-    if (tokens.length <= 1) {
-      const needle = tokens[0] ?? '';
-      match = timings.find((w) => w.word.toLocaleLowerCase('tr-TR').includes(needle));
-    } else {
-      for (let i = 0; i <= timings.length - tokens.length; i++) {
-        const allMatch = tokens.every((tok, offset) =>
-          timings[i + offset].word.toLocaleLowerCase('tr-TR').includes(tok)
-        );
-        if (allMatch) {
-          match = timings[i];
-          break;
-        }
-      }
-      if (!match) {
-        const lastToken = tokens[tokens.length - 1];
-        match = timings.find((w) => w.word.toLocaleLowerCase('tr-TR').includes(lastToken));
-      }
-    }
-    if (match) {
-      const start = Math.max(0, match.startSec - 0.12);
-      const end = start + Math.max(0.25, windowSec);
-      return clamp01((props.sceneTime - start) / (end - start));
-    }
+  const cueSec = findCueTimeSec(props.wordTimings, keyword, occurrence);
+  if (cueSec !== null) {
+    const start = Math.max(0, cueSec - 0.12);
+    const end = start + Math.max(0.25, windowSec);
+    return clamp01((props.sceneTime - start) / (end - start));
   }
   return segment(props.progress, fallbackStart, fallbackEnd);
 }

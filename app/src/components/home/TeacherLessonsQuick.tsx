@@ -4,7 +4,7 @@
 // "Ünite ve konular") yerine tek birleşik kart. Her sınıf satırında sol tarafta bu haftanın konusu (varsa),
 // sağ tarafta o sınıfın tüm ünitelerine geçiş bağlantısı bulunur. Menüdeki "Dersler" öğretmende buraya iner (/#dersler).
 import Link from "@/app/src/components/AppLink";
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import { useState } from 'react';
 import { ChevronRight, Pencil, X } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';
@@ -24,6 +24,7 @@ export function TeacherLessonsQuick({
   thisWeek: { week: number; byGradeId: Record<string, ThisWeekTopicItem[]> };
 }) {
   const { user, supabase } = useAuth();
+  const { mutate: globalMutate } = useSWRConfig();
   const [editing, setEditing] = useState(false);
   const [activeId, setActiveId] = useState<number | null>(null);
 
@@ -71,6 +72,7 @@ export function TeacherLessonsQuick({
           <TeacherLessonsEditor
             onSaved={() => {
               void mutate();
+              void globalMutate('teacher-home-summary');
               setEditing(false);
             }}
           />

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { easeOutCubic, lerp, segment } from '../../timeline';
+import { cueStage, easeOutCubic, hasReachedCue, lerp, segment } from '../../timeline';
 import type { PreviewSceneProps } from '../../types';
 import { V4BottomBanner, V4_COLORS, V4LabBackground, V4SceneHeader } from './shared';
 
@@ -9,7 +9,7 @@ import { V4BottomBanner, V4_COLORS, V4LabBackground, V4SceneHeader } from './sha
  * SAHNE 8 — Doğru Arama Nasıl Yapılır? (Özgün Arama Motoru Arayüzü + 3 Kaynak Karşılaştırma)
  */
 export function V4Scene08EffectiveSearch(props: PreviewSceneProps) {
-  const { progress, thumbnail } = props;
+  const { thumbnail } = props;
 
   if (thumbnail) {
     return (
@@ -20,10 +20,10 @@ export function V4Scene08EffectiveSearch(props: PreviewSceneProps) {
     );
   }
 
-  // Aşama 0 (0..0.34): "Girdi" araması -> ilgisiz dağınık sonuçlar
-  // Aşama 1 (0.34..0.72): "Yapay zekâ girdi türleri" -> ilgili sonuçlar
-  // Aşama 2 (0.72..1): 3 farklı kaynaktan bilgi karşılaştırması
-  const stage = progress < 0.34 ? 0 : progress < 0.72 ? 1 : 2;
+  const { stage } = cueStage(props, [
+    { phrase: 'Ancak yapay zekâ', fallbackProgress: 0.36 },
+    { phrase: 'Ayrıca tek bir', fallbackProgress: 0.72 },
+  ]);
   const query = stage === 0 ? 'Girdi' : 'Yapay zekâ girdi türleri';
 
   return (
@@ -106,7 +106,7 @@ export function V4Scene08EffectiveSearch(props: PreviewSceneProps) {
  * SAHNE 9 — Bilgiyi Doğrulama (İddia Durdurma + Kaynak Kontrolü + Resmî Kaynaklar)
  */
 export function V4Scene09VerifyInformation(props: PreviewSceneProps) {
-  const { progress, thumbnail } = props;
+  const { thumbnail } = props;
 
   if (thumbnail) {
     return (
@@ -117,14 +117,10 @@ export function V4Scene09VerifyInformation(props: PreviewSceneProps) {
     );
   }
 
-  // Aşama 0 (0..0.34): Şüpheli iddia durdurulur ("Bu bilgi gerçekten doğru mu?")
-  // Aşama 1 (0.34..0.66): Kaynak adı, yayın tarihi, karşılaştırma -> Doğrulanmış / Doğrulanmamış
-  // Aşama 2 (0.66..1): Resmî kaynaklar (AFAD, Sağlık Bakanlığı, BTK, Üniversiteler - logosuz tipografik)
-  const stage = progress < 0.34 ? 0 : progress < 0.66 ? 1 : 2;
-  const localT =
-    stage === 0 ? segment(progress, 0, 0.34) :
-    stage === 1 ? segment(progress, 0.34, 0.66) :
-    segment(progress, 0.66, 1);
+  const { stage, stageProgress: localT } = cueStage(props, [
+    { phrase: 'Bu nedenle verileri', fallbackProgress: 0.36 },
+    { phrase: 'Örneğin afetlerle', fallbackProgress: 0.66 },
+  ]);
 
   return (
     <svg viewBox="0 0 1280 720" className="h-full w-full select-none" aria-label="Bilgiyi Doğrulama">
@@ -230,7 +226,7 @@ export function V4Scene09VerifyInformation(props: PreviewSceneProps) {
  * SAHNE 10 — Nesnel, Öznel ve Yanlış Bilgi (Aşamalı Sınıflandırma + Karşılaştırma)
  */
 export function V4Scene10FactOpinionFalse(props: PreviewSceneProps) {
-  const { progress, thumbnail } = props;
+  const { thumbnail } = props;
 
   if (thumbnail) {
     return (
@@ -241,8 +237,11 @@ export function V4Scene10FactOpinionFalse(props: PreviewSceneProps) {
     );
   }
 
-  // Aşama 0 (0..0.25): Nesnel, Aşama 1 (0.25..0.50): Öznel, Aşama 2 (0.50..0.75): Yanlış, Aşama 3 (0.75..1): Karşılaştırma
-  const stage = progress < 0.25 ? 0 : progress < 0.50 ? 1 : progress < 0.75 ? 2 : 3;
+  const { stage } = cueStage(props, [
+    { phrase: 'Kişisel beğeni', fallbackProgress: 0.25 },
+    { phrase: 'Bilimsel gerçeklere', fallbackProgress: 0.48 },
+    { phrase: 'Bir bilgiyi yapay zekâya', fallbackProgress: 0.72 },
+  ]);
 
   const singleCards = [
     {
@@ -341,8 +340,8 @@ export function V4Scene11SaveAndSpreadsheet(props: PreviewSceneProps) {
   const row1In = easeOutCubic(segment(progress, 0.18, 0.34));
   const row2In = easeOutCubic(segment(progress, 0.34, 0.50));
   const row3In = easeOutCubic(segment(progress, 0.50, 0.66));
-  const highlightRow = progress > 0.66 && progress < 0.88;
-  const linkVisible = progress > 0.72;
+  const highlightRow = hasReachedCue(props, 'Tablolama', 0.66) && progress < 0.90;
+  const linkVisible = hasReachedCue(props, 'sütunlar', 0.72);
 
   const rows = [
     { bitki: 'Kaktüs', ozellik: 'Kurak ortama uyumlu', kaynak: 'Örnek Kaynak A', tarih: 'Örnek Tarih 1', anim: row1In },

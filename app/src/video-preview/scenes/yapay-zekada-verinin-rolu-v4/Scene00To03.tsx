@@ -42,12 +42,12 @@ export function V4Scene00OpeningProblem(props: PreviewSceneProps) {
   const scanT = segment(progress, 0.14, 0.30);
   // 3) Yanlış etiket "Domates" belirir (0.28..0.44)
   const wrongBadge = easeOutBack(cueProgress(props, 'yanlış', 0.26, 0.38));
-  // 4) Soru & iki olası neden (0.42..0.68) -> sonra kamera yanlış etikete yaklaşır (0.68..0.84) -> başlık gelir (0.84..1)
-  const questionAppear = easeOutCubic(segment(progress, 0.40, 0.50));
-  const titleStage = easeOutCubic(segment(progress, 0.80, 0.92));
+  // 4) Soru & iki olası neden -> sonra kamera yanlış etikete yaklaşır -> başlık gelir
+  const questionAppear = easeOutCubic(cueProgress(props, 'Peki', 0.40, 0.50));
+  const titleStage = easeOutCubic(cueProgress(props, 'Bu sorunun cevabı', 0.78, 0.90));
 
-  // Kamera yaklaşma efekti (0.68..0.82 arasında odak yanlış etikete kayar)
-  const zoomT = easeInOutCubic(segment(progress, 0.66, 0.80)) * (1 - titleStage);
+  // Kamera yaklaşma efekti (odak yanlış etikete kayar)
+  const zoomT = easeInOutCubic(cueProgress(props, 'öğretilen', 0.62, 0.76)) * (1 - titleStage);
   const camScale = lerp(1, 1.18, zoomT);
   const camX = lerp(0, -140, zoomT);
   const camY = lerp(0, -25, zoomT);
@@ -340,8 +340,8 @@ export function V4Scene02DataVsInput(props: PreviewSceneProps) {
     );
   }
 
-  // Bölüm 1: 28 °C veri -> girdi (0..0.58), Bölüm 2: Fotoğraf sorusu + cevap (0.58..1)
-  const part2 = easeOutCubic(segment(progress, 0.56, 0.64));
+  // Bölüm 1: 28 °C veri -> girdi, Bölüm 2: Fotoğraf sorusu + cevap
+  const part2 = easeOutCubic(cueProgress(props, 'fotoğraf bilgisayarda', 0.58, 0.66));
   const part1Opacity = 1 - part2;
 
   const thermoIn = easeOutCubic(segment(progress, 0, 0.14));
@@ -487,8 +487,8 @@ export function V4Scene03Labeling(props: PreviewSceneProps) {
     );
   }
 
-  // Yanlış etiketler (0..0.38), sürükle-bırak animasyonu (0.38..0.66), doğru onay (0.66..1)
-  const dragT = easeInOutCubic(cueProgress(props, 'doğru görsellere', 0.38, 0.66));
+  // Yanlış etiketler, sürükle-bırak animasyonu, doğru onay
+  const dragT = easeInOutCubic(cueProgress(props, 'etiketleme denir', 0.36, 0.64, 1.4));
   const confirmed = dragT > 0.85;
   const shake = progress > 0.14 && progress < 0.36 ? Math.sin(progress * 90) * 5 : 0;
 

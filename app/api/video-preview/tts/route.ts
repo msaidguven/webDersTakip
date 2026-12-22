@@ -1,9 +1,41 @@
+import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { mp3DurationSeconds } from '@/app/src/lib/narration/mp3';
+import { downloadFromR2, getR2PublicUrl, isR2Configured, uploadToR2 } from '@/app/src/lib/r2Storage';
 import { synthesizeWithAzureTts } from '@/app/studio/tts/azureSpeechService';
 import type { AzureTurkishVoiceId } from '@/app/studio/tts/types';
 
 export const runtime = 'nodejs';
+
+const R2_TTS_PREFIX = 'video-preview-tts';
+
+interface R2TtsMetadata {
+  durationSec: number;
+  voice: string;
+  rate: string;
+  wordTimings: Array<{ word: string; startSec: number; endSec: number }>;
+  createdAt: string;
+}
+
+function buildPreviewTtsHash(params: {
+  voice: string;
+  rate: string;
+  text: string;
+  segments: NarrationSegmentInput[];
+}): string {
+  const normalizedSegments = params.segments.map((s) => ({
+    text: s.text.trim(),
+    pauseAfterSec: Number(s.pauseAfterSec || 0),
+  }));
+  const payload = JSON.stringify({
+    v: 1,
+    voice: params.voice,
+    rate: params.rate,
+    text: normalizedSegments.length > 0 ? '' : params.text,
+    segments: normalizedSegments,
+  });
+  return crypto.createHash('sha256').update(payload).digest('hex').slice(0, 24);
+}
 
 interface NarrationSegmentInput {
   text: string;
@@ -54,7 +86,7 @@ export async function POST(request: NextRequest) {
       'tr-TR-Harper:MAI-Voice-2.1',
     ];
     const voice: AzureTurkishVoiceId =
-      body.voice && ALLOWED_VOICES.includes(body.voice) ? body.voice : 'tr-TR-Elif:MAI-Voice-2.1';
+      body.voice && ALLOWED_VOICES.includes(body.voice) ? body.voice : 'tr-TR-Grant:MAI-Voice-2.1';
     const isHd = voice.includes(':');
     const rate = body.rate || (isHd ? '0%' : '-2%');
 
@@ -63,6 +95,37 @@ export async function POST(request: NextRequest) {
         { ok: false, error: 'sceneId ve text alanları zorunludur.' },
         { status: 400 }
       );
+    }
+
+    const r2Enabled = isR2Configured();
+    const r2Hash = buildPreviewTtsHash({ voice, rate, text, segments });
+    const r2Mp3Key = `${R2_TTS_PREFIX}/${r2Hash}.mp3`;
+    const r2MetaKey = `${R2_TTS_PREFIX}/${r2Hash}.json`;
+
+    if (r2Enabled) {
+      try {
+        const metaBuf = await downloadFromR2(r2MetaKey);
+        if (metaBuf) {
+          const meta = JSON.parse(metaBuf.toString('utf8')) as Partial<R2TtsMetadata>;
+          if (typeof meta.durationSec === 'number' && meta.durationSec > 0) {
+            const wordTimings = Array.isArray(meta.wordTimings) ? meta.wordTimings : [];
+            return NextResponse.json({
+              ok: true,
+              sceneId,
+              voice,
+              mimeType: 'audio/mpeg',
+              audioUrl: getR2PublicUrl(r2Mp3Key),
+              durationSec: meta.durationSec,
+              fromCache: true,
+              storage: 'r2',
+              wordCount: wordTimings.length,
+              wordTimings,
+            });
+          }
+        }
+      } catch (r2Err) {
+        console.warn('[video-preview/tts] R2 cache okuma hatası, senteze geçiliyor:', r2Err);
+      }
     }
 
     if (!process.env.AZURE_SPEECH_KEY?.trim() || !process.env.AZURE_SPEECH_REGION?.trim()) {
@@ -75,6 +138,11 @@ export async function POST(request: NextRequest) {
         { status: 503 }
       );
     }
+
+    let finalAudioBytes: Uint8Array;
+    let finalDurationSec: number;
+    let finalFromCache: boolean;
+    let finalWordTimings: Array<{ word: string; startSec: number; endSec: number }>;
 
     if (segments.length > 0) {
       const parts: Uint8Array[] = [];
@@ -129,35 +197,69 @@ export async function POST(request: NextRequest) {
         offset += p.length;
       }
 
-      const totalDurationSec = Number((mp3DurationSeconds(mergedBuffer) || cursorSec).toFixed(2));
-      const audioBase64 = Buffer.from(mergedBuffer).toString('base64');
-
-      return NextResponse.json({
-        ok: true,
+      finalAudioBytes = mergedBuffer;
+      finalDurationSec = Number((mp3DurationSeconds(mergedBuffer) || cursorSec).toFixed(2));
+      finalFromCache = allCached;
+      finalWordTimings = mergedTimings;
+    } else {
+      const result = await synthesizeWithAzureTts({
         sceneId,
+        text,
         voice,
-        mimeType: 'audio/mpeg',
-        audioBase64,
-        durationSec: totalDurationSec,
-        fromCache: allCached,
-        wordCount: mergedTimings.length,
-        wordTimings: mergedTimings,
+        rate,
+        pitch: '0%',
+        format: 'mp3',
+        leadingSilenceMs: isHd ? 0 : 200,
+        tailingSilenceMs: isHd ? 0 : 300,
+        autoPedagogicalPauses: !isHd,
       });
+
+      finalAudioBytes = new Uint8Array(result.audioBuffer);
+      finalDurationSec = result.durationSec;
+      finalFromCache = result.fromCache;
+      finalWordTimings = result.wordTimings.map((w) => ({
+        word: w.word,
+        startSec: w.startSec,
+        endSec: w.endSec,
+      }));
     }
 
-    const result = await synthesizeWithAzureTts({
-      sceneId,
-      text,
-      voice,
-      rate,
-      pitch: '0%',
-      format: 'mp3',
-      leadingSilenceMs: isHd ? 0 : 200,
-      tailingSilenceMs: isHd ? 0 : 300,
-      autoPedagogicalPauses: !isHd,
-    });
+    if (r2Enabled) {
+      try {
+        const metaPayload: R2TtsMetadata = {
+          durationSec: finalDurationSec,
+          voice,
+          rate,
+          wordTimings: finalWordTimings,
+          createdAt: new Date().toISOString(),
+        };
+        await Promise.all([
+          uploadToR2(r2Mp3Key, finalAudioBytes, 'audio/mpeg'),
+          uploadToR2(
+            r2MetaKey,
+            JSON.stringify(metaPayload),
+            'application/json',
+            'public, max-age=31536000, immutable'
+          ),
+        ]);
+        return NextResponse.json({
+          ok: true,
+          sceneId,
+          voice,
+          mimeType: 'audio/mpeg',
+          audioUrl: getR2PublicUrl(r2Mp3Key),
+          durationSec: finalDurationSec,
+          fromCache: finalFromCache,
+          storage: 'r2',
+          wordCount: finalWordTimings.length,
+          wordTimings: finalWordTimings,
+        });
+      } catch (r2UploadErr) {
+        console.warn('[video-preview/tts] R2 yükleme hatası, base64 fallback dönülüyor:', r2UploadErr);
+      }
+    }
 
-    const audioBase64 = Buffer.from(result.audioBuffer).toString('base64');
+    const audioBase64 = Buffer.from(finalAudioBytes).toString('base64');
 
     return NextResponse.json({
       ok: true,
@@ -165,14 +267,10 @@ export async function POST(request: NextRequest) {
       voice,
       mimeType: 'audio/mpeg',
       audioBase64,
-      durationSec: result.durationSec,
-      fromCache: result.fromCache,
-      wordCount: result.wordTimings.length,
-      wordTimings: result.wordTimings.map((w) => ({
-        word: w.word,
-        startSec: w.startSec,
-        endSec: w.endSec,
-      })),
+      durationSec: finalDurationSec,
+      fromCache: finalFromCache,
+      wordCount: finalWordTimings.length,
+      wordTimings: finalWordTimings,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Azure TTS seslendirme sırasında bir hata oluştu.';

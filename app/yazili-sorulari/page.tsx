@@ -1,6 +1,7 @@
 // /yazili-sorulari — yayındaki tüm yazılılar, sınıf sekmeli, ders → yazılı kartları. Üstte tarihi belli yaklaşan yazılılar.
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/app/src/components/AppLink';
+import { FileEdit, ArrowRight, CheckCircle2, FileText, HelpCircle } from 'lucide-react';
 import { SITE_URL } from '@/app/src/lib/site';
 import { buildSoruBankasiBreadcrumbJsonLd } from '@/app/src/lib/soruBankasiPageData';
 import { getYaziliIndex, YAZILI_INDEX_PATH } from '@/app/src/lib/yazili/publicData';
@@ -15,8 +16,41 @@ export const revalidate = false;
 export default async function YaziliIndexPage() {
   const grades = await getYaziliIndex();
   const allExams = grades.flatMap((g) => g.lessons.flatMap((l) => l.exams.map((e) => ({ ...e, gradeName: g.name, lessonName: l.name }))));
+  const totalQuestions = allExams.reduce((n, e) => n + e.questionCount, 0);
   // Tarihi geçmiş olanlar da sunucuda listede; "yaklaşan" sırası tarihe göre. Geri sayım tarayıcıda.
   const dated = allExams.filter((e) => e.examDate).sort((a, b) => a.examDate!.localeCompare(b.examDate!));
+
+  const heroStats = (
+    <dl className="grid grid-cols-3 gap-2 sm:gap-3 md:min-w-[340px]" aria-label="Yazılı havuzu istatistikleri">
+      <div className={`px-2.5 py-2.5 sm:px-4 sm:py-3 ${r.stat}`}>
+        <dt className="flex items-center gap-1 text-[10px] font-medium leading-tight text-muted-foreground sm:gap-1.5 sm:text-[11px]">
+          <FileText className={`hidden h-3.5 w-3.5 shrink-0 sm:inline ${r.accent}`} aria-hidden="true" />
+          <span>Toplam Yazılı</span>
+        </dt>
+        <dd className={`mt-1 text-base sm:text-xl ${r.statValue}`}>
+          {allExams.length.toLocaleString('tr-TR')}
+        </dd>
+      </div>
+      <div className={`px-2.5 py-2.5 sm:px-4 sm:py-3 ${r.stat}`}>
+        <dt className="flex items-center gap-1 text-[10px] font-medium leading-tight text-muted-foreground sm:gap-1.5 sm:text-[11px]">
+          <HelpCircle className={`hidden h-3.5 w-3.5 shrink-0 sm:inline ${r.accent}`} aria-hidden="true" />
+          <span>Toplam Soru</span>
+        </dt>
+        <dd className={`mt-1 text-base sm:text-xl ${r.statValue}`}>
+          {totalQuestions.toLocaleString('tr-TR')}
+        </dd>
+      </div>
+      <div className={`px-2.5 py-2.5 sm:px-4 sm:py-3 ${r.stat}`}>
+        <dt className="flex items-center gap-1 text-[10px] font-medium leading-tight text-muted-foreground sm:gap-1.5 sm:text-[11px]">
+          <CheckCircle2 className={`hidden h-3.5 w-3.5 shrink-0 sm:inline ${r.accent}`} aria-hidden="true" />
+          <span>Cevap Anahtarı</span>
+        </dt>
+        <dd className={`mt-1 text-base sm:text-xl ${r.statValue}`}>
+          {totalQuestions > 0 ? '%100' : '—'}
+        </dd>
+      </div>
+    </dl>
+  );
 
   return (
     <div className={pageShellCls}>
@@ -30,13 +64,15 @@ export default async function YaziliIndexPage() {
         />
         <SoruBankasiHeader
           crumbs={[]}
-          eyebrow="2026-2027 · MEB ortak yazılıya uygun"
-          title="Yazılı Soruları"
-          pills={[`${allExams.length} yazılı`, `${allExams.reduce((n, e) => n + e.questionCount, 0)} soru`, 'Cevap anahtarlı', 'Ücretsiz']}
+          eyebrow="2026-2027 · MEB müfredatına uygun"
+          title="Yazılıya Hazırlık Merkezi"
+          intro="Sınıfını ve dersini seç, yazılı sorularını çözerek sınavlara hazırlan."
+          pills={['Açık uçlu sorular', 'Cevap anahtarlı', 'Ücretsiz']}
+          aside={heroStats}
         />
 
         {dated.length > 0 && (
-          <section aria-labelledby="yaklasan" className={`mt-5 p-4 sm:mt-8 sm:p-6 ${r.panel}`}>
+          <section aria-labelledby="yaklasan" className={`mt-5 p-4 sm:mt-6 sm:p-5 ${r.panel}`}>
             <h2 id="yaklasan" className={r.label}>Tarihi belli yazılılar</h2>
             <ul className="mt-3 flex flex-col gap-2">
               {dated.map((e) => (
@@ -52,6 +88,34 @@ export default async function YaziliIndexPage() {
         )}
 
         <YaziliIndexClient grades={grades} />
+
+        {/* Öğretmenler için sade sınav hazırlama yönlendirmesi — öğrenci akışının altında */}
+        <section
+          aria-labelledby="ogretmen-sinav-hazirlama"
+          className={`mt-8 flex flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6 ${r.panel}`}
+        >
+          <div className="flex items-start gap-3.5">
+            <span className={`mt-0.5 h-10 w-10 shrink-0 ${r.chipBox}`} aria-hidden="true">
+              <FileEdit className="h-5 w-5" strokeWidth={1.9} />
+            </span>
+            <div>
+              <p className={r.label}>Öğretmenler İçin</p>
+              <h2 id="ogretmen-sinav-hazirlama" className="mt-0.5 text-base font-bold text-default sm:text-lg">
+                Öğretmenler İçin Sınav Hazırlama
+              </h2>
+              <p className="mt-1 max-w-[60ch] text-sm text-muted-foreground">
+                Soru havuzundan istediğiniz soruları seçerek kendi yazılı sınavınızı hazırlayın.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/ogretmen/yazili"
+            className={`inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold sm:w-auto ${r.btnGhost} ${r.btnText}`}
+          >
+            <span>Yazılı Sınavı Hazırla</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </section>
 
         {/* Açıklama listelerin altında (soru bankası sayfalarıyla aynı düzen): telefonda sınıf listesine ulaşmak için kaydırmak gerekmesin. */}
         <SoruBankasiAbout text="Sınıfa ve derse göre 1. ve 2. dönem yazılı soruları. Sorular MEB'in konu-soru dağılım tablolarındaki konulara göre hazırlandı; her sorunun cevabı var.">

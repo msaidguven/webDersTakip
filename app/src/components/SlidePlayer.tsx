@@ -7,6 +7,8 @@ import type { SlideDeck, SlideKind } from '@/app/src/lib/topicSlideDeck';
 import { resolveTopicSimulation } from '@/app/src/lib/topicSimulations';
 import { trackContentEvent } from '@/app/src/lib/contentUsage';
 import { ClassroomSlideView, RichSlideText, revealStepsLeft } from '@/app/src/components/SlideKindViews';
+import { LayoutKindBadge, SlideSectionInfographic, detectSectionLayout } from '@/app/src/components/SlideSectionInfographic';
+import { SlideConceptIllustration } from '@/app/src/components/slideVisuals/SlideConceptIllustration';
 import {
   SMART_VISUAL_LABELS,
   SmartSlideVisual,
@@ -148,11 +150,6 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
     setOutlineOpen(false);
   }, []);
 
-  // Kilitli (henüz açılmamış) bir maddeye tıklayınca o maddeye kadar hepsini aç — "İleri"ye
-  // art arda basmak yerine öğretmen/öğrenci istediği maddeye doğrudan atlayabilsin.
-  const revealUpTo = useCallback((bulletIndex: number) => {
-    setRevealedCount((c) => Math.max(c, bulletIndex + 1));
-  }, []);
   // Sınıf-içi slayt görünümleri (SlideKindViews) doğrudan hedef revealedCount'u veriyor.
   const revealToStep = useCallback((step: number) => {
     setRevealedCount((c) => Math.max(c, step));
@@ -532,171 +529,118 @@ export default function SlidePlayer({ deck, topicId, onStartTest, variant = 'ove
               <ClassroomSlideView slide={slide} accent={accent} revealedCount={revealedCount} onReveal={revealToStep} textStyle={slideTextStyle} />
             ) : (() => {
               const activeSmartSpec = manualSmartSpec;
-              const hasVisual = Boolean(visualSrc || cleanSvg || activeSmartSpec);
+              const hasCustomVisual = Boolean(visualSrc || cleanSvg || activeSmartSpec);
               const hasBothVisuals = Boolean(!activeSmartSpec && visualSrc && cleanSvg);
               const showSvg = Boolean(cleanSvg && (!visualSrc || visualTab === 'svg'));
-              const useTwoColCards = !hasVisual && slide.bullets.length >= 3;
+              const sectionLayout = detectSectionLayout(slide, hasCustomVisual);
               const recapBanner = !showTip ? (slide.recap?.warning || slide.recap?.note || null) : null;
               const isWarningBanner = !showTip && Boolean(slide.recap?.warning);
               return (
                 <div className="relative flex flex-1 min-h-0 flex-col px-4 sm:px-8 pt-2 pb-4 sm:pb-6">
-                  <div className="mb-3 sm:mb-4 flex shrink-0 flex-wrap items-center justify-between gap-2">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 opacity-[0.35]"
+                    style={{
+                      backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
+                      backgroundSize: '22px 22px',
+                    }}
+                  />
+                  <div className="relative z-[1] mb-3 sm:mb-4 flex shrink-0 flex-wrap items-center justify-between gap-2">
                     <h2 className="text-lg sm:text-2xl font-black tracking-tight text-slate-800" style={slideTextStyle(1.5, 1.25)}>{slide.heading}</h2>
-                    {slide.recap?.tags?.length ? (
-                      <div className="hidden sm:flex flex-wrap items-center gap-1.5">
-                        {slide.recap.tags.map((tag, ti) => (
-                          <span
-                            key={ti}
-                            className="rounded-full border px-2.5 py-0.5 text-[0.6875rem] font-bold text-slate-600"
-                            style={{ borderColor: `${accent.bar}30`, background: `${accent.soft}80` }}
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
+                    <div className="hidden sm:flex flex-wrap items-center gap-1.5">
+                      <LayoutKindBadge layout={sectionLayout} accent={accent} />
+                      {slide.recap?.tags?.length ? slide.recap.tags.map((tag, ti) => (
+                        <span
+                          key={ti}
+                          className="rounded-full border px-2.5 py-0.5 text-[0.6875rem] font-bold text-slate-600"
+                          style={{ borderColor: `${accent.bar}30`, background: `${accent.soft}80` }}
+                        >
+                          {tag}
+                        </span>
+                      )) : null}
+                    </div>
                   </div>
-                  <div className={`relative z-[1] flex flex-1 min-h-0 gap-4 sm:gap-6 ${hasVisual && !imageOnRight ? 'flex-row-reverse' : ''}`}>
-                    {/* Madde listesi büyük font'ta sığmayabilir — kendi içinde dikey kayabiliyor. */}
+                  <div className={`relative z-[1] flex flex-1 min-h-0 gap-4 sm:gap-6 ${hasCustomVisual && !imageOnRight ? 'flex-row-reverse' : ''}`}>
+                    {/* Masaüstü: tüm maddeler tek seferde görünür */}
+                    <div className="hidden sm:flex flex-1 min-w-0 flex-col justify-center overflow-y-auto py-1">
+                      <SlideSectionInfographic
+                        slide={slide}
+                        accent={accent}
+                        hasCustomVisual={hasCustomVisual}
+                        textStyle={slideTextStyle}
+                      />
+                    </div>
+
+                    {/* Mobil: tüm maddeler tek seferde kaydırılabilir kart listesi */}
+                    <div className="flex sm:hidden flex-1 min-w-0 flex-col justify-start gap-2.5 overflow-y-auto px-1 py-1">
+                      <SlideSectionInfographic
+                        slide={slide}
+                        accent={accent}
+                        hasCustomVisual={false}
+                        textStyle={slideTextStyle}
+                      />
+                    </div>
+
                     <div
-                      className={`hidden sm:flex flex-1 min-w-0 flex-col justify-start overflow-y-auto py-1 ${
-                        useTwoColCards ? '' : hasVisual ? 'gap-2.5' : 'gap-3 max-w-4xl'
-                      }`}
+                      className="hidden sm:flex w-[36%] shrink-0 flex-col rounded-2xl border bg-white shadow-sm overflow-hidden"
+                      style={{ borderColor: `${accent.bar}26` }}
                     >
-                      {slide.bullets.length ? (
-                        <div className={useTwoColCards ? 'grid grid-cols-2 gap-3' : 'flex flex-col gap-2.5'}>
-                          {slide.bullets.map((bullet, i) => {
-                            const revealed = i < revealedCount;
-                            const isCurrent = i === revealedCount - 1;
-                            const isNextUp = i === revealedCount;
-                            return (
-                              <button
-                                key={i}
-                                type="button"
-                                onClick={() => revealUpTo(i)}
-                                disabled={revealed}
-                                className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-left transition-all duration-300 ${
-                                  revealed
-                                    ? isCurrent
-                                      ? 'opacity-100 translate-y-0 shadow-md'
-                                      : 'opacity-90 translate-y-0 shadow-sm'
-                                    : isNextUp
-                                      ? 'opacity-45 cursor-pointer hover:opacity-75'
-                                      : 'opacity-0 -translate-y-1.5 pointer-events-none'
-                                }`}
-                                style={{
-                                  borderColor: revealed ? (isCurrent ? `${accent.bar}55` : `${accent.bar}24`) : 'transparent',
-                                  borderLeftWidth: revealed && isCurrent ? '4px' : undefined,
-                                  borderLeftColor: revealed && isCurrent ? accent.bar : undefined,
-                                  background: revealed
-                                    ? isCurrent
-                                      ? `linear-gradient(120deg, ${accent.soft}90, white 70%)`
-                                      : 'rgba(255,255,255,0.92)'
-                                    : 'transparent',
-                                }}
-                              >
-                                <span
-                                  className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[0.6875rem] font-black text-white shadow-sm"
-                                  style={{ background: `linear-gradient(135deg, ${accent.from}, ${accent.to})` }}
-                                >
-                                  {i + 1}
-                                </span>
-                                <span className="text-sm sm:text-[0.9375rem] font-medium text-slate-700 leading-snug" style={slideTextStyle(0.9375, 1.45)}>
-                                  <RichSlideText text={bullet} accentColor={accent.bar} />
-                                </span>
-                              </button>
-                            );
-                          })}
+                      {hasBothVisuals && (
+                        <div className="flex shrink-0 items-center justify-center gap-1 border-b border-slate-100 bg-slate-50/70 px-2 py-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setVisualTab('image')}
+                            className={`rounded-lg px-2.5 py-1 text-[0.6875rem] font-black transition-colors ${
+                              !showSvg ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                            }`}
+                          >
+                            Görsel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setVisualTab('svg')}
+                            className={`rounded-lg px-2.5 py-1 text-[0.6875rem] font-black transition-colors ${
+                              showSvg ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                            }`}
+                          >
+                            Diyagram
+                          </button>
                         </div>
-                      ) : (
-                        <p className="text-sm italic text-slate-400">İçerik özetlenemedi</p>
                       )}
-                    </div>
-
-                    {/* Mobil: her dokunuşta tek madde tam ekran odak */}
-                    <div className="flex sm:hidden flex-1 min-w-0 flex-col items-center justify-center gap-4 px-2 text-center">
-                      {slide.bullets.length ? (
-                        (() => {
-                          const i = Math.min(revealedCount - 1, slide.bullets.length - 1);
-                          return (
-                            <>
-                              <span
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black text-white shadow"
-                                style={{ background: `linear-gradient(135deg, ${accent.from}, ${accent.to})` }}
-                              >
-                                {i + 1}
-                              </span>
-                              <p className="text-lg font-bold leading-snug text-slate-700" style={slideTextStyle(1.25, 1.5)}>
-                                <RichSlideText text={slide.bullets[i]} accentColor={accent.bar} />
-                              </p>
-                              {slide.bullets.length > 1 && (
-                                <span className="text-[0.6875rem] font-black uppercase tracking-wide text-slate-400">
-                                  {i + 1} / {slide.bullets.length}
-                                </span>
-                              )}
-                            </>
-                          );
-                        })()
-                      ) : (
-                        <p className="text-sm italic text-slate-400">İçerik özetlenemedi</p>
-                      )}
-                    </div>
-
-                    {hasVisual && (
-                      <div
-                        className="hidden sm:flex w-[38%] shrink-0 flex-col rounded-2xl border bg-white shadow-sm overflow-hidden"
-                        style={{ borderColor: `${accent.bar}26` }}
-                      >
-                        {hasBothVisuals && (
-                          <div className="flex shrink-0 items-center justify-center gap-1 border-b border-slate-100 bg-slate-50/70 px-2 py-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setVisualTab('image')}
-                              className={`rounded-lg px-2.5 py-1 text-[0.6875rem] font-black transition-colors ${
-                                !showSvg ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-                              }`}
-                            >
-                              Görsel
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setVisualTab('svg')}
-                              className={`rounded-lg px-2.5 py-1 text-[0.6875rem] font-black transition-colors ${
-                                showSvg ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-                              }`}
-                            >
-                              Diyagram
-                            </button>
-                          </div>
+                      <div className="flex flex-1 min-h-0 items-center justify-center">
+                        {activeSmartSpec ? (
+                          <SmartSlideVisual spec={activeSmartSpec} accent={accent} />
+                        ) : showSvg && cleanSvg ? (
+                          <button
+                            type="button"
+                            onClick={() => setLightbox({ kind: 'svg', html: cleanSvg })}
+                            className="light group relative h-full w-full flex items-center justify-center bg-white p-3 cursor-zoom-in overflow-hidden"
+                          >
+                            <div
+                              className="h-full w-full transition-transform duration-300 group-hover:scale-105 [&_svg]:h-full [&_svg]:w-full"
+                              dangerouslySetInnerHTML={{ __html: cleanSvg }}
+                            />
+                            <ZoomIn className="absolute bottom-2.5 right-2.5 h-5 w-5 rounded-md bg-black/45 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100" />
+                          </button>
+                        ) : visualSrc ? (
+                          <button
+                            type="button"
+                            onClick={() => setLightbox({ kind: 'image', src: visualSrc })}
+                            className="light group relative h-full w-full flex items-center justify-center bg-white p-3 cursor-zoom-in overflow-hidden"
+                          >
+                            <img src={visualSrc} alt={slide.heading} className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105" />
+                            <ZoomIn className="absolute bottom-2.5 right-2.5 h-5 w-5 rounded-md bg-black/45 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100" />
+                          </button>
+                        ) : (
+                          <SlideConceptIllustration
+                            slide={slide}
+                            topicTitle={deck.topicTitle}
+                            eyebrowText={deck.eyebrowText}
+                            accent={accent}
+                          />
                         )}
-                        <div className="flex flex-1 min-h-0 items-center justify-center">
-                          {activeSmartSpec ? (
-                            <SmartSlideVisual spec={activeSmartSpec} accent={accent} />
-                          ) : showSvg && cleanSvg ? (
-                            <button
-                              type="button"
-                              onClick={() => setLightbox({ kind: 'svg', html: cleanSvg })}
-                              className="light group relative h-full w-full flex items-center justify-center bg-white p-3 cursor-zoom-in overflow-hidden"
-                            >
-                              <div
-                                className="h-full w-full transition-transform duration-300 group-hover:scale-105 [&_svg]:h-full [&_svg]:w-full"
-                                dangerouslySetInnerHTML={{ __html: cleanSvg }}
-                              />
-                              <ZoomIn className="absolute bottom-2.5 right-2.5 h-5 w-5 rounded-md bg-black/45 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100" />
-                            </button>
-                          ) : visualSrc ? (
-                            <button
-                              type="button"
-                              onClick={() => setLightbox({ kind: 'image', src: visualSrc })}
-                              className="light group relative h-full w-full flex items-center justify-center bg-white p-3 cursor-zoom-in overflow-hidden"
-                            >
-                              <img src={visualSrc} alt={slide.heading} className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105" />
-                              <ZoomIn className="absolute bottom-2.5 right-2.5 h-5 w-5 rounded-md bg-black/45 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100" />
-                            </button>
-                          ) : null}
-                        </div>
                       </div>
-                    )}
+                    </div>
                   </div>
                   {showTip && deck.tip ? (
                     <div className="relative z-[1] mt-3 shrink-0 rounded-xl border border-[#F5C453] bg-gradient-to-r from-[#FFF7E6] to-[#FFEFC9] px-3 sm:px-4 py-2 sm:py-2.5 text-xs shadow-sm" style={slideTextStyle(0.75, 1.35)}>

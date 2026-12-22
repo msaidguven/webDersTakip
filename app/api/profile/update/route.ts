@@ -89,6 +89,41 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: 'Güncellenecek alan yok' }, { status: 400 });
   }
 
+  if ('full_name' in patch) {
+    const raw = typeof patch.full_name === 'string' ? patch.full_name.replace(/\s+/g, ' ').trim() : null;
+    if (!raw || raw.length > 100) {
+      return NextResponse.json({ error: 'Ad soyad 1-100 karakter arasında olmalıdır' }, { status: 400 });
+    }
+    patch.full_name = raw;
+  }
+
+  if ('school_name' in patch) {
+    const raw = typeof patch.school_name === 'string' ? patch.school_name.trim() : patch.school_name;
+    if (raw === null || raw === '') {
+      patch.school_name = null;
+    } else if (typeof raw !== 'string' || raw.length > 150) {
+      return NextResponse.json({ error: 'Okul adı en fazla 150 karakter olabilir' }, { status: 400 });
+    } else {
+      patch.school_name = raw;
+    }
+  }
+
+  if ('avatar_url' in patch) {
+    const raw = patch.avatar_url;
+    if (raw !== null && (typeof raw !== 'string' || !/^https:\/\/.+/i.test(raw) || raw.length > 500)) {
+      return NextResponse.json({ error: 'Geçersiz profil fotoğrafı adresi' }, { status: 400 });
+    }
+  }
+
+  for (const idField of ['grade_id', 'city_id', 'district_id', 'school_id'] as const) {
+    if (idField in patch) {
+      const raw = patch[idField];
+      if (raw !== null && (typeof raw !== 'number' || !Number.isInteger(raw) || raw <= 0)) {
+        return NextResponse.json({ error: 'Geçersiz seçim değeri' }, { status: 400 });
+      }
+    }
+  }
+
   if ('username' in patch) {
     const raw = patch.username;
     if (raw === null) {
@@ -207,6 +242,15 @@ export async function POST(request: NextRequest) {
   }
 
   const service = createServiceClient();
+
+  const { data: currentProfile } = await service
+    .from('profiles')
+    .select('onboarding_completed')
+    .eq('id', user.id)
+    .maybeSingle();
+  if ((currentProfile as { onboarding_completed?: boolean } | null)?.onboarding_completed !== false) {
+    return NextResponse.json({ error: 'Hesap kurulumu zaten tamamlanmış' }, { status: 409 });
+  }
 
   if (role === 'student') {
     const gradeId = typeof body?.gradeId === 'number' && Number.isInteger(body.gradeId) ? body.gradeId : null;

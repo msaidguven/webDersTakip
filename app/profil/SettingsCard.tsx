@@ -4,16 +4,18 @@
 // hatırlatması (cihaz başına Web Push) ve günlük soru hedefi; yeni tercihler buraya eklenir.
 // Anasayfadaki "Hatırlatma al" kartı ve İlerlemem'deki hedef seçici bu ayarlara kısayoldur —
 // aynı kodu (usePushReminder, DailyGoalPicker) kullanırlar. /profil/ayarlar?bolum=bildirimler ile doğrudan açılır.
-import { Bell, BellOff, Share } from 'lucide-react';
+import { Bell, BellOff, Moon, Share, Sun } from 'lucide-react';
 import { usePushReminder } from '@/app/src/hooks/usePushReminder';
 import { DailyGoalPicker } from '@/app/src/components/progress/DailyGoalPicker';
+import { useThemeMode } from '@/app/src/components/ThemeToggle';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
 export function SettingsCard({ isStudent }: { isStudent: boolean }) {
   return (
-    <section className={`p-6 ${r.panel}`}>
-      <h2 className={`mb-5 text-lg font-bold uppercase text-default ${r.display}`}>Bildirimler ve hedef</h2>
+    <section className={`p-5 sm:p-6 ${r.panel}`}>
+      <h2 className={`mb-5 text-lg font-bold uppercase text-default ${r.display}`}>Görünüm ve tercihler</h2>
       <div className="flex flex-col gap-5 [&>*+*]:border-t [&>*+*]:border-default [&>*+*]:pt-5">
+        <ThemeSetting />
         <ReminderSetting />
         {isStudent && (
           <div className="flex flex-col gap-3">
@@ -26,6 +28,46 @@ export function SettingsCard({ isStudent }: { isStudent: boolean }) {
         )}
       </div>
     </section>
+  );
+}
+
+function ThemeSetting() {
+  const [isDark, toggle] = useThemeMode();
+
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+          {isDark ? <Moon className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" /> : <Sun className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />}
+        </span>
+        <div>
+          <p id="tema-etiket" className="font-semibold text-default">Görünüm teması</p>
+          <p className="text-sm text-muted-foreground">
+            {isDark === null ? 'Tema yükleniyor…' : isDark ? 'Koyu tema aktif — göz yormayan gece görünümü.' : 'Açık tema aktif — aydınlık ve ferah görünüm.'}
+          </p>
+        </div>
+      </div>
+      {isDark !== null && (
+        <div role="group" aria-labelledby="tema-etiket" className="inline-flex shrink-0 gap-1 rounded-xl border border-default bg-surface p-1">
+          <button
+            type="button"
+            onClick={() => { if (isDark) toggle(); }}
+            aria-pressed={!isDark}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${!isDark ? `${r.btnNeon} text-white` : 'text-muted-foreground hover:text-default'}`}
+          >
+            <Sun className="h-3.5 w-3.5" aria-hidden="true" /> Açık
+          </button>
+          <button
+            type="button"
+            onClick={() => { if (!isDark) toggle(); }}
+            aria-pressed={isDark}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${isDark ? `${r.btnNeon} text-white` : 'text-muted-foreground hover:text-default'}`}
+          >
+            <Moon className="h-3.5 w-3.5" aria-hidden="true" /> Koyu
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -303,7 +303,7 @@ function formatExtraMaterials(data: TopicPromptData): string {
   return extras.length ? extras.join('\n\n') : '(Ek öğretim materyali bulunmuyor.)';
 }
 
-export function buildNewVideoSessionPrompt(data: TopicPromptData): string {
+export function formatTopicDataMarkdown(data: TopicPromptData): string {
   const outcomesText = formatOutcomesWithProcessComponents(data.outcomes);
   const highlightsText = formatHighlights(data.highlights);
   const sourceContentText = formatSourceContent(data);
@@ -311,11 +311,7 @@ export function buildNewVideoSessionPrompt(data: TopicPromptData): string {
   const subtitleLine = data.subtitle ? `\n- **Konu Alt Başlığı:** ${data.subtitle}` : '';
   const weekLine = Number.isFinite(data.week) && data.week > 0 ? `\n- **Öğretim Haftası:** ${data.week}. Hafta` : '';
 
-  return `${FIXED_MASTER_INSTRUCTION}
-
----
-
-## SEÇİLİ DERS VE KONU VERİLERİ
+  return `## SEÇİLİ DERS VE KONU VERİLERİ
 
 ### Temel Ders Bilgileri
 
@@ -341,4 +337,12 @@ ${sourceContentText}
 ### Ek Öğretim Materyalleri
 
 ${extraMaterialsText}`;
+}
+
+export function buildNewVideoSessionPrompt(data: TopicPromptData): string {
+  return `${FIXED_MASTER_INSTRUCTION}
+
+---
+
+${formatTopicDataMarkdown(data)}`;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { clamp01, cueProgress, easeOutBack, easeOutCubic, segment } from '../../timeline';
+import { clamp01, cueProgress, cueStage, easeOutBack, easeOutCubic, hasReachedCue } from '../../timeline';
 import type { PreviewSceneProps } from '../../types';
 import {
   CactusIllustration,
@@ -16,7 +16,7 @@ import {
  * SAHNE 12 — Grafiklerle Verileri Görmek (Sütun -> Pasta -> Dengesiz Veri Seti -> Grafik Sınırı)
  */
 export function V4Scene12DataCharts(props: PreviewSceneProps) {
-  const { progress, thumbnail } = props;
+  const { thumbnail } = props;
 
   if (thumbnail) {
     return (
@@ -27,18 +27,15 @@ export function V4Scene12DataCharts(props: PreviewSceneProps) {
     );
   }
 
-  // 0..0.28: Sütun grafiği
-  // 0.28..0.54: Pasta grafiği (%90 / %10)
-  // 0.54..0.85: Dengesiz veri seti + soru + cevap
-  // 0.85..1: Grafik sınırı uyarısı
-  const stage =
-    progress < 0.28 ? 0 :
-    progress < 0.54 ? 1 :
-    progress < 0.85 ? 2 : 3;
+  const { stage, stageProgress } = cueStage(props, [
+    { phrase: 'Pasta grafiği', fallbackProgress: 0.25 },
+    { phrase: 'Bu veri setinde', fallbackProgress: 0.44 },
+    { phrase: 'Unutma', fallbackProgress: 0.84 },
+  ]);
 
-  const barGrow = easeOutCubic(segment(progress, 0.04, 0.22));
-  const pieGrow = easeOutCubic(segment(progress, 0.30, 0.48));
-  const ansIn = easeOutBack(cueProgress(props, 'artırmalı', 0.72, 0.83));
+  const barGrow = easeOutCubic(clamp01(stageProgress * 1.45));
+  const pieGrow = easeOutCubic(clamp01(stageProgress * 1.45));
+  const ansIn = easeOutBack(cueProgress(props, 'artırmalı', 0.72, 0.80));
 
   // Pasta grafiği çember çevresi: r = 110 -> C = 2 * pi * 110 ≈ 691.15
   const R = 110;
@@ -185,9 +182,10 @@ export function V4Scene13ClosingIntegration(props: PreviewSceneProps) {
     );
   }
 
-  const fixed = progress > 0.25;
-  const flowStage = progress > 0.56;
-  const stepCount = flowStage ? Math.min(5, Math.floor(segment(progress, 0.56, 0.96) * 5) + 1) : 0;
+  const fixed = hasReachedCue(props, 'doğru etiketleyip', 0.42);
+  const flowStage = hasReachedCue(props, 'başarısında', 0.68);
+  const flowProgress = cueProgress(props, 'başarısında', 0.68, 0.98, 5.0);
+  const stepCount = flowStage ? Math.min(5, Math.floor(flowProgress * 5) + 1) : 0;
   const steps = ['Bilgi Topla', 'Doğrula', 'Etiketle', 'Düzenle', 'Görselleştir'];
 
   return (
@@ -268,7 +266,7 @@ export function V4Scene13ClosingIntegration(props: PreviewSceneProps) {
  * SAHNE 14 — Konu Özeti (8 Kavram, her biri ayrı görsel kartta sırayla)
  */
 export function V4Scene14TopicSummary(props: PreviewSceneProps) {
-  const { progress, thumbnail } = props;
+  const { thumbnail } = props;
 
   const concepts = [
     { title: '1. Yapay Zekâ', desc: 'Verileri işleyerek görev gerçekleştiren sistem.', color: V4_COLORS.blue },
@@ -281,7 +279,17 @@ export function V4Scene14TopicSummary(props: PreviewSceneProps) {
     { title: '8. Pasta Grafiği', desc: 'Bütün içindeki oranları gösterme.', color: V4_COLORS.orange },
   ];
 
-  const activeIdx = thumbnail ? 0 : Math.min(7, Math.floor(progress * 8));
+  const { stage: rawStage } = cueStage(props, [
+    { phrase: 'Sisteme sunulan', fallbackProgress: 0.24 },
+    { phrase: 'doğru isim vermeye', fallbackProgress: 0.32 },
+    { phrase: 'Kaliteli veri', fallbackProgress: 0.43 },
+    { phrase: 'Bilgiyi güvenilir', fallbackProgress: 0.54 },
+    { phrase: 'eğitim veri setimizi', fallbackProgress: 0.65 },
+    { phrase: 'Sütun grafiğiyle', fallbackProgress: 0.76 },
+    { phrase: 'pasta grafiğiyle', fallbackProgress: 0.87 },
+  ]);
+
+  const activeIdx = thumbnail ? 0 : Math.min(7, rawStage);
   const item = concepts[activeIdx];
 
   return (
@@ -319,7 +327,7 @@ export function V4Scene14TopicSummary(props: PreviewSceneProps) {
  * SAHNE 15 — Öğrenci Kontrol Soruları (3 Soru + 3 sn Düşünme Süresi + Final Mesajı)
  */
 export function V4Scene15QuizAndFinale(props: PreviewSceneProps) {
-  const { progress, thumbnail } = props;
+  const { thumbnail } = props;
 
   const questions = [
     {
@@ -355,9 +363,14 @@ export function V4Scene15QuizAndFinale(props: PreviewSceneProps) {
     );
   }
 
-  // 0..0.30: Soru 1, 0.30..0.60: Soru 2, 0.60..0.90: Soru 3, 0.90..1: Final mesajı
-  if (progress >= 0.90) {
-    const finIn = easeOutCubic(segment(progress, 0.90, 0.97));
+  const { stage, stageProgress } = cueStage(props, [
+    { phrase: 'İkinci soru', fallbackProgress: 0.32 },
+    { phrase: 'Üçüncü soru', fallbackProgress: 0.62 },
+    { phrase: 'Unutma', fallbackProgress: 0.90 },
+  ]);
+
+  if (stage === 3) {
+    const finIn = easeOutCubic(clamp01(stageProgress * 2.2));
     return (
       <svg viewBox="0 0 1280 720" className="h-full w-full select-none" aria-label="Kapanış Mesajı">
         <V4LabBackground accent={V4_COLORS.turquoise} />
@@ -374,12 +387,16 @@ export function V4Scene15QuizAndFinale(props: PreviewSceneProps) {
     );
   }
 
-  const qIdx = progress < 0.30 ? 0 : progress < 0.60 ? 1 : 2;
-  const qStart = qIdx * 0.30;
-  const qEnd = qStart + 0.30;
-  const localT = segment(progress, qStart, qEnd);
-  const showAnswer = localT > 0.62;
+  const qIdx = stage;
+  const answerFallback = qIdx === 0 ? 0.25 : qIdx === 1 ? 0.55 : 0.85;
+  const showAnswer = hasReachedCue(props, 'Doğru cevap', answerFallback, qIdx + 1);
   const curQ = questions[qIdx];
+
+  const optionCues: string[][] = [
+    ['Etiketleme', 'Grafik oluşturma', 'Veri kaydetme'],
+    ['Çizgi grafiği', 'Pasta grafiği', 'Akış şeması'],
+    ['Sadece paylaşım', 'Arama sonuçlarında', 'Güvenilir kaynaklarla'],
+  ];
 
   return (
     <svg viewBox="0 0 1280 720" className="h-full w-full select-none" aria-label={`Soru ${qIdx + 1}`}>
@@ -397,9 +414,18 @@ export function V4Scene15QuizAndFinale(props: PreviewSceneProps) {
         </text>
       </g>
 
-      {/* Seçenekler sırayla belirir */}
+      {/* Seçenekler seslendirmede okunurken belirir */}
       {curQ.options.map((opt, idx) => {
-        const optIn = easeOutCubic(clamp01((localT - idx * 0.1) * 5));
+        const qBase = qIdx === 0 ? 0 : qIdx === 1 ? 0.32 : 0.62;
+        const optIn = easeOutCubic(
+          cueProgress(
+            props,
+            optionCues[qIdx][idx],
+            qBase + 0.08 + idx * 0.04,
+            qBase + 0.13 + idx * 0.04,
+            0.35
+          )
+        );
         const isCorrect = idx === curQ.correctIdx;
         const highlighted = showAnswer && isCorrect;
         return (

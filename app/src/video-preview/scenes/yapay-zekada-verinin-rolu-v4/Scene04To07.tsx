@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { clamp01, cueProgress, easeInOutCubic, easeOutCubic, lerp, segment } from '../../timeline';
+import { clamp01, cueStage, easeInOutCubic, easeOutCubic, hasReachedCue, lerp, segment } from '../../timeline';
 import type { PreviewSceneProps } from '../../types';
 import {
   CactusIllustration,
@@ -17,7 +17,7 @@ import {
  * (Tek ekranda 5 kart yerine 5 ardışık görsel bölüm + çoklu girdi birleşimi)
  */
 export function V4Scene04FiveInputTypes(props: PreviewSceneProps) {
-  const { progress, thumbnail } = props;
+  const { thumbnail } = props;
 
   if (thumbnail) {
     return (
@@ -29,21 +29,13 @@ export function V4Scene04FiveInputTypes(props: PreviewSceneProps) {
     );
   }
 
-  // 6 ardışık adım: Metin (0..0.16), Görsel (0.16..0.32), Ses (0.32..0.48), Sayısal (0.48..0.64), Sensör (0.64..0.82), Çoklu Girdi (0.82..1)
-  const stepIndex =
-    progress < 0.16 ? 0 :
-    progress < 0.32 ? 1 :
-    progress < 0.48 ? 2 :
-    progress < 0.64 ? 3 :
-    progress < 0.82 ? 4 : 5;
-
-  const stepLocal =
-    stepIndex === 0 ? segment(progress, 0, 0.16) :
-    stepIndex === 1 ? segment(progress, 0.16, 0.32) :
-    stepIndex === 2 ? segment(progress, 0.32, 0.48) :
-    stepIndex === 3 ? segment(progress, 0.48, 0.64) :
-    stepIndex === 4 ? segment(progress, 0.64, 0.82) :
-    segment(progress, 0.82, 1);
+  const { stage: stepIndex, stageProgress: stepLocal } = cueStage(props, [
+    { phrase: 'Görsel girdisi', fallbackProgress: 0.16 },
+    { phrase: 'Ses girdisi', fallbackProgress: 0.32 },
+    { phrase: 'Sayısal veriler', fallbackProgress: 0.48 },
+    { phrase: 'Sensör bilgileri', fallbackProgress: 0.64 },
+    { phrase: 'yalnızca tek bir', fallbackProgress: 0.84 },
+  ]);
 
   const stepTitles = ['Metin', 'Görsel', 'Ses', 'Sayısal Veri', 'Sensör Bilgisi', 'Birden Fazla Girdi'];
   const typedText = 'Bugün hava nasıl?';
@@ -197,7 +189,7 @@ export function V4Scene04FiveInputTypes(props: PreviewSceneProps) {
  * SAHNE 5 — Veri Kalitesi: Neden Her Veri Faydalı Değildir?
  */
 export function V4Scene05DataQuality(props: PreviewSceneProps) {
-  const { progress, thumbnail } = props;
+  const { thumbnail } = props;
 
   if (thumbnail) {
     return (
@@ -211,22 +203,13 @@ export function V4Scene05DataQuality(props: PreviewSceneProps) {
     );
   }
 
-  // Aşama 0 (0..0.44): Güneşli vs Çeşitli kaktüs simülasyonu
-  // Aşama 1 (0.44..0.62): Doğruluk
-  // Aşama 2 (0.62..0.81): Çeşitlilik
-  // Aşama 3 (0.81..1): Güncellik
-  const stage =
-    progress < 0.44 ? 0 :
-    progress < 0.62 ? 1 :
-    progress < 0.81 ? 2 : 3;
+  const { stage } = cueStage(props, [
+    { phrase: 'Kaliteli veriler', fallbackProgress: 0.58 },
+    { phrase: 'farklı örnekleri', fallbackProgress: 0.73 },
+    { phrase: 'güncel bilgileri', fallbackProgress: 0.86 },
+  ]);
 
-  const localT =
-    stage === 0 ? segment(progress, 0, 0.44) :
-    stage === 1 ? segment(progress, 0.44, 0.62) :
-    stage === 2 ? segment(progress, 0.62, 0.81) :
-    segment(progress, 0.81, 1);
-
-  const diverseAdded = stage === 0 && localT > 0.48;
+  const diverseAdded = stage === 0 && hasReachedCue(props, 'Farklı ortamlardan', 0.32);
 
   return (
     <svg viewBox="0 0 1280 720" className="h-full w-full select-none" aria-label="Veri Kalitesi">
@@ -365,10 +348,9 @@ export function V4Scene06VolumeAndPrompts(props: PreviewSceneProps) {
     );
   }
 
-  // Bölüm 1 (0..0.50): Eğitim veri seti havuzu; Bölüm 2 (0.50..1): Komut karşılaştırması
-  const isPromptPart = progress >= 0.50;
-  const localT = isPromptPart ? segment(progress, 0.50, 1) : segment(progress, 0, 0.50);
-  const secondPromptActive = isPromptPart && cueProgress(props, 'saat', 0.66, 0.85) > 0.25;
+  const isPromptPart = hasReachedCue(props, 'Komutlarımızda', 0.52);
+  const localT = isPromptPart ? segment(progress, 0.52, 1) : segment(progress, 0, 0.52);
+  const secondPromptActive = isPromptPart && hasReachedCue(props, 'Ancak yarın saat', 0.74);
 
   return (
     <svg viewBox="0 0 1280 720" className="h-full w-full select-none" aria-label="Veri Miktarı ve Etkili Komutlar">
@@ -458,7 +440,7 @@ export function V4Scene06VolumeAndPrompts(props: PreviewSceneProps) {
  * SAHNE 7 — Bilgiye Ulaşma Araçları (Dijital Araştırma Masası, gruplu sırayla)
  */
 export function V4Scene07ResearchTools(props: PreviewSceneProps) {
-  const { progress, thumbnail } = props;
+  const { thumbnail } = props;
 
   if (thumbnail) {
     return (
@@ -469,11 +451,10 @@ export function V4Scene07ResearchTools(props: PreviewSceneProps) {
     );
   }
 
-  // 3 grup halinde temiz görünüm (aynı anda en fazla 3-4 öğe, üst üste binme yok):
-  // Grup 0 (0..0.44): Arama motoru, Resmî kurum siteleri, Akademik yayınlar, Kütüphane kaynakları
-  // Grup 1 (0.44..0.72): İstatistik ekranları, Anket formları, Tablolama programları
-  // Grup 2 (0.72..1): Yapay zekâ araçları + Dikkat uyarısı
-  const group = progress < 0.44 ? 0 : progress < 0.72 ? 1 : 2;
+  const { stage: group } = cueStage(props, [
+    { phrase: 'Kendi verilerimizi', fallbackProgress: 0.48 },
+    { phrase: 'Yapay zekâ araçları', fallbackProgress: 0.74 },
+  ]);
 
   return (
     <svg viewBox="0 0 1280 720" className="h-full w-full select-none" aria-label="Bilgiye Ulaşma Araçları">

@@ -43,22 +43,13 @@ export function RichSlideText({ text, accentColor }: { text: string; accentColor
   );
 }
 
-// "İleri"ye basınca slayt değişmeden önce kaç açılma adımı kaldığı. revealedCount slayta
-// girilince 1'dir: section/summary'de ilk madde açık başlar, concepts'te açıklamalar kapalı
-// başlar (önce sınıfa "bunu bilen var mı?" diye sorulsun), activity'de örnek kapalı başlar.
+// Slayt açıldığında tüm içerik tek seferde görünür; yalnızca etkinlik slaydında
+// örnek yaklaşım isteğe bağlı olarak tek tıkla açılabilir.
 export function revealStepsLeft(slide: SlideDeckSlide, revealedCount: number): number {
-  switch (slide.kind) {
-    case 'section':
-      return Math.max(0, slide.bullets.length - revealedCount);
-    case 'summary':
-      return Math.max(0, (slide.items?.length ?? slide.bullets.length) - revealedCount);
-    case 'concepts':
-      return Math.max(0, (slide.items?.length ?? 0) - (revealedCount - 1));
-    case 'activity':
-      return slide.reveal ? Math.max(0, 2 - revealedCount) : 0;
-    default:
-      return 0;
+  if (slide.kind === 'activity' && slide.reveal) {
+    return Math.max(0, 2 - revealedCount);
   }
+  return 0;
 }
 
 function SlideTitle({ icon, accent, textStyle, children }: { icon: ReactNode; accent: SlideAccent; textStyle: TextStyle; children: ReactNode }) {
@@ -108,46 +99,29 @@ function ObjectivesView({ slide, accent, textStyle }: ViewProps) {
   );
 }
 
-function ConceptsView({ slide, accent, revealedCount, onReveal, textStyle }: ViewProps) {
+function ConceptsView({ slide, accent, textStyle }: ViewProps) {
   const items = slide.items ?? [];
-  const shown = revealedCount - 1;
   return (
     <div className={SHELL}>
       <SlideTitle icon={<Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />} accent={accent} textStyle={textStyle}>{slide.heading}</SlideTitle>
-      <p className="relative z-[1] -mt-2 mb-3 shrink-0 text-xs font-bold text-slate-400">Önce tahmin edin, sonra kavrama dokunup açıklamasını açın.</p>
       <div className="relative z-[1] grid flex-1 min-h-0 auto-rows-min grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 overflow-y-auto py-1">
-        {items.map((item, i) => {
-          const open = i < shown;
-          return (
-            <button
-              key={i}
-              type="button"
-              onClick={() => onReveal(i + 2)}
-              disabled={open}
-              className={`rounded-2xl border px-4 py-3 text-left transition-all duration-300 ${open ? 'shadow-sm' : 'cursor-pointer hover:border-slate-300 hover:bg-slate-50/60'}`}
-              style={{
-                borderColor: open ? `${accent.bar}38` : 'rgb(226 232 240)',
-                background: open ? `linear-gradient(120deg, ${accent.soft}85, white 65%)` : 'white',
-              }}
-            >
-              <span className="flex items-center justify-between gap-2">
-                <span className="text-sm sm:text-base font-black text-slate-800" style={textStyle(1, 1.3)}>{item.term}</span>
-                {!open && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[0.625rem] font-bold text-slate-500">
-                    <Eye className="h-3 w-3" /> Göster
-                  </span>
-                )}
-              </span>
-              {open ? (
-                <span className="mt-1.5 block text-xs sm:text-sm font-medium leading-relaxed text-slate-600" style={textStyle(0.875, 1.45)}>
-                  <RichSlideText text={item.description} />
-                </span>
-              ) : (
-                <span className="mt-1 block text-[0.6875rem] font-medium text-slate-400">Tahmin etmek için tıklamadan önce düşünün</span>
-              )}
-            </button>
-          );
-        })}
+        {items.map((item, i) => (
+          <div
+            key={i}
+            className="rounded-2xl border px-4 py-3 text-left shadow-sm"
+            style={{
+              borderColor: `${accent.bar}32`,
+              borderLeftWidth: '4px',
+              borderLeftColor: accent.bar,
+              background: `linear-gradient(120deg, ${accent.soft}70, white 65%)`,
+            }}
+          >
+            <span className="block text-sm sm:text-base font-black text-slate-800" style={textStyle(1, 1.3)}>{item.term}</span>
+            <span className="mt-1.5 block text-xs sm:text-sm font-medium leading-relaxed text-slate-600" style={textStyle(0.875, 1.45)}>
+              <RichSlideText text={item.description} />
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -194,7 +168,7 @@ function ActivityView({ slide, accent, revealedCount, onReveal, textStyle }: Vie
   );
 }
 
-function SummaryView({ slide, accent, revealedCount, onReveal, textStyle }: ViewProps) {
+function SummaryView({ slide, accent, textStyle }: ViewProps) {
   const rows = slide.items ?? slide.bullets.map((b) => ({ term: '', description: b }));
   const useGrid = rows.length >= 3;
   return (
@@ -202,31 +176,22 @@ function SummaryView({ slide, accent, revealedCount, onReveal, textStyle }: View
       <SlideTitle icon={<BookOpenCheck className="h-4 w-4 sm:h-5 sm:w-5" />} accent={accent} textStyle={textStyle}>{slide.heading}</SlideTitle>
       <div className="relative z-[1] flex-1 min-h-0 overflow-y-auto py-1">
         <div className={`grid gap-2.5 sm:gap-3 ${useGrid ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 max-w-3xl'}`}>
-          {rows.map((row, i) => {
-            const revealed = i < revealedCount;
-            const isNextUp = i === revealedCount;
-            return (
-              <button
-                key={i}
-                type="button"
-                onClick={() => onReveal(i + 1)}
-                disabled={revealed}
-                className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-left transition-all duration-300 ${
-                  revealed ? 'opacity-100 shadow-sm' : isNextUp ? 'opacity-45 cursor-pointer hover:opacity-75' : 'opacity-15 pointer-events-none'
-                }`}
-                style={{
-                  borderColor: revealed ? `${accent.bar}33` : 'rgb(226 232 240)',
-                  background: revealed ? `linear-gradient(120deg, ${accent.soft}75, white 70%)` : 'white',
-                }}
-              >
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" style={{ color: revealed ? accent.bar : 'rgb(148 163 184)' }} />
-                <span className="text-sm sm:text-base leading-snug text-slate-700" style={textStyle(1, 1.4)}>
-                  {row.term && <strong className="font-black text-slate-900">{row.term}: </strong>}
-                  <RichSlideText text={row.description} />
-                </span>
-              </button>
-            );
-          })}
+          {rows.map((row, i) => (
+            <div
+              key={i}
+              className="flex items-start gap-3 rounded-2xl border px-4 py-3 text-left shadow-sm"
+              style={{
+                borderColor: `${accent.bar}33`,
+                background: `linear-gradient(120deg, ${accent.soft}75, white 70%)`,
+              }}
+            >
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" style={{ color: accent.bar }} />
+              <span className="text-sm sm:text-base leading-snug text-slate-700" style={textStyle(1, 1.4)}>
+                {row.term && <strong className="font-black text-slate-900">{row.term}: </strong>}
+                <RichSlideText text={row.description} />
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     </div>

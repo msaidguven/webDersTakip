@@ -6,9 +6,11 @@ import {
   AlertCircle,
   ArrowLeft,
   Captions,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Info,
+  ListVideo,
   Loader2,
   Maximize2,
   Minimize2,
@@ -38,6 +40,9 @@ interface VideoPreviewPlayerProps {
   defaultShowSubtitles?: boolean;
   hideStageCounter?: boolean;
   studentMode?: boolean;
+  inlineMode?: boolean;
+  autoPlay?: boolean;
+  defaultVoice?: string;
   onClose?: () => void;
 }
 
@@ -88,12 +93,15 @@ export function VideoPreviewPlayer({
   defaultShowSubtitles = false,
   hideStageCounter = false,
   studentMode = false,
+  inlineMode = false,
+  autoPlay = false,
+  defaultVoice,
   onClose,
 }: VideoPreviewPlayerProps) {
   const [audioMap, setAudioMap] = useState<Record<string, SceneAudioEntry>>({});
   const [audioLoadingIds, setAudioLoadingIds] = useState<Record<string, boolean>>({});
   const [audioErrors, setAudioErrors] = useState<Record<string, string>>({});
-  const [selectedVoice, setSelectedVoice] = useState<string>('tr-TR-Elif:MAI-Voice-2.1');
+  const [selectedVoice, setSelectedVoice] = useState<string>(defaultVoice ?? 'tr-TR-Grant:MAI-Voice-2.1');
   const [isBatchGenerating, setIsBatchGenerating] = useState(false);
   const [isTestingVoice, setIsTestingVoice] = useState(false);
   const [voiceTestError, setVoiceTestError] = useState<string | null>(null);
@@ -129,13 +137,15 @@ export function VideoPreviewPlayer({
   );
 
   const [currentTime, setCurrentTime] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(Boolean(autoPlay));
   const [playbackRate, setPlaybackRate] = useState<(typeof SPEED_OPTIONS)[number]>(1);
   const [showSubtitles, setShowSubtitles] = useState(defaultShowSubtitles);
   const [showSceneInfo, setShowSceneInfo] = useState(false);
+  const [showInlineScenes, setShowInlineScenes] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
+  const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const nextAudioRef = useRef<HTMLAudioElement | null>(null);
   const activeSceneTimeRef = useRef(0);
@@ -151,8 +161,12 @@ export function VideoPreviewPlayer({
   // Revoke object URLs on unmount to avoid memory leaks
   useEffect(() => {
     return () => {
-      Object.values(audioMapRef.current).forEach((entry) => URL.revokeObjectURL(entry.url));
-      Object.values(voiceSampleCacheRef.current).forEach((url) => URL.revokeObjectURL(url));
+      Object.values(audioMapRef.current).forEach((entry) => {
+        if (entry.url.startsWith('blob:')) URL.revokeObjectURL(entry.url);
+      });
+      Object.values(voiceSampleCacheRef.current).forEach((url) => {
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+      });
       if (voiceSampleAudioRef.current) {
         voiceSampleAudioRef.current.pause();
         voiceSampleAudioRef.current = null;
@@ -195,18 +209,25 @@ export function VideoPreviewPlayer({
         ok?: boolean;
         error?: string;
         mimeType?: string;
+        audioUrl?: string;
         audioBase64?: string;
       };
-      if (!res.ok || !data.ok || !data.audioBase64) {
+      if (!res.ok || !data.ok || (!data.audioUrl && !data.audioBase64)) {
         throw new Error(data.error || `HTTP ${res.status}`);
       }
-      const binary = atob(data.audioBase64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
+      let url = data.audioUrl;
+      if (!url && data.audioBase64) {
+        const binary = atob(data.audioBase64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: data.mimeType || 'audio/mpeg' });
+        url = URL.createObjectURL(blob);
       }
-      const blob = new Blob([bytes], { type: data.mimeType || 'audio/mpeg' });
-      const url = URL.createObjectURL(blob);
+      if (!url) {
+        throw new Error('Ses URL veya verisi alınamadı.');
+      }
       voiceSampleCacheRef.current[selectedVoice] = url;
       playUrl(url);
     } catch (err) {
@@ -414,6 +435,7 @@ export function VideoPreviewPlayer({
         });
         const data = (await res.json()) as {
           ok: boolean;
+          audioUrl?: string;
           audioBase64?: string;
           mimeType?: string;
           durationSec?: number;
@@ -422,22 +444,29 @@ export function VideoPreviewPlayer({
           error?: string;
         };
 
-        if (!res.ok || !data.ok || !data.audioBase64) {
+        if (!res.ok || !data.ok || (!data.audioUrl && !data.audioBase64)) {
           throw new Error(data.error || 'Seslendirme üretilemedi.');
         }
 
-        const binary = atob(data.audioBase64);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        const blob = new Blob([bytes], { type: data.mimeType || 'audio/mpeg' });
-        const url = URL.createObjectURL(blob);
+        let url = data.audioUrl;
+        if (!url && data.audioBase64) {
+          const binary = atob(data.audioBase64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          const blob = new Blob([bytes], { type: data.mimeType || 'audio/mpeg' });
+          url = URL.createObjectURL(blob);
+        }
+        if (!url) {
+          throw new Error('Ses URL veya verisi alınamadı.');
+        }
 
+        const resolvedUrl = url;
         setAudioMap((prev) => {
-          if (prev[sceneId]) URL.revokeObjectURL(prev[sceneId].url);
+          if (prev[sceneId]?.url.startsWith('blob:')) URL.revokeObjectURL(prev[sceneId].url);
           return {
             ...prev,
             [sceneId]: {
-              url,
+              url: resolvedUrl,
               durationSec: data.durationSec || 10,
               fromCache: Boolean(data.fromCache),
               voice: selectedVoice,
@@ -497,14 +526,24 @@ export function VideoPreviewPlayer({
   }, []);
 
   useEffect(() => {
-    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    const onFsChange = () => {
+      const fs = document.fullscreenElement === stageContainerRef.current;
+      setIsFullscreen(fs);
+    };
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+  const handlePlayerKeyDown = useCallback(
+    (e: KeyboardEvent | React.KeyboardEvent) => {
+      const target = e.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
       if (e.code === 'Space') {
         e.preventDefault();
         togglePlay();
@@ -525,10 +564,16 @@ export function VideoPreviewPlayer({
       } else if (e.key === 'Escape' && onClose && !document.fullscreenElement) {
         onClose();
       }
-    };
+    },
+    [active.span.index, currentTime, jumpToScene, onClose, seekTo, toggleFullscreen, togglePlay]
+  );
+
+  useEffect(() => {
+    if (inlineMode && !isFullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => handlePlayerKeyDown(e);
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [active.span.index, currentTime, jumpToScene, onClose, seekTo, toggleFullscreen, togglePlay]);
+  }, [inlineMode, isFullscreen, handlePlayerKeyDown]);
 
   const ActiveSceneComponent = sceneComponents[active.span.scene.id];
   const progressPercent = totalDurationSec > 0 ? (currentTime / totalDurationSec) * 100 : 0;
@@ -536,12 +581,72 @@ export function VideoPreviewPlayer({
   const activeIsLoading = Boolean(audioLoadingIds[active.span.scene.id]);
   const activeError = audioErrors[active.span.scene.id];
 
+  const sceneListItems = spans.map((sp) => {
+    const isActive = sp.index === active.span.index;
+    const ThumbComponent = sceneComponents[sp.scene.id];
+    const hasAudio = Boolean(audioMap[sp.scene.id]);
+    const isLoading = Boolean(audioLoadingIds[sp.scene.id]);
+
+    return (
+      <button
+        key={sp.scene.id}
+        type="button"
+        onClick={() => jumpToScene(sp.index)}
+        className={`flex items-center gap-3 rounded-xl border p-2 text-left transition ${
+          isActive
+            ? 'border-sky-500/70 bg-sky-500/10'
+            : 'border-slate-800/80 bg-slate-900/50 hover:border-slate-700 hover:bg-slate-900'
+        }`}
+      >
+        <div
+          className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg border border-white/10"
+          style={{ background: sp.scene.backgroundGradient }}
+        >
+          {ThumbComponent && (
+            <ThumbComponent
+              progress={0.65}
+              sceneTime={sp.scene.durationSec * 0.65}
+              durationSec={sp.scene.durationSec}
+              isPlaying={false}
+              thumbnail
+            />
+          )}
+          <span className="absolute bottom-1 right-1 rounded bg-slate-950/85 px-1 text-[9px] font-bold text-slate-200">
+            {formatTime(sp.scene.durationSec)}
+          </span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              {sp.scene.order === 0 ? 'Giriş' : `Sahne ${sp.scene.order}`}
+            </span>
+            {isLoading && <Loader2 className="h-3 w-3 animate-spin text-sky-400" />}
+            {!isLoading && hasAudio && <CheckCircle2 className="h-3 w-3 text-emerald-400" />}
+          </div>
+          <div className="truncate text-xs font-bold text-white">{sp.scene.title}</div>
+          <div className="truncate text-[11px] text-slate-400">
+            {formatTime(sp.startSec)} – {formatTime(sp.endSec)}
+          </div>
+        </div>
+      </button>
+    );
+  });
+
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100">
+    <div
+      className={
+        inlineMode
+          ? 'text-slate-100 outline-none'
+          : 'min-h-screen bg-[#020617] text-slate-100'
+      }
+      tabIndex={inlineMode ? 0 : undefined}
+      onKeyDown={inlineMode && !isFullscreen ? handlePlayerKeyDown : undefined}
+    >
       <audio ref={audioRef} preload="auto" />
       <audio ref={nextAudioRef} preload="auto" muted className="hidden" aria-hidden="true" />
 
       {/* Top header */}
+      {!inlineMode && (
       <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
@@ -617,8 +722,15 @@ export function VideoPreviewPlayer({
           </div>
         </div>
       </header>
+      )}
 
-      <main className="mx-auto grid max-w-[1440px] grid-cols-1 gap-5 px-4 py-5 sm:px-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <main
+        className={
+          inlineMode
+            ? 'flex flex-col gap-2.5'
+            : 'mx-auto grid max-w-[1440px] grid-cols-1 gap-5 px-4 py-5 sm:px-6 xl:grid-cols-[minmax(0,1fr)_360px]'
+        }
+      >
         {/* Left: Player Stage + Controls */}
         <section className="flex flex-col gap-3">
           {!studentMode && voiceTestError && (
@@ -651,23 +763,52 @@ export function VideoPreviewPlayer({
 
           <div
             ref={stageContainerRef}
-            className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-2xl"
+            className={`relative flex flex-col overflow-hidden shadow-2xl ${
+              isFullscreen
+                ? 'h-full w-full rounded-none border-0 bg-black'
+                : 'w-full rounded-2xl border border-slate-800 bg-slate-950'
+            }`}
           >
             {/* 16:9 Stage */}
             <div
-              onClick={togglePlay}
-              className="relative aspect-video w-full cursor-pointer overflow-hidden transition-[background] duration-700"
-              style={{ background: active.span.scene.backgroundGradient }}
+              ref={stageWrapperRef}
+              className={
+                isFullscreen
+                  ? 'flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden bg-black'
+                  : 'w-full'
+              }
+              style={isFullscreen ? { containerType: 'size' } : undefined}
             >
+              <div
+                onClick={togglePlay}
+                className={`relative aspect-video cursor-pointer overflow-hidden transition-[background] duration-700 ${
+                  isFullscreen ? '' : 'w-full'
+                }`}
+                style={{
+                  background: active.span.scene.backgroundGradient,
+                  ...(isFullscreen
+                    ? {
+                        width: 'min(100cqw, calc(100cqh * 16 / 9))',
+                        height: 'min(100cqh, calc(100cqw * 9 / 16))',
+                      }
+                    : undefined),
+                }}
+              >
               {/* Top overlay badge */}
-              <div className="pointer-events-none absolute left-3 right-3 top-2.5 z-10 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 rounded-full border border-white/15 bg-slate-950/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: active.span.scene.accentColor }}
-                  />
-                  <span>{active.span.scene.badgeLabel}</span>
-                </div>
+              <div
+                className={`pointer-events-none absolute left-3 right-3 top-2.5 z-10 flex items-center gap-2 ${
+                  inlineMode ? 'justify-end' : 'justify-between'
+                }`}
+              >
+                {!inlineMode && (
+                  <div className="flex items-center gap-2 rounded-full border border-white/15 bg-slate-950/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: active.span.scene.accentColor }}
+                    />
+                    <span>{active.span.scene.badgeLabel}</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-1.5">
                   {studentMode && activeIsLoading && !activeAudio && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/40 bg-slate-950/80 px-2.5 py-1 text-[10px] font-semibold text-sky-300 backdrop-blur-md">
@@ -727,11 +868,16 @@ export function VideoPreviewPlayer({
                 </div>
               )}
             </div>
+            </div>
 
-            {/* Player Controls */}
-            <div className="border-t border-slate-800/90 bg-slate-950/95 px-4 py-3">
+            {/* Player Controls — hem normal hem tam ekranda sahnenin altında ayrı bölüm, videoyu kapatmaz */}
+            <div
+              className={`shrink-0 border-t border-slate-800/90 bg-slate-950 ${
+                inlineMode && !isFullscreen ? 'px-2.5 py-2.5 sm:px-3' : 'px-4 py-2.5'
+              }`}
+            >
               {/* Timeline Scrubber with Scene Markers */}
-              <div className="group relative mb-3 flex items-center">
+              <div className="group relative mb-2.5 flex items-center">
                 <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
                   <div
                     className="h-full rounded-full"
@@ -768,12 +914,12 @@ export function VideoPreviewPlayer({
               </div>
 
               {/* Control buttons row */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5 sm:gap-2">
+              <div className={`flex items-center justify-between gap-1.5 ${inlineMode && !isFullscreen ? 'flex-nowrap overflow-x-auto' : 'flex-wrap gap-2'}`}>
+                <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     onClick={togglePlay}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500 text-slate-950 transition hover:bg-sky-400"
+                    className={`inline-flex items-center justify-center rounded-lg bg-sky-500 text-slate-950 transition hover:bg-sky-400 ${inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'}`}
                     title={isPlaying ? 'Durdur (Space)' : 'Oynat (Space)'}
                   >
                     {isPlaying ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
@@ -782,7 +928,7 @@ export function VideoPreviewPlayer({
                     type="button"
                     onClick={() => jumpToScene(active.span.index - 1)}
                     disabled={active.span.index === 0}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 disabled:opacity-40"
+                    className={`inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 disabled:opacity-40 ${inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'}`}
                     title="Önceki sahne"
                   >
                     <SkipBack className="h-4 w-4" />
@@ -790,7 +936,7 @@ export function VideoPreviewPlayer({
                   <button
                     type="button"
                     onClick={() => seekTo(currentTime - 5)}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800"
+                    className={`items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 ${inlineMode && !isFullscreen ? 'hidden h-8 w-8 sm:inline-flex' : 'inline-flex h-9 w-9'}`}
                     title="5 sn geri"
                   >
                     <RotateCcw className="h-4 w-4" />
@@ -798,7 +944,7 @@ export function VideoPreviewPlayer({
                   <button
                     type="button"
                     onClick={() => seekTo(currentTime + 5)}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800"
+                    className={`items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 ${inlineMode && !isFullscreen ? 'hidden h-8 w-8 sm:inline-flex' : 'inline-flex h-9 w-9'}`}
                     title="5 sn ileri"
                   >
                     <RotateCw className="h-4 w-4" />
@@ -807,7 +953,7 @@ export function VideoPreviewPlayer({
                     type="button"
                     onClick={() => jumpToScene(active.span.index + 1)}
                     disabled={active.span.index === spans.length - 1}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 disabled:opacity-40"
+                    className={`inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 disabled:opacity-40 ${inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'}`}
                     title="Sonraki sahne"
                   >
                     <SkipForward className="h-4 w-4" />
@@ -817,32 +963,34 @@ export function VideoPreviewPlayer({
                   <button
                     type="button"
                     onClick={() => setIsMuted((m) => !m)}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800"
+                    className={`inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 ${inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'}`}
                     title={isMuted ? 'Sesi aç' : 'Sesi kapat'}
                   >
                     {isMuted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                   </button>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={isMuted ? 0 : volume}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
-                      setVolume(val);
-                      if (val > 0 && isMuted) setIsMuted(false);
-                    }}
-                    aria-label="Ses seviyesi"
-                    className="hidden h-1.5 w-16 cursor-pointer accent-sky-400 sm:block"
-                  />
+                  {(!inlineMode || isFullscreen) && (
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={isMuted ? 0 : volume}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setVolume(val);
+                        if (val > 0 && isMuted) setIsMuted(false);
+                      }}
+                      aria-label="Ses seviyesi"
+                      className="hidden h-1.5 w-16 cursor-pointer accent-sky-400 sm:block"
+                    />
+                  )}
 
-                  <span className="ml-1 font-mono text-xs text-slate-300 sm:text-sm">
+                  <span className="ml-1 whitespace-nowrap font-mono text-[11px] tabular-nums text-slate-300 sm:text-xs">
                     {formatTime(currentTime)} <span className="text-slate-600">/</span> {formatTime(totalDurationSec)}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5 sm:gap-2">
+                <div className="flex shrink-0 items-center gap-1">
                   {/* Synthesize current scene button */}
                   {!studentMode && (
                     <button
@@ -864,25 +1012,41 @@ export function VideoPreviewPlayer({
                   )}
 
                   {/* Speed selector */}
-                  <div className="flex items-center rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-[11px]">
-                    {SPEED_OPTIONS.map((spd) => (
-                      <button
-                        key={spd}
-                        type="button"
-                        onClick={() => setPlaybackRate(spd)}
-                        className={`rounded-md px-1.5 py-1 font-semibold transition ${
-                          playbackRate === spd ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        {spd}x
-                      </button>
-                    ))}
-                  </div>
+                  {inlineMode && !isFullscreen ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const idx = SPEED_OPTIONS.indexOf(playbackRate);
+                        setPlaybackRate(SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length]);
+                      }}
+                      className="inline-flex h-8 min-w-[42px] items-center justify-center rounded-lg border border-slate-800 bg-slate-900 px-2 text-xs font-bold text-sky-300 transition hover:border-slate-700 hover:text-white"
+                      title="Oynatma hızını değiştir"
+                    >
+                      {playbackRate}x
+                    </button>
+                  ) : (
+                    <div className="flex items-center rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-[11px]">
+                      {SPEED_OPTIONS.map((spd) => (
+                        <button
+                          key={spd}
+                          type="button"
+                          onClick={() => setPlaybackRate(spd)}
+                          className={`rounded-md px-1.5 py-1 font-semibold transition ${
+                            playbackRate === spd ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {spd}x
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   <button
                     type="button"
                     onClick={() => setShowSubtitles((s) => !s)}
-                    className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition ${
+                    className={`inline-flex items-center justify-center rounded-lg border transition ${
+                      inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'
+                    } ${
                       showSubtitles
                         ? 'border-sky-500/50 bg-sky-500/15 text-sky-300'
                         : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-white'
@@ -895,7 +1059,9 @@ export function VideoPreviewPlayer({
                   <button
                     type="button"
                     onClick={() => setShowSceneInfo((s) => !s)}
-                    className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition ${
+                    className={`inline-flex items-center justify-center rounded-lg border transition ${
+                      inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'
+                    } ${
                       showSceneInfo
                         ? 'border-violet-500/50 bg-violet-500/15 text-violet-300'
                         : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-white'
@@ -908,7 +1074,9 @@ export function VideoPreviewPlayer({
                   <button
                     type="button"
                     onClick={toggleFullscreen}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800"
+                    className={`inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 ${
+                      inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'
+                    }`}
                     title="Tam ekran (F)"
                   >
                     {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -931,7 +1099,7 @@ export function VideoPreviewPlayer({
             </div>
           )}
 
-          <div className="flex items-center justify-between rounded-xl border border-slate-800/80 bg-slate-900/50 px-3 py-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-900/95 px-3 py-2 text-xs">
             <button
               type="button"
               onClick={() => jumpToScene(active.span.index - 1)}
@@ -941,23 +1109,45 @@ export function VideoPreviewPlayer({
               <ChevronLeft className="h-4 w-4" />
               Önceki Sahne
             </button>
-            <span className="font-medium text-slate-400">
-              {totalAudioSec > 0 ? `Üretilen Ses: ${formatTime(totalAudioSec)} • ` : ''}
-              {active.span.scene.subtitle}
+            <span className="truncate font-medium text-slate-300">
+              {totalAudioSec > 0 && !studentMode ? `Üretilen Ses: ${formatTime(totalAudioSec)} • ` : ''}
+              {active.span.scene.title}
             </span>
-            <button
-              type="button"
-              onClick={() => jumpToScene(active.span.index + 1)}
-              disabled={active.span.index === spans.length - 1}
-              className="inline-flex items-center gap-1 font-semibold text-slate-300 transition hover:text-white disabled:opacity-40"
-            >
-              Sonraki Sahne
-              <ChevronRight className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-3">
+              {inlineMode && (
+                <button
+                  type="button"
+                  onClick={() => setShowInlineScenes((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1 font-semibold text-sky-300 transition hover:border-sky-500/50 hover:text-white"
+                >
+                  <ListVideo className="h-3.5 w-3.5" />
+                  <span>Sahneler ({spans.length})</span>
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showInlineScenes ? 'rotate-180' : ''}`} />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => jumpToScene(active.span.index + 1)}
+                disabled={active.span.index === spans.length - 1}
+                className="inline-flex items-center gap-1 font-semibold text-slate-300 transition hover:text-white disabled:opacity-40"
+              >
+                Sonraki Sahne
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
+
+          {inlineMode && showInlineScenes && (
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/95 p-3">
+              <div className="grid max-h-[300px] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                {sceneListItems}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Right: Scene List with Live SVG Thumbnails + Audio Status */}
+        {!inlineMode && (
         <aside className="flex flex-col rounded-2xl border border-slate-800 bg-slate-950/90 p-3">
           <div className="mb-3 flex items-center justify-between px-1">
             <h2 className="text-sm font-bold text-white">Sahneler ({spans.length})</h2>
@@ -969,58 +1159,10 @@ export function VideoPreviewPlayer({
           </div>
 
           <div className="flex max-h-[640px] flex-col gap-2 overflow-y-auto pr-1">
-            {spans.map((sp) => {
-              const isActive = sp.index === active.span.index;
-              const ThumbComponent = sceneComponents[sp.scene.id];
-              const hasAudio = Boolean(audioMap[sp.scene.id]);
-              const isLoading = Boolean(audioLoadingIds[sp.scene.id]);
-
-              return (
-                <button
-                  key={sp.scene.id}
-                  type="button"
-                  onClick={() => jumpToScene(sp.index)}
-                  className={`flex items-center gap-3 rounded-xl border p-2 text-left transition ${
-                    isActive
-                      ? 'border-sky-500/70 bg-sky-500/10'
-                      : 'border-slate-800/80 bg-slate-900/50 hover:border-slate-700 hover:bg-slate-900'
-                  }`}
-                >
-                  <div
-                    className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg border border-white/10"
-                    style={{ background: sp.scene.backgroundGradient }}
-                  >
-                    {ThumbComponent && (
-                      <ThumbComponent
-                        progress={0.65}
-                        sceneTime={sp.scene.durationSec * 0.65}
-                        durationSec={sp.scene.durationSec}
-                        isPlaying={false}
-                        thumbnail
-                      />
-                    )}
-                    <span className="absolute bottom-1 right-1 rounded bg-slate-950/85 px-1 text-[9px] font-bold text-slate-200">
-                      {formatTime(sp.scene.durationSec)}
-                    </span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        {sp.scene.order === 0 ? 'Giriş' : `Sahne ${sp.scene.order}`}
-                      </span>
-                      {isLoading && <Loader2 className="h-3 w-3 animate-spin text-sky-400" />}
-                      {!isLoading && hasAudio && <CheckCircle2 className="h-3 w-3 text-emerald-400" />}
-                    </div>
-                    <div className="truncate text-xs font-bold text-white">{sp.scene.title}</div>
-                    <div className="truncate text-[11px] text-slate-400">
-                      {formatTime(sp.startSec)} – {formatTime(sp.endSec)}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
+            {sceneListItems}
           </div>
         </aside>
+        )}
       </main>
     </div>
   );

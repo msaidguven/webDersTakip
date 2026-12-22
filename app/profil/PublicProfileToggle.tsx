@@ -11,7 +11,17 @@ import { Eye, EyeOff } from 'lucide-react';
 import { clearMyProfileCache } from '@/app/src/lib/myProfileClient';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
-export function PublicProfileToggle({ slug, initialOn, onChange }: { slug: string | null; initialOn: boolean; onChange?: (on: boolean) => void }) {
+export function PublicProfileToggle({
+  slug,
+  initialOn,
+  onChange,
+  variant = 'card',
+}: {
+  slug: string | null;
+  initialOn: boolean;
+  onChange?: (on: boolean) => void;
+  variant?: 'card' | 'inline';
+}) {
   const [on, setOn] = useState(initialOn);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +48,43 @@ export function PublicProfileToggle({ slug, initialOn, onChange }: { slug: strin
     }
   };
 
+  const switchEl = (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-labelledby="profil-gorunurluk"
+      disabled={saving}
+      onClick={() => void toggle()}
+      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors disabled:opacity-60 ${on ? `${r.btnNeon} border-transparent` : 'border-[var(--edge)] bg-[var(--track)]'}`}
+    >
+      <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-6' : 'translate-x-1'}`} />
+    </button>
+  );
+
+  if (variant === 'inline') {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--edge)] pt-4">
+        <div className="flex flex-wrap items-center gap-2.5 text-sm">
+          <span className={`inline-flex items-center gap-1.5 font-semibold ${on ? r.accent : 'text-muted-foreground'}`} aria-live="polite">
+            {on ? <Eye className="h-4 w-4 shrink-0" aria-hidden="true" /> : <EyeOff className="h-4 w-4 shrink-0" aria-hidden="true" />}
+            <span id="profil-gorunurluk">{on ? 'Profil kartım görünür' : 'Profil kartım gizli'}</span>
+          </span>
+          {slug && (
+            <>
+              <span className="text-muted-foreground/50" aria-hidden="true">·</span>
+              <Link href={`/uye/${slug}`} className={`font-semibold hover:underline ${r.accent}`}>
+                Başarı kartımı gör →
+              </Link>
+            </>
+          )}
+          {error && <span role="alert" className="text-xs font-semibold text-red-500">{error}</span>}
+        </div>
+        {switchEl}
+      </div>
+    );
+  }
+
   return (
     <section aria-labelledby="profil-gorunurluk" className={`flex flex-col gap-4 p-5 sm:p-6 ${r.panel} ${on ? r.neonBorder : ''}`}>
       <div className="flex items-start gap-4">
@@ -50,17 +97,7 @@ export function PublicProfileToggle({ slug, initialOn, onChange }: { slug: strin
             {on ? 'Profilin görünür' : 'Profilin gizli'}
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-labelledby="profil-gorunurluk"
-          disabled={saving}
-          onClick={() => void toggle()}
-          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors disabled:opacity-60 ${on ? `${r.btnNeon} border-transparent` : 'border-[var(--edge)] bg-[var(--track)]'}`}
-        >
-          <span className={`inline-block h-6 w-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-7' : 'translate-x-1'}`} />
-        </button>
+        {switchEl}
       </div>
       {error && <p role="alert" className="text-sm font-semibold text-red-500">{error}</p>}
       {slug && (

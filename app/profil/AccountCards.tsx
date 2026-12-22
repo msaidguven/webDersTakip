@@ -21,6 +21,7 @@ import r from '@/app/src/components/robotic/robotic.module.css';
 
 export function PersonalInfoCard({
   isTeacher = false,
+  email,
   initialFullName,
   initialUsername,
   initialNickname,
@@ -28,6 +29,7 @@ export function PersonalInfoCard({
   onSaved,
 }: {
   isTeacher?: boolean;
+  email?: string | null;
   initialFullName: string;
   initialUsername: string | null;
   initialNickname: string | null;
@@ -117,6 +119,11 @@ export function PersonalInfoCard({
           <span className="px-3 py-1.5 rounded-full text-sm border bg-surface text-muted-foreground border-default flex items-center gap-1.5">
             @ {initialUsername || 'Kullanıcı adı belirtilmemiş'}
           </span>
+          {email && (
+            <span className="px-3 py-1.5 rounded-full text-sm border bg-surface text-muted-foreground border-default flex items-center gap-1.5">
+              ✉️ {email}
+            </span>
+          )}
           {!isTeacher && (
             <span className="px-3 py-1.5 rounded-full text-sm border bg-surface text-muted-foreground border-default flex items-center gap-1.5">
               🏆 Sıralamada: {initialUseNickname && initialNickname ? initialNickname : initialFullName || 'Öğrenci'}
@@ -132,20 +139,20 @@ export function PersonalInfoCard({
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={100}
-              className="w-full px-3 py-2 rounded-xl bg-surface border border-default text-default text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-shadow"
+              className="w-full min-h-11 px-3 py-2 rounded-xl bg-surface border border-default text-default text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-shadow"
             />
           </div>
           <div>
             <label className="block text-muted-foreground text-xs font-medium mb-1.5">Kullanıcı Adı</label>
             <div className="relative">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">@</span>
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-base sm:text-sm">@</span>
               <input
                 type="text"
                 value={uname}
                 onChange={(e) => setUname(normalizeUsernameInput(e.target.value))}
                 maxLength={30}
                 placeholder="kullanici_adi"
-                className="w-full pl-7 pr-3 py-2 rounded-xl bg-surface border border-default text-default text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-shadow"
+                className="w-full min-h-11 pl-7 pr-3 py-2 rounded-xl bg-surface border border-default text-default text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-shadow"
               />
             </div>
             <p className="text-xs text-muted-foreground mt-1.5">
@@ -162,7 +169,7 @@ export function PersonalInfoCard({
                 onChange={(e) => setNick(e.target.value)}
                 maxLength={24}
                 placeholder="ör. Kuantum Ayşe"
-                className="w-full px-3 py-2 rounded-xl bg-surface border border-default text-default text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-shadow"
+                className="w-full min-h-11 px-3 py-2 rounded-xl bg-surface border border-default text-default text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-shadow"
               />
               <label className="mt-2.5 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-default">
                 <input
@@ -178,14 +185,16 @@ export function PersonalInfoCard({
               </p>
             </div>
           )}
-          <div className="flex gap-3 pt-1">
+          <div className="flex flex-wrap gap-3 pt-1">
             <button
+              type="button"
+              disabled={saving}
               onClick={() => { setEditing(false); setName(initialFullName); setUname(initialUsername ?? ''); setNick(initialNickname ?? ''); setUseNick(initialUseNickname); }}
-              className="px-4 py-2 rounded-xl bg-surface border border-default text-muted-foreground hover:bg-surface-elevated text-sm font-medium transition-colors"
+              className="min-h-11 px-4 py-2 rounded-xl bg-surface border border-default text-muted-foreground hover:bg-surface-elevated disabled:opacity-50 text-sm font-medium transition-colors"
             >
               İptal
             </button>
-            <button onClick={handleSave} disabled={saving} className="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 text-sm font-medium transition-colors">
+            <button type="button" onClick={handleSave} disabled={saving} className="min-h-11 px-5 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 text-sm font-medium transition-colors">
               {saving ? 'Kaydediliyor...' : 'Kaydet'}
             </button>
           </div>
@@ -213,7 +222,15 @@ function trFold(s: string) {
     .replace(/i̇/g, 'i');
 }
 
-export function SchoolInfoCard({ initialProfile, isTeacher = false }: { initialProfile: ProfileRow | null; isTeacher?: boolean }) {
+export function SchoolInfoCard({
+  initialProfile,
+  isTeacher = false,
+  onSaved,
+}: {
+  initialProfile: ProfileRow | null;
+  isTeacher?: boolean;
+  onSaved?: (patch: Partial<ProfileRow>) => void;
+}) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
@@ -232,54 +249,57 @@ export function SchoolInfoCard({ initialProfile, isTeacher = false }: { initialP
   const [schoolResults, setSchoolResults] = useState<SchoolResult[]>([]);
   const [highSchoolType, setHighSchoolType] = useState<HighSchoolType | ''>(initialProfile?.high_school_type || '');
 
+  const visibleDistricts = cityId ? districts : [];
+  const visibleSchoolResults = schoolQuery.trim().length < 1 ? [] : schoolResults;
+
   const currentGrade = grades.find((g) => String(g.id) === gradeId);
   const currentGradeName = currentGrade?.label;
   const isHighSchoolSelected = isHighSchoolGrade(currentGrade?.orderNo);
   const currentCityName = cities.find((c) => String(c.id) === cityId)?.label;
-  const currentDistrictName = districts.find((d) => String(d.id) === districtId)?.label;
+  const currentDistrictName = visibleDistricts.find((d) => String(d.id) === districtId)?.label;
 
   useEffect(() => {
+    let cancelled = false;
     const supabase = createClient();
     (async () => {
       const { data: gradesData } = await supabase.from('grades').select('id, name, order_no').order('order_no');
+      if (cancelled) return;
       setGrades(((gradesData as { id: number; name: string; order_no: number | null }[] | null) || []).map((g) => ({ id: g.id, label: g.name, orderNo: g.order_no })));
       const { data: citiesData } = await supabase.from('cities').select('id, name').order('name');
-      setCities(((citiesData as { id: number; name: string }[] | null) || []).map((c) => ({ id: c.id, label: c.name })));
+      if (cancelled) return;
+      const loadedCities = ((citiesData as { id: number; name: string }[] | null) || []).map((c) => ({ id: c.id, label: c.name }));
+      setCities(loadedCities);
+      if (initialProfile?.city_id) {
+        const match = loadedCities.find((c) => c.id === initialProfile.city_id);
+        if (match) setCityQuery((cur) => cur || match.label);
+      }
     })();
-  }, []);
-
-  // Şehir listesi yüklendiğinde, kayıtlı bir şehir varsa arama kutusunu adıyla doldur.
-  useEffect(() => {
-    if (cityId && !cityQuery && cities.length) {
-      setCityQuery(cities.find((c) => String(c.id) === cityId)?.label || '');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cities]);
+    return () => {
+      cancelled = true;
+    };
+  }, [initialProfile?.city_id]);
 
   useEffect(() => {
-    if (!cityId) {
-      setDistricts([]);
-      return;
-    }
+    if (!cityId) return;
+    let cancelled = false;
     const supabase = createClient();
     (async () => {
       const { data } = await supabase.from('districts').select('id, name').eq('city_id', cityId).order('name');
-      setDistricts(((data as { id: number; name: string }[] | null) || []).map((d) => ({ id: d.id, label: d.name })));
+      if (cancelled) return;
+      const loadedDistricts = ((data as { id: number; name: string }[] | null) || []).map((d) => ({ id: d.id, label: d.name }));
+      setDistricts(loadedDistricts);
+      if (initialProfile?.district_id && String(initialProfile.city_id) === cityId) {
+        const match = loadedDistricts.find((d) => d.id === initialProfile.district_id);
+        if (match) setDistrictQuery((cur) => cur || match.label);
+      }
     })();
-  }, [cityId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [cityId, initialProfile?.city_id, initialProfile?.district_id]);
 
   useEffect(() => {
-    if (districtId && !districtQuery && districts.length) {
-      setDistrictQuery(districts.find((d) => String(d.id) === districtId)?.label || '');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [districts]);
-
-  useEffect(() => {
-    if (schoolQuery.trim().length < 1) {
-      setSchoolResults([]);
-      return;
-    }
+    if (schoolQuery.trim().length < 1) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
@@ -303,8 +323,8 @@ export function SchoolInfoCard({ initialProfile, isTeacher = false }: { initialP
     ? cities.filter((c) => trFold(c.label).includes(trFold(cityQuery.trim())))
     : cities;
   const filteredDistricts = districtQuery.trim()
-    ? districts.filter((d) => trFold(d.label).includes(trFold(districtQuery.trim())))
-    : districts;
+    ? visibleDistricts.filter((d) => trFold(d.label).includes(trFold(districtQuery.trim())))
+    : visibleDistricts;
 
   function pickCity(option: ComboboxOption) {
     setCityId(String(option.id));
@@ -334,19 +354,18 @@ export function SchoolInfoCard({ initialProfile, isTeacher = false }: { initialP
   async function handleSave() {
     setSaving(true);
     clearMyProfileCache(); // profil değişiyor — 30 dk'lık istemci kopyası bayatlamasın (myProfileClient.ts)
+    const patch = {
+      grade_id: gradeId ? Number(gradeId) : null,
+      city_id: cityId ? Number(cityId) : null,
+      district_id: districtId ? Number(districtId) : null,
+      school_id: schoolId,
+      school_name: schoolQuery.trim() || null,
+      high_school_type: (highSchoolType || null) as HighSchoolType | null,
+    };
     const res = await fetch('/api/profile/update', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        patch: {
-          grade_id: gradeId ? Number(gradeId) : null,
-          city_id: cityId ? Number(cityId) : null,
-          district_id: districtId ? Number(districtId) : null,
-          school_id: schoolId,
-          school_name: schoolQuery.trim() || null,
-          high_school_type: highSchoolType || null,
-        },
-      }),
+      body: JSON.stringify({ patch }),
     });
     const data = await res.json();
     setSaving(false);
@@ -354,8 +373,23 @@ export function SchoolInfoCard({ initialProfile, isTeacher = false }: { initialP
       showNotice('error', data.error || 'Kaydedilemedi');
       return;
     }
+    onSaved?.(patch);
     showNotice('success', 'Bilgiler kaydedildi');
     setEditing(false);
+  }
+
+  function handleCancel() {
+    setEditing(false);
+    setGradeId(initialProfile?.grade_id ? String(initialProfile.grade_id) : '');
+    const origCityId = initialProfile?.city_id ? String(initialProfile.city_id) : '';
+    setCityId(origCityId);
+    setCityQuery(origCityId ? cities.find((c) => String(c.id) === origCityId)?.label || '' : '');
+    const origDistrictId = initialProfile?.district_id ? String(initialProfile.district_id) : '';
+    setDistrictId(origDistrictId);
+    setDistrictQuery(origDistrictId ? districts.find((d) => String(d.id) === origDistrictId)?.label || '' : '');
+    setSchoolId(initialProfile?.school_id ?? null);
+    setSchoolQuery(initialProfile?.school_name || '');
+    setHighSchoolType(initialProfile?.high_school_type || '');
   }
 
   return (
@@ -404,7 +438,7 @@ export function SchoolInfoCard({ initialProfile, isTeacher = false }: { initialP
             {!isTeacher && (
               <div>
                 <label className="block text-muted-foreground text-xs font-medium mb-1.5">Sınıf</label>
-                <select value={gradeId} onChange={(e) => setGradeId(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface border border-default text-default text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-shadow">
+                <select value={gradeId} onChange={(e) => setGradeId(e.target.value)} className="w-full min-h-11 px-3 py-2 rounded-xl bg-surface border border-default text-default text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-shadow">
                   <option value="">Seçiniz</option>
                   {grades.map((g) => (
                     <option key={g.id} value={g.id}>{g.label}</option>
@@ -442,9 +476,9 @@ export function SchoolInfoCard({ initialProfile, isTeacher = false }: { initialP
             <SearchCombobox
               query={schoolQuery}
               onQueryChange={(q) => { setSchoolQuery(q); setSchoolId(null); }}
-              options={schoolResults.map((s) => ({ id: s.id, label: s.name, sublabel: SCHOOL_TYPE_LABELS[s.school_type] || s.school_type }))}
+              options={visibleSchoolResults.map((s) => ({ id: s.id, label: s.name, sublabel: SCHOOL_TYPE_LABELS[s.school_type] || s.school_type }))}
               onSelect={(o) => {
-                const school = schoolResults.find((s) => s.id === o.id);
+                const school = visibleSchoolResults.find((s) => s.id === o.id);
                 if (school) pickSchool(school);
               }}
               placeholder="Okul adını yazmaya başlayın..."
@@ -460,7 +494,7 @@ export function SchoolInfoCard({ initialProfile, isTeacher = false }: { initialP
               <select
                 value={highSchoolType}
                 onChange={(e) => setHighSchoolType((e.target.value as HighSchoolType) || '')}
-                className="w-full px-3 py-2 rounded-xl bg-surface border border-default text-default text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-shadow"
+                className="w-full min-h-11 px-3 py-2 rounded-xl bg-surface border border-default text-default text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-shadow"
               >
                 <option value="">Otomatik / Anadolu Lisesi</option>
                 {HIGH_SCHOOL_TYPES.map((t) => (
@@ -473,11 +507,11 @@ export function SchoolInfoCard({ initialProfile, isTeacher = false }: { initialP
             </div>
           )}
 
-          <div className="flex gap-3 pt-1">
-            <button onClick={() => setEditing(false)} className="px-4 py-2 rounded-xl bg-surface border border-default text-muted-foreground hover:bg-surface-elevated text-sm font-medium transition-colors">
+          <div className="flex flex-wrap gap-3 pt-1">
+            <button type="button" disabled={saving} onClick={handleCancel} className="min-h-11 px-4 py-2 rounded-xl bg-surface border border-default text-muted-foreground hover:bg-surface-elevated disabled:opacity-50 text-sm font-medium transition-colors">
               İptal
             </button>
-            <button onClick={handleSave} disabled={saving} className="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 text-sm font-medium transition-colors">
+            <button type="button" onClick={handleSave} disabled={saving} className="min-h-11 px-5 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 text-sm font-medium transition-colors">
               {saving ? 'Kaydediliyor...' : 'Kaydet'}
             </button>
           </div>

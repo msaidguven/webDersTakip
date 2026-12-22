@@ -5,6 +5,7 @@ export interface LoadedTopicVideoPreview {
   project: PreviewLessonProject;
   sceneComponents: Record<string, React.ComponentType<PreviewSceneProps>>;
   hideStageCounter?: boolean;
+  defaultVoice?: string;
 }
 
 export interface TopicVideoPreviewMeta {
@@ -58,6 +59,26 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
       return {
         project: yapayZekaAraclariV2Project,
         sceneComponents: YAPAY_ZEKA_ARACLARI_V2_SCENE_COMPONENTS,
+      };
+    },
+  },
+  {
+    slug: 'gunes-ve-ay-tutulmalari',
+    topicRoute: '/6-sinif/fen-bilimleri/gunes-sistemi-ve-tutulmalar/gunes-ve-ay-tutulmalari',
+    title: 'Güneş ve Ay Tutulmaları',
+    durationSec: 413,
+    sceneCount: 22,
+    load: async () => {
+      const [{ gunesVeAyTutulmalariProject }, { GUNES_VE_AY_TUTULMALARI_SCENE_COMPONENTS }] =
+        await Promise.all([
+          import('./data/gunesVeAyTutulmalariProject'),
+          import('./scenes/gunes-ve-ay-tutulmalari'),
+        ]);
+      return {
+        project: gunesVeAyTutulmalariProject,
+        sceneComponents: GUNES_VE_AY_TUTULMALARI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        defaultVoice: 'tr-TR-Grant:MAI-Voice-2.1',
       };
     },
   },

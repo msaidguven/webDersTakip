@@ -55,8 +55,65 @@ export async function GET(request: NextRequest) {
   if (!topicId) {
     return NextResponse.json({ error: 'topicId gerekli' }, { status: 400 });
   }
+  const isLite = request.nextUrl.searchParams.get('lite') === '1';
+  const includeHighlights = request.nextUrl.searchParams.get('includeHighlights') === '1';
 
   const supabase = createServiceClient();
+
+  if (isLite) {
+    const [{ data: topic }, { data: topicContent }] = await Promise.all([
+      supabase.from('topics').select('id, title, unit_id').eq('id', topicId).maybeSingle(),
+      supabase
+        .from('topic_contents')
+        .select('id, title, is_published, hero_image_url, subtitle, generation_meta, summary_markdown')
+        .eq('topic_id', topicId)
+        .maybeSingle(),
+    ]);
+
+    if (!topic) {
+      return NextResponse.json({ error: 'Konu bulunamadı' }, { status: 404 });
+    }
+
+    const topicRow = topic as TopicRow;
+    const topicContentRow = topicContent as Omit<TopicContentRow, 'body_markdown'> | null;
+    const heroImagePrompt = (() => {
+      const meta = topicContentRow?.generation_meta;
+      if (!meta || typeof meta !== 'object') return null;
+      const val = (meta as Record<string, unknown>).heroImagePrompt;
+      return typeof val === 'string' && val.trim() ? val : null;
+    })();
+    const heroImageAlt = (() => {
+      const meta = topicContentRow?.generation_meta;
+      if (!meta || typeof meta !== 'object') return null;
+      const val = (meta as Record<string, unknown>).heroImageAlt;
+      return typeof val === 'string' && val.trim() ? val : null;
+    })();
+
+    let highlights: HighlightRow[] = [];
+    if (includeHighlights && topicContentRow) {
+      const { data: highlightsData } = await supabase
+        .from('topic_content_highlights')
+        .select('id, icon, title, description, order_no')
+        .eq('topic_content_id', topicContentRow.id)
+        .order('order_no', { ascending: true });
+      highlights = (highlightsData as HighlightRow[] | null) || [];
+    }
+
+    return NextResponse.json({
+      topic: { id: topicRow.id, title: topicRow.title },
+      unit: { id: topicRow.unit_id, title: '' },
+      lesson: null,
+      grade: null,
+      outcomes: [],
+      missingCodeCount: 0,
+      pacing: null,
+      topicContent: topicContentRow ? { ...topicContentRow, body_markdown: null } : null,
+      heroImagePrompt,
+      heroImageAlt,
+      highlights,
+      sections: [],
+    });
+  }
 
   const { data: topic } = await supabase
     .from('topics')
@@ -70,46 +127,62 @@ export async function GET(request: NextRequest) {
 
   const topicRow = topic as TopicRow;
 
-  const { data: unit } = await supabase
-    .from('units')
-    .select('id, title, lesson_id, grade_id')
-    .eq('id', topicRow.unit_id)
-    .maybeSingle();
+  const [{ data: unit }, { data: outcomesData }, { data: topicContent }] = await Promise.all([
+    supabase
+      .from('units')
+      .select('id, title, lesson_id, grade_id')
+      .eq('id', topicRow.unit_id)
+      .maybeSingle(),
+    supabase
+      .from('outcomes')
+      .select('id, description, order_index, code')
+      .eq('topic_id', topicRow.id)
+      .eq('is_current', true)
+      .order('order_index', { ascending: true }),
+    supabase
+      .from('topic_contents')
+      .select('id, title, body_markdown, is_published, hero_image_url, subtitle, generation_meta, summary_markdown')
+      .eq('topic_id', topicRow.id)
+      .maybeSingle(),
+  ]);
 
   const unitRow = unit as UnitRow | null;
-
-  let lessonRow: LessonRow | null = null;
-  let gradeRow: GradeRow | null = null;
-
-  if (unitRow) {
-    const { data: lesson } = await supabase.from('lessons').select('id, name').eq('id', unitRow.lesson_id).maybeSingle();
-    lessonRow = lesson as LessonRow | null;
-    const { data: grade } = await supabase.from('grades').select('id, name').eq('id', unitRow.grade_id).maybeSingle();
-    gradeRow = grade as GradeRow | null;
-  }
-
-  const { data: outcomesData } = await supabase
-    .from('outcomes')
-    .select('id, description, order_index, code')
-    .eq('topic_id', topicRow.id)
-    .eq('is_current', true)
-    .order('order_index', { ascending: true });
-
   const outcomeRows = (outcomesData as OutcomeRow[] | null) || [];
+  const outcomeIds = outcomeRows.map((o) => o.id);
+  const topicContentRow = topicContent as TopicContentRow | null;
+
+  const [lessonRes, gradeRes, weeksRes, highlightsRes, sectionsRes, pacingMap] = await Promise.all([
+    unitRow ? supabase.from('lessons').select('id, name').eq('id', unitRow.lesson_id).maybeSingle() : Promise.resolve({ data: null }),
+    unitRow ? supabase.from('grades').select('id, name').eq('id', unitRow.grade_id).maybeSingle() : Promise.resolve({ data: null }),
+    outcomeIds.length
+      ? supabase.from('outcome_weeks').select('outcome_id, start_week, end_week').in('outcome_id', outcomeIds)
+      : Promise.resolve({ data: null }),
+    topicContentRow
+      ? supabase
+          .from('topic_content_highlights')
+          .select('id, icon, title, description, order_no')
+          .eq('topic_content_id', topicContentRow.id)
+          .order('order_no', { ascending: true })
+      : Promise.resolve({ data: null }),
+    topicContentRow
+      ? supabase
+          .from('topic_content_sections')
+          .select('id, topic_content_id, order_no, heading, body_markdown, notebook_markdown, activity_prompt_markdown, activity_example_markdown, image_url, image_prompt, image_alt, diagram_svg, video_url, video_prompt, video_type, status')
+          .eq('topic_content_id', topicContentRow.id)
+          .order('order_no', { ascending: true })
+      : Promise.resolve({ data: null }),
+    unitRow ? computeUnitTopicPacing(supabase, unitRow.id, unitRow.lesson_id, unitRow.grade_id) : Promise.resolve(new Map()),
+  ]);
+
+  const lessonRow = (lessonRes.data as LessonRow | null) || null;
+  const gradeRow = (gradeRes.data as GradeRow | null) || null;
 
   // Kazanımın hangi hafta(lar)da işlendiğini de gösterebilmek için outcome_weeks'i eşleştiriyoruz;
   // bir konunun kazanımları farklı haftalara dağılmış olabilir (müfredat böyle planlanmış olabilir).
-  const outcomeIds = outcomeRows.map((o) => o.id);
   const weekByOutcomeId = new Map<number, { startWeek: number; endWeek: number }>();
-  if (outcomeIds.length) {
-    const { data: weeksData } = await supabase
-      .from('outcome_weeks')
-      .select('outcome_id, start_week, end_week')
-      .in('outcome_id', outcomeIds);
-    ((weeksData as OutcomeWeekRow[] | null) || []).forEach((w) => {
-      weekByOutcomeId.set(w.outcome_id, { startWeek: w.start_week, endWeek: w.end_week });
-    });
-  }
+  ((weeksRes.data as OutcomeWeekRow[] | null) || []).forEach((w) => {
+    weekByOutcomeId.set(w.outcome_id, { startWeek: w.start_week, endWeek: w.end_week });
+  });
 
   const outcomesWithWeeks = outcomeRows.map((o) => ({
     ...o,
@@ -120,13 +193,6 @@ export async function GET(request: NextRequest) {
   const outcomes = withPreviewCodes(outcomesWithWeeks);
   const missingCodeCount = outcomes.filter((o) => !o.code).length;
 
-  const { data: topicContent } = await supabase
-    .from('topic_contents')
-    .select('id, title, body_markdown, is_published, hero_image_url, subtitle, generation_meta, summary_markdown')
-    .eq('topic_id', topicRow.id)
-    .maybeSingle();
-
-  const topicContentRow = topicContent as TopicContentRow | null;
   const heroImagePrompt = (() => {
     const meta = topicContentRow?.generation_meta;
     if (!meta || typeof meta !== 'object') return null;
@@ -140,44 +206,25 @@ export async function GET(request: NextRequest) {
     return typeof val === 'string' && val.trim() ? val : null;
   })();
 
-  let highlights: HighlightRow[] = [];
-  let sections: SectionRow[] = [];
+  const highlights: HighlightRow[] = (highlightsRes.data as HighlightRow[] | null) || [];
+  const sections: SectionRow[] = (sectionsRes.data as SectionRow[] | null) || [];
   let sectionOutcomeMap: Record<number, number[]> = {};
 
-  if (topicContentRow) {
-    const { data: highlightsData } = await supabase
-      .from('topic_content_highlights')
-      .select('id, icon, title, description, order_no')
-      .eq('topic_content_id', topicContentRow.id)
-      .order('order_no', { ascending: true });
-    highlights = (highlightsData as HighlightRow[] | null) || [];
-  }
+  if (sections.length) {
+    const { data: linksData } = await supabase
+      .from('topic_content_section_outcomes')
+      .select('section_id, outcome_id')
+      .in('section_id', sections.map((s) => s.id));
 
-  if (topicContentRow) {
-    const { data: sectionsData } = await supabase
-      .from('topic_content_sections')
-      .select('id, topic_content_id, order_no, heading, body_markdown, notebook_markdown, activity_prompt_markdown, activity_example_markdown, image_url, image_prompt, image_alt, diagram_svg, video_url, video_prompt, video_type, status')
-      .eq('topic_content_id', topicContentRow.id)
-      .order('order_no', { ascending: true });
-    sections = (sectionsData as SectionRow[] | null) || [];
-
-    if (sections.length) {
-      const { data: linksData } = await supabase
-        .from('topic_content_section_outcomes')
-        .select('section_id, outcome_id')
-        .in('section_id', sections.map((s) => s.id));
-
-      const links = (linksData as SectionOutcomeLinkRow[] | null) || [];
-      sectionOutcomeMap = links.reduce<Record<number, number[]>>((acc, link) => {
-        (acc[link.section_id] ||= []).push(link.outcome_id);
-        return acc;
-      }, {});
-    }
+    const links = (linksData as SectionOutcomeLinkRow[] | null) || [];
+    sectionOutcomeMap = links.reduce<Record<number, number[]>>((acc, link) => {
+      (acc[link.section_id] ||= []).push(link.outcome_id);
+      return acc;
+    }, {});
   }
 
   // Admin panelde "bu konuya ne kadar süre ayrılmış" rozeti için (kullanıcının 2026-09-18
   // isteği) — bkz. topicPacing.ts.
-  const pacingMap = unitRow ? await computeUnitTopicPacing(supabase, unitRow.id, unitRow.lesson_id, unitRow.grade_id) : new Map();
   const pacing = pacingMap.get(topicRow.id) || null;
 
   const outcomeById = new Map(outcomes.map((o) => [o.id, o]));

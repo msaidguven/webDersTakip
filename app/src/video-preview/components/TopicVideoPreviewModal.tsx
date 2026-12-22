@@ -46,6 +46,7 @@ export default function TopicVideoPreviewModal({ meta, onClose }: TopicVideoPrev
           project={loaded.project}
           sceneComponents={loaded.sceneComponents}
           hideStageCounter={loaded.hideStageCounter}
+          defaultVoice={loaded.defaultVoice}
           studentMode
           onClose={onClose}
         />

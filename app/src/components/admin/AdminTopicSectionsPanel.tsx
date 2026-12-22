@@ -49,6 +49,7 @@ type TopicContent = {
   is_published: boolean;
   hero_image_url: string | null;
   subtitle: string | null;
+  summary_markdown?: string | null;
 } | null;
 type SectionOutcome = { id: number; code: string | null; description: string };
 type Section = {
@@ -89,6 +90,7 @@ type Bundle = {
   pacing: TopicPacing;
   topicContent: TopicContent;
   heroImagePrompt: string | null;
+  heroImageAlt?: string | null;
   highlights: Highlight[];
   sections: Section[];
 };
@@ -291,6 +293,17 @@ export type AdminTopicPanelKey =
   | 'topic-questions-general' | 'topic-questions-classical' | 'classical-generate' | 'notebooklm-setup'
   | 'image' | 'diagram' | 'video' | 'video-suggestion';
 
+const INSTANT_MODAL_PANELS: ReadonlySet<AdminTopicPanelKey> = new Set([
+  'plan',
+  'cover-image',
+  'highlights',
+  'highlight-quick-add',
+  'topic-summary',
+  'review-summary',
+  'classical-generate',
+  'notebooklm-setup',
+]);
+
 type AdminTopicSectionsPanelProps = {
   topicId: number;
   // Açılışta doğrudan açılacak araç (ders sayfasındaki İçerik Yönetimi menüleri).
@@ -310,8 +323,11 @@ export default function AdminTopicSectionsPanel({
   modalOnly = false,
   onClose,
 }: AdminTopicSectionsPanelProps) {
+  const isInstantModal = Boolean(modalOnly && initialPanel && INSTANT_MODAL_PANELS.has(initialPanel));
+  const needsLiteBundle = Boolean(modalOnly && (initialPanel === 'topic-questions-general' || initialPanel === 'topic-questions-classical'));
+
   const [bundle, setBundle] = useState<Bundle | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isInstantModal);
   const [assigning, setAssigning] = useState(false);
   const [assignError, setAssignError] = useState<string | null>(null);
   const [planModalOpen, setPlanModalOpen] = useState(false);
@@ -359,7 +375,8 @@ export default function AdminTopicSectionsPanel({
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/topic-sections?topicId=${topicId}`);
+      const qs = needsLiteBundle ? `topicId=${topicId}&lite=1` : `topicId=${topicId}`;
+      const res = await fetch(`/api/admin/topic-sections?${qs}`);
       if (res.ok) {
         setBundle(await res.json());
         setReloadCount((c) => c + 1);
@@ -367,15 +384,16 @@ export default function AdminTopicSectionsPanel({
     } finally {
       setLoading(false);
     }
-  }, [topicId]);
+  }, [topicId, needsLiteBundle]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!isInstantModal) load();
+  }, [isInstantModal, load]);
 
   // initialPanel ile gelinince ilgili modal açık başlasın. Section bazlı araçlar
   // (görsel/diyagram/video/YouTube önerisi) bundle.sections yüklenmeden section'ı bulamaz,
-  // o yüzden bundle hazır olana kadar bekleniyor. didAutoOpenPanel bir kere çalışsın diye:
+  // o yüzden bundle hazır olana kadar bekleniyor. Konu seviyesindeki anlık modallar ise
+  // bundle'ı beklemeden hemen açılır. didAutoOpenPanel bir kere çalışsın diye:
   // aksi halde modal kapatıldıktan sonra herhangi bir kayıt (load()) modalı yeniden açardı.
   const didAutoOpenPanel = useRef(false);
   // Konu geneli soru araçları, tam paneldeki gibi konunun kaynağına göre doğru promptu açsın
@@ -383,12 +401,15 @@ export default function AdminTopicSectionsPanel({
   // belli olana kadar beklenir.
   const needsSourceKind = initialPanel === 'topic-questions-general' || initialPanel === 'topic-questions-classical';
   useEffect(() => {
-    if (!bundle || didAutoOpenPanel.current) return;
-    if (needsSourceKind && contentSourceKind === null) return;
+    if (didAutoOpenPanel.current) return;
+    if (!isInstantModal) {
+      if (!bundle) return;
+      if (needsSourceKind && contentSourceKind === null) return;
+    }
     didAutoOpenPanel.current = true;
     const useSynthesis = contentSourceKind === 'synthesis' && unitDedupChecked;
     const useNotebook = contentSourceKind === 'notebook';
-    const section = initialSectionId != null ? bundle.sections.find((s) => s.id === initialSectionId) ?? null : null;
+    const section = bundle && initialSectionId != null ? bundle.sections.find((s) => s.id === initialSectionId) ?? null : null;
     let opened = true;
     switch (initialPanel) {
       case 'review-summary': setReviewSummaryModalOpen(true); break;
@@ -411,7 +432,7 @@ export default function AdminTopicSectionsPanel({
     }
     // Modal modunda açılacak bir şey yoksa (bilinmeyen araç / alt başlık bulunamadı) takılı kalma.
     if (modalOnly && !opened) onClose?.();
-  }, [bundle, initialPanel, initialSectionId, modalOnly, onClose, needsSourceKind, contentSourceKind, unitDedupChecked]);
+  }, [bundle, initialPanel, initialSectionId, modalOnly, isInstantModal, onClose, needsSourceKind, contentSourceKind, unitDedupChecked]);
 
   useEffect(() => {
     const unitId = bundle?.unit?.id ?? null;
@@ -549,7 +570,7 @@ export default function AdminTopicSectionsPanel({
     else if (wasModalOpenRef.current) onClose?.();
   }, [anyModalOpen, modalOnly, onClose]);
 
-  if (loading && modalOnly && !bundle) {
+  if (loading && modalOnly && !bundle && !isInstantModal) {
     return (
       <div role="status" className="fixed inset-0 z-[70] flex items-center justify-center bg-black/30">
         <div className="flex items-center gap-2 rounded-xl bg-card px-4 py-3 text-sm font-bold text-foreground shadow-xl">
@@ -558,6 +579,144 @@ export default function AdminTopicSectionsPanel({
       </div>
     );
   }
+
+  const refreshAfterModal = () => {
+    if (!modalOnly) load();
+  };
+
+  const modals = (
+    <>
+      {planModalOpen && (
+        <PlanModal topicId={topicId} onClose={() => setPlanModalOpen(false)} onSaved={() => { setPlanModalOpen(false); refreshAfterModal(); }} />
+      )}
+
+      {editingSection && (
+        <SectionContentEditModal
+          section={editingSection}
+          onClose={() => setEditingSection(null)}
+          onSaved={() => { setEditingSection(null); refreshAfterModal(); }}
+        />
+      )}
+
+      {notebookPlanVariant === 'full' && (
+        <NotebookPlanModal
+          topicId={topicId}
+          onClose={() => setNotebookPlanVariant(null)}
+          onSaved={() => { setNotebookPlanVariant(null); refreshAfterModal(); }}
+        />
+      )}
+      {notebookPlanVariant === 'content_refresh_notebooklm' && (
+        <NotebookPlanModal
+          topicId={topicId}
+          promptType="content_refresh_notebooklm"
+          title="İçeriği Güncelle (NotebookLM) — Başlıklar Sabit"
+          description="Alt başlıklar değişmez, mevcut listeleri prompt'a gömülü gelir; sadece her başlığın içeriği NotebookLM ile yeniden yazılır. Bu promptu NotebookLM'e, kaynak olarak ders kitabının PDF'ini yüklediğiniz notebook'ta sorun. AI çıktısını aşağıya yapıştırıp tek seferde kaydedin — görsel/diyagram/soru bağlantıları korunur."
+          defaultAiModel="NotebookLM"
+          onClose={() => setNotebookPlanVariant(null)}
+          onSaved={() => { setNotebookPlanVariant(null); refreshAfterModal(); }}
+        />
+      )}
+      {notebookPlanVariant === 'full_from_synthesis' && (
+        <NotebookPlanModal
+          topicId={topicId}
+          promptType="full_from_synthesis"
+          title="RAG Sentezinden — Tek Prompt (Alt Başlık + İçerik)"
+          description="Kitapsız ders — bu prompt, RAG için zaten hazırladığınız çoklu-AI sentez metnini kaynak alır. Dışarıda bir AI'a (ör. Claude) sorup dönen JSON'u aşağıya yapıştırıp tek seferde kaydedin."
+          defaultAiModel="Claude Sonnet 5"
+          onClose={() => setNotebookPlanVariant(null)}
+          onSaved={() => { setNotebookPlanVariant(null); refreshAfterModal(); }}
+        />
+      )}
+      {notebookPlanVariant === 'content_refresh_from_synthesis' && (
+        <NotebookPlanModal
+          topicId={topicId}
+          promptType="content_refresh_from_synthesis"
+          title="Sentezden İçeriği Güncelle — Başlıklar Sabit"
+          description="Kitapsız ders — alt başlıklar değişmez, mevcut listeleri prompt'a gömülü gelir; sadece her başlığın içeriği RAG için zaten hazırlanmış sentez metniyle yeniden yazılır. Dışarıda bir AI'a (ör. Claude) sorup dönen JSON'u aşağıya yapıştırıp tek seferde kaydedin — görsel/diyagram/soru bağlantıları korunur."
+          defaultAiModel="Claude Sonnet 5"
+          onClose={() => setNotebookPlanVariant(null)}
+          onSaved={() => { setNotebookPlanVariant(null); refreshAfterModal(); }}
+        />
+      )}
+      {notebookLmSetupOpen && (
+        <NotebookLmSetupModal onClose={() => setNotebookLmSetupOpen(false)} />
+      )}
+
+      {coverImageModalOpen && (
+        <TopicCoverImageModal topicId={topicId} initialBundle={bundle} onClose={() => setCoverImageModalOpen(false)} onSaved={(imageAdded) => { if (imageAdded) setCoverImageModalOpen(false); refreshAfterModal(); }} />
+      )}
+      {highlightsModalOpen && (
+        <TopicHighlightsModal topicId={topicId} initialBundle={bundle} onClose={() => setHighlightsModalOpen(false)} onSaved={() => { setHighlightsModalOpen(false); refreshAfterModal(); }} />
+      )}
+      {highlightQuickAddOpen && (
+        <TopicHighlightQuickAddModal topicId={topicId} initialBundle={bundle} onClose={() => setHighlightQuickAddOpen(false)} onSaved={() => { setHighlightQuickAddOpen(false); refreshAfterModal(); }} />
+      )}
+      {highlightEditIndex != null && (
+        <TopicHighlightEditModal topicId={topicId} index={highlightEditIndex} onClose={() => setHighlightEditIndex(null)} onSaved={() => { setHighlightEditIndex(null); refreshAfterModal(); }} />
+      )}
+      {topicSummaryModalOpen && (
+        <TopicSummaryEditModal topicId={topicId} topicTitle={bundle?.topic.title ?? ''} initialBundle={bundle} onClose={() => setTopicSummaryModalOpen(false)} onSaved={() => { setTopicSummaryModalOpen(false); refreshAfterModal(); }} />
+      )}
+      {reviewSummaryModalOpen && (
+        <ReviewSummaryBackfillModal topicId={topicId} onClose={() => setReviewSummaryModalOpen(false)} onSaved={refreshAfterModal} />
+      )}
+
+      {topicQuestionsVariant && (
+        <TopicQuestionsModal
+          topicId={topicId}
+          topicTitle={bundle?.topic.title ?? ''}
+          variant={topicQuestionsVariant}
+          onClose={() => { setTopicQuestionsVariant(null); refreshAfterModal(); }}
+        />
+      )}
+      {classicalGenerateTarget && (
+        <ClassicalGenerateModal
+          topicId={topicId}
+          topicTitle={bundle?.topic.title ?? 'Konu'}
+          section={classicalGenerateTarget.section}
+          onClose={() => { setClassicalGenerateTarget(null); refreshAfterModal(); }}
+        />
+      )}
+
+      {sectionModalTarget && (
+        <SectionModal
+          topicId={topicId}
+          section={sectionModalTarget.section}
+          variant={sectionModalTarget.variant}
+          onClose={() => setSectionModalTarget(null)}
+          onSaved={() => { setSectionModalTarget(null); refreshAfterModal(); }}
+        />
+      )}
+      {imageModalTarget && (
+        <ImageModal
+          topicId={topicId}
+          section={imageModalTarget}
+          onClose={() => setImageModalTarget(null)}
+          onSaved={refreshAfterModal}
+          onImageChanged={refreshAfterModal}
+        />
+      )}
+      {diagramModalTarget && (
+        <DiagramModal topicId={topicId} section={diagramModalTarget} onClose={() => setDiagramModalTarget(null)} onSaved={refreshAfterModal} />
+      )}
+      {videoModalTarget && (
+        <VideoModal topicId={topicId} section={videoModalTarget} onClose={() => setVideoModalTarget(null)} onSaved={refreshAfterModal} />
+      )}
+      {videoSuggestionsModalTarget && (
+        <VideoSuggestionsModal topicId={topicId} section={videoSuggestionsModalTarget} onClose={() => setVideoSuggestionsModalTarget(null)} onSaved={refreshAfterModal} />
+      )}
+      {questionsModalTarget && (
+        <QuestionsModal
+          topicId={topicId}
+          section={questionsModalTarget.section}
+          variant={questionsModalTarget.variant}
+          onClose={() => { setQuestionsModalTarget(null); refreshAfterModal(); }}
+        />
+      )}
+    </>
+  );
+
+  if (modalOnly) return modals;
 
   if (loading && !bundle) {
     return (
@@ -574,140 +733,6 @@ export default function AdminTopicSectionsPanel({
     bundle.outcomes.map((o) => (o.startWeek == null ? 'none' : `${o.startWeek}-${o.endWeek}`))
   );
   const outcomesSpanMultipleWeeks = distinctWeekRanges.size > 1;
-
-  const modals = (
-    <>
-      {planModalOpen && (
-        <PlanModal topicId={topicId} onClose={() => setPlanModalOpen(false)} onSaved={() => { setPlanModalOpen(false); load(); }} />
-      )}
-
-      {editingSection && (
-        <SectionContentEditModal
-          section={editingSection}
-          onClose={() => setEditingSection(null)}
-          onSaved={() => { setEditingSection(null); load(); }}
-        />
-      )}
-
-      {notebookPlanVariant === 'full' && (
-        <NotebookPlanModal
-          topicId={topicId}
-          onClose={() => setNotebookPlanVariant(null)}
-          onSaved={() => { setNotebookPlanVariant(null); load(); }}
-        />
-      )}
-      {notebookPlanVariant === 'content_refresh_notebooklm' && (
-        <NotebookPlanModal
-          topicId={topicId}
-          promptType="content_refresh_notebooklm"
-          title="İçeriği Güncelle (NotebookLM) — Başlıklar Sabit"
-          description="Alt başlıklar değişmez, mevcut listeleri prompt'a gömülü gelir; sadece her başlığın içeriği NotebookLM ile yeniden yazılır. Bu promptu NotebookLM'e, kaynak olarak ders kitabının PDF'ini yüklediğiniz notebook'ta sorun. AI çıktısını aşağıya yapıştırıp tek seferde kaydedin — görsel/diyagram/soru bağlantıları korunur."
-          defaultAiModel="NotebookLM"
-          onClose={() => setNotebookPlanVariant(null)}
-          onSaved={() => { setNotebookPlanVariant(null); load(); }}
-        />
-      )}
-      {notebookPlanVariant === 'full_from_synthesis' && (
-        <NotebookPlanModal
-          topicId={topicId}
-          promptType="full_from_synthesis"
-          title="RAG Sentezinden — Tek Prompt (Alt Başlık + İçerik)"
-          description="Kitapsız ders — bu prompt, RAG için zaten hazırladığınız çoklu-AI sentez metnini kaynak alır. Dışarıda bir AI'a (ör. Claude) sorup dönen JSON'u aşağıya yapıştırıp tek seferde kaydedin."
-          defaultAiModel="Claude Sonnet 5"
-          onClose={() => setNotebookPlanVariant(null)}
-          onSaved={() => { setNotebookPlanVariant(null); load(); }}
-        />
-      )}
-      {notebookPlanVariant === 'content_refresh_from_synthesis' && (
-        <NotebookPlanModal
-          topicId={topicId}
-          promptType="content_refresh_from_synthesis"
-          title="Sentezden İçeriği Güncelle — Başlıklar Sabit"
-          description="Kitapsız ders — alt başlıklar değişmez, mevcut listeleri prompt'a gömülü gelir; sadece her başlığın içeriği RAG için zaten hazırlanmış sentez metniyle yeniden yazılır. Dışarıda bir AI'a (ör. Claude) sorup dönen JSON'u aşağıya yapıştırıp tek seferde kaydedin — görsel/diyagram/soru bağlantıları korunur."
-          defaultAiModel="Claude Sonnet 5"
-          onClose={() => setNotebookPlanVariant(null)}
-          onSaved={() => { setNotebookPlanVariant(null); load(); }}
-        />
-      )}
-      {notebookLmSetupOpen && (
-        <NotebookLmSetupModal onClose={() => setNotebookLmSetupOpen(false)} />
-      )}
-
-      {coverImageModalOpen && (
-        <TopicCoverImageModal topicId={topicId} onClose={() => setCoverImageModalOpen(false)} onSaved={(imageAdded) => { if (imageAdded) setCoverImageModalOpen(false); load(); }} />
-      )}
-      {highlightsModalOpen && (
-        <TopicHighlightsModal topicId={topicId} onClose={() => setHighlightsModalOpen(false)} onSaved={() => { setHighlightsModalOpen(false); load(); }} />
-      )}
-      {highlightQuickAddOpen && (
-        <TopicHighlightQuickAddModal topicId={topicId} onClose={() => setHighlightQuickAddOpen(false)} onSaved={() => { setHighlightQuickAddOpen(false); load(); }} />
-      )}
-      {highlightEditIndex != null && (
-        <TopicHighlightEditModal topicId={topicId} index={highlightEditIndex} onClose={() => setHighlightEditIndex(null)} onSaved={() => { setHighlightEditIndex(null); load(); }} />
-      )}
-      {topicSummaryModalOpen && (
-        <TopicSummaryEditModal topicId={topicId} topicTitle={bundle.topic.title} onClose={() => setTopicSummaryModalOpen(false)} onSaved={() => { setTopicSummaryModalOpen(false); load(); }} />
-      )}
-      {reviewSummaryModalOpen && (
-        <ReviewSummaryBackfillModal topicId={topicId} onClose={() => setReviewSummaryModalOpen(false)} onSaved={() => load()} />
-      )}
-
-      {topicQuestionsVariant && (
-        <TopicQuestionsModal
-          topicId={topicId}
-          topicTitle={bundle.topic.title}
-          variant={topicQuestionsVariant}
-          onClose={() => { setTopicQuestionsVariant(null); load(); }}
-        />
-      )}
-      {classicalGenerateTarget && (
-        <ClassicalGenerateModal
-          topicId={topicId}
-          topicTitle={bundle.topic.title}
-          section={classicalGenerateTarget.section}
-          onClose={() => { setClassicalGenerateTarget(null); load(); }}
-        />
-      )}
-
-      {sectionModalTarget && (
-        <SectionModal
-          topicId={topicId}
-          section={sectionModalTarget.section}
-          variant={sectionModalTarget.variant}
-          onClose={() => setSectionModalTarget(null)}
-          onSaved={() => { setSectionModalTarget(null); load(); }}
-        />
-      )}
-      {imageModalTarget && (
-        <ImageModal
-          topicId={topicId}
-          section={imageModalTarget}
-          onClose={() => setImageModalTarget(null)}
-          onSaved={load}
-          onImageChanged={load}
-        />
-      )}
-      {diagramModalTarget && (
-        <DiagramModal topicId={topicId} section={diagramModalTarget} onClose={() => setDiagramModalTarget(null)} onSaved={load} />
-      )}
-      {videoModalTarget && (
-        <VideoModal topicId={topicId} section={videoModalTarget} onClose={() => setVideoModalTarget(null)} onSaved={load} />
-      )}
-      {videoSuggestionsModalTarget && (
-        <VideoSuggestionsModal topicId={topicId} section={videoSuggestionsModalTarget} onClose={() => setVideoSuggestionsModalTarget(null)} onSaved={load} />
-      )}
-      {questionsModalTarget && (
-        <QuestionsModal
-          topicId={topicId}
-          section={questionsModalTarget.section}
-          variant={questionsModalTarget.variant}
-          onClose={() => { setQuestionsModalTarget(null); load(); }}
-        />
-      )}
-    </>
-  );
-
-  if (modalOnly) return modals;
 
   return (
     <div className="rounded-2xl border border-dashed border-[#6c63ff]/40 bg-background p-6">
@@ -1239,28 +1264,32 @@ export function SectionContentEditModal({
 export function TopicSummaryEditModal({
   topicId,
   topicTitle,
+  initialBundle,
   onClose,
   onSaved,
 }: {
   topicId: number;
   topicTitle: string;
+  initialBundle?: Bundle | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [loadingBundle, setLoadingBundle] = useState(true);
-  const [topicContentId, setTopicContentId] = useState<number | null>(null);
+  const [loadingBundle, setLoadingBundle] = useState(!initialBundle);
+  const [resolvedTopicTitle, setResolvedTopicTitle] = useState(initialBundle?.topic.title || topicTitle);
+  const [topicContentId, setTopicContentId] = useState<number | null>(initialBundle?.topicContent?.id ?? null);
   const [bundleError, setBundleError] = useState<string | null>(null);
 
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialBundle?.topicContent?.summary_markdown || '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (initialBundle) return;
     let cancelled = false;
     setLoadingBundle(true);
     setBundleError(null);
     (async () => {
-      const res = await fetch(`/api/admin/topic-sections?topicId=${topicId}`);
+      const res = await fetch(`/api/admin/topic-sections?topicId=${topicId}&lite=1`);
       const data = await res.json().catch(() => null);
       if (cancelled) return;
       if (!res.ok) {
@@ -1268,12 +1297,13 @@ export function TopicSummaryEditModal({
         setLoadingBundle(false);
         return;
       }
+      if (data?.topic?.title) setResolvedTopicTitle(data.topic.title);
       setTopicContentId(data?.topicContent?.id ?? null);
       setText(data?.topicContent?.summary_markdown || '');
       setLoadingBundle(false);
     })();
     return () => { cancelled = true; };
-  }, [topicId]);
+  }, [topicId, initialBundle]);
 
   const previewHtml = useMemo(() => (text.trim() ? markdownToHtml(text) : ''), [text]);
 
@@ -1339,7 +1369,7 @@ export function TopicSummaryEditModal({
                 <span className="text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground block mb-1.5">Önizleme</span>
                 <div className="rounded-xl border border-border bg-[#f9fafb] p-4 max-h-[560px] overflow-y-auto">
                   {previewHtml ? (
-                    <TopicSummaryBox topicTitle={topicTitle} summaryHtml={previewHtml} />
+                    <TopicSummaryBox topicTitle={resolvedTopicTitle} summaryHtml={previewHtml} />
                   ) : (
                     <p className="text-sm text-slate-400 italic">Özet boş — kutu sayfada gösterilmeyecek.</p>
                   )}
@@ -4334,20 +4364,22 @@ export function VideoSuggestionsModal({
 // Sidebar'daki ana konu ⋮ menüsünden açılır.
 export function TopicCoverImageModal({
   topicId,
+  initialBundle,
   onClose,
   onSaved,
 }: {
   topicId: number;
+  initialBundle?: Bundle | null;
   onClose: () => void;
   // imageAdded=true → görsel yüklendi/seçildi, iş bitti (çağıran modalı kapatabilir).
   // Prompt kaydı/görsel kaldırma ara adım: veri yenilenmeli ama modal açık kalmalı.
   onSaved: (imageAdded: boolean) => void;
 }) {
-  const [loadingBundle, setLoadingBundle] = useState(true);
-  const [topicContentId, setTopicContentId] = useState<number | null>(null);
-  const [heroUrl, setHeroUrl] = useState<string | null>(null);
-  const [savedPrompt, setSavedPrompt] = useState<string | null>(null);
-  const [savedAlt, setSavedAlt] = useState<string | null>(null);
+  const [loadingBundle, setLoadingBundle] = useState(!initialBundle);
+  const [topicContentId, setTopicContentId] = useState<number | null>(initialBundle?.topicContent?.id ?? null);
+  const [heroUrl, setHeroUrl] = useState<string | null>(initialBundle?.topicContent?.hero_image_url ?? null);
+  const [savedPrompt, setSavedPrompt] = useState<string | null>(initialBundle?.heroImagePrompt ?? null);
+  const [savedAlt, setSavedAlt] = useState<string | null>(initialBundle?.heroImageAlt ?? null);
   const [bundleError, setBundleError] = useState<string | null>(null);
 
   const [metaPrompt, setMetaPrompt] = useState('');
@@ -4367,7 +4399,7 @@ export function TopicCoverImageModal({
     setLoadingBundle(true);
     setBundleError(null);
     try {
-      const res = await fetch(`/api/admin/topic-sections?topicId=${topicId}`);
+      const res = await fetch(`/api/admin/topic-sections?topicId=${topicId}&lite=1`);
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         setBundleError(data?.error || 'Konu bilgisi yüklenemedi.');
@@ -4383,8 +4415,8 @@ export function TopicCoverImageModal({
   }, [topicId]);
 
   useEffect(() => {
-    loadBundle();
-  }, [loadBundle]);
+    if (!initialBundle) loadBundle();
+  }, [initialBundle, loadBundle]);
 
   useEffect(() => {
     let cancelled = false;
@@ -4625,15 +4657,17 @@ export function TopicCoverImageModal({
 // dokunmadan tek başına yeniden üretmek/güncellemek için. Sidebar'daki ana konu ⋮ menüsünden açılır.
 export function TopicHighlightsModal({
   topicId,
+  initialBundle,
   onClose,
   onSaved,
 }: {
   topicId: number;
+  initialBundle?: Bundle | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [loadingBundle, setLoadingBundle] = useState(true);
-  const [topicContentId, setTopicContentId] = useState<number | null>(null);
+  const [loadingBundle, setLoadingBundle] = useState(!initialBundle);
+  const [topicContentId, setTopicContentId] = useState<number | null>(initialBundle?.topicContent?.id ?? null);
   const [bundleError, setBundleError] = useState<string | null>(null);
 
   const [prompt, setPrompt] = useState('');
@@ -4649,7 +4683,7 @@ export function TopicHighlightsModal({
     setLoadingBundle(true);
     setBundleError(null);
     try {
-      const res = await fetch(`/api/admin/topic-sections?topicId=${topicId}`);
+      const res = await fetch(`/api/admin/topic-sections?topicId=${topicId}&lite=1`);
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         setBundleError(data?.error || 'Konu bilgisi yüklenemedi.');
@@ -4662,8 +4696,8 @@ export function TopicHighlightsModal({
   }, [topicId]);
 
   useEffect(() => {
-    loadBundle();
-  }, [loadBundle]);
+    if (!initialBundle) loadBundle();
+  }, [initialBundle, loadBundle]);
 
   useEffect(() => {
     let cancelled = false;
@@ -5309,16 +5343,20 @@ export function ClassicalGenerateModal({
 // yenisini ekler (listeyi sıfırlamaz).
 export function TopicHighlightQuickAddModal({
   topicId,
+  initialBundle,
   onClose,
   onSaved,
 }: {
   topicId: number;
+  initialBundle?: Bundle | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [loading, setLoading] = useState(true);
-  const [topicContentId, setTopicContentId] = useState<number | null>(null);
-  const [existing, setExisting] = useState<{ icon: string | null; title: string; description: string }[]>([]);
+  const [loading, setLoading] = useState(!initialBundle);
+  const [topicContentId, setTopicContentId] = useState<number | null>(initialBundle?.topicContent?.id ?? null);
+  const [existing, setExisting] = useState<{ icon: string | null; title: string; description: string }[]>(
+    () => (initialBundle?.highlights || []).map((h) => ({ icon: h.icon, title: h.title, description: h.description }))
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [icon, setIcon] = useState('');
@@ -5331,7 +5369,7 @@ export function TopicHighlightQuickAddModal({
     setLoading(true);
     setLoadError(null);
     try {
-      const res = await fetch(`/api/admin/topic-sections?topicId=${topicId}`);
+      const res = await fetch(`/api/admin/topic-sections?topicId=${topicId}&lite=1&includeHighlights=1`);
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         setLoadError(data?.error || 'Konu bilgisi yüklenemedi.');
@@ -5345,8 +5383,8 @@ export function TopicHighlightQuickAddModal({
   }, [topicId]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!initialBundle) load();
+  }, [initialBundle, load]);
 
   async function handleAdd() {
     if (!topicContentId) return;
