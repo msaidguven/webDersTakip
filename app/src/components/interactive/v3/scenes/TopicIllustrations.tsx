@@ -37,7 +37,7 @@ export function cleanCustomSvg(value: unknown): string | null {
 export function CustomSvgIllustration({ svg, label }: { svg: string; label: string }) {
   return (
     <div
-      className="flex w-full items-center justify-center"
+      className="flex w-full items-center justify-center [&>svg]:h-auto [&>svg]:max-h-[clamp(130px,24dvh,240px)] [&>svg]:w-auto [&>svg]:max-w-full"
       role="img"
       aria-label={label}
       // cleanCustomSvg() tarafından script, style, foreignObject ve event handler'lar temizlenir.

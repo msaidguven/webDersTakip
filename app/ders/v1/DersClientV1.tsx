@@ -50,6 +50,7 @@ import AdminTopicToolsHost, { preloadAdminTopicTools, ADMIN_TOOLS_MENU, SECTION_
 import SlidePlayer from '@/app/src/components/SlidePlayer';
 import type { SlideDeck } from '@/app/src/lib/topicSlideDeck';
 import { resolveTopicSimulation } from '@/app/src/lib/topicSimulations';
+import { findTopicVideoPreview } from '@/app/src/video-preview/topicVideoRegistry';
 import UnitDiscussion from '@/app/src/components/UnitDiscussion';
 import QuizWithAsk from '@/app/src/components/QuizWithAsk';
 import { useAuth } from '@/app/src/context/AuthContext';
@@ -104,6 +105,10 @@ const InteractiveLessonPlayer = dynamic(() => import('@/app/src/components/inter
 const GuestTopicTest = dynamic(() => import('@/app/src/components/questionPlayer/GuestTopicTest'), { ssr: false });
 const SimulationModal = dynamic(() => import('@/app/src/components/SimulationModal'), { ssr: false });
 const TopicYaziliModal = dynamic(() => import('./TopicYaziliModal'), { ssr: false });
+const TopicVideoPreviewModal = dynamic(
+  () => import('@/app/src/video-preview/components/TopicVideoPreviewModal'),
+  { ssr: false }
+);
 
 
 const NO_SECTIONS: NonNullable<Content['sections']> = [];
@@ -389,11 +394,14 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
   const [slidesExpanded, setSlidesExpanded] = useState(false);
   const [slidesState, setSlidesState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [narrationOpen, setNarrationOpen] = useState(false);
+  const [videoPreviewOpen, setVideoPreviewOpen] = useState(false);
   const [interactiveOpen, setInteractiveOpen] = useState(false);
   const [simOpen, setSimOpen] = useState(false);
   const [yaziliOpen, setYaziliOpen] = useState(false);
   const hasNarration = !!topic?.hasNarration;
   const topicId = topic?.id;
+  const currentTopicPath = topic?.slug ? buildTopicHref(gradeSlug, lessonSlug, unitSlug, topic.slug) : null;
+  const topicVideoPreview = useMemo(() => findTopicVideoPreview(currentTopicPath), [currentTopicPath]);
   const topicSimulation = useMemo(
     () => (topic ? resolveTopicSimulation({ topicId: Number(topic.id), topicTitle: topic.title, eyebrowText: `${gradeName} · ${lessonName}` }) : null),
     [topic, gradeName, lessonName],
@@ -664,7 +672,15 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
       icon: <Video size={18} aria-hidden="true" />,
       href: `/studio/izle/${v.id}`,
     }))),
-    studioVideos.length === 0 && hasNarration && { key: 'listen', group: 'learn', label: 'Sesli anlatım', hint: 'Video / ses', icon: <Headphones size={18} aria-hidden="true" />, onClick: () => setNarrationOpen(true) },
+    topicVideoPreview && {
+      key: 'video-preview',
+      group: 'learn' as const,
+      label: 'Video ders',
+      hint: `${Math.max(1, Math.round(topicVideoPreview.durationSec / 60))} dk · Etkileşimli`,
+      icon: <Video size={18} aria-hidden="true" />,
+      onClick: () => setVideoPreviewOpen(true),
+    },
+    studioVideos.length === 0 && !topicVideoPreview && hasNarration && { key: 'listen', group: 'learn', label: 'Sesli anlatım', hint: 'Video / ses', icon: <Headphones size={18} aria-hidden="true" />, onClick: () => setNarrationOpen(true) },
     sections.length > 0 && { key: 'slides', group: 'learn', label: 'Slaytlar', hint: slidesState === 'loading' ? 'Yükleniyor…' : slidesState === 'error' ? 'Açılamadı, tekrar dene' : slideDeck ? `${slideDeck.slides.length} slayt` : 'Tam ekran sunum', icon: <Presentation size={18} aria-hidden="true" />, onClick: () => void openSlides(), disabled: slidesState === 'loading' },
     hasTest && { key: 'test', group: 'learn', label: 'Kavrama testi', hint: testSize ? `${testSize} soru` : 'Test', icon: <ListChecks size={18} aria-hidden="true" />, onClick: startTest, disabled: topicTest.loading },
     topicYaziliMeta && topicYaziliMeta.classicalCount > 0 && { key: 'yazili', group: 'learn', label: 'Örnek yazılı soruları', hint: `${topicYaziliMeta.classicalCount} soru`, icon: <FileText size={18} aria-hidden="true" />, onClick: () => setYaziliOpen(true) },
@@ -1645,6 +1661,10 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
       )}
       {narrationOpen && hasNarration && createPortal(
         <NarrationPlayer topicId={Number(topic.id)} onClose={() => setNarrationOpen(false)} />,
+        document.body
+      )}
+      {videoPreviewOpen && topicVideoPreview && createPortal(
+        <TopicVideoPreviewModal meta={topicVideoPreview} onClose={() => setVideoPreviewOpen(false)} />,
         document.body
       )}
       {guestTestOpen && unit && createPortal(

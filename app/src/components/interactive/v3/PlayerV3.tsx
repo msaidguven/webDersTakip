@@ -62,6 +62,7 @@ import {
 } from '@/app/src/lib/interactiveLesson/typesV3';
 import RobotGuide, { type RobotMood } from '../RobotGuide';
 import { MiniGameHost, type MiniGameFeedback, type MiniGameResult } from './games/MiniGameRegistry';
+import { AutoFitQuestionWrap, useAutoFitStageScale } from './AutoFitQuestionWrap';
 import { PoolCheckStage } from './PoolCheckStage';
 import { DigestiveScene } from './scenes/DigestiveScene';
 import { GenericVisualScene } from './scenes/GenericVisualScene';
@@ -146,13 +147,33 @@ function buildSectionScreens(
           beatIndex,
         });
       } else {
-        list.push({
-          kind: 'teach-scene',
-          key: `teach-scene-${beat.id}`,
-          beat,
-          beatIndex,
-          introText: directIntro,
-        });
+        const normLine = (t: string) => t.trim().toLocaleLowerCase('tr-TR').replace(/[.!?:…]+$/, '');
+        const hasOwnVisualScene = Boolean(beat.visual) && !beat.imageUrl?.trim();
+        const hasMainVoice = Boolean(beat.narration?.trim() || beat.fact?.trim());
+        const hasDistinctIntro = Boolean(directIntro.trim()) && normLine(directIntro) !== normLine(beat.title);
+        if (hasOwnVisualScene && hasMainVoice && hasDistinctIntro) {
+          list.push({
+            kind: 'teach-intro',
+            key: `teach-intro-${beat.id}`,
+            beat,
+            beatIndex,
+            text: directIntro,
+          });
+          list.push({
+            kind: 'teach-scene',
+            key: `teach-scene-${beat.id}`,
+            beat,
+            beatIndex,
+          });
+        } else {
+          list.push({
+            kind: 'teach-scene',
+            key: `teach-scene-${beat.id}`,
+            beat,
+            beatIndex,
+            introText: directIntro,
+          });
+        }
       }
       if (beat.quickCheck) {
         list.push({ kind: 'quick', key: `quick-${beat.id}`, beat });
@@ -1298,6 +1319,13 @@ export default function PlayerV3({
   const stageKey =
     pairedMode && activeTeachScreen ? `paired-${activeTeachScreen.beat.id}` : (activeScreen?.key ?? 'empty');
 
+  const beatStackRef = useRef<HTMLDivElement | null>(null);
+  useAutoFitStageScale(
+    beatStackRef,
+    activeTeachScreen ? `${stageKey}-${activeScreen?.key ?? ''}` : 'idle',
+    { minScale: 1.0, maxScaleDesktop: 1.65, maxScaleMobile: 1.2 },
+  );
+
   const handleSelectPairedStage = useCallback(
     (idx: number) => {
       if (!activeTeachScreen) return;
@@ -1593,6 +1621,7 @@ export default function PlayerV3({
               {/* 1) ANLATIM EKRANI (Sesli ve sessiz herkes için birebir aynı deterministik adımlar) */}
               {activeTeachScreen && (
                 <div
+                  ref={beatStackRef}
                   className={s.gameBeatStack}
                   data-accent={activeSection.accent}
                 >
@@ -1913,7 +1942,9 @@ export default function PlayerV3({
 
               {/* 2) AYRI HIZLI SORU EKRANI */}
               {activeScreen?.kind === 'quick' && activeScreen.beat.quickCheck && (
-                <div className={s.gameQuestionWrap}>
+                <AutoFitQuestionWrap
+                  fitKey={`${activeScreen.beat.id}-${solvedGateSet.has(activeScreen.beat.id) ? 1 : 0}-${quickWrongIdx ?? 'none'}`}
+                >
                   <div className={s.mentorCard}>
                     <div className={s.mentorAvatarDock}>
                       <RobotGuide
@@ -1999,7 +2030,7 @@ export default function PlayerV3({
                       </p>
                     </div>
                   )}
-                </div>
+                </AutoFitQuestionWrap>
               )}
 
               {/* 3) YALNIZCA KAVRAM AVI OYUN EKRANI */}

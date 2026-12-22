@@ -95,8 +95,30 @@ export function cueProgress(
 ): number {
   const timings = props.wordTimings;
   if (timings && timings.length > 0 && keyword.trim().length > 0) {
-    const needle = keyword.toLocaleLowerCase('tr-TR').trim();
-    const match = timings.find((w) => w.word.toLocaleLowerCase('tr-TR').includes(needle));
+    const tokens = keyword
+      .toLocaleLowerCase('tr-TR')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    let match: PreviewWordTiming | undefined;
+    if (tokens.length <= 1) {
+      const needle = tokens[0] ?? '';
+      match = timings.find((w) => w.word.toLocaleLowerCase('tr-TR').includes(needle));
+    } else {
+      for (let i = 0; i <= timings.length - tokens.length; i++) {
+        const allMatch = tokens.every((tok, offset) =>
+          timings[i + offset].word.toLocaleLowerCase('tr-TR').includes(tok)
+        );
+        if (allMatch) {
+          match = timings[i];
+          break;
+        }
+      }
+      if (!match) {
+        const lastToken = tokens[tokens.length - 1];
+        match = timings.find((w) => w.word.toLocaleLowerCase('tr-TR').includes(lastToken));
+      }
+    }
     if (match) {
       const start = Math.max(0, match.startSec - 0.12);
       const end = start + Math.max(0.25, windowSec);

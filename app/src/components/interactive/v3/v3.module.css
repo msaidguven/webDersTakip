@@ -20,17 +20,22 @@
   font-family: var(--font-sans, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
 
   /* Otomatik ekran ölçekleme: Telefon → PC → Dev Akıllı Tahta */
+  --stage-fs-scale: 1;
   --fs-brand: clamp(13.5px, 1.15vw + 6.5px, 28px);
   --fs-title: clamp(20px, 2.1vw + 9px, 46px);
-  --fs-body: clamp(15px, 1.2vw + 8px, 31px);
-  --fs-choice: clamp(14.5px, 1.1vw + 7.5px, 28px);
-  --fs-label: clamp(13.5px, 1vw + 7px, 25px);
-  --fs-sm: clamp(12px, 0.8vw + 6.5px, 21px);
+  --fs-body-base: clamp(15px, 1.2vw + 8px, 31px);
+  --fs-choice-base: clamp(14.5px, 1.1vw + 7.5px, 28px);
+  --fs-label-base: clamp(13.5px, 1vw + 7px, 25px);
+  --fs-sm-base: clamp(12px, 0.8vw + 6.5px, 21px);
+  --fs-body: calc(var(--fs-body-base) * var(--stage-fs-scale, 1));
+  --fs-choice: calc(var(--fs-choice-base) * var(--stage-fs-scale, 1));
+  --fs-label: calc(var(--fs-label-base) * var(--stage-fs-scale, 1));
+  --fs-sm: calc(var(--fs-sm-base) * var(--stage-fs-scale, 1));
   --fs-btn: clamp(14px, 0.95vw + 6.5px, 24px);
   --stage-max: clamp(340px, 92vw, 1680px);
   --content-stage-max: min(var(--stage-max), 1380px);
-  --quiz-stage-max: min(var(--stage-max), 1180px);
-  --visual-h: clamp(250px, 52dvh, 660px);
+  --quiz-stage-max: min(var(--stage-max), 1380px);
+  --visual-h: clamp(200px, 38dvh, 520px);
   --tile-size: clamp(78px, 7.2vw, 148px);
   --bar-btn: clamp(34px, 2.5vw, 52px);
 }
@@ -38,15 +43,15 @@
 .gameShell[data-fullscreen='true'],
 .gameShell:fullscreen {
   --fs-title: clamp(24px, 2.5vw + 10px, 54px);
-  --fs-body: clamp(17px, 1.45vw + 8px, 36px);
-  --fs-choice: clamp(16px, 1.3vw + 8px, 32px);
-  --fs-label: clamp(15px, 1.15vw + 7px, 29px);
-  --fs-sm: clamp(13px, 0.92vw + 6.5px, 23px);
+  --fs-body-base: clamp(17px, 1.45vw + 8px, 36px);
+  --fs-choice-base: clamp(16px, 1.3vw + 8px, 32px);
+  --fs-label-base: clamp(15px, 1.15vw + 7px, 29px);
+  --fs-sm-base: clamp(13px, 0.92vw + 6.5px, 23px);
   --fs-btn: clamp(15px, 1.1vw + 7px, 27px);
   --stage-max: clamp(420px, 94vw, 1840px);
   --content-stage-max: min(var(--stage-max), 1520px);
-  --quiz-stage-max: min(var(--stage-max), 1280px);
-  --visual-h: clamp(320px, 58dvh, 760px);
+  --quiz-stage-max: min(var(--stage-max), 1520px);
+  --visual-h: clamp(250px, 44dvh, 600px);
 }
 
 /* Akıllı tahtada arkadaki öğrenciler için okunabilirlik: büyük ekranlarda
@@ -55,14 +60,43 @@
   .gameShell {
     --fs-brand: clamp(24px, 1.5vw, 34px);
     --fs-title: clamp(40px, 2.8vw, 58px);
-    --fs-body: clamp(32px, 2vw, 42px);
-    --fs-choice: clamp(30px, 1.9vw, 40px);
-    --fs-label: clamp(26px, 1.6vw, 34px);
-    --fs-sm: clamp(22px, 1.35vw, 28px);
+    --fs-body-base: clamp(32px, 2vw, 42px);
+    --fs-choice-base: clamp(30px, 1.9vw, 40px);
+    --fs-label-base: clamp(26px, 1.6vw, 34px);
+    --fs-sm-base: clamp(22px, 1.35vw, 28px);
     --fs-btn: clamp(25px, 1.6vw, 34px);
     --stage-max: min(94vw, 1780px);
     --content-stage-max: min(var(--stage-max), 1600px);
-    --quiz-stage-max: min(var(--stage-max), 1500px);
+    --quiz-stage-max: min(var(--stage-max), 1600px);
+    --visual-h: clamp(240px, 40dvh, 540px);
+  }
+}
+
+/* Laptop / standart PC ve dikey alanı dar akıllı tahtalarda fontları küçültmeden taşmayı önlemek için kompakt boşluk ritmi */
+@media (min-width: 768px) and (max-height: 880px) {
+  .gameShell {
+    --visual-h: clamp(190px, 36dvh, 400px);
+  }
+
+  .gamePlayStage {
+    padding-top: 6px;
+    padding-bottom: 8px;
+  }
+
+  .gameBeatStack {
+    gap: 8px;
+  }
+
+  .teachBottomSummary {
+    padding: 8px 16px 8px 22px;
+  }
+
+  .teachBottomText {
+    line-height: 1.38;
+  }
+
+  .gameVisualFrame {
+    padding: 6px 10px;
   }
 }
 
@@ -1079,6 +1113,11 @@
 }
 
 .gameBeatStack {
+  --stage-fs-scale: 1;
+  --fs-body: calc(var(--fs-body-base) * var(--stage-fs-scale, 1));
+  --fs-choice: calc(var(--fs-choice-base) * var(--stage-fs-scale, 1));
+  --fs-label: calc(var(--fs-label-base) * var(--stage-fs-scale, 1));
+  --fs-sm: calc(var(--fs-sm-base) * var(--stage-fs-scale, 1));
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -2216,11 +2255,17 @@
 }
 
 .gameQuestionWrap {
+  --stage-fs-scale: 1;
+  --fs-body: calc(var(--fs-body-base) * var(--stage-fs-scale, 1));
+  --fs-choice: calc(var(--fs-choice-base) * var(--stage-fs-scale, 1));
+  --fs-label: calc(var(--fs-label-base) * var(--stage-fs-scale, 1));
+  --fs-sm: calc(var(--fs-sm-base) * var(--stage-fs-scale, 1));
   width: 100%;
   max-width: var(--quiz-stage-max);
+  margin-block: auto;
   display: flex;
   flex-direction: column;
-  gap: clamp(12px, 1.4vh, 22px);
+  gap: calc(clamp(12px, 1.4vh, 22px) * var(--stage-fs-scale, 1));
 }
 
 .gameQuestionHeader {
@@ -2237,14 +2282,14 @@
 .gameQuestionText {
   font-size: var(--fs-body);
   font-weight: 800;
-  line-height: 1.42;
+  line-height: 1.38;
   color: #0f172a;
 }
 
 .gameChoiceGrid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: clamp(10px, 1.2vw, 18px);
+  gap: calc(clamp(10px, 1.2vw, 18px) * var(--stage-fs-scale, 1));
 }
 
 @media (min-width: 600px) {
@@ -2257,8 +2302,8 @@
   width: 100%;
   display: flex;
   align-items: center;
-  gap: clamp(10px, 1.1vw, 16px);
-  padding: clamp(13px, 1.3vw, 22px) clamp(15px, 1.5vw, 24px);
+  gap: calc(clamp(10px, 1.1vw, 16px) * var(--stage-fs-scale, 1));
+  padding: calc(clamp(13px, 1.2vw, 20px) * var(--stage-fs-scale, 1)) calc(clamp(15px, 1.4vw, 24px) * var(--stage-fs-scale, 1));
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.94);
   border: 2px solid #c5d8ee;
@@ -2266,7 +2311,7 @@
   text-align: left;
   font-size: var(--fs-choice);
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.38;
   color: #0f172a;
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.16s ease, box-shadow 0.15s ease, background 0.16s ease;
@@ -2307,8 +2352,8 @@
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: clamp(30px, 2.3vw, 40px);
-  height: clamp(30px, 2.3vw, 40px);
+  width: calc(clamp(30px, 2.3vw, 40px) * var(--stage-fs-scale, 1));
+  height: calc(clamp(30px, 2.3vw, 40px) * var(--stage-fs-scale, 1));
   border-radius: 11px;
   background: #e0f2fe;
   border: 1.5px solid #7dd3fc;
@@ -2937,8 +2982,8 @@
   .gameShell {
     --tile-size: clamp(60px, 12vh, 84px);
     --bar-btn: 30px;
-    --fs-label: 11.5px;
-    --fs-sm: 10px;
+    --fs-label-base: 11.5px;
+    --fs-sm-base: 10px;
     --visual-h: 44vh;
   }
 

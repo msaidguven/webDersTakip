@@ -245,7 +245,7 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
           style={{ boxShadow: '0 4px 0 #1e293b' }}
         >
           <div
-            className="flex items-center justify-between gap-2 border-b-2 border-slate-800 px-4 py-2.5"
+            className="flex items-center justify-between gap-2 border-b-2 border-slate-800 px-3.5 py-2"
             style={{ background: t.headerBg, color: t.headerText }}
           >
             <h4 className="m-0 font-black tracking-tight" style={{ fontSize: 'var(--fs-choice)' }}>
@@ -257,10 +257,10 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
               </span>
             )}
           </div>
-          <div className="flex flex-1 flex-col gap-2.5 p-3.5 sm:p-4">
+          <div className="flex flex-1 flex-col gap-2 p-2.5 sm:p-3">
             {side.focus && (
               <div
-                className="rounded-xl border px-3.5 py-2 text-center font-black"
+                className="rounded-xl border px-3 py-1.5 text-center font-black"
                 style={{
                   borderColor: t.border,
                   background: t.softBg,
@@ -271,12 +271,12 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
                 {side.focus}
               </div>
             )}
-            <ul className="m-0 flex flex-1 list-none flex-col gap-2 p-0">
+            <ul className="m-0 flex flex-1 list-none flex-col gap-1.5 p-0">
               {side.rows.map((row, rIdx) => {
                 return (
                   <li
                     key={rIdx}
-                    className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 font-semibold leading-snug text-slate-800"
+                    className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 py-1.5 font-semibold leading-snug text-slate-800"
                     style={{ fontSize: 'var(--fs-label)' }}
                   >
                     <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-slate-400" />
@@ -288,7 +288,7 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
           </div>
           {side.footer && (
             <div
-              className="border-t border-slate-200 bg-slate-50 px-3.5 py-2 text-center font-bold text-slate-600"
+              className="border-t border-slate-200 bg-slate-50 px-3 py-1.5 text-center font-bold text-slate-600"
               style={{ fontSize: 'var(--fs-label)' }}
             >
               {side.footer}
@@ -301,17 +301,17 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
     return (
       <div
         ref={containerRef}
-        className="flex w-full flex-col gap-3.5 rounded-3xl border border-amber-200/80 bg-[#FFF9EE] p-3.5 sm:gap-4 sm:p-5"
+        className="flex w-full flex-col gap-2.5 rounded-3xl border border-amber-200/80 bg-[#FFF9EE] p-3 sm:gap-3 sm:p-3.5"
       >
         {visual.banner && (
           <div
-            className="mx-auto max-w-full rounded-full border-2 border-slate-800 bg-white px-5 py-2 text-center font-black text-slate-900 shadow-sm"
+            className="mx-auto max-w-full rounded-full border-2 border-slate-800 bg-white px-4 py-1 text-center font-black text-slate-900 shadow-sm"
             style={{ fontSize: 'var(--fs-choice)' }}
           >
             {visual.banner}
           </div>
         )}
-        <div className="grid w-full grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
+        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5">
           {renderSide(visual.left, 0, 'green')}
           {renderSide(visual.right, 1, 'rose')}
         </div>
@@ -329,6 +329,8 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
       `${title} ${visual.centerTitle} ${(visual.parts ?? []).join(' ')}`,
     );
 
+    const useHorizontalDesktopLayout = topCallouts.length > 0 && bottomCallouts.length > 0;
+
     const renderCallout = (
       c: { number: number; title: string; detail: string; tone?: V3ThemeTone },
       idx: number,
@@ -341,13 +343,13 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
           {position === 'bottom' && (
             <span
               aria-hidden="true"
-              className="hidden h-4 w-0 border-l-2 border-dashed sm:block"
+              className={`hidden h-3 w-0 border-l-2 border-dashed sm:block ${useHorizontalDesktopLayout ? 'lg:hidden' : ''}`}
               style={{ borderColor: t.badgeBg }}
             />
           )}
           <div
             {...stageHandlers(idx)}
-            className={`w-full rounded-2xl border-2 border-slate-800 p-3 text-left ${stageClass(idx)}`}
+            className={`w-full rounded-2xl border-2 border-slate-800 p-2.5 text-left sm:p-3 ${stageClass(idx)}`}
             style={{ background: t.softBg, boxShadow: '0 3px 0 #1e293b' }}
           >
             <div className="flex items-center gap-2">
@@ -362,14 +364,14 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
               </span>
               {speakingBadge(idx)}
             </div>
-            <p className="m-0 mt-1.5 font-semibold leading-snug text-slate-700" style={{ fontSize: 'var(--fs-label)' }}>
+            <p className="m-0 mt-1 font-semibold leading-snug text-slate-700" style={{ fontSize: 'var(--fs-label)' }}>
               {c.detail}
             </p>
           </div>
           {position === 'top' && (
             <span
               aria-hidden="true"
-              className="hidden h-4 w-0 border-l-2 border-dashed sm:block"
+              className={`hidden h-3 w-0 border-l-2 border-dashed sm:block ${useHorizontalDesktopLayout ? 'lg:hidden' : ''}`}
               style={{ borderColor: t.badgeBg }}
             />
           )}
@@ -377,10 +379,63 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
       );
     };
 
+    const centerNode = illustrationId ? (
+      <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center rounded-2xl border-2 border-slate-800 bg-white px-4 py-3 shadow-sm [&_svg]:h-auto [&_svg]:max-h-[clamp(130px,24dvh,240px)] [&_svg]:w-auto [&_svg]:max-w-full">
+        <TopicIllustration id={illustrationId} />
+      </div>
+    ) : visual.customSvg ? (
+      <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center rounded-2xl border-2 border-slate-800 bg-white px-4 py-3 shadow-sm">
+        <CustomSvgIllustration svg={visual.customSvg} label={visual.centerTitle} />
+      </div>
+    ) : (
+      <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center justify-center gap-2.5 rounded-full border-2 border-slate-800 bg-white px-5 py-3 shadow-sm">
+        {visual.centerBadge && (
+          <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-black text-white">
+            {visual.centerBadge}
+          </span>
+        )}
+        <span className="font-black text-slate-900" style={{ fontSize: 'var(--fs-choice)' }}>
+          {visual.centerTitle}
+        </span>
+        {Array.isArray(visual.parts) &&
+          visual.parts.map((part, pIdx) => (
+            <span
+              key={pIdx}
+              className="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-700"
+            >
+              {part}
+            </span>
+          ))}
+      </div>
+    );
+
+    if (useHorizontalDesktopLayout) {
+      return (
+        <div
+          ref={containerRef}
+          className="flex w-full flex-col gap-3 rounded-3xl border border-amber-200/80 bg-[#FFF9EE] p-3.5 sm:p-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center lg:gap-4"
+        >
+          <div
+            className={`grid w-full grid-cols-1 gap-2.5 ${topCallouts.length === 2 ? 'sm:grid-cols-2 lg:grid-cols-1' : topCallouts.length >= 3 ? 'sm:grid-cols-3 lg:grid-cols-1' : ''}`}
+          >
+            {topCallouts.map((c, i) => renderCallout(c, i, 'top'))}
+          </div>
+
+          <div className="flex w-full items-center justify-center">{centerNode}</div>
+
+          <div
+            className={`grid w-full grid-cols-1 gap-2.5 ${bottomCallouts.length === 2 ? 'sm:grid-cols-2 lg:grid-cols-1' : bottomCallouts.length >= 3 ? 'sm:grid-cols-3 lg:grid-cols-1' : ''}`}
+          >
+            {bottomCallouts.map((c, i) => renderCallout(c, splitAt + i, 'bottom'))}
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div
         ref={containerRef}
-        className="flex w-full flex-col gap-3 rounded-3xl border border-amber-200/80 bg-[#FFF9EE] p-3.5 sm:gap-0 sm:p-5"
+        className="flex w-full flex-col gap-3 rounded-3xl border border-amber-200/80 bg-[#FFF9EE] p-3.5 sm:gap-0 sm:p-4"
       >
         {topCallouts.length > 0 && (
           <div className={`grid w-full grid-cols-1 gap-3 ${topCallouts.length === 1 ? 'sm:max-w-md sm:mx-auto' : topCallouts.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
@@ -388,35 +443,7 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
           </div>
         )}
 
-        {illustrationId ? (
-          <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center rounded-2xl border-2 border-slate-800 bg-white px-4 py-3 shadow-sm">
-            <TopicIllustration id={illustrationId} />
-          </div>
-        ) : visual.customSvg ? (
-          <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center rounded-2xl border-2 border-slate-800 bg-white px-4 py-3 shadow-sm">
-            <CustomSvgIllustration svg={visual.customSvg} label={visual.centerTitle} />
-          </div>
-        ) : (
-          <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center justify-center gap-2.5 rounded-full border-2 border-slate-800 bg-white px-5 py-3 shadow-sm">
-            {visual.centerBadge && (
-              <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-black text-white">
-                {visual.centerBadge}
-              </span>
-            )}
-            <span className="font-black text-slate-900" style={{ fontSize: 'var(--fs-choice)' }}>
-              {visual.centerTitle}
-            </span>
-            {Array.isArray(visual.parts) &&
-              visual.parts.map((part, pIdx) => (
-                <span
-                  key={pIdx}
-                  className="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-700"
-                >
-                  {part}
-                </span>
-              ))}
-          </div>
-        )}
+        {centerNode}
 
         {bottomCallouts.length > 0 && (
           <div className={`grid w-full grid-cols-1 gap-3 ${bottomCallouts.length === 1 ? 'sm:max-w-md sm:mx-auto' : bottomCallouts.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
@@ -459,11 +486,11 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
                 </span>
               )}
             </div>
-            <ul className="m-0 flex flex-1 list-none flex-col gap-2 bg-sky-50/45 p-3.5">
+            <ul className="m-0 flex flex-1 list-none flex-col gap-1.5 bg-sky-50/45 p-2.5 sm:p-3">
               {visual.left.points.map((p, i) => (
                 <li
                   key={i}
-                  className="flex items-start gap-2.5 rounded-xl border border-sky-100 bg-white px-3.5 py-2.5 font-bold leading-snug text-slate-800 shadow-sm"
+                  className="flex items-start gap-2 rounded-xl border border-sky-100 bg-white px-3 py-1.5 font-bold leading-snug text-slate-800 shadow-sm"
                   style={{ fontSize: 'var(--fs-label)' }}
                 >
                   <span
@@ -510,11 +537,11 @@ const TONE_ORDER: V3ThemeTone[] = ['blue', 'amber', 'rose', 'violet', 'green'];
                 </span>
               )}
             </div>
-            <ul className="m-0 flex flex-1 list-none flex-col gap-2 bg-amber-50/45 p-3.5">
+            <ul className="m-0 flex flex-1 list-none flex-col gap-1.5 bg-amber-50/45 p-2.5 sm:p-3">
               {visual.right.points.map((p, i) => (
                 <li
                   key={i}
-                  className="flex items-start gap-2.5 rounded-xl border border-amber-100 bg-white px-3.5 py-2.5 font-bold leading-snug text-slate-800 shadow-sm"
+                  className="flex items-start gap-2 rounded-xl border border-amber-100 bg-white px-3 py-1.5 font-bold leading-snug text-slate-800 shadow-sm"
                   style={{ fontSize: 'var(--fs-label)' }}
                 >
                   <span

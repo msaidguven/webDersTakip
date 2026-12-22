@@ -9,6 +9,7 @@ import { QuestionSvg } from '@/app/src/components/QuizClient';
 import { GUIDE } from '@/app/src/lib/interactiveLesson/guide';
 import type { HydratedV3Question } from '@/app/src/lib/interactiveLesson/typesV3';
 import RobotGuide from '../RobotGuide';
+import { AutoFitQuestionWrap } from './AutoFitQuestionWrap';
 import type { MiniGameFeedback } from './games/MiniGameRegistry';
 import s from './v3.module.css';
 
@@ -56,7 +57,7 @@ export function PoolCheckStage({
   };
 
   return (
-    <div className={s.gameQuestionWrap}>
+    <AutoFitQuestionWrap fitKey={`${question.id}-${solved ? 1 : 0}-${wrongIds.size}`}>
       <div className={s.mentorCard}>
         <div className={s.mentorAvatarDock}>
           <RobotGuide mood={solved ? 'celebrate' : wrongIds.size > 0 ? 'oops' : 'think'} />
@@ -143,6 +144,6 @@ export function PoolCheckStage({
           )}
         </div>
       )}
-    </div>
+    </AutoFitQuestionWrap>
   );
 }

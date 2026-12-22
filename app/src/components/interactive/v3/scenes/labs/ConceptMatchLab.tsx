@@ -161,33 +161,33 @@ export function ConceptMatchLab({
   };
 
   return (
-    <div className="flex w-full flex-col items-center gap-3 px-1 py-1 sm:gap-3.5 sm:px-2">
+    <div className="flex w-full flex-col items-center gap-3 px-1 py-1 sm:gap-4 sm:px-2">
       {/* Tek Satır Net Görev */}
       <p
         className="m-0 text-center font-extrabold leading-snug"
-        style={{ fontSize: 'var(--fs-label)', color: palette.titleText }}
+        style={{ fontSize: 'var(--fs-body)', color: palette.titleText }}
       >
         {visual.task}
       </p>
 
       {/* Çift Eşleştirme Kartı */}
-      <div className="w-full max-w-2xl overflow-hidden rounded-2xl border-2 border-slate-800 bg-white shadow-[0_4px_0_#1e293b]">
+      <div className="w-full overflow-hidden rounded-2xl border-2 border-slate-800 bg-white shadow-[0_4px_0_#1e293b] sm:rounded-3xl">
         <div
-          className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-2 text-xs font-extrabold"
-          style={{ background: palette.headerBg, color: palette.titleText }}
+          className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-2 font-extrabold sm:px-6 sm:py-2.5"
+          style={{ background: palette.headerBg, color: palette.titleText, fontSize: 'var(--fs-sm)' }}
         >
-          <span className="inline-flex items-center gap-1.5">
-            <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="inline-flex items-center gap-2">
+            <Link2 className="h-[1.05em] w-[1.05em] shrink-0" aria-hidden="true" />
             <span>Kavrama ve açıklamasına dokunarak eşleştir</span>
           </span>
-          <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-black">
+          <span className="rounded-full bg-white/85 px-3 py-0.5 font-black">
             {matchedIndices.length} / {total}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 bg-[#FFFDF8] p-3 sm:gap-3.5 sm:p-4">
+        <div className="grid grid-cols-2 gap-2.5 bg-[#FFFDF8] p-3 sm:gap-4 sm:p-5 lg:gap-5 lg:p-6">
           {/* Sol Sütun: Kavramlar */}
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 sm:gap-3 lg:gap-3.5">
             {visual.pairs.map((pair, idx) => {
               const isMatched = matchedSet.has(idx);
               const isSelected = selectedLeft === idx;
@@ -199,7 +199,7 @@ export function ConceptMatchLab({
                   disabled={isMatched}
                   onClick={() => handleLeftTap(idx)}
                   aria-pressed={isSelected}
-                  className={`flex min-h-[3.25rem] w-full items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 text-left font-extrabold transition-all duration-150 ${
+                  className={`flex min-h-[clamp(3.25rem,6.5dvh,5.25rem)] w-full items-center justify-between gap-2.5 rounded-xl border-2 px-3.5 py-2.5 text-left font-extrabold transition-all duration-150 sm:rounded-2xl sm:px-5 sm:py-3.5 ${
                     isMatched
                       ? 'cursor-default border-emerald-400 bg-emerald-50 text-emerald-900'
                       : isWrong
@@ -208,12 +208,12 @@ export function ConceptMatchLab({
                           ? 'cursor-pointer border-sky-500 bg-sky-50 text-sky-950 ring-2 ring-sky-200'
                           : 'cursor-pointer border-slate-200 bg-white text-slate-800 hover:-translate-y-0.5 hover:border-sky-400 hover:bg-sky-50/40 active:translate-y-0'
                   }`}
-                  style={{ fontSize: 'var(--fs-sm)' }}
+                  style={{ fontSize: 'var(--fs-choice)' }}
                 >
                   <span className="min-w-0 flex-1 leading-snug">{pair.concept}</span>
                   {isMatched && (
-                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white">
-                      <Check className="h-3 w-3" aria-hidden="true" />
+                    <span className="grid h-[1.35em] w-[1.35em] shrink-0 place-items-center rounded-full bg-emerald-500 text-white">
+                      <Check className="h-[0.8em] w-[0.8em]" aria-hidden="true" />
                     </span>
                   )}
                 </button>
@@ -222,7 +222,7 @@ export function ConceptMatchLab({
           </div>
 
           {/* Sağ Sütun: Açıklama / Örnek */}
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 sm:gap-3 lg:gap-3.5">
             {rightOrder.map((pairIdx) => {
               const pair = visual.pairs[pairIdx];
               if (!pair) return null;
@@ -236,7 +236,7 @@ export function ConceptMatchLab({
                   disabled={isMatched}
                   onClick={() => handleRightTap(pairIdx)}
                   aria-pressed={isSelected}
-                  className={`flex min-h-[3.25rem] w-full items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 text-left font-semibold transition-all duration-150 ${
+                  className={`flex min-h-[clamp(3.25rem,6.5dvh,5.25rem)] w-full items-center justify-between gap-2.5 rounded-xl border-2 px-3.5 py-2.5 text-left font-semibold transition-all duration-150 sm:rounded-2xl sm:px-5 sm:py-3.5 ${
                     isMatched
                       ? 'cursor-default border-emerald-400 bg-emerald-50 text-emerald-900'
                       : isWrong
@@ -245,12 +245,12 @@ export function ConceptMatchLab({
                           ? 'cursor-pointer border-sky-500 bg-sky-50 text-sky-950 ring-2 ring-sky-200'
                           : 'cursor-pointer border-slate-200 bg-white text-slate-700 hover:-translate-y-0.5 hover:border-sky-400 hover:bg-sky-50/40 active:translate-y-0'
                   }`}
-                  style={{ fontSize: 'var(--fs-sm)' }}
+                  style={{ fontSize: 'var(--fs-choice)' }}
                 >
                   <span className="min-w-0 flex-1 leading-snug">{pair.match}</span>
                   {isMatched && (
-                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white">
-                      <Check className="h-3 w-3" aria-hidden="true" />
+                    <span className="grid h-[1.35em] w-[1.35em] shrink-0 place-items-center rounded-full bg-emerald-500 text-white">
+                      <Check className="h-[0.8em] w-[0.8em]" aria-hidden="true" />
                     </span>
                   )}
                 </button>
@@ -262,21 +262,21 @@ export function ConceptMatchLab({
 
       {/* Anlık Öğretici Dönüt */}
       {feedback && (
-        <div className="w-full max-w-2xl" aria-live="polite">
+        <div className="w-full" aria-live="polite">
           {feedback.type === 'ok' ? (
             <div
-              className="flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-center font-bold text-emerald-900"
-              style={{ fontSize: 'var(--fs-sm)' }}
+              className="flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-center font-bold text-emerald-900 sm:rounded-2xl sm:px-5 sm:py-3"
+              style={{ fontSize: 'var(--fs-label)' }}
             >
-              <Sparkles className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              <Sparkles className="h-[1.1em] w-[1.1em] shrink-0 text-emerald-600" aria-hidden="true" />
               <span>{feedback.text}</span>
             </div>
           ) : (
             <div
-              className="flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-center font-bold text-amber-900"
-              style={{ fontSize: 'var(--fs-sm)' }}
+              className="flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-center font-bold text-amber-900 sm:rounded-2xl sm:px-5 sm:py-3"
+              style={{ fontSize: 'var(--fs-label)' }}
             >
-              <Lightbulb className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+              <Lightbulb className="h-[1.1em] w-[1.1em] shrink-0 text-amber-600" aria-hidden="true" />
               <span>{feedback.text}</span>
             </div>
           )}

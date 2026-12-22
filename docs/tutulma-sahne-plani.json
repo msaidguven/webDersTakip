@@ -1,17 +1,90 @@
 {
   "sourceUrl": "https://www.derstakip.net/6-sinif/fen-bilimleri/gunes-sistemi-ve-tutulmalar/gunes-ve-ay-tutulmalari",
   "grade": 6,
-  "outcomes": ["FB.6.1.3 Güneş ve Ay tutulması ile ilgili bilimsel çıkarım yapabilme", "FB.6.1.4 Güneş ve Ay tutulması ile ilgili bilimsel model oluşturabilme"],
+  "outcomes": [
+    "FB.6.1.3 Güneş ve Ay tutulması ile ilgili bilimsel çıkarım yapabilme",
+    "FB.6.1.4 Güneş ve Ay tutulması ile ilgili bilimsel model oluşturabilme"
+  ],
   "scenes": [
-    {"id":"sahne-01","title":"Üç gök cismi","componentId":"SolarEclipseScene3D","durationHintSec":18,"narration":"Güneş, Dünya ve Ay uzayda hareket eden küresel gök cisimleridir. Güneş ışık kaynağıdır. Boyut ve uzaklıkları bu modelde anlaşılır olması için ölçekli gösterilmemiştir.","visual":"Güneş-Dünya-Ay; Ay Dünya çevresinde hareket eder."},
-    {"id":"sahne-02","title":"Güneş tutulması nasıl oluşur?","componentId":"SolarEclipseScene3D","durationHintSec":24,"narration":"Güneş ile Dünya arasına Ay girdiğinde, Güneş ışığının bir bölümünü engeller. Ay'ın gölgesi Dünya'ya düşer. Gölgenin ulaştığı dar bölgede Güneş tutulması gözlenir. Bu olay gündüz ve yeni ay evresinde gerçekleşir; her yeni ayda tutulma olmaz.","visual":"Ay Güneş-Dünya doğrultusuna girer; daralan umbra yüzeye değer."},
-    {"id":"sahne-03","title":"Tutulma türleri ve güvenli gözlem","componentId":"SolarEclipseSchematic","durationHintSec":24,"narration":"Ay'ın gölgesinin tam gölge bölgesinde tam tutulma, yarı gölgede kısmi tutulma görülür. Ay Dünya'dan daha uzaktaysa Güneş'i tamamen örtemez ve halka şeklinde tutulma oluşabilir. Güneş'e çıplak gözle veya sıradan güneş gözlüğüyle bakmayız; yalnızca Güneş gözlemi için üretilmiş onaylı filtre kullanırız.","visual":"Tam, kısmi, halka karşılaştırması; filtreli gözlem uyarısı."},
-    {"id":"sahne-04","title":"Ay tutulması","componentId":"SolarEclipseSchematic","durationHintSec":24,"narration":"Ay tutulmasında Dünya, Güneş ile Ay arasına girer. Dünya'nın gölgesi Ay üzerine düşer. Bu olay dolunay evresinde, gece gözlenir; her dolunayda tutulma olmaz.","visual":"Güneş-Dünya-Ay hizası, Dünya gölgesi Ay'a ilerler."},
-    {"id":"sahne-05","title":"Ay neden kızıl görünür?","componentId":"SolarEclipseSchematic","durationHintSec":18,"narration":"Tam Ay tutulmasında Ay genellikle tamamen kaybolmaz. Dünya atmosferinden kırılıp geçen ışığın kırmızı tonları Ay'a ulaşabilir; bu yüzden Ay bakır veya kızıl renkte görünebilir.","visual":"Atmosfer kenarından kırılan kızıl ışık Ay'a yönelir."},
-    {"id":"sahne-06","title":"Neden her ay tutulma olmaz?","componentId":"SolarEclipseSchematic","durationHintSec":20,"narration":"Ay'ın yörüngesi, Dünya'nın Güneş çevresindeki yörünge düzlemine göre yaklaşık beş derece eğiktir. Bu nedenle çoğu yeni ay ve dolunayda üç gök cismi tam hizalanmaz. Modeldeki eğiklik, anlaşılması için abartılmıştır.","visual":"Eğimli Ay yörüngesi, düğüm noktaları ve hizalanma."},
-    {"id":"sahne-07","title":"Gözlem alanı ve süre","componentId":"SolarEclipseSchematic","durationHintSec":18,"narration":"Güneş tutulması Dünya üzerindeki dar bir hat boyunca izlenir ve tam tutulma kısa sürer. Ay tutulması, Dünya'nın Ay'a düşen geniş gölgesi nedeniyle çok daha geniş bölgelerden görülür ve daha uzun sürer.","visual":"Dünya yüzeyinde dar güneş tutulması izi ile geniş Ay tutulması görünürlüğü karşılaştırılır."},
-    {"id":"sahne-08","title":"Tutulma modeli kur","componentId":"SolarEclipseSchematic","durationHintSec":20,"narration":"Küresel modellerle Güneş, Dünya ve Ay'ı temsil edelim. Güneş tutulmasında küçük Ay ortada; Ay tutulmasında orta büyüklükteki Dünya ortada olmalıdır. Yanlış dizilimi yeni kanıtla düzeltmek bilimsel model kurmanın parçasıdır.","visual":"Küreler sıralanır; hatalı model düzeltilir."},
-    {"id":"sahne-09","title":"Fergani ve Bettânî","componentId":"SolarEclipseSchematic","durationHintSec":20,"narration":"Fergani, sekizinci yüzyılda Güneş ve Ay tutulmalarının zamanlarını belirlemeye yönelik yöntemler geliştirdi. Bettânî, halka şeklindeki Güneş tutulmasını hesapladı; Ay ve gezegenlerin yörünge hesaplarına katkı sundu.","visual":"Astronomi hesapları, gözlem ve yörünge çizimleri."},
-    {"id":"sahne-10","title":"Konu özeti","componentId":"SolarEclipseSchematic","durationHintSec":18,"narration":"Güneş tutulması Güneş-Ay-Dünya, Ay tutulması Güneş-Dünya-Ay sıralamasında oluşur. İlki gündüz yeni ayda, ikincisi gece dolunayda gerçekleşir. Gölgenin yönünü ve gözlem alanını izleyerek hangi tutulma olduğunu çıkarabiliriz.","visual":"İki dizilim yan yana, temel çıkarım sorusu."}
+    {
+      "id": "sahne-01",
+      "title": "Uzayda Üç Gök Cismi",
+      "componentId": "SolarEclipseScene3D",
+      "durationHintSec": 20,
+      "narration": "Uzayın derinliklerinde üç gök cismini birlikte inceleyelim: Güneş, Dünya ve Ay. Güneş kendi ışığını yayan dev bir ışık kaynağıdır. Dünya kendi ekseni etrafında dönerken Güneş ışığı alan tarafında gündüz, karanlıkta kalan tarafında gece yaşanır. Ay ise Dünya'nın çevresinde dolanır. Bu modelde boyutlar ve uzaklıklar anlaşılması için şematik gösterilmiştir.",
+      "visual": "3B uzay ortamında dokulu Güneş, kıtaları ve atmosferiyle Dünya ve kraterli Ay; kamera geniş açıdan Dünya-Ay sistemine yaklaşır."
+    },
+    {
+      "id": "sahne-02",
+      "title": "Güneş Tutulmasının Oluşumu",
+      "componentId": "SolarEclipseScene3D",
+      "durationHintSec": 24,
+      "narration": "Ay, dolanma hareketi sırasında Güneş ile Dünya'nın arasına ve aynı doğrultuya girdiğinde Güneş tutulması oluşur. Güneş'ten doğrusal ilerleyen ışınların bir bölümü Ay tarafından engellenir. Ay'ın arkasında daralan bir gölge konisi oluşur ve bu gölge Dünya yüzeyinde yalnızca küçük bir alana düşer. Güneş tutulması gündüz gerçekleşir.",
+      "visual": "3B uzayda Güneş-Ay-Dünya hizalanması, doğrusal Güneş ışınları, Ay'ın umbra ve penumbra gölge konisinin Dünya yüzeyindeki küçük noktaya ulaşması; kamera Dünya yüzeyine yaklaşır."
+    },
+    {
+      "id": "sahne-03",
+      "title": "Güneş Tutulmasının Dünya Üzerindeki Etkisi",
+      "componentId": "SolarEclipseScene",
+      "durationHintSec": 25,
+      "narration": "Dünya'nın aydınlık yüzüne yakından baktığımızda Ay'ın gölgesinin dar bir hat boyunca hızla ilerlediğini görürüz. Örneğin 29 Mart 2006 tutulması Antalya'dan Ordu'ya uzanan dar bir şeritte yaklaşık dört dakika izlenmiştir. Gölge içindeki gözlemci Güneş'in Ay tarafından örtüldüğünü görür. Güneş'e asla çıplak gözle bakmamalı, mutlaka onaylı tutulma gözlüğü veya özel filtre kullanmalıyız.",
+      "visual": "Dünya'nın aydınlık yüzü üzerinde hareket eden sınırlı gölge alanı, gölge bölgesinden Güneş'in örtülme görünümü ve güvenli gözlem uyarısı."
+    },
+    {
+      "id": "sahne-04",
+      "title": "Yeni Ay Evresi ve Güneş Tutulması",
+      "componentId": "SolarEclipseScene",
+      "durationHintSec": 24,
+      "narration": "Güneş tutulmasında Ay, Güneş ile Dünya arasında olduğu için Ay'ın karanlık yüzü Dünya'ya bakar; yani bu olay Yeni Ay evresinde gerçekleşir. Peki neden her Yeni Ay evresinde Güneş tutulması olmaz? Çünkü Ay'ın yörüngesi, Dünya'nın yörünge düzlemine göre yaklaşık beş derece eğiktir. Bu nedenle çoğu Yeni Ay'da Ay'ın gölgesi Dünya'nın üstünden veya altından geçer.",
+      "visual": "Yeni Ay evresi konumu ve Dünya yörünge düzlemine göre yaklaşık 5 derece eğik Ay yörüngesi; düğüm noktası dışında gölgenin Dünya'yı ıskalaması."
+    },
+    {
+      "id": "sahne-05",
+      "title": "Ay Tutulmasının Oluşumu",
+      "componentId": "SolarEclipseScene3D",
+      "durationHintSec": 24,
+      "narration": "Şimdi gök cisimlerinin yerini değiştirelim. Dünya, Güneş ile Ay'ın arasına aynı doğrultuda girdiğinde Ay tutulması oluşur. Güneş ışınları Dünya tarafından engellenir ve Dünya'nın arkasında geniş bir gölge konisi oluşur. Ay bu gölge bölgesine girdiğinde parlak görünümünü kaybeder; Dünya atmosferinden kırılan kırmızı ışık nedeniyle bakır veya kızıl renkte görünebilir.",
+      "visual": "3B uzayda Güneş-Dünya-Ay hizalanması, Dünya'nın gölge konisi, Ay'ın gölgeye girişi ve parlaklığını kaybedip kızıl tona dönmesi; kamera Ay'a yaklaşır."
+    },
+    {
+      "id": "sahne-06",
+      "title": "Dolunay Evresi ve Ay Tutulması",
+      "componentId": "SolarEclipseScene",
+      "durationHintSec": 24,
+      "narration": "Ay tutulmasında Dünya ortada bulunduğu için Dünya'nın gece tarafındaki gözlemciler Ay'ı Dolunay evresinde görür. Yeni Ay'da Ay ortadayken, Dolunay'da Dünya ortadadır; bu iki evreyi karıştırmamalıyız. Yine Ay yörüngesinin beş derecelik eğikliği yüzünden her Dolunay'da tam hizalanma sağlanmaz ve her Dolunay'da Ay tutulması gerçekleşmez.",
+      "visual": "İki kamera görünümü: küçük pencerede Yeni Ay (Güneş-Ay-Dünya), ana pencerede Dolunay (Güneş-Dünya-Ay) ve eğik yörünge nedeniyle her dolunayda tutulma olmaması."
+    },
+    {
+      "id": "sahne-07",
+      "title": "Güneş ve Ay Tutulmasının Karşılaştırılması",
+      "componentId": "SolarEclipseScene",
+      "durationHintSec": 24,
+      "narration": "İki tutulmayı yan yana karşılaştıralım. Solda Güneş tutulmasında sıralama Güneş, Ay, Dünya şeklindedir; Ay'ın gölgesi Dünya'ya düşer, gündüz gerçekleşir ve dar bir bölgede kısa süre izlenir. Sağda Ay tutulmasında ise sıralama Güneş, Dünya, Ay şeklindedir; Dünya'nın gölgesi Ay'a düşer, gece gözlemlenir ve çok daha geniş bir alandan daha uzun süre izlenebilir.",
+      "visual": "Ekran ikiye bölünmüş: Solda Güneş tutulması eş zamanlı animasyonu, sağda Ay tutulması eş zamanlı animasyonu ve temel farklar."
+    },
+    {
+      "id": "sahne-08",
+      "title": "Tutulma Modellerinin Oluşturulması",
+      "componentId": "SolarEclipseScene",
+      "durationHintSec": 25,
+      "narration": "Şimdi küresel nesnelerle tutulma modeli kuralım. En büyük küre Güneş'i, orta büyüklükteki küre Dünya'yı, en küçük küre ise Ay'ı temsil etsin. Ekrandaki ilk Güneş tutulması modelinde orta küre ortaya konmuş; bu hatalı bir modeldir. Küçük küreyi ortaya aldığımızda Ay'ın gölgesi Dünya'ya düşer ve model düzelir. Orta küreyi ortaya aldığımızda ise Ay tutulması modeli oluşur.",
+      "visual": "Büyük (Güneş), orta (Dünya) ve küçük (Ay) kürelerle önce hatalı Güneş tutulması modelinin tespiti, ardından yer değiştirerek doğru Güneş ve Ay tutulması modellerinin gölgeleriyle kurulması."
+    },
+    {
+      "id": "sahne-09",
+      "title": "Astronomi Tarihi: Fergani ve Bettânî",
+      "componentId": "SolarEclipseScene",
+      "durationHintSec": 22,
+      "narration": "Tarihte bilim insanları tutulmaları matematiksel olarak hesaplamak için önemli çalışmalar yapmıştır. Dokuzuncu yüzyılda Fergani, Güneş ve Ay tutulmalarının zamanlarını belirlemeye yönelik yöntemler geliştirmiştir. Bettânî ise Güneş tutulmasının halka şeklinde de gerçekleşebileceğini hesaplamış, Ay ve gezegenlerin yörünge hesaplamalarına değerli katkılar sağlamıştır.",
+      "visual": "Fergani ve Bettânî'nin tarihsel astronomi gözlem ve geometrik yörünge hesaplama çizimlerini gösteren iki temsili bilimsel panel."
+    },
+    {
+      "id": "sahne-10",
+      "title": "Genel Tekrar ve Bilimsel Özet",
+      "componentId": "SolarEclipseScene",
+      "durationHintSec": 22,
+      "narration": "Öğrendiklerimizi özetleyelim. Güneş tutulmasında sıralama Güneş, Ay, Dünya şeklindedir; Yeni Ay evresinde ve gündüz gerçekleşir, Ay'ın gölgesi Dünya'ya düşer. Ay tutulmasında ise sıralama Güneş, Dünya, Ay şeklindedir; Dolunay evresinde ve gece gerçekleşir, Dünya'nın gölgesi Ay'a düşer. Artık iki tutulmanın uzaydaki oluşumunu gölge ve konum ilişkisiyle açıklayabilirsin.",
+      "visual": "Her iki tutulmanın kısa tekrar animasyonları ile temel kavramların net özet kartları ve kapanış."
+    }
   ]
 }

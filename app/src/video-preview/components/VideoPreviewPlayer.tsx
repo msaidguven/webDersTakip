@@ -24,11 +24,21 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { buildTimelineSpans, clamp01, easeOutCubic, findActiveSpan, formatTime, pickSubtitleSentence } from '../timeline';
-import type { PreviewLessonProject, PreviewSceneProps, PreviewWordTiming, SceneTransitionType } from '../types';
+import type {
+  PreviewLessonProject,
+  PreviewNarrationSegment,
+  PreviewSceneProps,
+  PreviewWordTiming,
+  SceneTransitionType,
+} from '../types';
 
 interface VideoPreviewPlayerProps {
   project: PreviewLessonProject;
   sceneComponents: Record<string, React.ComponentType<PreviewSceneProps>>;
+  defaultShowSubtitles?: boolean;
+  hideStageCounter?: boolean;
+  studentMode?: boolean;
+  onClose?: () => void;
 }
 
 interface SceneAudioEntry {
@@ -72,7 +82,14 @@ const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2] as const;
 const VOICE_SAMPLE_TEXT =
   'Merhaba! Bugün yapay zekâ araçlarını tanıyacağız. İyi bir prompt yazdığımızda sonuçlar nasıl değişir, deepfake içerikleri nasıl fark edilir? Hazırsan başlayalım!';
 
-export function VideoPreviewPlayer({ project, sceneComponents }: VideoPreviewPlayerProps) {
+export function VideoPreviewPlayer({
+  project,
+  sceneComponents,
+  defaultShowSubtitles = false,
+  hideStageCounter = false,
+  studentMode = false,
+  onClose,
+}: VideoPreviewPlayerProps) {
   const [audioMap, setAudioMap] = useState<Record<string, SceneAudioEntry>>({});
   const [audioLoadingIds, setAudioLoadingIds] = useState<Record<string, boolean>>({});
   const [audioErrors, setAudioErrors] = useState<Record<string, string>>({});
@@ -114,7 +131,7 @@ export function VideoPreviewPlayer({ project, sceneComponents }: VideoPreviewPla
   const [currentTime, setCurrentTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackRate, setPlaybackRate] = useState<(typeof SPEED_OPTIONS)[number]>(1);
-  const [showSubtitles, setShowSubtitles] = useState(false);
+  const [showSubtitles, setShowSubtitles] = useState(defaultShowSubtitles);
   const [showSceneInfo, setShowSceneInfo] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -125,6 +142,7 @@ export function VideoPreviewPlayer({ project, sceneComponents }: VideoPreviewPla
   const rafRef = useRef<number | null>(null);
   const lastFrameTsRef = useRef<number | null>(null);
   const audioMapRef = useRef(audioMap);
+  const autoRequestedRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     audioMapRef.current = audioMap;
@@ -374,7 +392,7 @@ export function VideoPreviewPlayer({ project, sceneComponents }: VideoPreviewPla
   );
 
   const synthesizeScene = useCallback(
-    async (sceneId: string, text: string) => {
+    async (sceneId: string, text: string, segments?: PreviewNarrationSegment[]) => {
       setAudioLoadingIds((prev) => ({ ...prev, [sceneId]: true }));
       setAudioErrors((prev) => {
         const next = { ...prev };
@@ -389,6 +407,7 @@ export function VideoPreviewPlayer({ project, sceneComponents }: VideoPreviewPla
           body: JSON.stringify({
             sceneId,
             text,
+            segments,
             voice: selectedVoice,
             rate: '-12%',
           }),
@@ -440,10 +459,28 @@ export function VideoPreviewPlayer({ project, sceneComponents }: VideoPreviewPla
     setIsBatchGenerating(true);
     for (const scene of project.scenes) {
       if (audioMapRef.current[scene.id]?.voice === selectedVoice) continue;
-      await synthesizeScene(scene.id, scene.narrationScript);
+      await synthesizeScene(scene.id, scene.narrationScript, scene.narrationSegments);
     }
     setIsBatchGenerating(false);
   }, [project.scenes, selectedVoice, synthesizeScene]);
+
+  // In studentMode, automatically load active scene narration + prefetch next scene
+  useEffect(() => {
+    if (!studentMode) return;
+    const currentScene = active.span.scene;
+    const nextScene = spans[active.span.index + 1]?.scene;
+    const targets = [currentScene, nextScene].filter(
+      (s): s is NonNullable<typeof s> => Boolean(s)
+    );
+
+    for (const scene of targets) {
+      const key = `${selectedVoice}::${scene.id}`;
+      if (autoRequestedRef.current.has(key)) continue;
+      if (audioMapRef.current[scene.id]?.voice === selectedVoice) continue;
+      autoRequestedRef.current.add(key);
+      void synthesizeScene(scene.id, scene.narrationScript, scene.narrationSegments);
+    }
+  }, [studentMode, active.span.index, active.span.scene, spans, selectedVoice, synthesizeScene]);
 
   const toggleFullscreen = useCallback(async () => {
     const el = stageContainerRef.current;
@@ -485,11 +522,13 @@ export function VideoPreviewPlayer({ project, sceneComponents }: VideoPreviewPla
         jumpToScene(active.span.index - 1);
       } else if (e.key.toLowerCase() === 'f') {
         toggleFullscreen();
+      } else if (e.key === 'Escape' && onClose && !document.fullscreenElement) {
+        onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [active.span.index, currentTime, jumpToScene, seekTo, toggleFullscreen, togglePlay]);
+  }, [active.span.index, currentTime, jumpToScene, onClose, seekTo, toggleFullscreen, togglePlay]);
 
   const ActiveSceneComponent = sceneComponents[active.span.scene.id];
   const progressPercent = totalDurationSec > 0 ? (currentTime / totalDurationSec) * 100 : 0;
@@ -506,57 +545,72 @@ export function VideoPreviewPlayer({ project, sceneComponents }: VideoPreviewPla
       <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <Link
-              href={project.sourceRoute}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Konu Sayfası
-            </Link>
+            {onClose ? (
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Konuya Dön
+              </button>
+            ) : (
+              <Link
+                href={project.sourceRoute}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Konu Sayfası
+              </Link>
+            )}
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">
-                {project.gradeLabel} • {project.subjectLabel} • Azure TTS Destekli Önizleme
+                {project.gradeLabel} • {project.subjectLabel} • {studentMode ? 'Video Ders' : 'Azure TTS Destekli Önizleme'}
               </div>
               <h1 className="text-base font-bold text-white sm:text-lg">{project.topicTitle}</h1>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <select
-              value={selectedVoice}
-              onChange={(e) => {
-                setSelectedVoice(e.target.value);
-                setVoiceTestError(null);
-              }}
-              aria-label="Azure ses seçimi"
-              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200"
-            >
-              <optgroup label="Yeni Nesil Türkçe HD (MAI-Voice-2.1)">
-                <option value="tr-TR-Elif:MAI-Voice-2.1">Elif HD (Kadın · Doğal TR)</option>
-                <option value="tr-TR-Aydin:MAI-Voice-2.1">Aydın HD (Erkek · Doğal TR)</option>
-                <option value="tr-TR-Grant:MAI-Voice-2.1">Grant HD (Erkek · Eğitsel TR)</option>
-                <option value="tr-TR-Harper:MAI-Voice-2.1">Harper HD (Kadın · Anlatıcı TR)</option>
-              </optgroup>
-            </select>
-            <button
-              type="button"
-              onClick={handleTestVoice}
-              disabled={isTestingVoice}
-              title={VOICE_SAMPLE_TEXT}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/50 bg-sky-500/15 px-2.5 py-1.5 font-semibold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-60"
-            >
-              {isTestingVoice ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Volume2 className="h-3.5 w-3.5" />}
-              {isTestingVoice ? 'Üretiliyor...' : 'Sesi Dene'}
-            </button>
-            <button
-              type="button"
-              onClick={synthesizeAllScenes}
-              disabled={isBatchGenerating}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
-            >
-              {isBatchGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mic className="h-3.5 w-3.5" />}
-              {isBatchGenerating ? 'Seslendiriliyor...' : `Tümünü Seslendir (${voicedCount}/${spans.length})`}
-            </button>
+            {!studentMode && (
+              <>
+                <select
+                  value={selectedVoice}
+                  onChange={(e) => {
+                    setSelectedVoice(e.target.value);
+                    setVoiceTestError(null);
+                  }}
+                  aria-label="Azure ses seçimi"
+                  className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200"
+                >
+                  <optgroup label="Yeni Nesil Türkçe HD (MAI-Voice-2.1)">
+                    <option value="tr-TR-Elif:MAI-Voice-2.1">Elif HD (Kadın · Doğal TR)</option>
+                    <option value="tr-TR-Aydin:MAI-Voice-2.1">Aydın HD (Erkek · Doğal TR)</option>
+                    <option value="tr-TR-Grant:MAI-Voice-2.1">Grant HD (Erkek · Eğitsel TR)</option>
+                    <option value="tr-TR-Harper:MAI-Voice-2.1">Harper HD (Kadın · Anlatıcı TR)</option>
+                  </optgroup>
+                </select>
+                <button
+                  type="button"
+                  onClick={handleTestVoice}
+                  disabled={isTestingVoice}
+                  title={VOICE_SAMPLE_TEXT}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/50 bg-sky-500/15 px-2.5 py-1.5 font-semibold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-60"
+                >
+                  {isTestingVoice ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Volume2 className="h-3.5 w-3.5" />}
+                  {isTestingVoice ? 'Üretiliyor...' : 'Sesi Dene'}
+                </button>
+                <button
+                  type="button"
+                  onClick={synthesizeAllScenes}
+                  disabled={isBatchGenerating}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
+                >
+                  {isBatchGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mic className="h-3.5 w-3.5" />}
+                  {isBatchGenerating ? 'Seslendiriliyor...' : `Tümünü Seslendir (${voicedCount}/${spans.length})`}
+                </button>
+              </>
+            )}
             <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 font-semibold text-sky-300">
               {spans.length} Sahne • {formatTime(totalDurationSec)}
             </span>
@@ -567,13 +621,13 @@ export function VideoPreviewPlayer({ project, sceneComponents }: VideoPreviewPla
       <main className="mx-auto grid max-w-[1440px] grid-cols-1 gap-5 px-4 py-5 sm:px-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         {/* Left: Player Stage + Controls */}
         <section className="flex flex-col gap-3">
-          {voiceTestError && (
+          {!studentMode && voiceTestError && (
             <div className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
               <AlertCircle className="h-4 w-4 shrink-0" />
               Ses testi hatası ({selectedVoice}): {voiceTestError}
             </div>
           )}
-          {activeError && (
+          {!studentMode && activeError && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs text-rose-200">
               <span className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0" />
@@ -581,7 +635,13 @@ export function VideoPreviewPlayer({ project, sceneComponents }: VideoPreviewPla
               </span>
               <button
                 type="button"
-                onClick={() => synthesizeScene(active.span.scene.id, active.span.scene.narrationScript)}
+                onClick={() =>
+                  synthesizeScene(
+                    active.span.scene.id,
+                    active.span.scene.narrationScript,
+                    active.span.scene.narrationSegments
+                  )
+                }
                 className="rounded-md border border-rose-400/50 px-2 py-1 font-bold hover:bg-rose-500/20"
               >
                 Tekrar Dene
@@ -609,15 +669,23 @@ export function VideoPreviewPlayer({ project, sceneComponents }: VideoPreviewPla
                   <span>{active.span.scene.badgeLabel}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  {activeAudio && (
+                  {studentMode && activeIsLoading && !activeAudio && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/40 bg-slate-950/80 px-2.5 py-1 text-[10px] font-semibold text-sky-300 backdrop-blur-md">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Ses hazırlanıyor...
+                    </span>
+                  )}
+                  {!studentMode && activeAudio && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-950/80 px-2.5 py-1 text-[10px] font-bold text-emerald-300 backdrop-blur-md">
                       <CheckCircle2 className="h-3 w-3" />
                       Ses Senkron ({formatTime(activeAudio.durationSec)})
                     </span>
                   )}
-                  <div className="hidden rounded-full border border-white/15 bg-slate-950/70 px-2.5 py-1 text-[10px] font-semibold text-slate-200 backdrop-blur-md sm:block">
-                    {active.span.index + 1} / {spans.length}
-                  </div>
+                  {!hideStageCounter && (
+                    <div className="hidden rounded-full border border-white/15 bg-slate-950/70 px-2.5 py-1 text-[10px] font-semibold text-slate-200 backdrop-blur-md sm:block">
+                      {active.span.index + 1} / {spans.length}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -641,10 +709,10 @@ export function VideoPreviewPlayer({ project, sceneComponents }: VideoPreviewPla
                 )}
               </div>
 
-              {/* Optional Sentence-by-Sentence Subtitle bar (hidden by default) */}
+              {/* Optional Sentence-by-Sentence Subtitle bar (max 2 lines) */}
               {showSubtitles && currentSubtitle && (
                 <div className="pointer-events-none absolute bottom-3 left-4 right-4 z-10 flex justify-center">
-                  <p className="max-w-3xl rounded-xl border border-white/10 bg-slate-950/82 px-4 py-2 text-center text-xs leading-relaxed text-slate-100 shadow-lg backdrop-blur-md sm:text-sm">
+                  <p className="line-clamp-2 max-w-3xl rounded-xl border border-white/10 bg-slate-950/85 px-4 py-2 text-center text-xs leading-snug text-slate-100 shadow-lg backdrop-blur-md sm:text-sm">
                     {currentSubtitle}
                   </p>
                 </div>
@@ -776,16 +844,24 @@ export function VideoPreviewPlayer({ project, sceneComponents }: VideoPreviewPla
 
                 <div className="flex items-center gap-1.5 sm:gap-2">
                   {/* Synthesize current scene button */}
-                  <button
-                    type="button"
-                    onClick={() => synthesizeScene(active.span.scene.id, active.span.scene.narrationScript)}
-                    disabled={activeIsLoading}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
-                    title="Aktif sahneyi Azure Speech ile seslendir"
-                  >
-                    {activeIsLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mic className="h-3.5 w-3.5" />}
-                    <span className="hidden sm:inline">{activeAudio ? 'Yeniden Seslendir' : 'Bu Sahneyi Seslendir'}</span>
-                  </button>
+                  {!studentMode && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        synthesizeScene(
+                          active.span.scene.id,
+                          active.span.scene.narrationScript,
+                          active.span.scene.narrationSegments
+                        )
+                      }
+                      disabled={activeIsLoading}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                      title="Aktif sahneyi Azure Speech ile seslendir"
+                    >
+                      {activeIsLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mic className="h-3.5 w-3.5" />}
+                      <span className="hidden sm:inline">{activeAudio ? 'Yeniden Seslendir' : 'Bu Sahneyi Seslendir'}</span>
+                    </button>
+                  )}
 
                   {/* Speed selector */}
                   <div className="flex items-center rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-[11px]">
@@ -885,9 +961,11 @@ export function VideoPreviewPlayer({ project, sceneComponents }: VideoPreviewPla
         <aside className="flex flex-col rounded-2xl border border-slate-800 bg-slate-950/90 p-3">
           <div className="mb-3 flex items-center justify-between px-1">
             <h2 className="text-sm font-bold text-white">Sahneler ({spans.length})</h2>
-            <span className="text-[11px] font-medium text-emerald-400">
-              {voicedCount}/{spans.length} sesli
-            </span>
+            {!studentMode && (
+              <span className="text-[11px] font-medium text-emerald-400">
+                {voicedCount}/{spans.length} sesli
+              </span>
+            )}
           </div>
 
           <div className="flex max-h-[640px] flex-col gap-2 overflow-y-auto pr-1">

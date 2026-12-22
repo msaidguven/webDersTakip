@@ -64,3 +64,14 @@
 - `memory/2026-12-22-weekly-cache-refresh-tetikleme.md` silindi.
 - `ders-takip-507306` Secret Manager'dan eski **12 tekil secret silindi**. Yalnızca **`APP_SECRETS_JSON`** ve **`SUPABASE_SERVICE_KEY`** kaldı.
 - **Bekleyen tek adım:** Supabase Storage (`topic-pdfs`, `topic-narration`) yedekleri şimdilik korunuyor; AI worker'ın yeni sesleri doğrudan R2'ye yazdığı doğrulandıktan sonra yarın temizlenecek.
+
+## 2026-12-22 Faturalandırma İncelemesi, `soru-bankasi` Hızlandırma & Cloudflare Proxy + Cache Rule
+- **Billing analizi (1–21 Aralık 2026, `ders-takip-507306`):** `₺238,19` + KDV = `₺285,90` (Free tier `-₺365,89` düşülmüş hali; en büyük kalemler: Cloud Run CPU `₺140,37` / 295.411 sn, App Hosting CDN egress `₺59,80`, Cloud Run Memory `₺28,71`, Secret Manager `₺9,72` [12 secret silinince artık ~`₺0`]).
+- **Cloud Logging kök neden:** 6 saatte `5sn+` süren 500+ isteğin 293'ü `/soru-bankasi/*` (toplam 1.916 sn), 54'ü `/yazili-sorulari/*` (366 sn). `Cdn-Cache-Status: miss` nedeniyle tüm istekler Cloud Run'a vuruyordu ve `soru-bankasi` sayfalarında 5'e varan sıralı Supabase sorgu zinciri (`MISS`: 6,15 sn vs `HIT`: 40 ms) vardı.
+- **Kod düzeltmesi (`91681fd`, pushlandı):** `app/soru-bankasi/[sinif]/[ders]/page.tsx`, `[unite]/page.tsx` ve `[konu]/page.tsx` içindeki bağımsız Supabase sorguları `Promise.all` ile paralelleştirildi (`tsc` + `eslint` hatasız).
+- **Cloudflare Proxy + Cache Rule (canlı & doğrulandı):**
+  - `SSL/TLS` modu: **`Full (strict)`**.
+  - `derstakip.net` ve `www.derstakip.net` **A** kayıtları (`35.219.200.198`) **`Proxied`** (turuncu bulut) yapıldı. `_acme-challenge` CNAME'ler ve mail/TXT kayıtları **`DNS only`** bırakıldı.
+  - Cache Rule: **`Cache public soru-bankasi & yazili pages`** (aktif, `GET` + `/soru-bankasi` veya `/yazili-sorulari`, `rsc=`, `rsc: 1`, `next-router-prefetch: 1`, `next-router-state-tree`, `sb-` cookie hariç; `Eligible for cache`, Edge TTL / Browser TTL `Respect origin`).
+  - Canlı `GET` doğrulaması: `/soru-bankasi/6-sinif` → `MISS` → **`HIT`**, `/yazili-sorulari/5-sinif/matematik` → `MISS` → **`HIT`**, `sb-test=1` cookie → **`DYNAMIC`**, `rsc: 1` → **`DYNAMIC`**.
+- **Not:** Sonraki birkaç gün Google Cloud Billing → Reports üzerinden Cloud Run CPU ve App Hosting egress düşüşü takip edilmeli. İçerik güncellendiğinde Cloudflare cache'in yenilenmesi gerekirse panelden tek URL purge yapılabilir.

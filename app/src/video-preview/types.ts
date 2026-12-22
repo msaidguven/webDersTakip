@@ -78,6 +78,11 @@ export interface SceneAnimationSpec {
   description: string;
 }
 
+export interface PreviewNarrationSegment {
+  text: string;
+  pauseAfterSec?: number;
+}
+
 export interface PreviewSceneDefinition {
   id: string;
   order: number;
@@ -93,6 +98,7 @@ export interface PreviewSceneDefinition {
   animations: SceneAnimationSpec[];
   onScreenTexts: string[];
   narrationScript: string;
+  narrationSegments?: PreviewNarrationSegment[];
   accentColor: string;
   backgroundGradient: string;
   badgeLabel: string;
