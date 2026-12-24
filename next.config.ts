@@ -30,7 +30,18 @@ const CHROMIUM_TRACE_INCLUDES = [
   "./node_modules/katex/dist/katex.min.css",
 ];
 
+const APP_BUILD_ID =
+  process.env.COMMIT_SHA ||
+  process.env.BUILD_ID ||
+  process.env.VERCEL_GIT_COMMIT_SHA ||
+  new Date().toISOString();
+
 const nextConfig: NextConfig = {
+  // Her build'da benzersiz kimlik gömülür (/api/version); deploy sonrası Cloudflare purge
+  // iş akışı yeni sürümün canlıya geçtiğini bu değerin değişmesinden anlar.
+  env: {
+    APP_BUILD_ID,
+  },
   // Yalnız `next dev`: telefondan yerel ağ IP'siyle açınca (hotspot / Wi-Fi) JS ve HMR engellenmesin.
   allowedDevOrigins: ['10.*.*.*', '192.168.*.*'],
   reactStrictMode: true,
