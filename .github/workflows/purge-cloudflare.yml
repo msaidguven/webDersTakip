@@ -19,7 +19,7 @@ concurrency:
 jobs:
   purge:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       VERSION_URL: https://www.derstakip.net/api/version
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -44,7 +44,7 @@ jobs:
           BEFORE="$(fetch_build_id)"
           echo "Önceki buildId: ${BEFORE:-<yok>}"
 
-          MAX_ATTEMPTS=40
+          MAX_ATTEMPTS=75
           SLEEP_SECONDS=20
           for i in $(seq 1 "$MAX_ATTEMPTS"); do
             sleep "$SLEEP_SECONDS"
