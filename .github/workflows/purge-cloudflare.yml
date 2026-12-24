@@ -1,0 +1,81 @@
+# Firebase App Hosting deploy'u tamamlandıktan sonra Cloudflare önbelleğini otomatik temizler.
+# Böylece yeni Next.js build'inde değişen /_next/static/chunks/* hash'leri eski HTML ile çakışmaz.
+# Manuel çalıştırmada (workflow_dispatch) beklemeden hemen temizler.
+name: purge-cloudflare
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Art arda push gelirse önceki bekleme işini iptal et; yalnız son sürüm beklenip temizlensin.
+concurrency:
+  group: purge-cloudflare
+  cancel-in-progress: true
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERSION_URL: https://www.derstakip.net/api/version
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+    steps:
+      - name: Secret kontrolü
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ZONE_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN veya CLOUDFLARE_ZONE_ID secret'ı eksik."
+            exit 1
+          fi
+
+      - name: Yeni sürümün canlıya geçmesini bekle
+        if: github.event_name == 'push'
+        run: |
+          fetch_build_id() {
+            curl -fsS --max-time 10 "${VERSION_URL}?t=$(date +%s)" 2>/dev/null \
+              | jq -r '.buildId // empty' 2>/dev/null \
+              || true
+          }
+
+          BEFORE="$(fetch_build_id)"
+          echo "Önceki buildId: ${BEFORE:-<yok>}"
+
+          MAX_ATTEMPTS=40
+          SLEEP_SECONDS=20
+          for i in $(seq 1 "$MAX_ATTEMPTS"); do
+            sleep "$SLEEP_SECONDS"
+            CURRENT="$(fetch_build_id)"
+            echo "[$i/$MAX_ATTEMPTS] Mevcut buildId: ${CURRENT:-<yok>}"
+            if [ -n "$CURRENT" ] && [ "$CURRENT" != "unknown" ] && [ "$CURRENT" != "$BEFORE" ]; then
+              echo "Yeni sürüm canlıda ($CURRENT). Trafiğin oturması için 10 sn bekleniyor..."
+              sleep 10
+              exit 0
+            fi
+          done
+
+          echo "::error::${MAX_ATTEMPTS} denemede yeni buildId görülmedi; önbellek temizlenmedi."
+          exit 1
+
+      - name: Cloudflare önbelleğini temizle
+        run: |
+          RESPONSE="$(curl -sS -w "\n%{http_code}" -X POST \
+            "https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_ZONE_ID}/purge_cache" \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data '{"purge_everything":true}')"
+
+          HTTP_CODE="$(echo "$RESPONSE" | tail -n1)"
+          BODY="$(echo "$RESPONSE" | sed '$d')"
+          echo "HTTP $HTTP_CODE"
+
+          SUCCESS="$(echo "$BODY" | jq -r '.success // false' 2>/dev/null || echo "false")"
+          if [ "$HTTP_CODE" != "200" ] || [ "$SUCCESS" != "true" ]; then
+            echo "::error::Cloudflare purge başarısız: $(echo "$BODY" | jq -c '.errors // .' 2>/dev/null || echo "geçersiz yanıt")"
+            exit 1
+          fi
+
+          echo "Cloudflare önbelleği başarıyla temizlendi."
