@@ -3,7 +3,7 @@
 // Öğretmen profili (2026-10-25): /profil aynı adres, öğretmen öğrenci istatistikleri (seri, halkalar,
 // test sayıları) yerine derslerini (teacher_lessons) ve öğretmen araçlarını görür.
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ClipboardList, Mail, MailCheck } from 'lucide-react';
 import { MAX_TEACHER_LESSONS, TeacherLessonsEditor } from '@/app/src/components/teacher/TeacherLessonsEditor';
 import { TeacherVerifiedBadge } from '@/app/src/components/teacher/TeacherVerifiedBadge';

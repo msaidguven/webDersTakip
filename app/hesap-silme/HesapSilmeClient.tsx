@@ -3,7 +3,7 @@
 // Hesabımı sil (2026-11-15): üye silme isteği verir, hesap 30 gün sonra kalıcı silinir; o güne kadar
 // giriş yapıp buradan geri alabilir. Sayfa girişsiz de açılır (uygulama mağazaları, hesabın nasıl
 // silineceğini anlatan herkese açık bir adres ister). Ayarlar → Hesap'taki bağlantı buraya getirir.
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { clearMyProfileCache, fetchMyProfile } from '@/app/src/lib/myProfileClient';

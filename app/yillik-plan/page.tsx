@@ -1,7 +1,7 @@
 // MEB yıllık plan — herkese açık. Her sınıf ve dersin konularını hangi haftada işleneceğiyle gösterir.
 // Veri lib/yillikPlanPage.ts'te (anonim okuma, ISR). Bu hafta vurgusu yalnızca dönem içindeyse görünür.
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { createAnonClient } from '@/utils/supabase/server-anon';
 import { getCurriculumCalendar } from '@/app/src/lib/curriculumCalendar';
 import { getCurrentCurriculumWeek } from '@/app/src/lib/routeParsing';

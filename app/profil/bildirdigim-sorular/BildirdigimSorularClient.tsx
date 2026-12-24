@@ -8,7 +8,7 @@
 // "Tamamlanan"a geçer, yazışma kapanır; öğrenci silebilir (yoksa 30 gün sonra listeden kalkar).
 // Görünüm: metalik yüzeyler BildirdigimSorular.module.css'te. Dar ekranda açılan yazışma ekranı doldurur
 // (başlık gizlenir, mesaj alanı sabit, yalnız mesajlar kayar).
-import Link from "next/link";
+import Link from "@/app/src/components/AppLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {

@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { MIN_PASSWORD_LENGTH } from '../src/lib/password';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../src/context/AuthContext';

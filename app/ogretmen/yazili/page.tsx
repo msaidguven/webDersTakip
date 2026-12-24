@@ -2,7 +2,7 @@
 // (öğretmen ya da admin; onay şartı yok) + öğretmenin branşındaki yayındaki yazılılar + seçili yazılının havuzu.
 // Masaüstünde sol sidebar (dersler/yazılılar) + sağda kurucu; mobilde önce ders seçimi → sonra ünite/konu → sorular.
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { getTeacherAccess } from '@/app/src/lib/teacherAuth';
 import { listTeacherExams, loadPaperDraft, loadTeacherExam, loadTeacherPaperDefaults } from '@/app/src/lib/yazili/teacher';
 import { pageShellCls } from '@/app/src/components/SoruBankasiHeader';

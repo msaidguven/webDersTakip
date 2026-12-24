@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import MemberActivityPanel from '@/app/src/components/admin/MemberActivityPanel';
 import AdminThemeToggle from '@/app/src/components/admin/AdminThemeToggle';
 

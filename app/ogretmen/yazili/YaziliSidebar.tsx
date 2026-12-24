@@ -3,7 +3,7 @@
 // Yazılı seçici: masaüstünde sabit sol sidebar, mobilde tam ekran uygulama listesi (sınıf gruplu).
 // 6'dan fazla yazılı varsa anlık arama kutusu çıkar; yatay kaydırma yok.
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { BookOpen, ChevronRight, Search, X } from 'lucide-react';
 import r from '@/app/src/components/robotic/robotic.module.css';
 

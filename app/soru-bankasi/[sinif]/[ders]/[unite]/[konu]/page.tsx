@@ -33,7 +33,7 @@ import QuestionBankBoard from '@/app/src/components/QuestionBankBoard';
 import TestStatusCard from '@/app/src/components/TestStatusCard';
 import GuestTestCover from '@/app/src/components/questionPlayer/GuestTestCover';
 import SoruBankasiBrowseSection from '@/app/src/components/SoruBankasiBrowseSection';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { BookOpen, ClipboardList } from 'lucide-react';
 import type { QuizQuestion } from '@/app/src/lib/quizQuestions';
 import { SoruBankasiAbout, SoruBankasiHeader, SoruBankasiMobileBar, joinTr, pageInnerCls, pageShellCls } from '@/app/src/components/SoruBankasiHeader';

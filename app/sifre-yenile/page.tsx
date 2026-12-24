@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../src/context/AuthContext';
 import { AuthBanner, AuthLoading, AuthShell, authStyles as s } from '../src/components/auth/AuthShell';

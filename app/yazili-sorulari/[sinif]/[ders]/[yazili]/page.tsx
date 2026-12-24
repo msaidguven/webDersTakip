@@ -5,7 +5,7 @@
 // soruları gör (filtre: konu + zorluk). Prova/havuz sekmeleri, konu sekmeleri ve hazır deneme kağıtları kaldırıldı.
 // En altta kapalı "Öğretmenler için" (MEB senaryo tablosu, PDF, yazılı hazırla; öğretmene kendiliğinden açılır).
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { SITE_URL } from '@/app/src/lib/site';

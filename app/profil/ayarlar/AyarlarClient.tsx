@@ -3,7 +3,7 @@
 // Profil → Ayarlar (2026-10-20): profil sayfasından ayrılan tercihler. Solda menü (dar ekranda üstte
 // sekmeler): Hesap, Okul, Bildirimler ve hedef. Seçili bölüm ?bolum= ile URL'de — doğrudan bağlantı
 // verilebilir (ör. anasayfadaki hatırlatma kartı → ?bolum=bildirimler) ve geri tuşu çalışır.
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Bell, ChevronLeft, School, Shield, UserRound, type LucideIcon } from 'lucide-react';

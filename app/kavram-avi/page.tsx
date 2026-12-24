@@ -2,7 +2,7 @@
 // Veri: app/src/data/kavramlar.json · mantık: app/src/hooks/useKavramOyunu.ts
 // Görünüm: anasayfayla aynı "robotik kontrol paneli" teması (bkz. app/src/components/robotic).
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { BookOpen, ClipboardList, HelpCircle } from 'lucide-react';
 import { KavramAvi } from '@/app/src/components/kavram-avi/KavramAvi';
 import { roboticFontVars } from '@/app/src/components/robotic/fonts';

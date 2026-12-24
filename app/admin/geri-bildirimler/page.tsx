@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import AdminThemeToggle from '@/app/src/components/admin/AdminThemeToggle';
 import SiteFeedbackPanel from '@/app/src/components/admin/SiteFeedbackPanel';
 

@@ -6,7 +6,7 @@
 // 2026-10-03: soru bankası sayfalarıyla aynı tasarım diline geçti.
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ArrowRight, ChevronRight, ListChecks } from 'lucide-react';
 import { SITE_URL } from '@/app/src/lib/site';
 import { getUnitOverviewData } from '@/app/src/lib/unitOverviewPageData';

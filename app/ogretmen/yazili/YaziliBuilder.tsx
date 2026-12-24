@@ -6,7 +6,7 @@
 // Seçilen sorular hesapta saklanır (teacher_paper_drafts; telefonda seç, bilgisayarda aç); okul/öğretmen adı
 // tüm yazılılarda ortak ve bu cihazda (localStorage) tutulur.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import {
   DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent,
 } from '@dnd-kit/core';

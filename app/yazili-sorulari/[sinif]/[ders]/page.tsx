@@ -1,6 +1,6 @@
 // /yazili-sorulari/5-sinif/matematik — bir sınıfın o dersindeki bütün yayındaki yazılılar.
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { notFound } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import { SITE_URL } from '@/app/src/lib/site';

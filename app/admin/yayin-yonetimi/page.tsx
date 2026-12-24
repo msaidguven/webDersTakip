@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import PublishManagementPanel from '@/app/src/components/admin/PublishManagementPanel';
 import AdminThemeToggle from '@/app/src/components/admin/AdminThemeToggle';
 

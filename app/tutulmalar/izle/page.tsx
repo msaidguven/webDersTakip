@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { StudentScenePlayer } from '@/app/studio/components/StudentScenePlayer';
 import { SOLAR_ECLIPSE_PROJECT } from '@/app/studio/data/projectSolarEclipse';
 

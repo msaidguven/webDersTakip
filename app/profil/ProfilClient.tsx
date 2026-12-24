@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient, createStorageClient } from '@/utils/supabase/client';
 import { useAuth } from '@/app/src/context/AuthContext';

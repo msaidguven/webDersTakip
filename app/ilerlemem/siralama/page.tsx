@@ -2,7 +2,7 @@
 
 // Haftalık sıralama (İlerlemem'in alt sayfası). Görünüm: robotik tema (2026-10-19, İlerlemem ile aynı).
 import React from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../src/context/AuthContext';
 import { AuthPrompt } from '../../src/components/AuthPrompt';

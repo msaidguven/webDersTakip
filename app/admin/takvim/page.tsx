@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import CurriculumCalendarPanel from '@/app/src/components/admin/CurriculumCalendarPanel';
 import AdminThemeToggle from '@/app/src/components/admin/AdminThemeToggle';
 import WeekPlanIssues from '@/app/src/components/admin/WeekPlanIssues';

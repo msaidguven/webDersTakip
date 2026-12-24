@@ -4,7 +4,7 @@
 // Giriş yapmış öğrenci SoruBankasiStudentGuard ile doğrudan kendi sınıfına yönlendirilir;
 // misafir, öğretmen ve arama motoru botları ise tam ISR vitrinini görür.
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { SITE_URL } from '@/app/src/lib/site';
 import { getSoruBankasiGradesIndexData, buildSoruBankasiIndexPath, buildSoruBankasiBreadcrumbJsonLd } from '@/app/src/lib/soruBankasiPageData';
 import { getSoruBankasiHubData } from '@/app/src/lib/soruBankasiHubData';

@@ -5,7 +5,7 @@
 //  - Sınıfı henüz seçilmemişse tüm sınıfları göstermek yerine önce sınıfını seçmesini ister.
 //  - Misafir, öğretmen ve admin (öğrenci önizlemesi hariç) normal ISR sınıf listesini görür (SEO korunur).
 import { useEffect, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { useRouter } from 'next/navigation';
 import { ArrowRight, GraduationCap, Loader2 } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';

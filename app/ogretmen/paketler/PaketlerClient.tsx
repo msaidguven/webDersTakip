@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import {
   ArrowDown,
   ArrowLeft,

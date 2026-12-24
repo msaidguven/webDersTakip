@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { getTeacherAccess } from '@/app/src/lib/teacherAuth';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 import { AuthPrompt } from '@/app/src/components/AuthPrompt';

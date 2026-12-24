@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { Home, Loader2, RefreshCw, RotateCcw } from 'lucide-react';
 import { isChunkLoadError, triggerOneTimeChunkReload } from './src/lib/dynamicRetry';
 

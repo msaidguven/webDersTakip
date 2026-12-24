@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 
 export const metadata: Metadata = {
   title: 'Hesabınız Askıya Alındı',

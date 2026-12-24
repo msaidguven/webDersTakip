@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { createClient } from '@/utils/supabase/server';
 import { getDueSrsQuestionIds } from '@/app/src/lib/dashboardSrs';
 import { getQuestionsByIds, MAX_QUESTIONS_PER_TEST } from '@/app/src/lib/quizQuestions';

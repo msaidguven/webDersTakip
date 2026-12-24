@@ -5,7 +5,7 @@
 // "Farklı Konular" linkinden ulaşılır. Public + is_active filtreli olduğu için ISR ile
 // cache'lenebiliyor (bkz. [topicSlug]/page.tsx'teki aynı desen).
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { BookOpen } from 'lucide-react';
 import { SITE_URL } from '@/app/src/lib/site';
 import { getFarkliKonularData } from '@/app/src/lib/farkliKonularPageData';

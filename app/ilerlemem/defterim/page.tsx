@@ -6,7 +6,7 @@
 // Tek kaynaklı InlineQuestionBody ile yerinde SRS uyumlu çözüm + tek tıkla Mini Tekrar Testi (QuizClient).
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { useSearchParams } from 'next/navigation';
 import {
   AlertCircle,

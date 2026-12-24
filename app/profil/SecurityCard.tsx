@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { useRouter } from 'next/navigation';
 import { KeyRound, LogOut, ShieldCheck, Trash2, AlertTriangle } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';

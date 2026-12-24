@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import YillikPlanPanel from '@/app/src/components/admin/YillikPlanPanel';
 import AdminThemeToggle from '@/app/src/components/admin/AdminThemeToggle';
 

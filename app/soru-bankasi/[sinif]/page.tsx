@@ -4,7 +4,7 @@
 // [ders]/[unite]/page.tsx (konular), [ders]/[unite]/[konu]/page.tsx (asıl soru bankası).
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { SITE_URL } from '@/app/src/lib/site';
 import {
   getSoruBankasiGradeData,

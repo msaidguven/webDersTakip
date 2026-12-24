@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { createAnonClient } from '@/utils/supabase/server-anon';

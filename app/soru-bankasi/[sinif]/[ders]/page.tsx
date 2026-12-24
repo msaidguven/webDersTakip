@@ -3,7 +3,7 @@
 // konularıyla birlikte listeler (2026-10-03 yenilemesi).
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { SITE_URL } from '@/app/src/lib/site';
 import { BookOpen } from 'lucide-react';
 import {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { ChevronDown, X } from 'lucide-react';
 import { buildTopicHref, type Content, type GradeLesson, type GradeOption, type Unit } from '../dersHelpers';
 import s from './TopicSwitcher.module.css';

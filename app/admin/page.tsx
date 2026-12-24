@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { AdminAlerts } from '@/app/src/components/admin/AdminAlerts';
 import { createClient } from '@/utils/supabase/client';
 import { type EntityKey } from '@/app/src/components/admin/ManagementTab';

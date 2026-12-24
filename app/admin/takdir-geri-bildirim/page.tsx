@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { createClient } from '@/utils/supabase/server';
 import AdminThemeToggle from '@/app/src/components/admin/AdminThemeToggle';
 

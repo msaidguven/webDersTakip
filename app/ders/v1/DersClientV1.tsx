@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import {

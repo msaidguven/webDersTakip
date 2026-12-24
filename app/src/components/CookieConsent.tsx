@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 
 const STORAGE_KEY = 'cookie_consent_v1';
 

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import SvgReviewPanel from '@/app/src/components/admin/SvgReviewPanel';
 import AdminThemeToggle from '@/app/src/components/admin/AdminThemeToggle';
 

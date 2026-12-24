@@ -12,7 +12,7 @@
 // "Tüm testlerim" kısayolu 2026-11-17'de kaldırıldı (sayfa kalabalıktı; konu/ünite raporu yeterli). Her bölüm kendi verisini SWR ile çeker;
 // aynı veriyi kullananlar önbelleği paylaşır (konu ustalığı: öncelikler + ders listesi + özet).
 import { useEffect } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { useSWRConfig } from 'swr';
 import { ArrowRight, BookMarked, Trophy, CalendarDays } from 'lucide-react';
 import { useAuth } from '../src/context/AuthContext';

@@ -8,7 +8,7 @@
 // Konu satırları (2026-10-25, kullanıcı isteği): satır link değil; çubuğun altında "Soru çöz" (konu testi
 // sayfa değiştirmeden tam ekran açılır, bkz. useQuizTestLauncher) + "Konu anlatımı" düğmeleri.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { notFound, useParams } from 'next/navigation';
 import { useSWRConfig } from 'swr';
 import {

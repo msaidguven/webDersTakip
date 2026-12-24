@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import KazanimYonetimiPanel from '@/app/src/components/admin/KazanimYonetimiPanel';
 import AdminThemeToggle from '@/app/src/components/admin/AdminThemeToggle';
 

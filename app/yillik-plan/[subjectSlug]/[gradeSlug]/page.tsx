@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { notFound, redirect } from 'next/navigation';
 import { createAnonClient } from '@/utils/supabase/server-anon';
 import {

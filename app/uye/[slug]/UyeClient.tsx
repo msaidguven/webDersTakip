@@ -2,7 +2,7 @@
 
 // Üye profil ve başarı kartı.
 // Rozetler için BadgesList, ders notları/soru/konu paylaşımları için StudyNotesCard ortak bileşenleri kullanılır (bkz. GEMINI.md Kural 5).
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,

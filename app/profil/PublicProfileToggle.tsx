@@ -5,7 +5,7 @@
 // Açıkken diğer üyeler sıralamada adına tıklayıp kartını görür: ad, fotoğraf, sınıf, seri, soru sayıları.
 // Kullanıcı adı, e-posta, okul, il/ilçe hiçbir zaman görünmez (bkz. public_profile_card.sql).
 // Profil sayfasında ve Ayarlar → Hesap'ta aynı bileşen kullanılır.
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { clearMyProfileCache } from '@/app/src/lib/myProfileClient';

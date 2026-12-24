@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { Grade, Lesson } from '@/app/src/models/homeTypes';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 
 interface UnitRow {
   id: number;

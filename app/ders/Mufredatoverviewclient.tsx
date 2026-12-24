@@ -3,7 +3,7 @@
 'use client';
 
 import React, { Suspense, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { roboticFontVars } from '@/app/src/components/robotic/fonts';
 import r from '@/app/src/components/robotic/robotic.module.css';
 import { BottomSheet } from '@/app/src/components/ui/BottomSheet';

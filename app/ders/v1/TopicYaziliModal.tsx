@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import { Check, CloudCheck, ExternalLink, FileText, Loader2, Plus, X } from 'lucide-react';
 import MathText from '@/app/src/components/MathText';
 import { YaziliSvg } from '@/app/src/components/yazili/YaziliSvg';

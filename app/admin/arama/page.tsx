@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/app/src/components/AppLink";
 import SearchTab from '@/app/src/components/admin/SearchTab';
 import AdminThemeToggle from '@/app/src/components/admin/AdminThemeToggle';
 
