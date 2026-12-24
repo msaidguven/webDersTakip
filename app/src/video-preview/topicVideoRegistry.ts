@@ -26,6 +26,26 @@ function normalizeTopicPath(pathOrUrl: string): string {
 
 export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
   {
+    slug: 'sunum-dosyasi-olusturma',
+    topicRoute:
+      '/5-sinif/bilisim-teknolojileri-ve-yazilim/dijital-urun-tasarimi-ve-gelistirme/sunum-dosyasi-olusturma',
+    title: 'Sunum Dosyası Oluşturma',
+    durationSec: 593,
+    sceneCount: 18,
+    load: async () => {
+      const [{ sunumDosyasiOlusturmaProject }, { SUNUM_DOSYASI_OLUSTURMA_SCENE_COMPONENTS }] =
+        await Promise.all([
+          import('./data/sunumDosyasiOlusturmaProject'),
+          import('./scenes/sunum-dosyasi-olusturma'),
+        ]);
+      return {
+        project: sunumDosyasiOlusturmaProject,
+        sceneComponents: SUNUM_DOSYASI_OLUSTURMA_SCENE_COMPONENTS,
+        hideStageCounter: true,
+      };
+    },
+  },
+  {
     slug: 'yapay-zekada-verinin-rolu',
     topicRoute: '/6-sinif/bilisim-teknolojileri-ve-yazilim/yapay-zeka/yapay-zekada-verinin-rolu',
     title: 'Yapay Zekâda Verinin Rolü',
@@ -59,6 +79,28 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
       return {
         project: yapayZekaAraclariV2Project,
         sceneComponents: YAPAY_ZEKA_ARACLARI_V2_SCENE_COMPONENTS,
+      };
+    },
+  },
+  {
+    slug: 'hucre-ve-organelleri',
+    topicRoute:
+      '/5-sinif/fen-bilimleri/canlilarin-yapisina-yolculuk/hucre-ve-organelleri',
+    title: 'Hücre ve Organelleri',
+    durationSec: 498,
+    sceneCount: 25,
+    load: async () => {
+      const [
+        { hucreVeOrganelleriProject },
+        { HUCRE_VE_ORGANELLERI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/hucreVeOrganelleriProject'),
+        import('./scenes/hucre-ve-organelleri'),
+      ]);
+      return {
+        project: hucreVeOrganelleriProject,
+        sceneComponents: HUCRE_VE_ORGANELLERI_SCENE_COMPONENTS,
+        hideStageCounter: true,
       };
     },
   },
@@ -117,6 +159,27 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
       return {
         project: mondrosAteskesProject,
         sceneComponents: MONDROS_ATESKES_SCENE_COMPONENTS,
+      };
+    },
+  },
+  {
+    slug: 'namazin-insana-kazandirdiklari',
+    topicRoute: '/5-sinif/din-kulturu-ve-ahlak-bilgisi/namaz/namazin-insana-kazandirdiklari',
+    title: 'Namazın İnsana Kazandırdıkları',
+    durationSec: 470,
+    sceneCount: 17,
+    load: async () => {
+      const [
+        { namazinInsanaKazandirdiklariProject },
+        { NAMAZIN_INSANA_KAZANDIRDIKLARI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/namazinInsanaKazandirdiklariProject'),
+        import('./scenes/namazin-insana-kazandirdiklari'),
+      ]);
+      return {
+        project: namazinInsanaKazandirdiklariProject,
+        sceneComponents: NAMAZIN_INSANA_KAZANDIRDIKLARI_SCENE_COMPONENTS,
+        hideStageCounter: true,
       };
     },
   },
