@@ -141,7 +141,13 @@ export default function HomeClient({ initialGrades, stats, gradeSections, topStu
             {view === null ? (
               <div className={`h-64 animate-pulse rounded-[22px] ${r.panel}`} aria-hidden="true" />
             ) : view === 'admin' ? (
-              <AdminHome firstName={profile!.firstName} onPreview={(v) => setViewAs(profile!.userId, v)} />
+              <AdminHome
+                firstName={profile!.firstName}
+                onPreview={(v) => setViewAs(profile!.userId, v)}
+                grades={resolvedGrades}
+                gradeSections={gradeSections}
+                thisWeek={thisWeek}
+              />
             ) : view === 'teacher' ? (
               <TeacherHome
                 firstName={profile!.firstName}

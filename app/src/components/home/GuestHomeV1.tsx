@@ -24,8 +24,8 @@ import { TopStudents } from './TopStudents';
 import { SubjectIcon } from './SubjectIcon';
 import { DailyQuestionFullScreen, DailyQuestionOfTheDay, useDailyQuestionStatus } from './DailyQuestionCard';
 import { GradeTabs, TopicRow } from './HomeHighlightPrimitives';
+import { GradeSelectSection, ThisWeekByGradeSection } from './GradeSelectPanel';
 import { roboticFontVars } from '../robotic/fonts';
-import { GradeMetalCard } from '@/app/src/components/GradeMetalCard';
 import r from '../robotic/robotic.module.css';
 
 // Görünüm: "robotik kontrol paneli" teması (2026-10-19, ders raporuyla aynı; bkz. ../robotic).
@@ -88,13 +88,6 @@ function QuickBadge({ href, children }: { href: string | null; children: ReactNo
   );
 }
 
-// Her ders için ilk konu (liste sırası korunur).
-function firstPerLesson(items: ThisWeekTopicItem[]): ThisWeekTopicItem[] {
-  return items.filter(
-    (t, i) => items.findIndex((x) => x.lessonName === t.lessonName) === i,
-  );
-}
-
 export function GuestHomeV1({
   grades,
   gradeSections,
@@ -146,9 +139,6 @@ export function GuestHomeV1({
     weekGrades.find((g) => g.id === weekGradeId) ?? weekGrades[0] ?? null;
   const activeRecentGrade =
     recentGrades.find((g) => g.id === recentGradeId) ?? recentGrades[0] ?? null;
-  const weekTopics = activeWeekGrade
-    ? firstPerLesson(thisWeek.byGradeId[activeWeekGrade.id] ?? [])
-    : [];
   // Hızlı erişim: seçili sınıfın dersleri (sınıf kartlarının altında, kompakt).
   const quickGrades = grades.filter(
     (g) => (gradeSections[g.id]?.lessons ?? []).length > 0,
@@ -340,59 +330,11 @@ export function GuestHomeV1({
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-6">
           <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
-            <section
-              id="dersler"
-              aria-labelledby="sinif-baslik"
-              className={`${FRAME} hidden min-w-0 flex-col gap-5 p-5 sm:p-7 lg:flex`}
-            >
-              <div>
-                <h2
-                  id="sinif-baslik"
-                  className="text-lg font-black tracking-tight text-default sm:text-xl"
-                >
-                  Sınıfını seç
-                </h2>
-                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                  Derslerini ve konularını görmek için sınıfına gir.
-                </p>
-              </div>
-
-              {[
-                { label: 'Ortaokul', items: grades.filter((g) => g.level <= 8) },
-                { label: 'Lise', items: grades.filter((g) => g.level > 8) },
-              ].map(({ label, items }) =>
-                items.length === 0 ? null : (
-                  <div key={label} className="flex flex-col gap-3">
-                    <div className="flex items-center gap-3">
-                      <h3 className={`shrink-0 ${r.label}`}>
-                        {label}
-                      </h3>
-                      <span className={`h-px flex-1 border-t ${r.divider}`} aria-hidden="true" />
-                    </div>
-                    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                      {items.map((grade) => {
-                        const lessons = gradeSections[grade.id]?.lessons ?? [];
-                        const unitCount = lessons.reduce(
-                          (sum, l) => sum + l.unitCount,
-                          0,
-                        );
-                        const questionCount = lessons.reduce(
-                          (sum, l) => sum + l.questionCount,
-                          0,
-                        );
-                        return (
-                          <li key={grade.id}>
-                            <GradeMetalCard href={`/${grade.slug}`} level={grade.level} title={`${grade.level}. Sınıf`}>
-                              {lessons.length} ders · {unitCount} ünite{questionCount > 0 ? ` · ${questionCount.toLocaleString('tr-TR')} soru` : ''}
-                            </GradeMetalCard>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ),
-              )}
-            </section>
+            <GradeSelectSection
+              grades={grades}
+              gradeSections={gradeSections}
+              className="hidden lg:flex"
+            />
 
             {activeQuickGrade && quickSection && (
               <section
@@ -447,41 +389,12 @@ export function GuestHomeV1({
           <aside className="flex flex-col gap-4">
             {upcomingExams}
             {activeWeekGrade && (
-              <section
-                aria-labelledby="okulda-bu-hafta"
-                className={`${FRAME} flex flex-col gap-4 p-5`}
-              >
-                <div>
-                  <h2
-                    id="okulda-bu-hafta"
-                    className="text-base font-black text-default"
-                  >
-                    Okulda bu hafta
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    {thisWeek.week}. hafta · müfredat takvimine göre
-                  </p>
-                </div>
-                <GradeTabs
-                  grades={weekGrades}
-                  activeId={activeWeekGrade.id}
-                  onSelect={setWeekGradeId}
-                  label="Bu hafta için sınıf"
-                  compact
-                />
-                <ul className="flex flex-col gap-2">
-                  {weekTopics.map((t) => (
-                    <TopicRow
-                      key={t.id}
-                      title={t.title}
-                      subtitle={t.lessonName}
-                      href={t.href}
-                      imageUrl={t.imageUrl}
-                      lessonName={t.lessonName}
-                    />
-                  ))}
-                </ul>
-              </section>
+              <ThisWeekByGradeSection
+                grades={grades}
+                thisWeek={thisWeek}
+                activeGradeId={activeWeekGrade.id}
+                onSelectGrade={setWeekGradeId}
+              />
             )}
 
             {activeRecentGrade && (

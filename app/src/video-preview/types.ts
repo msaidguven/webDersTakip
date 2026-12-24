@@ -125,6 +125,14 @@ export interface PreviewSceneProps {
   wordTimings?: PreviewWordTiming[];
 }
 
+export interface PreviewChapterDefinition {
+  id: string;
+  title: string;
+  subtitle?: string;
+  /** Inclusive scene IDs that belong to this chapter in project order */
+  sceneIds: string[];
+}
+
 export interface PreviewLessonProject {
   id: string;
   slug: string;
@@ -135,6 +143,8 @@ export interface PreviewLessonProject {
   sourceRoute: string;
   outcomes: string[];
   scenes: PreviewSceneDefinition[];
+  /** Optional logical subtopic chapters for splitting long lessons into bite-sized parts */
+  chapters?: PreviewChapterDefinition[];
 }
 
 export interface TimelineSceneSpan {

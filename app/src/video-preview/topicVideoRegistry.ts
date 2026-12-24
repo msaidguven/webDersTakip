@@ -26,6 +26,28 @@ function normalizeTopicPath(pathOrUrl: string): string {
 
 export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
   {
+    slug: 'dogal-sayilarla-dort-islem-iceren-problem-cozme',
+    topicRoute:
+      '/5-sinif/matematik/sayilar-ve-nicelikler-1/dogal-sayilarla-dort-islem-iceren-problem-cozme',
+    title: 'Doğal Sayılarla Dört İşlem İçeren Problem Çözme',
+    durationSec: 518,
+    sceneCount: 25,
+    load: async () => {
+      const [
+        { dogalSayilarlaDortIslemProject },
+        { DOGAL_SAYILARLA_DORT_ISLEM_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/dogalSayilarlaDortIslemProject'),
+        import('./scenes/dogal-sayilarla-dort-islem-iceren-problem-cozme'),
+      ]);
+      return {
+        project: dogalSayilarlaDortIslemProject,
+        sceneComponents: DOGAL_SAYILARLA_DORT_ISLEM_SCENE_COMPONENTS,
+        hideStageCounter: true,
+      };
+    },
+  },
+  {
     slug: 'sunum-dosyasi-olusturma',
     topicRoute:
       '/5-sinif/bilisim-teknolojileri-ve-yazilim/dijital-urun-tasarimi-ve-gelistirme/sunum-dosyasi-olusturma',
@@ -41,6 +63,28 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
       return {
         project: sunumDosyasiOlusturmaProject,
         sceneComponents: SUNUM_DOSYASI_OLUSTURMA_SCENE_COMPONENTS,
+        hideStageCounter: true,
+      };
+    },
+  },
+  {
+    slug: 'short-sunum-dosyasi-olusturma-sunum-dosyasi-ve-hazirlik-asamalari',
+    topicRoute:
+      '/5-sinif/bilisim-teknolojileri-ve-yazilim/dijital-urun-tasarimi-ve-gelistirme/sunum-dosyasi-olusturma#short-sunum-dosyasi-ve-hazirlik-asamalari',
+    title: 'Short: Sunum Dosyası ve Hazırlık Aşamaları',
+    durationSec: 55,
+    sceneCount: 4,
+    load: async () => {
+      const [
+        { shortSunumDosyasiVeHazirlikAsamalariProject },
+        { SHORT_SUNUM_DOSYASI_VE_HAZIRLIK_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/shortSunumDosyasiVeHazirlikAsamalariProject'),
+        import('./scenes/short-sunum-dosyasi-olusturma-sunum-dosyasi-ve-hazirlik-asamalari'),
+      ]);
+      return {
+        project: shortSunumDosyasiVeHazirlikAsamalariProject,
+        sceneComponents: SHORT_SUNUM_DOSYASI_VE_HAZIRLIK_SCENE_COMPONENTS,
         hideStageCounter: true,
       };
     },
@@ -179,6 +223,27 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
       return {
         project: namazinInsanaKazandirdiklariProject,
         sceneComponents: NAMAZIN_INSANA_KAZANDIRDIKLARI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+      };
+    },
+  },
+  {
+    slug: 'ortak-miras-ogeleri',
+    topicRoute: '/5-sinif/sosyal-bilgiler/ortak-mirasimiz/ortak-miras-ogeleri',
+    title: 'Ortak Miras Ögeleri',
+    durationSec: 678,
+    sceneCount: 21,
+    load: async () => {
+      const [
+        { ortakMirasOgeleriProject },
+        { ORTAK_MIRAS_OGELERI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/ortakMirasOgeleriProject'),
+        import('./scenes/ortak-miras-ogeleri'),
+      ]);
+      return {
+        project: ortakMirasOgeleriProject,
+        sceneComponents: ORTAK_MIRAS_OGELERI_SCENE_COMPONENTS,
         hideStageCounter: true,
       };
     },

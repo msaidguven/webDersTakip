@@ -66,6 +66,7 @@ import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
 import type { TopicYaziliMeta } from '@/app/src/lib/yazili/publicData';
 import s from './DersClientV1.module.css';
 import VideoPromptCopyButton from './VideoPromptCopyButton';
+import SectionShortPromptButton from './SectionShortPromptButton';
 
 // Konu sayfasının sunucudan aldığı veri (bkz. app/[gradeSlug]/[lessonSlug]/[unitSlug]/[topicSlug]/page.tsx).
 export interface StudioVideoSummary {
@@ -611,33 +612,48 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
   };
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const renderSectionAdmin = (sec: TopicSection) =>
-    isAdmin && (
-      <div className={s.menuWrap}>
-        <button
-          type="button"
+    isAdmin && topic && (
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        <SectionShortPromptButton
+          section={sec}
+          topic={topic}
+          gradeName={gradeName}
+          lessonName={lessonName}
+          unitName={unitName}
+          gradeSlug={gradeSlug}
+          lessonSlug={lessonSlug}
+          unitSlug={unitSlug}
+          week={week}
+          outcomes={initialData.outcomes}
           className={s.adminBtn}
-          aria-label={`${sec.heading} için içerik araçları`}
-          onClick={() => setSectionMenuId((id) => (id === sec.id ? null : sec.id))}
-        >
-          <Sparkles size={14} aria-hidden="true" /><ChevronDown size={14} aria-hidden="true" />
-        </button>
-        {sectionMenuId === sec.id && (
-          <>
-            <div className={s.backdrop} onClick={() => setSectionMenuId(null)} />
-            <div className={s.menu} role="menu">
-              {SECTION_ADMIN_TOOLS_MENU.map((item) => (
-                <button
-                  key={item.panel}
-                  type="button"
-                  className={s.menuItem}
-                  onClick={() => { setSectionMenuId(null); setAdminTool({ panel: item.panel, sectionId: Number(sec.id) }); }}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+        />
+        <div className={s.menuWrap}>
+          <button
+            type="button"
+            className={s.adminBtn}
+            aria-label={`${sec.heading} için içerik araçları`}
+            onClick={() => setSectionMenuId((id) => (id === sec.id ? null : sec.id))}
+          >
+            <Sparkles size={14} aria-hidden="true" /><ChevronDown size={14} aria-hidden="true" />
+          </button>
+          {sectionMenuId === sec.id && (
+            <>
+              <div className={s.backdrop} onClick={() => setSectionMenuId(null)} />
+              <div className={s.menu} role="menu">
+                {SECTION_ADMIN_TOOLS_MENU.map((item) => (
+                  <button
+                    key={item.panel}
+                    type="button"
+                    className={s.menuItem}
+                    onClick={() => { setSectionMenuId(null); setAdminTool({ panel: item.panel, sectionId: Number(sec.id) }); }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </div>
     );
 

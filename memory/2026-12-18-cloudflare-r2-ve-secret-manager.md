@@ -81,3 +81,14 @@
 - **R2 CORS Policy:** Cloudflare Dashboard üzerinden `derstakip-studio-media` bucket'ına `www.derstakip.net`, `derstakip.net`, `http://localhost:3000` (`GET`, `HEAD`) için CORS kuralı eklendi ve canlıda doğrulandı.
 - **Son Senkronizasyon & Canlı Doğrulama:** `scripts/migrate-storage-to-r2.ts` ile kalan `107/107` yeni dosya R2'ye aktarıldı (`topic-narration`: 39.530 dosya). Cloud Run `derstakip-web-build-2026-12-22-002` deploy'u sonrası canlı sayfada etkileşimli ders seslerinin `media.derstakip.net` (`200 OK`) üzerinden geldiği ve video TTS'in `/api/video-preview/tts` (R2) üzerinden çalıştığı tarayıcıyla doğrulandı.
 - **Supabase `topic-narration` Temizliği:** `39.570` dosya silindi; Supabase `topic-narration` bucket'ında `0` dosya kaldı. (`topic-content-images`, `topic-pdfs`, `topic-visuals`, `profiles`, `yazili-answers` vb. diğer bucket'lara dokunulmadı.)
+
+
+## 2026-12-24 GitHub Actions Worker R2 Sızıntı Düzeltmesi & Temizlik
+- **Tespit:** Supabase panelinde `File storage: 1.40 / 1 GB`, `Egress: 5.94 / 5 GB`, `Log Ingestion: 3.94 / 1 GB` hâlâ turuncu görünüyordu (mevcut fatura dönemi ölçümü olduğu için 22 Aralık temizliği panele hemen yansımaz). Ancak anlık kontrolde `topic-narration/interactive-voice/` altında **22 Aralık 20:43 – 24 Aralık 11:46** arası **495 yeni dosya (23,00 MB)** oluştuğu tespit edildi.
+- **Kök neden:** `.github/workflows/worker.yml` ve GitHub Secrets içinde R2 env değişkenleri (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL`, `NEXT_PUBLIC_R2_PUBLIC_BASE_URL`) eksikti; `isR2Configured()` `false` dönünce `voice.ts` ve `generateTopicNarration.ts` sessizce Supabase Storage'a yazıyordu.
+- **Yapılanlar:**
+  1. 6 R2 secret'ı `gh secret set` ile GitHub Actions Secrets'a eklendi.
+  2. `.github/workflows/worker.yml` içine 6 R2 env değişkeni tanımlandı.
+  3. `app/src/lib/interactiveLesson/voice.ts` ve `app/src/lib/narration/generateTopicNarration.ts` içindeki sessiz Supabase fallback kaldırıldı (`!isR2Configured()` durumunda açık hata fırlatıyor). `npx tsc --noEmit` ve `eslint` hatasız.
+  4. Supabase `topic-narration` içindeki `495` yeni dosya R2'ye senkronize edilip boyut kontrolüyle doğrulandı (`28` zaten vardı, `467` yeni yüklendi, `495/495` doğrulandı) ve Supabase `topic-narration` tekrar `0` dosyaya temizlendi.
+- **Not:** `.github/workflows/worker.yml`, `voice.ts` ve `generateTopicNarration.ts` değişikliklerinin GitHub Actions worker'da etkili olması için **push edilmesi gerekir**.

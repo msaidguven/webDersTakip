@@ -82,3 +82,14 @@ Dosya mevcut değilse kuralları tahmin ederek işlem yapma; kullanıcıya dosya
   2. Yan yana/birlikte duran kartlarda `opacity: 0.2–0.35` soluk bekletme, tahmini `progress` aralıklarına bağlı parlama (halo `rect`), kalınlaşan çerçeve veya büyüme (`scale`) yapma; tüm kartlar baştan sona `opacity: 1`, sabit boyutta (`scale(1)`) ve net çerçeveyle (`strokeWidth: 2.5–3`) kalsın *(düşünme sorularının cevap kartları hariç)*.
   3. **Ses–Animasyon Zamanlama Senkronu:** Aşama geçişlerinde, özet kartlarında ve soru/cevap açılışlarında sabit `progress` dilimleri (`progress < 0.30`, `Math.floor(progress * 8)` vb.) kullanma; mutlaka `app/src/video-preview/timeline.ts` içindeki `cueStage`, `hasReachedCue` ve `cueProgress` yardımcılarını kullanarak `narrationScript` içindeki gerçek sözcüklere bağla ve teslim öncesi `npm run validate:video` ile doğrula.
   4. **Çapraz Video Hata Tarama Kuralı:** Kullanıcı bir videoda bir hata bildirip düzelttirdiğinde, aynı hata kalıbını `TOPIC_VIDEO_PREVIEW_REGISTRY` içindeki diğer aktif videolarda da otomatik olarak tara, varsa düzelt ve gelecekte tekrar etmemesi için kalıcı kurallara/`validate:video` kontrolüne ekle.
+
+---
+
+## Hatırlatmalar
+
+- **25 Aralık 2026, 17:00 (TR) sonrası:** 25 Aralık veya sonrasında açılan ilk oturumda, kullanıcı başka bir şey sorsa bile önce bunu kısaca hatırlat:
+  1. Cloud Run'ın son 24 saatlik istek sayısını, toplam süresini ve `_rsc` isteklerini ölç (salt okunur).
+  2. Şununla karşılaştır: 66.443 istek, 25.936 saniye.
+  3. Cloudflare cache kuralı bu ölçüme kadar KAPALI kalacak. Açmaya sonuçlara bakıp kullanıcıyla birlikte karar ver.
+  4. 27-28 Aralık'ta Billing'de günlük CPU tutarını karşılaştır.
+  - İş tamamlanınca bu notu silmeyi öner.

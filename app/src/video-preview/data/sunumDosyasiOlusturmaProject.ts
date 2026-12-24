@@ -638,4 +638,52 @@ export const sunumDosyasiOlusturmaProject: PreviewLessonProject = {
         'Unutma, başarılı bir sunumun sırrı ekranı olabildiğince çok renkle ve efektle doldurmak değildir. Önemli olan doğru bilgiyi, doğru kişilere, sade ve anlaşılır bir şekilde aktarabilmektir. Planla, tasarla, düzenle ve değerlendir. Böylece sen de etkili bir sunum dosyası hazırlayabilirsin!',
     },
   ],
+  chapters: [
+    {
+      id: 'ch-1-planlama',
+      title: 'Planlama ve Temel Kavramlar',
+      subtitle: 'Sunum vs dosya, planlama ve 5 bölüm',
+      sceneIds: [
+        'scene-00-giris-ve-hedefler',
+        'scene-01-neden-basarisiz',
+        'scene-02-sunum-ve-dosya',
+        'scene-03-plan-yap',
+        'scene-04-bes-bolum',
+      ],
+    },
+    {
+      id: 'ch-2-tasarim',
+      title: 'Tasarım ve Görsel Kuralları',
+      subtitle: 'Tema, şablon, renk, metin ve görsel yerleşimi',
+      sceneIds: [
+        'scene-05-tema-ve-sablon',
+        'scene-06-renk-ve-metin',
+        'scene-07-gorsel-yerlestir',
+        'scene-08-en-boy-orani',
+      ],
+    },
+    {
+      id: 'ch-3-hareket-etik-kayit',
+      title: 'Hareket, Etik ve Kaydetme',
+      subtitle: 'Geçiş, animasyon, telif ve dosya formatları',
+      sceneIds: [
+        'scene-09-gecis-ve-animasyon',
+        'scene-10-fazla-animasyon',
+        'scene-11-telif-ve-etik',
+        'scene-12-dosya-formatlari',
+      ],
+    },
+    {
+      id: 'ch-4-degerlendirme-ozet',
+      title: 'Değerlendirme ve Özet',
+      subtitle: 'Ölçütler, geri bildirim, büyük görev ve sorular',
+      sceneIds: [
+        'scene-13-degerlendirme',
+        'scene-14-yapici-geri-bildirim',
+        'scene-15-buyuk-gorev',
+        'scene-16-kontrol-sorulari',
+        'scene-17-kapanis',
+      ],
+    },
+  ],
 };

@@ -71,11 +71,10 @@ export async function voiceLesson(
   const isV4 = isHydratedV3(result.lesson) && result.lesson.schemaVersion === '4.0';
   const resolvedProfile = !isV4 && activeProfile === PITCH_VOICE_PROFILE ? PITCH_VOICE_PROFILE : LESSON_VOICE_PROFILE;
   const lines = lessonLines(result.lesson);
-  const useR2 = isR2Configured();
-  const publicUrl = (path: string) =>
-    useR2
-      ? getR2PublicUrl(`${VOICE_BUCKET}/${path}`)
-      : `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VOICE_BUCKET}/${path}`;
+  if (!isR2Configured()) {
+    throw new Error('Cloudflare R2 yapılandırması eksik; Supabase Storage fallback devre dışı.');
+  }
+  const publicUrl = (path: string) => getR2PublicUrl(`${VOICE_BUCKET}/${path}`);
   let made = 0;
   for (const text of lines) {
     // Bir sentez + yükleme + bekleme ~6 sn; süre yetmeyecekse dur (Vercel 300 sn sınırı).
@@ -85,24 +84,12 @@ export async function voiceLesson(
     const key = voiceKey(text);
     if (!opts.redo?.test(text) && (await fetch(publicUrl(voiceAudioPath(key)), { method: 'HEAD' })).ok) continue;
     const mp3 = await synthesize(ttsText(text), resolvedProfile);
-    if (useR2) {
-      await uploadToR2(`${VOICE_BUCKET}/${voiceAudioPath(key)}`, mp3, 'audio/mpeg', 'public, max-age=31536000, immutable');
-    } else {
-      const { error } = await supabase.storage.from(VOICE_BUCKET).upload(voiceAudioPath(key), mp3, { contentType: 'audio/mpeg', cacheControl: '31536000', upsert: true });
-      if (error) throw new Error(`Ses yüklenemedi: ${error.message}`);
-    }
+    await uploadToR2(`${VOICE_BUCKET}/${voiceAudioPath(key)}`, mp3, 'audio/mpeg', 'public, max-age=31536000, immutable');
     made++;
     await sleep(REQUEST_GAP_MS);
   }
   const manifestVoice = resolvedProfile === PITCH_VOICE_PROFILE ? LEGACY_EMEL_VOICE : LESSON_VOICE;
   const manifestJson = JSON.stringify({ voice: manifestVoice, profile: resolvedProfile, keys: lines.map(voiceKey) });
-  if (useR2) {
-    await uploadToR2(`${VOICE_BUCKET}/${voiceManifestPath(topicId)}`, manifestJson, 'application/json', 'public, max-age=60');
-  } else {
-    const { error } = await supabase.storage
-      .from(VOICE_BUCKET)
-      .upload(voiceManifestPath(topicId), manifestJson, { contentType: 'application/json', cacheControl: '60', upsert: true });
-    if (error) throw new Error(`Ses listesi yazılamadı: ${error.message}`);
-  }
+  await uploadToR2(`${VOICE_BUCKET}/${voiceManifestPath(topicId)}`, manifestJson, 'application/json', 'public, max-age=60');
   return { lines: lines.length, made, done: true, profile: resolvedProfile };
 }

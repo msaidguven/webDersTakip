@@ -9,7 +9,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Info,
   ListVideo,
   Loader2,
   Maximize2,
@@ -24,7 +23,9 @@ import {
   VolumeX,
   Mic,
   CheckCircle2,
+  Sparkles,
 } from 'lucide-react';
+import { playSceneTransitionSfx } from '../sfx';
 import { buildTimelineSpans, clamp01, easeOutCubic, findActiveSpan, formatTime, pickSubtitleSentence } from '../timeline';
 import type {
   PreviewLessonProject,
@@ -43,6 +44,9 @@ interface VideoPreviewPlayerProps {
   inlineMode?: boolean;
   autoPlay?: boolean;
   defaultVoice?: string;
+  defaultTtsRate?: string;
+  enableTransitionSfx?: boolean;
+  aspectRatio?: '16:9' | '9:16';
   onClose?: () => void;
 }
 
@@ -52,6 +56,82 @@ interface SceneAudioEntry {
   fromCache: boolean;
   voice: string;
   wordTimings?: PreviewWordTiming[];
+}
+
+const R2_TTS_PREFIX = 'video-preview-tts';
+const R2_PUBLIC_BASE_URL = (process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL || '')
+  .trim()
+  .replace(/\/+$/, '');
+
+interface R2PreviewTtsResult {
+  audioUrl: string;
+  durationSec: number;
+  wordTimings: PreviewWordTiming[];
+}
+
+async function computePreviewTtsHash(params: {
+  voice: string;
+  rate: string;
+  text: string;
+  segments?: PreviewNarrationSegment[];
+}): Promise<string> {
+  const validSegments = Array.isArray(params.segments)
+    ? params.segments.filter((s) => typeof s?.text === 'string' && s.text.trim().length > 0)
+    : [];
+  const normalizedSegments = validSegments.map((s) => ({
+    text: s.text.trim(),
+    pauseAfterSec: Number(s.pauseAfterSec || 0),
+  }));
+  const payload = JSON.stringify({
+    v: 1,
+    voice: params.voice,
+    rate: params.rate,
+    text: normalizedSegments.length > 0 ? '' : params.text.trim(),
+    segments: normalizedSegments,
+  });
+  const encoded = new TextEncoder().encode(payload);
+  const digest = await crypto.subtle.digest('SHA-256', encoded);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 24);
+}
+
+/**
+ * Checks Cloudflare R2 directly for cached preview TTS metadata + MP3 so
+ * repeat video views consume 0.0 Cloud Run CPU. Returns null on cache miss.
+ */
+async function tryLoadPreviewTtsFromR2(params: {
+  voice: string;
+  rate: string;
+  text: string;
+  segments?: PreviewNarrationSegment[];
+}): Promise<R2PreviewTtsResult | null> {
+  if (!R2_PUBLIC_BASE_URL || typeof crypto === 'undefined' || !crypto.subtle) {
+    return null;
+  }
+  try {
+    const hash = await computePreviewTtsHash(params);
+    const metaUrl = `${R2_PUBLIC_BASE_URL}/${R2_TTS_PREFIX}/${hash}.json`;
+    const res = await fetch(metaUrl, { method: 'GET', cache: 'force-cache' });
+    if (!res.ok) return null;
+    const meta = (await res.json()) as {
+      durationSec?: unknown;
+      wordTimings?: unknown;
+    };
+    if (typeof meta.durationSec !== 'number' || meta.durationSec <= 0) {
+      return null;
+    }
+    return {
+      audioUrl: `${R2_PUBLIC_BASE_URL}/${R2_TTS_PREFIX}/${hash}.mp3`,
+      durationSec: meta.durationSec,
+      wordTimings: Array.isArray(meta.wordTimings)
+        ? (meta.wordTimings as PreviewWordTiming[])
+        : [],
+    };
+  } catch {
+    return null;
+  }
 }
 
 function getTransitionStyle(transition: SceneTransitionType, sceneTime: number): React.CSSProperties {
@@ -96,8 +176,13 @@ export function VideoPreviewPlayer({
   inlineMode = false,
   autoPlay = false,
   defaultVoice,
+  defaultTtsRate = '-12%',
+  enableTransitionSfx,
+  aspectRatio = '16:9',
   onClose,
 }: VideoPreviewPlayerProps) {
+  const isVertical = aspectRatio === '9:16';
+  const [sfxEnabled, setSfxEnabled] = useState<boolean>(enableTransitionSfx ?? isVertical);
   const [audioMap, setAudioMap] = useState<Record<string, SceneAudioEntry>>({});
   const [audioLoadingIds, setAudioLoadingIds] = useState<Record<string, boolean>>({});
   const [audioErrors, setAudioErrors] = useState<Record<string, string>>({});
@@ -110,10 +195,11 @@ export function VideoPreviewPlayer({
 
   const [volume, setVolume] = useState(0.9);
   const [isMuted, setIsMuted] = useState(false);
+  const [selectedChapterId, setSelectedChapterId] = useState<string>('all');
 
   // Use real synthesized audio durations whenever available so narration is never cut off
   // and no dead silence stalls the transition between scenes.
-  const effectiveScenes = useMemo(
+  const effectiveAllScenes = useMemo(
     () =>
       project.scenes.map((scene) => {
         const audio = audioMap[scene.id];
@@ -124,6 +210,43 @@ export function VideoPreviewPlayer({
         };
       }),
     [project.scenes, audioMap]
+  );
+
+  const resolvedChapters = useMemo(() => {
+    const raw = project.chapters;
+    if (!raw || raw.length === 0) return [];
+    const byId = new Map(effectiveAllScenes.map((sc) => [sc.id, sc]));
+    return raw
+      .map((ch) => {
+        const scenes = ch.sceneIds
+          .map((id) => byId.get(id))
+          .filter((sc): sc is NonNullable<typeof sc> => Boolean(sc));
+        const durationSec = scenes.reduce((sum, sc) => sum + sc.durationSec, 0);
+        return {
+          ...ch,
+          scenes,
+          durationSec,
+        };
+      })
+      .filter((ch) => ch.scenes.length > 0);
+  }, [project.chapters, effectiveAllScenes]);
+
+  const activeChapter = useMemo(
+    () =>
+      selectedChapterId === 'all'
+        ? null
+        : resolvedChapters.find((ch) => ch.id === selectedChapterId) ?? null,
+    [resolvedChapters, selectedChapterId]
+  );
+
+  const effectiveScenes = useMemo(
+    () => (activeChapter ? activeChapter.scenes : effectiveAllScenes),
+    [activeChapter, effectiveAllScenes]
+  );
+
+  const allDurationSec = useMemo(
+    () => effectiveAllScenes.reduce((sum, sc) => sum + sc.durationSec, 0),
+    [effectiveAllScenes]
   );
 
   const { spans, totalDurationSec } = useMemo(
@@ -140,9 +263,11 @@ export function VideoPreviewPlayer({
   const [isPlaying, setIsPlaying] = useState(Boolean(autoPlay));
   const [playbackRate, setPlaybackRate] = useState<(typeof SPEED_OPTIONS)[number]>(1);
   const [showSubtitles, setShowSubtitles] = useState(defaultShowSubtitles);
-  const [showSceneInfo, setShowSceneInfo] = useState(false);
   const [showInlineScenes, setShowInlineScenes] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isPseudoFullscreen, setIsPseudoFullscreen] = useState(false);
+  const [isLandscapeRotated, setIsLandscapeRotated] = useState(false);
+  const orientationLockedRef = useRef(false);
 
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const stageWrapperRef = useRef<HTMLDivElement | null>(null);
@@ -196,6 +321,18 @@ export function VideoPreviewPlayer({
 
     setIsTestingVoice(true);
     try {
+      const sampleRate = selectedVoice.includes(':') ? '0%' : '-2%';
+      const r2Hit = await tryLoadPreviewTtsFromR2({
+        voice: selectedVoice,
+        rate: sampleRate,
+        text: VOICE_SAMPLE_TEXT,
+      });
+      if (r2Hit) {
+        voiceSampleCacheRef.current[selectedVoice] = r2Hit.audioUrl;
+        playUrl(r2Hit.audioUrl);
+        return;
+      }
+
       const res = await fetch('/api/video-preview/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -243,6 +380,16 @@ export function VideoPreviewPlayer({
   );
 
   const activeAudio = audioMap[active.span.scene.id];
+  const prevSceneIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const currentSceneId = active.span.scene.id;
+    const prevSceneId = prevSceneIdRef.current;
+    prevSceneIdRef.current = currentSceneId;
+    if (prevSceneId && prevSceneId !== currentSceneId && isPlaying && sfxEnabled && !isMuted && volume > 0) {
+      playSceneTransitionSfx(active.span.scene.transition, volume);
+    }
+  }, [active.span.scene.id, active.span.scene.transition, isPlaying, sfxEnabled, isMuted, volume]);
   const nextSceneSpan = spans[active.span.index + 1];
   const nextAudio = nextSceneSpan ? audioMap[nextSceneSpan.scene.id] : undefined;
   useEffect(() => {
@@ -412,6 +559,12 @@ export function VideoPreviewPlayer({
     [spans, seekTo]
   );
 
+  const selectChapter = useCallback((chapterId: string) => {
+    setSelectedChapterId(chapterId);
+    setCurrentTime(0);
+    lastFrameTsRef.current = null;
+  }, []);
+
   const synthesizeScene = useCallback(
     async (sceneId: string, text: string, segments?: PreviewNarrationSegment[]) => {
       setAudioLoadingIds((prev) => ({ ...prev, [sceneId]: true }));
@@ -422,6 +575,30 @@ export function VideoPreviewPlayer({
       });
 
       try {
+        const ttsRate = defaultTtsRate;
+        const r2Hit = await tryLoadPreviewTtsFromR2({
+          voice: selectedVoice,
+          rate: ttsRate,
+          text,
+          segments,
+        });
+        if (r2Hit) {
+          setAudioMap((prev) => {
+            if (prev[sceneId]?.url.startsWith('blob:')) URL.revokeObjectURL(prev[sceneId].url);
+            return {
+              ...prev,
+              [sceneId]: {
+                url: r2Hit.audioUrl,
+                durationSec: r2Hit.durationSec,
+                fromCache: true,
+                voice: selectedVoice,
+                wordTimings: r2Hit.wordTimings,
+              },
+            };
+          });
+          return;
+        }
+
         const res = await fetch('/api/video-preview/tts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -430,7 +607,7 @@ export function VideoPreviewPlayer({
             text,
             segments,
             voice: selectedVoice,
-            rate: '-12%',
+            rate: ttsRate,
           }),
         });
         const data = (await res.json()) as {
@@ -481,7 +658,7 @@ export function VideoPreviewPlayer({
         setAudioLoadingIds((prev) => ({ ...prev, [sceneId]: false }));
       }
     },
-    [selectedVoice]
+    [defaultTtsRate, selectedVoice]
   );
 
   const synthesizeAllScenes = useCallback(async () => {
@@ -511,28 +688,161 @@ export function VideoPreviewPlayer({
     }
   }, [studentMode, active.span.index, active.span.scene, spans, selectedVoice, synthesizeScene]);
 
-  const toggleFullscreen = useCallback(async () => {
-    const el = stageContainerRef.current;
-    if (!el) return;
+  const checkMobilePortrait = useCallback(() => {
+    if (typeof window === 'undefined') return false;
+    const isPortrait = window.innerHeight > window.innerWidth;
+    const isTouchOrSmall =
+      window.matchMedia?.('(pointer: coarse)').matches ||
+      Math.min(window.innerWidth, window.innerHeight) <= 900;
+    return isPortrait && isTouchOrSmall;
+  }, []);
+
+  const unlockOrientation = useCallback(() => {
+    if (!orientationLockedRef.current) return;
+    orientationLockedRef.current = false;
     try {
-      if (!document.fullscreenElement) {
-        await el.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
+      const orientation = screen.orientation as ScreenOrientation & {
+        unlock?: () => void;
+      };
+      orientation?.unlock?.();
     } catch {
       // ignore
     }
   }, []);
 
+  const exitPseudoFullscreen = useCallback(() => {
+    setIsPseudoFullscreen(false);
+    setIsLandscapeRotated(false);
+    setIsFullscreen(false);
+    unlockOrientation();
+  }, [unlockOrientation]);
+
+  const toggleFullscreen = useCallback(async () => {
+    const el = stageContainerRef.current as
+      | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void })
+      | null;
+    if (!el) return;
+
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const fsElement = doc.fullscreenElement || doc.webkitFullscreenElement;
+
+    if (fsElement || isPseudoFullscreen) {
+      try {
+        if (fsElement) {
+          if (doc.exitFullscreen) {
+            await doc.exitFullscreen();
+          } else if (doc.webkitExitFullscreen) {
+            await doc.webkitExitFullscreen();
+          }
+        }
+      } catch {
+        // ignore
+      } finally {
+        exitPseudoFullscreen();
+      }
+      return;
+    }
+
+    let enteredNativeFs = false;
+    try {
+      if (el.requestFullscreen) {
+        await el.requestFullscreen();
+        enteredNativeFs = true;
+      } else if (el.webkitRequestFullscreen) {
+        await el.webkitRequestFullscreen();
+        enteredNativeFs = true;
+      }
+    } catch {
+      enteredNativeFs = false;
+    }
+
+    let lockedLandscape = false;
+    if (enteredNativeFs) {
+      try {
+        const orientation = screen.orientation as ScreenOrientation & {
+          lock?: (type: 'landscape' | 'portrait' | 'any' | 'natural') => Promise<void>;
+        };
+        if (typeof orientation?.lock === 'function') {
+          await orientation.lock('landscape');
+          lockedLandscape = true;
+          orientationLockedRef.current = true;
+        }
+      } catch {
+        lockedLandscape = false;
+      }
+    }
+
+    if (enteredNativeFs) {
+      setIsFullscreen(true);
+      setIsPseudoFullscreen(false);
+      setIsLandscapeRotated(!lockedLandscape && checkMobilePortrait());
+    } else {
+      // Fallback for iOS Safari / browsers without Element Fullscreen API
+      setIsPseudoFullscreen(true);
+      setIsFullscreen(true);
+      setIsLandscapeRotated(checkMobilePortrait());
+    }
+  }, [checkMobilePortrait, exitPseudoFullscreen, isPseudoFullscreen]);
+
   useEffect(() => {
     const onFsChange = () => {
-      const fs = document.fullscreenElement === stageContainerRef.current;
-      setIsFullscreen(fs);
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      const fs = (doc.fullscreenElement || doc.webkitFullscreenElement) === stageContainerRef.current;
+      if (fs) {
+        setIsFullscreen(true);
+        setIsPseudoFullscreen(false);
+        if (!orientationLockedRef.current) {
+          setIsLandscapeRotated(checkMobilePortrait());
+        }
+      } else {
+        setIsFullscreen(false);
+        setIsPseudoFullscreen(false);
+        setIsLandscapeRotated(false);
+        unlockOrientation();
+      }
     };
     document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
+  }, [checkMobilePortrait, unlockOrientation]);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onResizeOrRotate = () => {
+      if (orientationLockedRef.current) {
+        setIsLandscapeRotated(false);
+        return;
+      }
+      setIsLandscapeRotated(checkMobilePortrait());
+    };
+    window.addEventListener('resize', onResizeOrRotate);
+    window.addEventListener('orientationchange', onResizeOrRotate);
+    return () => {
+      window.removeEventListener('resize', onResizeOrRotate);
+      window.removeEventListener('orientationchange', onResizeOrRotate);
+    };
+  }, [isFullscreen, checkMobilePortrait]);
+
+  useEffect(() => {
+    if (!isPseudoFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isPseudoFullscreen]);
+
+  useEffect(() => {
+    return () => {
+      unlockOrientation();
+    };
+  }, [unlockOrientation]);
 
   const handlePlayerKeyDown = useCallback(
     (e: KeyboardEvent | React.KeyboardEvent) => {
@@ -561,11 +871,16 @@ export function VideoPreviewPlayer({
         jumpToScene(active.span.index - 1);
       } else if (e.key.toLowerCase() === 'f') {
         toggleFullscreen();
-      } else if (e.key === 'Escape' && onClose && !document.fullscreenElement) {
-        onClose();
+      } else if (e.key === 'Escape') {
+        if (isPseudoFullscreen) {
+          e.preventDefault();
+          exitPseudoFullscreen();
+        } else if (onClose && !document.fullscreenElement) {
+          onClose();
+        }
       }
     },
-    [active.span.index, currentTime, jumpToScene, onClose, seekTo, toggleFullscreen, togglePlay]
+    [active.span.index, currentTime, exitPseudoFullscreen, isPseudoFullscreen, jumpToScene, onClose, seekTo, toggleFullscreen, togglePlay]
   );
 
   useEffect(() => {
@@ -599,7 +914,9 @@ export function VideoPreviewPlayer({
         }`}
       >
         <div
-          className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg border border-white/10"
+          className={`relative shrink-0 overflow-hidden rounded-lg border border-white/10 ${
+            isVertical ? 'aspect-[9/16] w-12' : 'aspect-video w-24'
+          }`}
           style={{ background: sp.scene.backgroundGradient }}
         >
           {ThumbComponent && (
@@ -733,6 +1050,67 @@ export function VideoPreviewPlayer({
       >
         {/* Left: Player Stage + Controls */}
         <section className="flex flex-col gap-3">
+          {resolvedChapters.length > 0 && (
+            <div
+              role="tablist"
+              aria-label="Video bölümleri"
+              className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/80 p-1.5 [scrollbar-width:thin]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selectedChapterId === 'all'}
+                onClick={() => selectChapter('all')}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                  selectedChapterId === 'all'
+                    ? 'bg-sky-500 text-slate-950 shadow-sm'
+                    : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                }`}
+              >
+                <span>Tümü</span>
+                <span
+                  className={`rounded px-1 text-[10px] font-bold tabular-nums ${
+                    selectedChapterId === 'all'
+                      ? 'bg-slate-950/20 text-slate-950'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {formatTime(allDurationSec)}
+                </span>
+              </button>
+              {resolvedChapters.map((ch, idx) => {
+                const isSelected = selectedChapterId === ch.id;
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    title={ch.subtitle ?? ch.title}
+                    onClick={() => selectChapter(ch.id)}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                      isSelected
+                        ? 'bg-sky-500 text-slate-950 shadow-sm'
+                        : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                    }`}
+                  >
+                    <span className="max-w-[190px] truncate">
+                      {idx + 1}. {ch.title}
+                    </span>
+                    <span
+                      className={`rounded px-1 text-[10px] font-bold tabular-nums ${
+                        isSelected
+                          ? 'bg-slate-950/20 text-slate-950'
+                          : 'bg-slate-800 text-slate-400'
+                      }`}
+                    >
+                      {formatTime(ch.durationSec)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {!studentMode && voiceTestError && (
             <div className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
               <AlertCircle className="h-4 w-4 shrink-0" />
@@ -765,32 +1143,59 @@ export function VideoPreviewPlayer({
             ref={stageContainerRef}
             className={`relative flex flex-col overflow-hidden shadow-2xl ${
               isFullscreen
-                ? 'h-full w-full rounded-none border-0 bg-black'
+                ? isLandscapeRotated
+                  ? 'fixed left-1/2 top-1/2 z-[9999] rounded-none border-0 bg-black'
+                  : isPseudoFullscreen
+                    ? 'fixed inset-0 z-[9999] h-full w-full rounded-none border-0 bg-black'
+                    : 'h-full w-full rounded-none border-0 bg-black'
                 : 'w-full rounded-2xl border border-slate-800 bg-slate-950'
             }`}
+            style={
+              isFullscreen && isLandscapeRotated
+                ? {
+                    width: '100dvh',
+                    height: '100dvw',
+                    transform: 'translate(-50%, -50%) rotate(90deg)',
+                    transformOrigin: 'center center',
+                  }
+                : undefined
+            }
           >
-            {/* 16:9 Stage */}
+            {/* 16:9 or 9:16 Stage */}
             <div
               ref={stageWrapperRef}
               className={
                 isFullscreen
                   ? 'flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden bg-black'
-                  : 'w-full'
+                  : isVertical
+                    ? 'flex w-full items-center justify-center bg-slate-950/90 py-4'
+                    : 'w-full'
               }
               style={isFullscreen ? { containerType: 'size' } : undefined}
             >
               <div
                 onClick={togglePlay}
-                className={`relative aspect-video cursor-pointer overflow-hidden transition-[background] duration-700 ${
-                  isFullscreen ? '' : 'w-full'
+                className={`relative cursor-pointer overflow-hidden transition-[background] duration-700 ${
+                  isVertical
+                    ? isFullscreen
+                      ? 'aspect-[9/16] rounded-none'
+                      : 'aspect-[9/16] w-full max-w-[360px] rounded-[28px] border border-white/15 shadow-2xl sm:max-w-[380px]'
+                    : isFullscreen
+                      ? 'aspect-video'
+                      : 'aspect-video w-full'
                 }`}
                 style={{
                   background: active.span.scene.backgroundGradient,
                   ...(isFullscreen
-                    ? {
-                        width: 'min(100cqw, calc(100cqh * 16 / 9))',
-                        height: 'min(100cqh, calc(100cqw * 9 / 16))',
-                      }
+                    ? isVertical
+                      ? {
+                          width: 'min(100cqw, calc(100cqh * 9 / 16))',
+                          height: 'min(100cqh, calc(100cqw * 16 / 9))',
+                        }
+                      : {
+                          width: 'min(100cqw, calc(100cqh * 16 / 9))',
+                          height: 'min(100cqh, calc(100cqw * 9 / 16))',
+                        }
                     : undefined),
                 }}
               >
@@ -873,7 +1278,11 @@ export function VideoPreviewPlayer({
             {/* Player Controls — hem normal hem tam ekranda sahnenin altında ayrı bölüm, videoyu kapatmaz */}
             <div
               className={`shrink-0 border-t border-slate-800/90 bg-slate-950 ${
-                inlineMode && !isFullscreen ? 'px-2.5 py-2.5 sm:px-3' : 'px-4 py-2.5'
+                isFullscreen
+                  ? 'px-3 py-1.5 sm:px-4 sm:py-2.5'
+                  : inlineMode
+                    ? 'px-2.5 py-2.5 sm:px-3'
+                    : 'px-4 py-2.5'
               }`}
             >
               {/* Timeline Scrubber with Scene Markers */}
@@ -914,7 +1323,7 @@ export function VideoPreviewPlayer({
               </div>
 
               {/* Control buttons row */}
-              <div className={`flex items-center justify-between gap-1.5 ${inlineMode && !isFullscreen ? 'flex-nowrap overflow-x-auto' : 'flex-wrap gap-2'}`}>
+              <div className={`flex items-center justify-between gap-1.5 ${isFullscreen ? 'flex-nowrap overflow-x-auto sm:flex-wrap sm:gap-2' : inlineMode ? 'flex-nowrap overflow-x-auto' : 'flex-wrap gap-2'}`}>
                 <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
@@ -1043,6 +1452,22 @@ export function VideoPreviewPlayer({
 
                   <button
                     type="button"
+                    onClick={() => setSfxEnabled((v) => !v)}
+                    className={`inline-flex items-center justify-center rounded-lg border transition ${
+                      inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'
+                    } ${
+                      sfxEnabled
+                        ? 'border-amber-400/60 bg-amber-500/15 text-amber-300'
+                        : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-white'
+                    }`}
+                    title={sfxEnabled ? 'Geçiş seslerini kapat' : 'Geçiş seslerini aç'}
+                    aria-label={sfxEnabled ? 'Geçiş seslerini kapat' : 'Geçiş seslerini aç'}
+                  >
+                    <Sparkles className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => setShowSubtitles((s) => !s)}
                     className={`inline-flex items-center justify-center rounded-lg border transition ${
                       inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'
@@ -1054,21 +1479,6 @@ export function VideoPreviewPlayer({
                     title="Anlatım altyazısını göster/gizle"
                   >
                     <Captions className="h-4 w-4" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowSceneInfo((s) => !s)}
-                    className={`inline-flex items-center justify-center rounded-lg border transition ${
-                      inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'
-                    } ${
-                      showSceneInfo
-                        ? 'border-violet-500/50 bg-violet-500/15 text-violet-300'
-                        : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-white'
-                    }`}
-                    title="Sahne pedagoji bilgisini göster/gizle"
-                  >
-                    <Info className="h-4 w-4" />
                   </button>
 
                   <button
@@ -1085,19 +1495,6 @@ export function VideoPreviewPlayer({
               </div>
             </div>
           </div>
-
-          {showSceneInfo && (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 text-sm">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-bold text-white">{active.span.scene.title}</h2>
-                <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs text-sky-300">
-                  Kazanım: {active.span.scene.curriculumOutcome}
-                </span>
-              </div>
-              <p className="mb-2 text-slate-300">{active.span.scene.learningObjective}</p>
-              <p className="text-xs text-slate-400">{active.span.scene.visualDescription}</p>
-            </div>
-          )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-900/95 px-3 py-2 text-xs">
             <button

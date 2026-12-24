@@ -40,23 +40,15 @@ const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 // önbelleği), aynı hash'in en yeni dosyası kullanılır; süre addan okunduğu için manifest gerekmez.
 const fileStem = (hash: string, durationMs: number) => `${hash}-d${durationMs}-${Date.now().toString(36)}`;
 
-async function findCachedAudio(supabase: Supabase, hash: string): Promise<{ path: string; duration: number } | null> {
+async function findCachedAudio(_supabase: Supabase, hash: string): Promise<{ path: string; duration: number } | null> {
   const probe = narrationAudioPath(hash);
   const dir = probe.slice(0, probe.lastIndexOf('/'));
   const re = new RegExp(`^${hash}-d(\\d+)-[a-z0-9]+\\.mp3$`);
-  if (isR2Configured()) {
-    const keys = await listR2Prefix(`${NARRATION_BUCKET}/${dir}/${hash}`);
-    for (const key of keys.sort().reverse()) {
-      const name = key.slice(key.lastIndexOf('/') + 1);
-      const m = name.match(re);
-      if (m) return { path: `${dir}/${name}`, duration: Number(m[1]) / 1000 };
-    }
-    return null;
-  }
-  const { data } = await supabase.storage.from(NARRATION_BUCKET).list(dir, { search: hash, sortBy: { column: 'created_at', order: 'desc' } });
-  for (const f of data ?? []) {
-    const m = f.name.match(re);
-    if (m) return { path: `${dir}/${f.name}`, duration: Number(m[1]) / 1000 };
+  const keys = await listR2Prefix(`${NARRATION_BUCKET}/${dir}/${hash}`);
+  for (const key of keys.sort().reverse()) {
+    const name = key.slice(key.lastIndexOf('/') + 1);
+    const m = name.match(re);
+    if (m) return { path: `${dir}/${name}`, duration: Number(m[1]) / 1000 };
   }
   return null;
 }
@@ -64,17 +56,11 @@ async function findCachedAudio(supabase: Supabase, hash: string): Promise<{ path
 // Önceki manifestteki sesler (ekran kimliği → ses). Dosyalar hiç silinmez/üzerine yazılmaz, bu yüzden
 // manifestte olan ses Storage'da vardır — tek tek listelemeye gerek yok (2026-10-03: her ekran için
 // ayrı list çağrısı, worker'ın saatte ~100-150 boşa Storage isteği üretmesine yol açıyordu).
-async function loadPreviousAudio(supabase: Supabase, topicId: number): Promise<Map<string, { path: string; duration: number }>> {
+async function loadPreviousAudio(_supabase: Supabase, topicId: number): Promise<Map<string, { path: string; duration: number }>> {
   const map = new Map<string, { path: string; duration: number }>();
-  let rawText: string | null = null;
-  if (isR2Configured()) {
-    const buf = await downloadFromR2(`${NARRATION_BUCKET}/${narrationManifestPath(topicId)}`);
-    if (buf) rawText = buf.toString('utf8');
-  } else {
-    const { data } = await supabase.storage.from(NARRATION_BUCKET).download(narrationManifestPath(topicId));
-    if (data) rawText = await data.text();
-  }
-  if (!rawText) return map;
+  const buf = await downloadFromR2(`${NARRATION_BUCKET}/${narrationManifestPath(topicId)}`);
+  if (!buf) return map;
+  const rawText = buf.toString('utf8');
   try {
     const prev = JSON.parse(rawText) as NarrationManifest;
     for (const sec of prev.sections) for (const sc of sec.screens) map.set(sc.id, sc.audio);
@@ -107,6 +93,9 @@ export async function generateTopicNarration(
   engine: NarrationEngine,
   opts: Options = {},
 ): Promise<GenerateNarrationResult> {
+  if (!isR2Configured()) {
+    throw new Error('Cloudflare R2 yapılandırması eksik; Supabase Storage fallback devre dışı.');
+  }
   const { title, sections: source } = await loadNarrationSource(supabase, topicId);
   const { data: sourceHash, error: hashErr } = await supabase.rpc('topic_narration_source_hash', { p_topic_id: topicId });
   if (hashErr || typeof sourceHash !== 'string') throw new Error(`Kaynak özeti alınamadı: ${hashErr?.message ?? 'boş'}`);
@@ -137,14 +126,7 @@ export async function generateTopicNarration(
         const { mp3, duration } = await engine.synthesize(sc.speech);
         const durationMs = Math.round(duration * 1000);
         const path = narrationAudioPath(fileStem(hash, durationMs));
-        if (isR2Configured()) {
-          await uploadToR2(`${NARRATION_BUCKET}/${path}`, mp3, 'audio/mpeg', 'public, max-age=31536000, immutable');
-        } else {
-          const { error: upErr } = await supabase.storage
-            .from(NARRATION_BUCKET)
-            .upload(path, mp3, { contentType: 'audio/mpeg', cacheControl: '31536000', upsert: false });
-          if (upErr) throw new Error(`Ses yüklenemedi: ${upErr.message}`);
-        }
+        await uploadToR2(`${NARRATION_BUCKET}/${path}`, mp3, 'audio/mpeg', 'public, max-age=31536000, immutable');
         audio = { path, duration: durationMs / 1000 };
         made++;
         opts.onScreen?.({ duration: audio.duration, speech: sc.speech });
@@ -171,14 +153,7 @@ export async function generateTopicNarration(
     sections,
   };
   const manifestJson = JSON.stringify(manifest);
-  if (isR2Configured()) {
-    await uploadToR2(`${NARRATION_BUCKET}/${narrationManifestPath(topicId)}`, manifestJson, 'application/json', 'public, max-age=60');
-  } else {
-    const { error: mErr } = await supabase.storage
-      .from(NARRATION_BUCKET)
-      .upload(narrationManifestPath(topicId), manifestJson, { contentType: 'application/json', cacheControl: '60', upsert: true });
-    if (mErr) throw new Error(`Manifest yazılamadı: ${mErr.message}`);
-  }
+  await uploadToR2(`${NARRATION_BUCKET}/${narrationManifestPath(topicId)}`, manifestJson, 'application/json', 'public, max-age=60');
 
   const screenCount = sections.reduce((n, s) => n + s.screens.length, 0);
   const durationSeconds = Math.round(sections.reduce((n, s) => n + s.screens.reduce((m, sc) => m + sc.audio.duration, 0), 0) * 100) / 100;

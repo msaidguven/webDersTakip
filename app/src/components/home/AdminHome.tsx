@@ -12,6 +12,10 @@ import { AdminYaziliUsage } from './AdminYaziliUsage';
 import { AdminDownloadStats } from './AdminDownloadStats';
 import { AdminContentUsage } from './AdminContentUsage';
 import { AdminInteractiveLessons } from './AdminInteractiveLessons';
+import { GradeSelectSection, ThisWeekByGradeSection } from './GradeSelectPanel';
+import type { Grade } from '@/app/src/models/homeTypes';
+import type { HomeGradeSection } from '@/app/src/lib/homeStats';
+import type { ThisWeekTopicItem } from '@/app/src/lib/homeHighlights';
 
 export type HomePreview = 'student' | 'teacher';
 
@@ -158,7 +162,20 @@ function AlertsSection() {
   );
 }
 
-export function AdminHome({ firstName, onPreview }: { firstName: string | null; onPreview: (view: HomePreview) => void }) {
+export function AdminHome({
+  firstName,
+  onPreview,
+  grades,
+  gradeSections,
+  thisWeek,
+}: {
+  firstName: string | null;
+  onPreview: (view: HomePreview) => void;
+  grades: Grade[];
+  gradeSections: Record<string, HomeGradeSection>;
+  thisWeek: { week: number; byGradeId: Record<string, ThisWeekTopicItem[]> };
+}) {
+  const hasThisWeek = grades.some((g) => (thisWeek.byGradeId[g.id] ?? []).length > 0);
   return (
     <section aria-labelledby="admin-baslik" className="flex flex-col gap-6">
       <div className={`flex flex-col gap-5 p-5 sm:p-7 ${card} ${r.hero}`}>
@@ -188,6 +205,17 @@ export function AdminHome({ firstName, onPreview }: { firstName: string | null; 
           </div>
         </div>
       </div>
+
+      {grades.length > 0 && (
+        <div className={`grid grid-cols-1 items-start gap-5 lg:gap-6 ${hasThisWeek ? 'lg:grid-cols-[minmax(0,1fr)_350px]' : ''}`}>
+          <GradeSelectSection grades={grades} gradeSections={gradeSections} />
+          {hasThisWeek && (
+            <aside className="flex flex-col gap-4">
+              <ThisWeekByGradeSection grades={grades} thisWeek={thisWeek} />
+            </aside>
+          )}
+        </div>
+      )}
 
       <AlertsSection />
       <AdminYaziliUsage />
