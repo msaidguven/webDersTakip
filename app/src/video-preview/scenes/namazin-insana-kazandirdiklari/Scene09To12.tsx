@@ -36,7 +36,7 @@ export function Scene09TransitionToSocial(props: PreviewSceneProps) {
               <g key={dx} opacity={dx === 0 ? 1 : lerp(0.18, 1, pullBackT)}>
                 <PersonFigure
                   x={552 + dx}
-                  y={316 + Math.sin(sceneTime * 1.2 + idx) * 2}
+                  y={Number((316 + Math.sin(sceneTime * 1.2 + idx) * 2).toFixed(2))}
                   scale={idx % 2 === 0 ? 0.96 : 0.9}
                   shirtColor={colors[idx]}
                   expression="calm"
@@ -103,7 +103,7 @@ export function Scene10UnityAndEquality(props: PreviewSceneProps) {
               <PersonFigure
                 key={idx}
                 x={p.dx}
-                y={220 + Math.sin(sceneTime + idx * 0.4) * 1.5}
+                y={Number((220 + Math.sin(sceneTime + idx * 0.4) * 1.5).toFixed(2))}
                 scale={p.scale}
                 shirtColor={p.shirt}
                 hairColor={p.hair}
@@ -171,12 +171,12 @@ export function Scene11CooperationAndAid(props: PreviewSceneProps) {
             scale={0.96}
             shirtColor={i === 1 ? DKAB_COLORS.emerald : DKAB_COLORS.navy}
             expression="happy"
-            armRaise={0.28 + Math.sin(sceneTime * 2 + i) * 0.1}
+            armRaise={Number((0.28 + Math.sin(sceneTime * 2 + i) * 0.1).toFixed(2))}
           />
         ))}
 
         {/* Moving aid box carried smoothly along the chain */}
-        <g transform={`translate(${boxX - 88}, ${246 - Math.sin(moveT * Math.PI) * 18})`}>
+        <g transform={`translate(${boxX - 88}, ${Number((246 - Math.sin(moveT * Math.PI) * 18).toFixed(2))})`}>
           <rect x="-34" y="-22" width="68" height="46" rx="8" fill={DKAB_COLORS.gold} stroke="#92400E" strokeWidth="2.5" />
           <line x1="-34" y1="0" x2="34" y2="0" stroke="#FEF3C7" strokeWidth="5" />
           <line x1="0" y1="-22" x2="0" y2="24" stroke="#FEF3C7" strokeWidth="5" />
@@ -204,7 +204,7 @@ export function Scene11CooperationAndAid(props: PreviewSceneProps) {
 export function Scene12MosqueEducation(props: PreviewSceneProps) {
   const { sceneTime, thumbnail } = props;
   const childrenReached = hasReachedCue(props, 'Çocuklar', 0.45);
-  const pulse = Math.sin(sceneTime * 2) * 2;
+  const pulse = Number((Math.sin(sceneTime * 2) * 2).toFixed(2));
 
   return (
     <svg viewBox="0 0 1280 720" className="h-full w-full select-none" aria-label="Camilerde Eğitim ve Bilgilenme">

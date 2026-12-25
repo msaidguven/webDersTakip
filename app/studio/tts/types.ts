@@ -52,6 +52,8 @@ export interface SsmlBuildOptions {
   rate?: string;
   /** Örn: '0%', '-1%', '+2%' */
   pitch?: string;
+  /** İsteğe bağlı Azure <mstts:express-as style="..."> duygu stili (örn. 'excited', 'cheerful') */
+  style?: string;
   leadingSilenceMs?: number;
   tailingSilenceMs?: number;
   /** Vurgulanacak önemli kavramlar (<emphasis>) */
@@ -149,6 +151,7 @@ export interface TtsSynthesisRequest {
   voice?: AzureTurkishVoiceId;
   rate?: string;
   pitch?: string;
+  style?: string;
   format?: TtsAudioFormat;
   fps?: number;
   emphasisWords?: string[];

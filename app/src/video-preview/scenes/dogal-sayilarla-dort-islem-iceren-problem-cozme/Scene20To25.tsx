@@ -17,7 +17,7 @@ export function Scene20SifirlariSonaSakla(props: PreviewSceneProps) {
   const { thumbnail } = props;
   const showFirst = thumbnail || hasReachedCue(props, 'iki bin dört yüz', 0.42);
   const showSecond = thumbnail || hasReachedCue(props, 'altmış çarpı otuz', 0.62);
-  const showSecondAns = thumbnail || hasReachedCue(props, 'Bin sekiz yüz', 0.84);
+  const showSecondAns = thumbnail || hasReachedCue(props, 'Bin sekiz yüz', 0.94);
   const zeroLift = thumbnail ? 0 : easeOutCubic(cueProgress(props, 'iki sıfırı', 0.25, 0.45, 1.0));
   const shelfY = lerp(240, 200, zeroLift);
 
@@ -198,9 +198,9 @@ export function Scene24KendiniSina(props: PreviewSceneProps) {
   const { thumbnail } = props;
   const q2 = hasReachedCue(props, 'İkinci soru', 0.36);
   const q3 = thumbnail || hasReachedCue(props, 'Üçüncü soru', 0.68);
-  const a1 = hasReachedCue(props, 'Üç yüz', 0.25);
-  const a2 = hasReachedCue(props, 'Yedi', 0.57);
-  const a3 = thumbnail || hasReachedCue(props, 'Üç saat yirmi', 0.88);
+  const a1 = hasReachedCue(props, 'Üç yüz', 0.33);
+  const a2 = hasReachedCue(props, 'Yedi', 0.67);
+  const a3 = thumbnail || hasReachedCue(props, 'Üç saat yirmi', 0.96);
 
   const active = q3
     ? { num: '3 / 3', q: '200 dk = ?', a: '3 sa 20 dk', revealed: a3 }

@@ -222,6 +222,18 @@ export function applyPronunciationRules(params: {
   let working = params.text;
   if (!working) return working;
 
+  // 0. Türkçe tarih kısaltmaları: Azure (özellikle MAI-Voice-2.1) "MÖ" kısaltmasını "mö" diye okuyor.
+  // Ekran/altyazı metnini değiştirmeden yalnızca SSML içinde açık okunuşa çeviriyoruz.
+  working = working
+    .replace(
+      /(?<![\p{L}])(?:M\.Ö\.?|MÖ(?=\s+(?:\d|[IVXLCDM]+\b|birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu|on|yirmi)))/gu,
+      'milattan önce'
+    )
+    .replace(
+      /(?<![\p{L}])(?:M\.S\.?|MS(?=\s+(?:\d|[IVXLCDM]+\b|birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu|on|yirmi)))/gu,
+      'milattan sonra'
+    );
+
   // 1. Sözlükteki terimleri uzunluktan kısaya eşleştir
   for (const key of SORTED_LEXICON_KEYS) {
     const entry = FOREIGN_TERM_LEXICON[key];

@@ -286,7 +286,7 @@ export function Scene07TimeDiscipline(props: PreviewSceneProps) {
         ))}
       </g>
 
-      <text x="640" y="644" textAnchor="middle" fill={DKAB_COLORS.subdued} fontSize="18" fontWeight="700">
+      <text x="640" y="616" textAnchor="middle" fill={DKAB_COLORS.subdued} fontSize="18" fontWeight="700">
         Gün, yalnızca ibadet saatlerinden değil; dengeli ders, dinlenme ve aile zamanından oluşur.
       </text>
     </svg>
@@ -323,7 +323,7 @@ export function Scene08PatienceAndResilience(props: PreviewSceneProps) {
           scale={1.32}
           shirtColor={calmT > 0.4 ? DKAB_COLORS.emerald : DKAB_COLORS.navy}
           expression={calmT > 0.4 ? 'happy' : 'worried'}
-          headTilt={Math.sin(sceneTime * 1.4) * 2}
+          headTilt={Number((Math.sin(sceneTime * 1.4) * 2).toFixed(2))}
         />
 
         {/* Open homework notebook with animated lines filling in */}

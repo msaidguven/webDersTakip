@@ -127,7 +127,7 @@ export function GeScene16HataliModel(props: PreviewSceneProps) {
 /** SAHNE 17A — HIZLI BİLGİ KONTROLÜ · SORU 1 */
 export function GeScene17aSoru1(props: PreviewSceneProps) {
   const { thumbnail } = props;
-  const revealed = hasReachedCue(props, 'Doğru cevap', 0.58);
+  const revealed = hasReachedCue(props, 'Doğru cevap', 0.68);
 
   if (thumbnail) {
     return (

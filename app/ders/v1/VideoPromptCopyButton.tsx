@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Copy, Presentation } from 'lucide-react';
+import { Check, Copy, Presentation } from 'lucide-react';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import { buildNewVideoSessionPrompt } from '@/app/studio/prompts/videoSessionPrompt';
 import { buildNewSlideSessionPrompt } from '@/app/studio/prompts/slideSessionPrompt';
@@ -87,27 +87,44 @@ export default function VideoPromptCopyButton({ data, week, topicId }: {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div
+      role="region"
+      aria-label="Yönetici prompt araçları"
+      className="mb-3 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-[#6c63ff]/20 bg-[#6c63ff]/[0.05] px-3 py-2 backdrop-blur-sm dark:border-[#6c63ff]/30 dark:bg-[#6c63ff]/[0.08]"
+    >
+      <span className="mr-auto hidden text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6c63ff]/80 sm:inline">
+        Admin
+      </span>
       <button
         type="button"
         onClick={() => void copyText(videoPrompt, 'video')}
         disabled={!videoPrompt}
-        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#6c63ff]/25 bg-white px-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-[#6c63ff]/50 hover:text-[#5b52e5] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-900/70 dark:text-slate-200 dark:hover:text-[#a5a0ff]"
       >
-        <Copy className="h-4 w-4" aria-hidden="true" />
-        {copiedKind === 'video' ? 'Kopyalandı' : 'Video promptunu kopyala'}
+        {copiedKind === 'video' ? (
+          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+        ) : (
+          <Copy className="h-3.5 w-3.5 text-[#6c63ff]" aria-hidden="true" />
+        )}
+        <span>{copiedKind === 'video' ? 'Kopyalandı' : 'Video promptunu kopyala'}</span>
       </button>
       <button
         type="button"
         onClick={() => void copyText(slidePrompt, 'slide')}
         disabled={!slidePrompt}
-        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-sm font-semibold text-indigo-700 shadow-sm hover:bg-indigo-100/80 disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#6c63ff]/30 bg-[#6c63ff]/10 px-2.5 text-xs font-semibold text-[#5b52e5] transition hover:bg-[#6c63ff]/15 disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#b4afff] dark:hover:bg-[#6c63ff]/20"
       >
-        <Presentation className="h-4 w-4" aria-hidden="true" />
-        {copiedKind === 'slide' ? 'Slayt promptu kopyalandı' : 'Slayt promptunu kopyala'}
+        {copiedKind === 'slide' ? (
+          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+        ) : (
+          <Presentation className="h-3.5 w-3.5" aria-hidden="true" />
+        )}
+        <span>{copiedKind === 'slide' ? 'Slayt promptu kopyalandı' : 'Slayt promptunu kopyala'}</span>
       </button>
-      <span className="text-xs text-slate-500">~{videoPrompt.length.toLocaleString('tr-TR')} karakter</span>
-      {copyError && <span className="text-xs font-medium text-rose-600">{copyError}</span>}
+      <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+        ~{videoPrompt.length.toLocaleString('tr-TR')} kr
+      </span>
+      {copyError && <span className="text-xs font-medium text-rose-600 dark:text-rose-400">{copyError}</span>}
     </div>
   );
 }

@@ -1,0 +1,80 @@
+import type React from 'react';
+import type { PreviewSceneProps } from '../../types';
+import {
+  NetScene01Opening,
+  NetScene02Smoke,
+  NetScene03LetterTelegraph,
+  NetScene04TelephoneToDigital,
+  NetScene05NetworkDefinition,
+  NetScene06FileSharing,
+  NetScene07PrinterSharing,
+  NetScene08Communication,
+} from './Scene01To08';
+import {
+  NetScene09LocalNetwork,
+  NetScene10EthernetCard,
+  NetScene11Server,
+  NetScene12Client,
+  NetScene13ServerClientRelationship,
+  NetScene14Modem,
+  NetScene15WiredWireless,
+  NetScene16NetworkSoftware,
+} from './Scene09To16';
+import {
+  NetScene17DataPacket,
+  NetScene18PacketRouting,
+  NetScene19PacketReassembly,
+  NetScene20NetworkTraffic,
+  NetScene21DataCenterEnergy,
+  NetScene22DigitalCarbonFootprint,
+  NetScene23ReduceFootprint,
+  NetScene24Inquiry,
+} from './Scene17To24';
+import {
+  NetScene25Verification,
+  NetScene26Inference,
+  NetScene27Summary,
+  NetScene28Quiz1,
+  NetScene29Quiz2,
+  NetScene30Quiz3,
+  NetScene31Quiz4,
+  NetScene32FinalActivity,
+} from './Scene25To32';
+
+export const BILGISAYAR_AGLARI_SCENE_COMPONENTS: Record<
+  string,
+  React.ComponentType<PreviewSceneProps>
+> = {
+  'network-opening': NetScene01Opening,
+  'smoke-communication': NetScene02Smoke,
+  'letter-telegraph': NetScene03LetterTelegraph,
+  'telephone-to-digital': NetScene04TelephoneToDigital,
+  'network-definition': NetScene05NetworkDefinition,
+  'network-file-sharing': NetScene06FileSharing,
+  'network-printer-sharing': NetScene07PrinterSharing,
+  'network-communication': NetScene08Communication,
+  'local-network-without-internet': NetScene09LocalNetwork,
+  'ethernet-card': NetScene10EthernetCard,
+  'server-definition': NetScene11Server,
+  'client-definition': NetScene12Client,
+  'server-client-relationship': NetScene13ServerClientRelationship,
+  'modem-definition': NetScene14Modem,
+  'wired-wireless-transmission': NetScene15WiredWireless,
+  'network-software': NetScene16NetworkSoftware,
+  'data-packet': NetScene17DataPacket,
+  'packet-routing': NetScene18PacketRouting,
+  'packet-reassembly': NetScene19PacketReassembly,
+  'network-traffic': NetScene20NetworkTraffic,
+  'data-center-energy': NetScene21DataCenterEnergy,
+  'digital-carbon-footprint': NetScene22DigitalCarbonFootprint,
+  'reduce-digital-footprint': NetScene23ReduceFootprint,
+  'network-inquiry': NetScene24Inquiry,
+  'information-verification': NetScene25Verification,
+  'logical-inference': NetScene26Inference,
+  'network-summary': NetScene27Summary,
+  'quiz-network-definition': NetScene28Quiz1,
+  'quiz-server-client': NetScene29Quiz2,
+  'quiz-data-packet': NetScene30Quiz3,
+  'quiz-digital-footprint': NetScene31Quiz4,
+  'network-final-activity': NetScene32FinalActivity,
+};

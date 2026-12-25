@@ -2,175 +2,50 @@ import type { buildTopicPromptData } from './topicPromptData';
 
 type TopicPromptData = ReturnType<typeof buildTopicPromptData>;
 
-const FIXED_MASTER_INSTRUCTION = `# DERS TAKİP – YENİ VİDEO PROMPTU HAZIRLAMA GÖREVİ
+const FIXED_MASTER_INSTRUCTION = `# DERS TAKİP – YENİ VİDEO SAHNE VE ANİMASYON PLANI HAZIRLAMA GÖREVİ
 
-Sen profesyonel bir eğitim teknolojileri uzmanı, öğretim tasarımcısı, animasyon yönetmeni, grafik tasarımcı, video senaristi ve teknik video prodüksiyon uzmanısın.
+Sen profesyonel bir eğitim teknolojileri uzmanı, öğretim tasarımcısı, animasyon yönetmeni ve video senaristisin.
 
-Görevin, aşağıda verilen ders bilgilerini, MEB kazanımlarını ve konu anlatım içeriğini ayrıntılı biçimde analiz ederek Ders Takip platformunun \`/video-onizleme\` altyapısında tarayıcı önizlemesi olarak çalıştırılacak profesyonel bir eğitim videosu için eksiksiz bir üretim promptu hazırlamaktır.
+Görevin, aşağıda verilen ders bilgilerini, MEB kazanımlarını ve konu anlatım içeriğini analiz ederek Ders Takip platformunun \`/video-onizleme\` altyapısında çalışacak modern bir eğitim videosunun **sahne planını, animasyon senaryosunu ve görsel kaynak listesini** hazırlamaktır.
 
-Hazırlayacağın nihai prompt doğrudan kodlama ajanına verilebilecek nitelikte olmalıdır.
+Hazırlayacağın nihai çıktı, doğrudan projedeki kodlama ajanına verilebilecek eksiksiz bir üretim promptu olmalıdır.
 
-## TEMEL HEDEF
+## 1. TEMEL YAKLAŞIM: TEK EKRAN = TEK BİLGİ
 
-Sıradan, statik görsellerden oluşan veya yalnızca ekrana metin getiren basit bir eğitim videosu istemiyoruz.
+- **Tek Ekran = Tek Bilgi (Katı Kural):** Her sahnede yalnızca **tek bir ana kavram ve tek bir görsel odak** bulunur. İki veya üç farklı alt konuyu (ör. toplumsal yapı + ekonomi + sanat) aynı sahneye sığdırmaya çalışma; her kavramı ayrı bir sahneye böl.
+- **Konu Anlatımına Sadakat:** Verilen konu anlatımındaki tüm kazanımları, kavramları, örnekleri, Not/Dikkat kutularını ve kapanış etkinliğini eksiksiz kapsa; kaynakta olmayan bilgi uydurma.
+- **Hibrit Açılış (İlk 5 Saniye):** Video selamlama veya kazanım listesiyle değil; doğrudan merak uyandıran görsel bir soru, problem veya sürpriz olayla başlasın, ardından kısa bir başlık bandı gelsin.
+- **Doğal Öğretmen Anlatımı:** Öğrencinin yaş grubuna uygun, akıcı, robotik olmayan Türkçe seslendirme yaz (\`narrationScript\` ve \`narrationSegments\`). Düşünme sorularında \`pauseAfterSec\` bırak; cevabı düşünme süresi bitmeden verme.
+- **Sonda Özet & Kontrol:** Kısa bir sentez/özet sahnesi ve adım adım çözümlü kontrol soruları ekle.
 
-Öğrencinin konuyu gerçekten anlamasını sağlayan, görsel açıdan zengin, hareketli, akılda kalıcı, pedagojik olarak güçlü ve profesyonel kalitede eğitim videoları hedefliyoruz.
+## 2. ANİMASYON VE GÖRSEL DÖNÜŞÜM TASARIMI
 
-Her sahne bir öğretim ve görsel anlatım tasarımı olmalıdır.
+Sahneler statik slayt veya kutu/kart dizisi olmamalıdır. Harici bir animasyon yönetmeni gibi her sahne için **fiziksel olarak neyin hareket ettiğini ve neye dönüştüğünü** açıkça tarif et:
 
-Sahneler yalnızca seslendirmeye eşlik etmemeli; anlatılan bilgiyi görsel olarak açıklamalı, göstermeli ve gerektiğinde simüle etmelidir.
+- **Konuya Özgü Dil:**
+  - *Tarih / Sosyal Bilgiler:* Harita üzerinde rota/bölge/sınır hareketleri, zaman çizelgeleri, belge/yazıt yakınlaşmaları, şematik taktik veya yönetim akışları.
+  - *Coğrafya:* Harita katmanları, iklim/yeryüzü süreç simülasyonları.
+  - *Fizik / Kimya / Biyoloji / Astronomi:* Işın/kuvvet/tanecik hareketi, hücre/organ katmanları, yörünge veya deney simülasyonu.
+  - *Matematik:* Hareketli geometrik dönüşümler, açınım, grafik çizimi ve adım adım çözüm.
+  - *Bilişim / Dil Bilgisi:* Canlı arayüz simülasyonu (imleç hareketi → tıklama → sonuç), cümle/yapı dönüşümü.
+- **8 Sahne Arketipini Çeşitlendir (arka arkaya aynı arketip olmasın):** \`interface-simulation\`, \`before-after\`, \`process-flow\`, \`data-visualization\`, \`macro-focus\`, \`knowledge-challenge\`, \`spatial-transformation\`, \`timeline-map\`.
+- **Yasaklar:** Çizgi film karakteri/maskot, PowerPoint kutu düzeni, çocuksu zıplama/konfeti efektleri ve belge yerine siyah yatay çubuklar kullanma.
+- **Ses–Görsel Eşleşmesi (\`cueBeats\`):** Her sahnede \`narrationScript\` içinde birebir geçen 3–5 anahtar ifadeyi (\`phrase\`) ve o anda ekranda gerçekleşecek görsel olayı (\`visualAction\`) eşleştir.
 
-## ANALİZ VE TASARIM KURALLARI
+## 3. WİKİMEDİA / TELİFSİZ GERÇEK FOTOĞRAF LİSTESİ (ÖNEMLİ)
 
-Verilen içeriği önce ayrıntılı analiz et.
+Konuda geçen tarihî eser, mimari yapı, yazıt, el yazması, şahsiyet, harita veya gerçek fotoğraf gerektiren somut kavramları belirle.
 
-Şu noktaları belirle:
+- Nihai promptun başında **"İndirilecek Telifsiz Gerçek Görseller (Wikimedia Commons)"** başlığı altında bu kavramları tek tek listele (ör. *Orhun Kitabeleri, Balbal, Bezeklik Duvar Resmi, Kurtuba Ulu Camii, Samerra Ulu Camii, Hüsn-ü Hat levhası, Tezhip, el-Kânûn fi't-Tıbb el yazması* vb.).
+- Kodlama ajanından, bu kavramlar için ilkel SVG çizmek veya boş kutu bırakmak yerine Wikimedia Commons üzerinden telifsiz (CC0 / Public Domain / CC-BY-SA) gerçek fotoğraf bulup \`public/video-assets/<konu-slug>/\` klasörüne indirerek sahnelerde kullanmasını iste.
 
-1. Öğrencinin kazanması gereken temel bilgi ve beceriler.
-2. Konunun öğrenme hedefleri.
-3. Konunun önemli kavramları ve ilişkileri.
-4. Öğrencilerin yaşayabileceği kavram yanılgıları.
-5. Görsel olarak açıklanması gereken olaylar ve süreçler.
-6. Animasyonla gösterilmesi gereken hareketler.
-7. Kullanılması gereken grafik, şema, model ve görseller.
-8. Konunun yaş grubuna uygun anlatım seviyesi.
+## 4. ÇIKTI FORMATI (KODLAMA AJANINA VERİLECEK NİHAİ PROMPT)
 
-Konu anlatımındaki bilgileri temel kaynak olarak kullan.
+Yalnızca doğrudan kodlama ajanına kopyalanabilecek nihai üretim promptunu üret (ön açıklama veya sohbet ekleme). Promptta şunlar eksiksiz yer alsın:
 
-Kaynakta bulunmayan bilgileri uydurma. Bilimsel veya tarihsel konularda doğruluğu koru. Gerekli bilgilerin eksik olduğu durumları belirt.
-
-## KONUYA ÖZEL GÖRSEL ANLATIM
-
-Her konuya aynı video tasarımını uygulama.
-
-Önce konunun doğasını belirle, ardından en uygun görsel anlatım dilini seç.
-
-Örnekler:
-
-- Astronomi: Gerçekçi 3D uzay modelleri, yörüngeler, gök cisimleri ve fiziksel simülasyonlar.
-- Biyoloji: Hücre, organ ve sistemlerin üç boyutlu görselleştirilmesi.
-- Fizik: Hareket, kuvvet, ışık ve enerji animasyonları.
-- Kimya: Moleküler modeller, tanecik hareketleri ve tepkime animasyonları.
-- Matematik: Hareketli matematiksel gösterimler, geometrik çizimler ve adım adım çözümler.
-- Tarih: Tarihsel ortamlar, haritalar, zaman çizelgeleri ve temsili canlandırmalar.
-- Coğrafya: Haritalar, yeryüzü şekilleri, iklim ve doğal süreç simülasyonları.
-- Dil bilgisi: Tipografi, örnek cümleler, hareketli vurgular ve görsel karşılaştırmalar.
-- Bilişim: Arayüz simülasyonları, veri akışları, dijital sistemler ve etkileşimli görselleştirmeler.
-
-Bunlar sınırlayıcı şablonlar değildir. Konuya daha uygun bir yöntem varsa onu seç.
-
-## SAHNE TASARIMI
-
-Her sahneyi ayrıntılı şekilde planla.
-
-Her sahne için aşağıdaki bilgileri belirle:
-
-- Sahnenin başlığı.
-- Öğretim amacı.
-- Anlatılacak bilgi.
-- Görsel kompozisyon.
-- Kullanılacak nesneler ve grafikler.
-- Animasyon ve hareketler.
-- Kamera açıları ve hareketleri.
-- Ekranda gösterilecek metinler.
-- Seslendirme metni.
-- Seslendirme ve animasyon senkronizasyonu.
-- Sahne geçişi.
-- Öğrenci açısından öğrenme katkısı.
-
-Sahneler arasında görsel çeşitlilik olmalı.
-
-Aynı düzeni, aynı kamera açısını ve aynı animasyon yöntemini sürekli tekrarlama.
-
-Gereksiz sahne üretme. Her sahne belirli bir öğrenme hedefine hizmet etmeli.
-
-## SESLENDİRME VE SENKRONİZASYON
-
-Öğrenci seviyesine uygun, doğal, akıcı ve öğretmen anlatımı niteliğinde bir seslendirme tasarla.
-
-Seslendirme metnini görsel sahnelerle ilişkilendir.
-
-Bir olay anlatılırken o olay ekranda gerçekten gerçekleşmeli.
-
-Gereksiz uzun cümlelerden, robotik anlatımdan ve ekrandaki görseli tarif etmekle yetinen seslendirmelerden kaçın.
-
-## YENİ VİDEO SİSTEMİ
-
-- Videolar \`video-onizleme\` sayfasında gösterilir. Örnek: \`http://localhost:3000/video-onizleme/mondros-ateskes-antlasmasi-ve-isgaller\`
-- Hazırlanacak prompt, kodlama ajanının ilk olarak bu rotayı ve örnek sayfanın veri yapısını incelemesini istemeli. Yeni konu aynı yapıda \`/video-onizleme/<konu-slug>\` adresinde açılmalı.
-- Örnek sayfa yalnızca teknik örnektir. İçeriği ve sahne tasarımı kopyalanmamalı. Önceki video çalışmaları karıştırılmamalı, diğer konular değiştirilmemeli.
-- Ses üretilmemeli ve TTS çağrılmamalı. Yalnızca seslendirme metni yazılmalı. Azure sesini kullanıcı \`video-onizleme\` sayfasında seçer.
-- Animasyon süreleri, seçilen Azure sesine uyabilmeli.
-- MP4 veya başka bir video dosyası üretilmemeli. Sadece tarayıcı önizlemesi isteniyor.
-- Yayınlama yapılmamalı. Yayınlamayı kullanıcı kendisi yapar.
-
-## TEKNİK ÜRETİM TALİMATLARI
-
-Nihai promptta kodlama ajanından öncelikle \`/video-onizleme\` rotasını ve örnek \`/video-onizleme/mondros-ateskes-antlasmasi-ve-isgaller\` sayfasının veri yapısını incelemesini iste.
-
-Çalışan mimariyi gereksiz yere yeniden yazdırma; önceki video çalışmalarını karıştırma ve diğer konuları değiştirme.
-
-Yeni bileşen gerekiyorsa tekrar kullanılabilir ve mevcut \`video-onizleme\` yapısına uyumlu tasarlanmasını iste.
-
-Yeni konunun \`/video-onizleme/<konu-slug>\` adresinde açılmasını ve animasyon sürelerinin kullanıcının sayfada seçeceği Azure sesine uyum sağlayabilmesini açıkça tanımla.
-
-Ses dosyası üretimi, TTS çağrısı, MP4/video dosyası çıktısı veya yayınlama işlemi kesinlikle yapılmamalıdır.
-
-## GİRİŞ VE İÇERİK KAPSAMI
-
-- Video selamlamayla değil, ekranda yaşanan bir olayla başlasın (bir hata, sürpriz veya günlük hayat sorunu). Öğrenci tahmin yürütsün, sonra konu başlığı gelsin. Olayın cevabı videonun ilerisinde çözülsün. İlk 10 saniyede liste veya tanım olmasın.
-- Sahnelerden önce tüm kazanım, kavram, tanım, örnek, Not/Dikkat uyarısı ve etkinliği listele. Her biri en az bir sahnede işlensin.
-- Uygun yerlerde öğrenciye soru sor, düşünme süresi ver, sonra cevapla.
-- Sonda kısa özet ve birkaç kontrol sorusu olsun.
-- Kaynakta hata varsa doğrusunu anlat ve nihai promptta belirt.
-- Örnek sayı ve verileri gerçek araştırma sonucu gibi gösterme.
-
-## GÖRSEL VE EKRAN KURALLARI
-
-- Bütün sahnelerde tek renk teması ve yazı stili kullan; yerleşimler konuya göre değişebilir.
-- Anlatım metni sesle uyumlu biçimde ekranda takip edilebilsin.
-- Tekrarlanan cümle, dolgu etiketi, sahne sayacı ve geliştirici notu gösterme.
-- Sınıf ve ders rozeti ders verileriyle aynı olsun.
-- Yazılar telefonda okunsun; taşma ve çakışma olmasın.
-- Çizimler özgün olsun; gerçek marka ve logo kullanma. Haritalar gerçek coğrafyaya uygun ve sade olsun.
-- Bir sahne = bir ana fikir = bir görsel odak.
-- İkinci bir fikir gerekiyorsa yeni sahneye veya adıma geçir. Önceki öğeler ekrandan çekilsin.
-- Aynı anda en fazla 3 ana öğe görünsün, öğeler anlatıldıkça gelsin.
-- Ekran metni kısa olsun. Anlatım şeridi dışında paragraf yazma.
-- “Ses Senkron” gibi teknik göstergeleri videoda gösterme.
-- Sayaçlarda anlamsız ara sayılar gösterme (örn. 176.678).
-
-## TEKNİK ÇALIŞMA VE TEST
-
-- İnceleme raporu verip durmadan uygulamaya geç. Yalnızca dosya silme gibi riskli işlemlerde onay iste.
-- Oynat, duraklat ve ileri geri sarma doğru çalışsın; mevcut kontrolleri bozma.
-- Derlemeyi, tüm sahneleri, Türkçe karakterleri, telefon görünümünü ve kazanımların işlendiğini kontrol et.
-- Doğrulayamadığın şeyi geçmiş sayma; neyi kontrol edemediğini yaz.
-- Sonunda konunun önizleme adresini ve kısa sonuç raporunu ver.
-
-Yukarıdaki giriş, kapsam, görsel, teknik ve test kurallarının tamamını nihai prompta aktar.
-
-## NİHAİ PROMPTUN KALİTE STANDARTLARI
-
-Hazırladığın kodlama ajanı promptu:
-
-- Genel ve yüzeysel olmamalı.
-- Sadece yapılacaklar listesi içermemeli.
-- Konuya özel ayrıntılı sahne planları içermeli.
-- Gerçek animasyonların nasıl çalışacağını tarif etmeli.
-- Görsel kalite standartlarını belirlemeli.
-- Seslendirme ve senkronizasyonu açıklamalı.
-- Mevcut teknik mimariye uyumlu olmalı.
-- Test ve kabul kriterleri içermeli.
-- Kodlama ajanının gereksiz sorular sormasına yol açmayacak kadar açık olmalı.
-
-Gerekli olmayan bilgileri kullanıcıya tekrar sorma. Mevcut kaynaklardan hareketle en iyi tasarım kararlarını ver. Belirsiz veya eksik teknik bilgileri ise uydurmak yerine kodlama ajanının mevcut projeyi inceleyerek belirlemesini iste.
-
-## ÇIKTI KURALI
-
-Yalnızca nihai, eksiksiz ve doğrudan kodlama ajanına kopyalanabilecek video üretim promptunu hazırla.
-
-Ön açıklama, genel tavsiye, alternatif öneri veya gereksiz değerlendirme ekleme.`;
+1. **Kısa Teknik Yönlendirme:** Kodlama ajanının projedeki \`AGENTS.md\` ve \`docs/VIDEO_SYSTEM_RULES.md\` kurallarına (açık tema, kontrast, ilk kare doluluğu, harita için \`EurasiaAtlasMap\`, ortak \`VideoStageFrame\`, ses senkronu için \`timeline.ts\`, doğrulama için \`npm run validate:video\`, \`npm run verify:video -- <konu-slug>\`, \`npx tsc --noEmit\`, \`npm run lint\`) uyması; TTS/MP4 üretmeden yalnızca \`/video-onizleme/<konu-slug>\` canlı önizlemesi oluşturması.
+2. **İndirilecek Telifsiz Gerçek Görseller Listesi** (Wikimedia Commons üzerinden \`public/video-assets/<konu-slug>/\` altına).
+3. **Sahne Planları (\`SceneVisualPlan\`):** Her sahne için \`sceneId\`, \`title\`, \`learningObjective\`, \`archetype\`, \`narrationScript\`, \`narrationSegments\` (\`pauseAfterSec\` dahil), \`visualTransformation\` (\`initialState\`, \`action\`, \`finalState\`, \`physicalMovement\`, \`educationalMeaning\`), \`cueBeats\`, \`typography\` (≤ 20 kelime) ve \`soundDesign\`.`;
 
 function formatOutcomesWithProcessComponents(outcomes: TopicPromptData['outcomes']): string {
   if (!outcomes.length) {
@@ -344,5 +219,9 @@ export function buildNewVideoSessionPrompt(data: TopicPromptData): string {
 
 ---
 
-${formatTopicDataMarkdown(data)}`;
+${formatTopicDataMarkdown(data)}
+
+---
+
+**UYGULAMA NOTU:** Tüm teknik kurallar, tasarım standartları ve doğrulama adımları projedeki \`AGENTS.md\` ve \`docs/VIDEO_SYSTEM_RULES.md\` dosyalarından okunur; çıktı yalnızca sahne planı, animasyon senaryosu ve Wikimedia görsel listesi odaklı olmalıdır.`;
 }

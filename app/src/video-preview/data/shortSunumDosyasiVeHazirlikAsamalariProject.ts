@@ -179,7 +179,7 @@ export const shortSunumDosyasiVeHazirlikAsamalariProject: PreviewLessonProject =
       narrationSegments: [
         {
           text: 'Sıra sende! Ece müdüre sunum yapacak. A, dans eden emojiler. B, sade yazı ve net grafik. Parmağınla göster!',
-          pauseAfterSec: 1.8,
+          pauseAfterSec: 2.4,
         },
         {
           text: 'Cevap B! Konunun tamamını ve testini Derstakip.net\'te çöz!',

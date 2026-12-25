@@ -134,7 +134,7 @@ export function Scene01Intro({ progress, thumbnail }: PreviewSceneProps) {
       </g>
 
       {!thumbnail && (
-        <text x="640" y="672" textAnchor="middle" fill="#334155" fontSize="20" fontWeight="700" opacity={hiP}>
+        <text x="640" y="622" textAnchor="middle" fill="#334155" fontSize="20" fontWeight="700" opacity={hiP}>
           Bir ateşkes, değişen bir gelecek...
         </text>
       )}
@@ -327,7 +327,7 @@ export function Scene04Articles5And12({ progress, thumbnail }: PreviewSceneProps
       </g>
 
       {!thumbnail && (
-        <text x="640" y="638" textAnchor="middle" fill="#7c2d12" fontSize="22" fontWeight="800" opacity={lockP}>
+        <text x="640" y="614" textAnchor="middle" fill="#7c2d12" fontSize="22" fontWeight="800" opacity={lockP}>
           Askerî savunma ve örgütlenme ciddi biçimde zayıfladı
         </text>
       )}

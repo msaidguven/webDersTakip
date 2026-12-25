@@ -242,7 +242,7 @@ export function Scene17DakikaSaat(props: PreviewSceneProps) {
 export function Scene18CalismaKactaBiter(props: PreviewSceneProps) {
   const { thumbnail } = props;
   const moveT = thumbnail ? 1 : easeOutCubic(cueProgress(props, 'yirmi elli', 0.72, 0.94, 1.8));
-  const showAnswer = thumbnail || hasReachedCue(props, 'yirmi elli', 0.72);
+  const showAnswer = thumbnail || hasReachedCue(props, 'yirmi elli', 0.92);
 
   // Analog clock angles from 18:00 to 20:50
   const hourDeg = lerp(180, 265, moveT);
@@ -260,8 +260,8 @@ export function Scene18CalismaKactaBiter(props: PreviewSceneProps) {
           return (
             <text
               key={n}
-              x={Math.cos(a) * 124}
-              y={Math.sin(a) * 124 + 9}
+              x={Number((Math.cos(a) * 124).toFixed(2))}
+              y={Number((Math.sin(a) * 124 + 9).toFixed(2))}
               textAnchor="middle"
               fill={PALETTE.navy}
               fontSize="26"
@@ -275,8 +275,8 @@ export function Scene18CalismaKactaBiter(props: PreviewSceneProps) {
         <line
           x1="0"
           y1="0"
-          x2={Math.sin((hourDeg * Math.PI) / 180) * 82}
-          y2={-Math.cos((hourDeg * Math.PI) / 180) * 82}
+          x2={Number((Math.sin((hourDeg * Math.PI) / 180) * 82).toFixed(2))}
+          y2={Number((-Math.cos((hourDeg * Math.PI) / 180) * 82).toFixed(2))}
           stroke={PALETTE.navy}
           strokeWidth="10"
           strokeLinecap="round"
@@ -285,8 +285,8 @@ export function Scene18CalismaKactaBiter(props: PreviewSceneProps) {
         <line
           x1="0"
           y1="0"
-          x2={Math.sin((minDeg * Math.PI) / 180) * 116}
-          y2={-Math.cos((minDeg * Math.PI) / 180) * 116}
+          x2={Number((Math.sin((minDeg * Math.PI) / 180) * 116).toFixed(2))}
+          y2={Number((-Math.cos((minDeg * Math.PI) / 180) * 116).toFixed(2))}
           stroke={PALETTE.asked}
           strokeWidth="6"
           strokeLinecap="round"

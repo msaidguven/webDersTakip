@@ -33,10 +33,10 @@ export function IyScene09YansimaGeometrisi(props: PreviewSceneProps) {
   const cy = 480;
   const rayLen = 290;
   const theta = (42 * Math.PI) / 180;
-  const inX = cx - rayLen * Math.sin(theta);
-  const inY = cy - rayLen * Math.cos(theta);
-  const outX = cx + rayLen * Math.sin(theta);
-  const outY = cy - rayLen * Math.cos(theta);
+  const inX = Number((cx - rayLen * Math.sin(theta)).toFixed(2));
+  const inY = Number((cy - rayLen * Math.cos(theta)).toFixed(2));
+  const outX = Number((cx + rayLen * Math.sin(theta)).toFixed(2));
+  const outY = Number((cy - rayLen * Math.cos(theta)).toFixed(2));
 
   if (thumbnail) {
     return (
@@ -121,10 +121,10 @@ export function IyScene10GelmeYansimaAcisi(props: PreviewSceneProps) {
   const cy = 485;
   const rayLen = 290;
   const rad = (45 * Math.PI) / 180;
-  const inX = cx - rayLen * Math.sin(rad);
-  const inY = cy - rayLen * Math.cos(rad);
-  const outX = cx + rayLen * Math.sin(rad);
-  const outY = cy - rayLen * Math.cos(rad);
+  const inX = Number((cx - rayLen * Math.sin(rad)).toFixed(2));
+  const inY = Number((cy - rayLen * Math.cos(rad)).toFixed(2));
+  const outX = Number((cx + rayLen * Math.sin(rad)).toFixed(2));
+  const outY = Number((cy - rayLen * Math.cos(rad)).toFixed(2));
 
   if (thumbnail) {
     return (
@@ -162,7 +162,7 @@ export function IyScene10GelmeYansimaAcisi(props: PreviewSceneProps) {
         {warnIn > 0.1 && (
           <g opacity={warnIn}>
             <path
-              d={`M ${cx - 135} ${cy} A 135 135 0 0 1 ${cx - 135 * Math.sin(rad)} ${cy - 135 * Math.cos(rad)}`}
+              d={`M ${cx - 135} ${cy} A 135 135 0 0 1 ${Number((cx - 135 * Math.sin(rad)).toFixed(2))} ${Number((cy - 135 * Math.cos(rad)).toFixed(2))}`}
               fill="none"
               stroke={OPTICS_COLORS.danger}
               strokeWidth="3"
@@ -220,10 +220,10 @@ export function IyScene11Kanun50Derece(props: PreviewSceneProps) {
   const rad50 = (50 * Math.PI) / 180;
   const radRef = (refAngle * Math.PI) / 180;
 
-  const inX = cx - rayLen * Math.sin(rad50);
-  const inY = cy - rayLen * Math.cos(rad50);
-  const outX = cx + rayLen * Math.sin(radRef);
-  const outY = cy - rayLen * Math.cos(radRef);
+  const inX = Number((cx - rayLen * Math.sin(rad50)).toFixed(2));
+  const inY = Number((cy - rayLen * Math.cos(rad50)).toFixed(2));
+  const outX = Number((cx + rayLen * Math.sin(radRef)).toFixed(2));
+  const outY = Number((cy - rayLen * Math.cos(radRef)).toFixed(2));
 
   if (thumbnail) {
     return (

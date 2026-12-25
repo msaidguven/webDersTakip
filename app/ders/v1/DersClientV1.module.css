@@ -695,6 +695,10 @@ a.kickerUnitName:hover { color: var(--accent); }
 .partActive .partNo { background: var(--grad); border-color: transparent; color: #fff; }
 .partTitleWrap { min-width: 0; }
 .partTitle { font-family: var(--font-v1-display), system-ui, sans-serif; font-size: var(--fs-h2); font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+.sectionActions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.shortChip { display: inline-flex; align-items: center; gap: 5px; height: clamp(28px, 2.2vw, 34px); padding: 0 clamp(9px, 0.8vw, 12px); border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line)); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); color: var(--accent); font: inherit; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; flex-shrink: 0; transition: background .15s ease, border-color .15s ease, transform .15s ease; }
+.shortChip:hover { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); border-color: var(--accent); transform: translateY(-1px); }
+.shortChip:active { transform: translateY(0); }
 .pending { font-size: var(--fs-sm); color: var(--muted); font-style: italic; }
 
 /* Kartlı konu düzeni (2026-10-24): tek sayfa, bölümler birbirinin devamı (kesikli ayraç); görsel geniş ekranda

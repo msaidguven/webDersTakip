@@ -23,8 +23,8 @@ export function Scene01ZamaninIzleri(props: PreviewSceneProps) {
   const showQuestion = hasReachedCue(props, 'ortak bir değeri', 0.48);
   const mapOpen = easeOutCubic(cueProgress(props, 'Ortak Miras Ögeleri', 0.72, 0.92, 0.9));
 
-  const floatA = Math.sin(sceneTime * 1.6) * 5;
-  const floatB = Math.sin(sceneTime * 1.4 + 1.4) * 5;
+  const floatA = Number((Math.sin(sceneTime * 1.6) * 5).toFixed(2));
+  const floatB = Number((Math.sin(sceneTime * 1.4 + 1.4) * 5).toFixed(2));
   const camX = stage < 2 ? -18 + easeInOutCubic(Math.min(1, progress * 1.4)) * 18 : 0;
 
   return (
@@ -404,7 +404,7 @@ export function Scene04EserMiNesneMi(props: PreviewSceneProps) {
 /** SCENE 05 — UNESCO ile tanışalım */
 export function Scene05UnescoIleTanisalim(props: PreviewSceneProps) {
   const showTurkey = hasReachedCue(props, '16 Kasım 1945', 0.62);
-  const pulse = 1 + Math.sin(props.sceneTime * 3) * 0.14;
+  const pulse = Number((1 + Math.sin(props.sceneTime * 3) * 0.14).toFixed(2));
 
   const dots = [
     { cx: 315, cy: 400, label: 'Peru' },

@@ -354,6 +354,7 @@ function wrapVoiceSsml(params: {
   voice: AzureTurkishVoiceId;
   rate: string;
   pitch: string;
+  style?: string;
   leadingSilenceMs: number;
   tailingSilenceMs: number;
 }): string {
@@ -368,11 +369,14 @@ function wrapVoiceSsml(params: {
     : `<prosody rate="${escapeSsmlText(params.rate)}" pitch="${escapeSsmlText(params.pitch)}">` +
       `${params.innerXml}` +
       `</prosody>`;
+  const styledBlock = params.style?.trim()
+    ? `<mstts:express-as style="${escapeSsmlText(params.style.trim())}">${prosodyBlock}</mstts:express-as>`
+    : prosodyBlock;
   // Çok dilli seslerde (Ava/Andrew vb.) Türkçe tarih ve özel isimlerin doğru okunması için
   // <voice> içinde açıkça <lang xml:lang="tr-TR"> kullanılır.
   const body = isMultilingualVoice(params.voice)
-    ? `<lang xml:lang="tr-TR">${prosodyBlock}</lang>`
-    : prosodyBlock;
+    ? `<lang xml:lang="tr-TR">${styledBlock}</lang>`
+    : styledBlock;
   return (
     `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="tr-TR">` +
     `<voice name="${escapeSsmlText(params.voice)}">` +
@@ -458,6 +462,7 @@ export function buildPedagogicalSsml(options: SsmlBuildOptions): SsmlBuildResult
           voice,
           rate,
           pitch,
+          style: options.style,
           leadingSilenceMs: chunks.length === 0 ? leadingSilenceMs : 0,
           tailingSilenceMs: 120,
         })
@@ -474,6 +479,7 @@ export function buildPedagogicalSsml(options: SsmlBuildOptions): SsmlBuildResult
         voice,
         rate,
         pitch,
+        style: options.style,
         leadingSilenceMs: chunks.length === 0 ? leadingSilenceMs : 0,
         tailingSilenceMs,
       })
@@ -485,6 +491,7 @@ export function buildPedagogicalSsml(options: SsmlBuildOptions): SsmlBuildResult
     voice,
     rate,
     pitch,
+    style: options.style,
     leadingSilenceMs,
     tailingSilenceMs,
   });

@@ -8,7 +8,7 @@ import { FocusCard, focusWeight, GridBg, SceneHeader } from './shared';
 /* Scene 1 — Yapay Zekâ Her İşi Yapabilir mi? */
 export function V2Scene01HookIntro({ progress, thumbnail }: PreviewSceneProps) {
   const qIn = easeOutBack(segment(progress, 0.0, 0.25));
-  const wave = Math.sin(progress * Math.PI * 8) * 4;
+  const wave = Number((Math.sin(progress * Math.PI * 8) * 4).toFixed(2));
   const takeaways = [
     { id: 't1', title: 'Yapay zekâ araçlarını tanıma', fill: '#f0f9ff', stroke: '#0284c7', badge: '#0369a1', icon: '🔎', start: 0.48, end: 0.64 },
     { id: 't2', title: 'Amaca uygun araç seçme', fill: '#ecfdf5', stroke: '#10b981', badge: '#047857', icon: '🎯', start: 0.62, end: 0.78 },
@@ -53,14 +53,14 @@ export function V2Scene01HookIntro({ progress, thumbnail }: PreviewSceneProps) {
         const col = idx % 2;
         const row = Math.floor(idx / 2);
         const x = col === 0 ? 130 : 665;
-        const y = row === 0 ? 430 : 556;
+        const y = row === 0 ? 420 : 534;
         const active = focusWeight(progress, kt.start, kt.end);
         return (
-          <FocusCard key={kt.id} x={x} y={y} w={485} h={104} rx={20} fill={kt.fill} stroke={kt.stroke} active={active}>
-            <circle cx={x + 52} cy={y + 52} r="28" fill={kt.stroke} />
-            <text x={x + 52} y={y + 62} textAnchor="middle" fontSize="24">{kt.icon}</text>
-            <text x={x + 98} y={y + 42} fill={kt.badge} fontSize="14" fontWeight="800">KAZANIM {idx + 1}</text>
-            <text x={x + 98} y={y + 72} fill="#0f172a" fontSize="21" fontWeight="800">{kt.title}</text>
+          <FocusCard key={kt.id} x={x} y={y} w={485} h={94} rx={20} fill={kt.fill} stroke={kt.stroke} active={active}>
+            <circle cx={x + 52} cy={y + 47} r="26" fill={kt.stroke} />
+            <text x={x + 52} y={y + 56} textAnchor="middle" fontSize="22">{kt.icon}</text>
+            <text x={x + 98} y={y + 38} fill={kt.badge} fontSize="14" fontWeight="800">KAZANIM {idx + 1}</text>
+            <text x={x + 98} y={y + 66} fill="#0f172a" fontSize="21" fontWeight="800">{kt.title}</text>
           </FocusCard>
         );
       })}
@@ -95,14 +95,14 @@ export function V2Scene02WhatAreTools({ progress, thumbnail }: PreviewSceneProps
         );
       })}
 
-      <FocusCard x={160} y={524} w={960} h={124} rx={24} fill="#f8fafc" stroke="#0369a1" active={devActive}>
-        <text x="640" y="566" textAnchor="middle" fill="#0369a1" fontSize="17" fontWeight="800">
+      <FocusCard x={160} y={508} w={960} h={120} rx={24} fill="#f8fafc" stroke="#0369a1" active={devActive}>
+        <text x="640" y="546" textAnchor="middle" fill="#0369a1" fontSize="17" fontWeight="800">
           KULLANIM ORTAMI & İLKE
         </text>
-        <text x="640" y="600" textAnchor="middle" fill="#0f172a" fontSize="20" fontWeight="800">
+        <text x="640" y="578" textAnchor="middle" fill="#0f172a" fontSize="20" fontWeight="800">
           💻 Bilgisayar  •  📱 Telefon  •  📲 Tablet — Her araç kendi görevinde uzmandır
         </text>
-        <text x="640" y="628" textAnchor="middle" fill="#475569" fontSize="16" fontWeight="600">
+        <text x="640" y="608" textAnchor="middle" fill="#475569" fontSize="16" fontWeight="600">
           Tek bir araç her işi tek başına yapmaz; ihtiyaca göre özel uygulamalar seçilir.
         </text>
       </FocusCard>
@@ -227,7 +227,7 @@ export function V2Scene04Pioneers({ progress, thumbnail }: PreviewSceneProps) {
         return (
           <g key={p.id}>
             <circle cx={p.x + 175} cy="184" r={16 + active * 4} fill={p.stroke} stroke="#ffffff" strokeWidth="4" />
-            <FocusCard x={p.x} y={230} w={350} h={408} rx={26} fill={p.fill} stroke={p.stroke} active={active}>
+            <FocusCard x={p.x} y={224} w={350} h={404} rx={26} fill={p.fill} stroke={p.stroke} active={active}>
               <rect x={p.x + 115} y={258} width="120" height="36" rx="18" fill={p.stroke} />
               <text x={p.x + 175} y={282} textAnchor="middle" fill="#ffffff" fontSize="18" fontWeight="800">{p.year}</text>
 
@@ -339,24 +339,24 @@ export function V2Scene06ToolSelection({ progress, thumbnail }: PreviewSceneProp
       </FocusCard>
 
       {/* Bottom: 6 Selection Criteria */}
-      <FocusCard x={90} y={430} w={1100} h={226} rx={24} fill="#f8fafc" stroke="#0369a1" active={criteriaActive}>
-        <text x="640" y="468" textAnchor="middle" fill="#0369a1" fontSize="19" fontWeight="800">
+      <FocusCard x={90} y={420} w={1100} h={210} rx={24} fill="#f8fafc" stroke="#0369a1" active={criteriaActive}>
+        <text x="640" y="454" textAnchor="middle" fill="#0369a1" fontSize="19" fontWeight="800">
           SEÇİM ÖLÇÜTLERİ
         </text>
         {criteria.map((cr, idx) => {
           const cx = 128 + (idx % 3) * 348;
-          const cy = idx < 3 ? 490 : 546;
+          const cy = idx < 3 ? 474 : 526;
           return (
             <g key={cr}>
-              <rect x={cx} y={cy} width="320" height="44" rx="12" fill="#f0f9ff" stroke="#0284c7" strokeWidth="2" />
-              <text x={cx + 160} y={cy + 28} textAnchor="middle" fill="#0f172a" fontSize="17" fontWeight="700">
+              <rect x={cx} y={cy} width="320" height="42" rx="12" fill="#f0f9ff" stroke="#0284c7" strokeWidth="2" />
+              <text x={cx + 160} y={cy + 27} textAnchor="middle" fill="#0f172a" fontSize="17" fontWeight="700">
                 ✓ {cr}
               </text>
             </g>
           );
         })}
-        <rect x="250" y="604" width="780" height="36" rx="18" fill="#fef2f2" stroke="#ef4444" strokeWidth="2" opacity={0.85 + popFade * 0.15} />
-        <text x="640" y="628" textAnchor="middle" fill="#b91c1c" fontSize="16" fontWeight="800">
+        <rect x="250" y="580" width="780" height="36" rx="18" fill="#fef2f2" stroke="#ef4444" strokeWidth="2" opacity={0.85 + popFade * 0.15} />
+        <text x="640" y="604" textAnchor="middle" fill="#b91c1c" fontSize="16" fontWeight="800">
           ⚠ Bir aracın popüler olması, onu seçmek için tek başına yeterli değildir!
         </text>
       </FocusCard>

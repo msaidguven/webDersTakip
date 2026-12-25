@@ -14,6 +14,7 @@ import { TopicSummaryBox } from '@/app/ders/DersClientCards';
 import { computePlanHeadingDiff, fetchExistingSectionsForDiff, type ExistingSectionForDiff } from '@/app/src/lib/planHeadingDiff';
 import { PlanHeadingDiffReview } from '@/app/src/components/admin/PlanHeadingDiffReview';
 import { formatDersSaatiDuration } from '@/app/src/lib/topicPacing';
+import { clearAdminWeekCache } from '@/app/src/lib/weekTopics';
 
 type Outcome = {
   id: number;
@@ -1465,6 +1466,7 @@ function HeroHighlightsPanel({
       }
       setHeroUrl(data.imageUrl);
       setHeroFile(null);
+      clearAdminWeekCache();
       onSaved();
     } finally {
       setHeroBusy(false);
@@ -1486,6 +1488,7 @@ function HeroHighlightsPanel({
       }
       setHeroUrl(data.imageUrl);
       setShowGallery(false);
+      clearAdminWeekCache();
       onSaved();
     } finally {
       setHeroBusy(false);
@@ -1500,6 +1503,7 @@ function HeroHighlightsPanel({
       const res = await fetch(`/api/admin/topic-sections/hero-image?topicContentId=${topicContent.id}`, { method: 'DELETE' });
       if (res.ok) {
         setHeroUrl(null);
+        clearAdminWeekCache();
         onSaved();
       }
     } finally {
@@ -4001,6 +4005,7 @@ export function VideoModal({
       }
       setVideoUrl(videoUrlInput.trim());
       setVideoUrlInput('');
+      clearAdminWeekCache();
       onSaved();
     } finally {
       setVideoBusy(false);
@@ -4019,6 +4024,7 @@ export function VideoModal({
         return;
       }
       setVideoUrl(null);
+      clearAdminWeekCache();
       onSaved();
     } finally {
       setVideoBusy(false);
@@ -4245,6 +4251,7 @@ export function VideoSuggestionsModal({
         return;
       }
       setApprovedUrl(suggestion.video_url);
+      clearAdminWeekCache();
       onSaved();
     } finally {
       setBusyId(null);
@@ -4495,6 +4502,7 @@ export function TopicCoverImageModal({
       }
       setHeroUrl(data.imageUrl);
       setHeroFile(null);
+      clearAdminWeekCache();
       onSaved(true);
     } finally {
       setHeroBusy(false);
@@ -4517,6 +4525,7 @@ export function TopicCoverImageModal({
       }
       setHeroUrl(data.imageUrl);
       setShowGallery(false);
+      clearAdminWeekCache();
       onSaved(true);
     } finally {
       setHeroBusy(false);
@@ -4532,6 +4541,7 @@ export function TopicCoverImageModal({
       const res = await fetch(`/api/admin/topic-sections/hero-image?topicContentId=${topicContentId}`, { method: 'DELETE' });
       if (res.ok) {
         setHeroUrl(null);
+        clearAdminWeekCache();
         onSaved(false);
       }
     } finally {

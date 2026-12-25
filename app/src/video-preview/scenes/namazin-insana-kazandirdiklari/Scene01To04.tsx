@@ -17,7 +17,7 @@ export function Scene01DailyLifeProblem(props: PreviewSceneProps) {
   const { sceneTime, thumbnail } = props;
   const tidyT = easeInOutCubic(cueProgress(props, 'temizlik alışkanlıklarımızı', 0.44, 0.72, 1.1));
   const askReached = hasReachedCue(props, 'Namazın insan hayatına', 0.72);
-  const floatY = Math.sin(sceneTime * 2.2) * 3;
+  const floatY = Number((Math.sin(sceneTime * 2.2) * 3).toFixed(2));
   const clockAngle = sceneTime * 90;
 
   return (
@@ -68,7 +68,7 @@ export function Scene01DailyLifeProblem(props: PreviewSceneProps) {
           scale={1.08}
           shirtColor="#1E3A5F"
           expression={tidyT < 0.45 ? 'worried' : 'thinking'}
-          headTilt={Math.sin(sceneTime * 1.8) * 3}
+          headTilt={Number((Math.sin(sceneTime * 1.8) * 3).toFixed(2))}
         />
 
         {/* Floating question tag */}
@@ -135,7 +135,7 @@ export function Scene01DailyLifeProblem(props: PreviewSceneProps) {
           scale={1.08}
           shirtColor={DKAB_COLORS.emerald}
           expression="happy"
-          headTilt={Math.sin(sceneTime * 1.4) * 1.5}
+          headTilt={Number((Math.sin(sceneTime * 1.4) * 1.5).toFixed(2))}
         />
       </g>
 
@@ -170,7 +170,7 @@ export function Scene02TopicIntro(props: PreviewSceneProps) {
       />
 
       {/* Calm Mosque Silhouette behind */}
-      <MosqueSilhouette x={640} y={420 + Math.sin(sceneTime * 0.9) * 2} scale={1.18} fill="#C6D9EC" stroke="#6E94BD" />
+      <MosqueSilhouette x={640} y={Number((420 + Math.sin(sceneTime * 0.9) * 2).toFixed(2))} scale={1.18} fill="#C6D9EC" stroke="#6E94BD" />
 
       {/* Connecting curved bridge */}
       <path
@@ -320,7 +320,7 @@ export function Scene03ServitudeAwareness(props: PreviewSceneProps) {
               </div>
             </foreignObject>
             {item.active && (
-              <circle cx="388" cy="36" r="10" fill={item.color} opacity={0.85 + Math.sin(sceneTime * 3) * 0.15} />
+              <circle cx="388" cy="36" r="10" fill={item.color} opacity={Number((0.85 + Math.sin(sceneTime * 3) * 0.15).toFixed(2))} />
             )}
           </g>
         ))}
@@ -376,7 +376,7 @@ export function Scene04ProtectionFromWrong(props: PreviewSceneProps) {
           Doğru Davranış
         </text>
         <rect x="64" y="276" width="382" height="14" rx="5" fill="#A7F3D0" />
-        <PersonFigure x={165} y={202} scale={0.98} shirtColor={DKAB_COLORS.emerald} expression="happy" headTilt={Math.sin(sceneTime * 1.5) * 2} />
+        <PersonFigure x={165} y={202} scale={0.98} shirtColor={DKAB_COLORS.emerald} expression="happy" headTilt={Number((Math.sin(sceneTime * 1.5) * 2).toFixed(2))} />
         <PersonFigure x={350} y={202} scale={0.98} shirtColor={DKAB_COLORS.navy} expression="happy" />
         {/* Speech bubble */}
         <g transform="translate(184, 102)">

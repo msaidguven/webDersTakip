@@ -80,7 +80,7 @@ export function Scene13DailyLifeReflection(props: PreviewSceneProps) {
         ))}
       </g>
 
-      <text x="640" y="646" textAnchor="middle" fill={DKAB_COLORS.navy} fontSize="20" fontWeight="800">
+      <text x="640" y="618" textAnchor="middle" fill={DKAB_COLORS.navy} fontSize="20" fontWeight="800">
         Güzel değerler günlük davranışlara yansıdığında anlam kazanır.
       </text>
     </svg>

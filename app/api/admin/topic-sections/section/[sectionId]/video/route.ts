@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/app/src/lib/adminAuth';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
-import { revalidateTopicPagesBySectionIds } from '@/app/src/lib/topicPageRevalidation';
+import { revalidateHomepage, revalidateTopicPagesBySectionIds } from '@/app/src/lib/topicPageRevalidation';
 
 interface Params {
   sectionId: string;
@@ -60,6 +60,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 
   await revalidateTopicPagesBySectionIds(supabase, [sectionId]);
+  if ('video_url' in update) {
+    revalidateHomepage();
+  }
   return NextResponse.json({ ok: true });
 }
 
@@ -81,5 +84,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   }
 
   await revalidateTopicPagesBySectionIds(supabase, [sectionId]);
+  revalidateHomepage();
   return NextResponse.json({ ok: true });
 }

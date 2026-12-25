@@ -6,6 +6,32 @@ export const SHORT_VIEWBOX = '0 0 1080 1920';
 export const SAFE_X = 64;
 export const SAFE_W = 952;
 
+/**
+ * Deterministic overshoot spring pop curve for Shorts motion (0 -> ~1.16 -> 0.97 -> 1.0).
+ * Returns 0 when `ageSec <= 0`.
+ */
+export function springPop(ageSec: number, durationSec = 0.34): number {
+  if (ageSec <= 0) return 0;
+  const t = Math.min(1, ageSec / Math.max(0.08, durationSec));
+  if (t >= 1) return 1;
+  // Damped under-damped spring approximation (snappy, zero overshoot jitter)
+  const decay = Math.exp(-5.4 * t);
+  const osc = Math.cos(10.8 * t);
+  return Math.max(0, 1 - decay * osc);
+}
+
+/**
+ * Subtle damped screen-shake offset in SVG pixels right after an impact moment.
+ */
+export function impactShake(ageSec: number, amplitude = 11, durationSec = 0.24): { x: number; y: number } {
+  if (ageSec <= 0 || ageSec >= durationSec) return { x: 0, y: 0 };
+  const decay = 1 - ageSec / durationSec;
+  return {
+    x: Number((Math.sin(ageSec * 72) * amplitude * decay).toFixed(2)),
+    y: Number((Math.cos(ageSec * 84) * amplitude * 0.7 * decay).toFixed(2)),
+  };
+}
+
 /** Canlı anime / manga renk paleti (kalın mürekkep kontur + parlak cel-shaded tonlar) */
 export const ANIME = {
   ink: '#0F172A',
@@ -282,6 +308,7 @@ export function AnimeMascot({
   mood = 'happy',
   timeSec = 0,
   hoodieColor = ANIME.sky,
+  speaking = false,
 }: {
   cx: number;
   cy: number;
@@ -289,12 +316,24 @@ export function AnimeMascot({
   mood?: MascotMood;
   timeSec?: number;
   hoodieColor?: string;
+  speaking?: boolean;
 }) {
-  const bob = Math.sin(timeSec * 3.8) * 5;
-  const tilt = mood === 'panic' ? Math.sin(timeSec * 14) * 2.5 : mood === 'think' ? -4 : Math.sin(timeSec * 2.1) * 1.5;
+  const bob = Number((Math.sin(timeSec * 3.8) * 5).toFixed(2));
+  const tilt =
+    mood === 'panic'
+      ? Number((Math.sin(timeSec * 14) * 2.5).toFixed(2))
+      : mood === 'think'
+        ? -4
+        : Number((Math.sin(timeSec * 2.1) * 1.5).toFixed(2));
+
+  // Periodic natural eye blink (~every 3.1s for 0.14s)
+  const blinkCycle = timeSec % 3.1;
+  const isBlinking = speaking && blinkCycle > 2.94 && blinkCycle < 3.08;
+  // Simple lively lip-sync mouth pulse while narrating
+  const talkOpen = speaking ? 0.65 + 0.35 * Math.abs(Math.sin(timeSec * 13.5)) : 1;
 
   return (
-    <g transform={`translate(${cx}, ${cy + bob}) scale(${scale}) rotate(${tilt})`}>
+    <g transform={`translate(${cx}, ${Number((cy + bob).toFixed(2))}) scale(${scale}) rotate(${tilt})`}>
       {/* Gövde / Hoodie */}
       <path
         d="M -68 118 C -72 52 -44 26 0 26 C 44 26 72 52 68 118 Z"
@@ -360,7 +399,12 @@ export function AnimeMascot({
       <ellipse cx="44" cy="-30" rx="13" ry="7" fill={ANIME.blush} opacity="0.72" />
 
       {/* Gözler */}
-      {mood === 'happy' || mood === 'cheer' ? (
+      {isBlinking ? (
+        <>
+          <line x1="-42" y1="-48" x2="-14" y2="-48" stroke={ANIME.ink} strokeWidth="7" strokeLinecap="round" />
+          <line x1="14" y1="-48" x2="42" y2="-48" stroke={ANIME.ink} strokeWidth="7" strokeLinecap="round" />
+        </>
+      ) : mood === 'happy' || mood === 'cheer' ? (
         <>
           <path d="M -42 -48 Q -28 -66 -14 -48" fill="none" stroke={ANIME.ink} strokeWidth="7" strokeLinecap="round" />
           <path d="M 14 -48 Q 28 -66 42 -48" fill="none" stroke={ANIME.ink} strokeWidth="7" strokeLinecap="round" />
@@ -389,13 +433,33 @@ export function AnimeMascot({
 
       {/* Ağız */}
       {mood === 'panic' && (
-        <ellipse cx="0" cy="-14" rx="16" ry="20" fill={ANIME.coralDark} stroke={ANIME.ink} strokeWidth="4.5" />
+        <ellipse
+          cx="0"
+          cy="-14"
+          rx="16"
+          ry={Number((20 * talkOpen).toFixed(2))}
+          fill={ANIME.coralDark}
+          stroke={ANIME.ink}
+          strokeWidth="4.5"
+        />
       )}
       {mood === 'think' && (
-        <path d="M -12 -14 Q 0 -20 12 -14" fill="none" stroke={ANIME.ink} strokeWidth="5" strokeLinecap="round" />
+        <path
+          d={speaking && talkOpen > 0.85 ? 'M -12 -14 Q 0 -4 12 -14' : 'M -12 -14 Q 0 -20 12 -14'}
+          fill="none"
+          stroke={ANIME.ink}
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
       )}
       {(mood === 'idea' || mood === 'happy' || mood === 'cheer') && (
-        <path d="M -20 -20 Q 0 6 20 -20 Z" fill={ANIME.coral} stroke={ANIME.ink} strokeWidth="4.5" strokeLinejoin="round" />
+        <path
+          d={`M -20 -20 Q 0 ${Number((6 * talkOpen).toFixed(2))} 20 -20 Z`}
+          fill={ANIME.coral}
+          stroke={ANIME.ink}
+          strokeWidth="4.5"
+          strokeLinejoin="round"
+        />
       )}
 
       {/* Ön kakül & sevimli tepe teli */}

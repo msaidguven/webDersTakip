@@ -92,13 +92,13 @@ export function HvScene10Ribozom(props: PreviewSceneProps) {
         {colors.map((c, idx) => {
           const local = Math.max(0, Math.min(1, buildT * colors.length - idx * 0.7));
           const x = idx * 62;
-          const y = Math.sin(idx * 0.9) * 32;
+          const y = Number((Math.sin(idx * 0.9) * 32).toFixed(2));
           return (
             <g key={idx} transform={`translate(${x}, ${y})`} opacity={Math.max(0.2, local)}>
               {idx > 0 && (
                 <line
                   x1={-62}
-                  y1={Math.sin((idx - 1) * 0.9) * 32 - y}
+                  y1={Number((Math.sin((idx - 1) * 0.9) * 32 - y).toFixed(2))}
                   x2={0}
                   y2={0}
                   stroke={BIO_COLORS.slate}

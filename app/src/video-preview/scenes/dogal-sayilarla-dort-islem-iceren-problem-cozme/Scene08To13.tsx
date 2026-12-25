@@ -9,7 +9,7 @@ import { MathCard, NotebookBg, PALETTE, PillBadge, SceneHeader } from './shared'
 export function Scene08KagitVeAgac(props: PreviewSceneProps) {
   const { thumbnail } = props;
   const showMultiple = thumbnail || hasReachedCue(props, 'yedi katı', 0.62);
-  const showAnswer = thumbnail || hasReachedCue(props, 'yüz on dokuz', 0.80);
+  const showAnswer = thumbnail || hasReachedCue(props, 'yüz on dokuz', 0.93);
 
   return (
     <NotebookBg idPrefix="s8" ariaLabel="1000 kg kâğıt ve 17 ağaç">
@@ -65,7 +65,7 @@ export function Scene08KagitVeAgac(props: PreviewSceneProps) {
 export function Scene09VerilmeyenToplanan(props: PreviewSceneProps) {
   const { thumbnail } = props;
   const pullT = thumbnail ? 1 : easeOutCubic(cueProgress(props, 'Toplamdan', 0.62, 0.84, 1.4));
-  const showAnswer = thumbnail || hasReachedCue(props, 'iki yüz yetmiş beş', 0.78);
+  const showAnswer = thumbnail || hasReachedCue(props, 'iki yüz yetmiş beş', 0.90);
 
   const knownX = lerp(550, 620, pullT);
 
@@ -116,7 +116,7 @@ export function Scene09VerilmeyenToplanan(props: PreviewSceneProps) {
 export function Scene10VerilmeyenEksilen(props: PreviewSceneProps) {
   const { thumbnail } = props;
   const rewindT = thumbnail ? 1 : easeOutCubic(cueProgress(props, 'toplarız', 0.62, 0.85, 1.4));
-  const showAnswer = thumbnail || hasReachedCue(props, 'dört yüz', 0.78);
+  const showAnswer = thumbnail || hasReachedCue(props, 'dört yüz', 0.94);
   const marbleX = lerp(820, 480, rewindT);
 
   return (
@@ -166,7 +166,7 @@ export function Scene10VerilmeyenEksilen(props: PreviewSceneProps) {
 /** S11. Verilmeyen çıkan */
 export function Scene11VerilmeyenCikan(props: PreviewSceneProps) {
   const { thumbnail } = props;
-  const showAnswer = thumbnail || hasReachedCue(props, 'yüz seksen', 0.76);
+  const showAnswer = thumbnail || hasReachedCue(props, 'yüz seksen', 0.91);
 
   return (
     <NotebookBg idPrefix="s11" ariaLabel="Verilmeyen çıkan">
@@ -217,7 +217,7 @@ export function Scene11VerilmeyenCikan(props: PreviewSceneProps) {
 export function Scene12VerilmeyenCarpan(props: PreviewSceneProps) {
   const { thumbnail } = props;
   const fillT = thumbnail ? 1 : easeOutCubic(cueProgress(props, 'doksan altı', 0.12, 0.72, 2.8));
-  const showAnswer = thumbnail || hasReachedCue(props, 'on iki', 0.76);
+  const showAnswer = thumbnail || hasReachedCue(props, 'on iki', 0.95);
   const colsFilled = Math.max(0, Math.round(fillT * 12));
 
   return (
@@ -269,7 +269,7 @@ export function Scene12VerilmeyenCarpan(props: PreviewSceneProps) {
 export function Scene13VerilmeyenBolunen(props: PreviewSceneProps) {
   const { thumbnail } = props;
   const showRem = thumbnail || hasReachedCue(props, 'beş boncuk', 0.35);
-  const showAnswer = thumbnail || hasReachedCue(props, 'yüz otuz bir', 0.78);
+  const showAnswer = thumbnail || hasReachedCue(props, 'yüz otuz bir', 0.93);
 
   return (
     <NotebookBg idPrefix="s13" ariaLabel="14 kutu 9 boncuk ve 5 artan">

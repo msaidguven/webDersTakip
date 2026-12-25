@@ -14,6 +14,9 @@ export interface GeminiWorkerProfile {
   // Verilirse (epoch ms) hiçbir istek bu andan sonraya taşmaz; bütçe biterse "zaman aşımı" hatası atılır.
   // Worker'lar Vercel'in 300 sn sınırında log yazamadan öldürülmesin diye verir (2026-10-28).
   deadlineAt?: number;
+  // Tüm modeller 503 döndüğünde ikinci tur öncesi bekleme (ms). Varsayılan 30 sn (arka plan worker'ları);
+  // canlı öğrenci isteklerinde 0 verilerek bekleme atlanır.
+  retryOverloadDelayMs?: number;
 }
 
 // 'gemini-3.8-flash' → 'Gemini 3.8 Flash'

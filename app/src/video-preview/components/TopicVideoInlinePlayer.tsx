@@ -1,9 +1,63 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, Play, Sparkles, Video } from 'lucide-react';
+import { CheckCircle2, Loader2, Play, Sparkles, Video, Volume2 } from 'lucide-react';
 import type { LoadedTopicVideoPreview, TopicVideoPreviewMeta } from '../topicVideoRegistry';
+import type { PreviewNarrationSegment } from '../types';
 import { VideoPreviewPlayer } from './VideoPreviewPlayer';
+
+const R2_PUBLIC_BASE_URL = (process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL || '')
+  .trim()
+  .replace(/\/+$/, '');
+const R2_TTS_PREFIX = 'video-preview-tts';
+const DEFAULT_AZURE_VOICE = 'tr-TR-Grant:MAI-Voice-2.1';
+const DEFAULT_TTS_RATE = '-12%';
+
+async function computeTtsHash(params: {
+  voice: string;
+  rate: string;
+  text: string;
+  segments?: PreviewNarrationSegment[];
+}): Promise<string> {
+  const normalizedSegments = (params.segments || []).map((s) => ({
+    text: s.text.trim(),
+    pauseAfterSec: Number(s.pauseAfterSec || 0),
+  }));
+  const payload = JSON.stringify({
+    v: 1,
+    voice: params.voice,
+    rate: params.rate,
+    text: normalizedSegments.length > 0 ? '' : params.text,
+    segments: normalizedSegments,
+  });
+  const encoded = new TextEncoder().encode(payload);
+  const digest = await crypto.subtle.digest('SHA-256', encoded);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 24);
+}
+
+async function isSceneCachedInR2(params: {
+  voice: string;
+  rate: string;
+  text: string;
+  segments?: PreviewNarrationSegment[];
+}): Promise<boolean> {
+  if (!R2_PUBLIC_BASE_URL || typeof crypto === 'undefined' || !crypto.subtle) return false;
+  try {
+    const hash = await computeTtsHash(params);
+    const res = await fetch(`${R2_PUBLIC_BASE_URL}/${R2_TTS_PREFIX}/${hash}.json`, {
+      method: 'GET',
+      cache: 'force-cache',
+    });
+    if (!res.ok) return false;
+    const meta = (await res.json()) as { durationSec?: unknown };
+    return typeof meta.durationSec === 'number' && meta.durationSec > 0;
+  } catch {
+    return false;
+  }
+}
 
 interface TopicVideoInlinePlayerProps {
   meta: TopicVideoPreviewMeta;
@@ -11,6 +65,7 @@ interface TopicVideoInlinePlayerProps {
   lessonName: string;
   /** Incrementing this counter from outside (e.g. toolbar button) triggers immediate load & play. */
   playSignal?: number;
+  isAdmin?: boolean;
 }
 
 export default function TopicVideoInlinePlayer({
@@ -18,13 +73,95 @@ export default function TopicVideoInlinePlayer({
   gradeName,
   lessonName,
   playSignal = 0,
+  isAdmin = false,
 }: TopicVideoInlinePlayerProps) {
   const [activated, setActivated] = useState(false);
   const [loaded, setLoaded] = useState<LoadedTopicVideoPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [ttsState, setTtsState] = useState<{
+    running: boolean;
+    done: number;
+    total: number;
+    finished: boolean;
+    err: string | null;
+  }>({ running: false, done: 0, total: meta.sceneCount, finished: false, err: null });
+
+  const canBatchTts = Boolean(isAdmin || process.env.NODE_ENV === 'development');
 
   const isActivated = activated || playSignal > 0;
   const minutes = Math.max(1, Math.round(meta.durationSec / 60));
+
+  const handleSynthesizeAllToR2 = useCallback(
+    async (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (ttsState.running) return;
+      setTtsState({ running: true, done: 0, total: meta.sceneCount, finished: false, err: null });
+      try {
+        const resLoaded = loaded ?? (await meta.load());
+        if (!loaded) setLoaded(resLoaded);
+        const scenes = resLoaded.project.scenes;
+        const voice = resLoaded.defaultVoice || DEFAULT_AZURE_VOICE;
+        const rate = DEFAULT_TTS_RATE;
+        let doneCount = 0;
+        let failCount = 0;
+
+        setTtsState({ running: true, done: 0, total: scenes.length, finished: false, err: null });
+
+        for (const scene of scenes) {
+          const text = (scene.narrationScript || '').trim();
+          const segments = scene.narrationSegments;
+          if (!text && (!segments || segments.length === 0)) {
+            doneCount++;
+            setTtsState({ running: true, done: doneCount, total: scenes.length, finished: false, err: null });
+            continue;
+          }
+
+          const cached = await isSceneCachedInR2({ voice, rate, text, segments });
+          if (!cached) {
+            const resp = await fetch('/api/video-preview/tts', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                sceneId: scene.id,
+                voice,
+                rate,
+                text,
+                segments,
+              }),
+            });
+            const data = (await resp.json()) as { ok?: boolean; error?: string };
+            if (!resp.ok || !data.ok) {
+              failCount++;
+            }
+          }
+          doneCount++;
+          setTtsState({
+            running: true,
+            done: doneCount,
+            total: scenes.length,
+            finished: false,
+            err: failCount > 0 ? `${failCount} sahnede hata oluştu` : null,
+          });
+        }
+
+        setTtsState({
+          running: false,
+          done: doneCount,
+          total: scenes.length,
+          finished: failCount === 0,
+          err: failCount > 0 ? `${failCount} sahne seslendirilemedi.` : null,
+        });
+      } catch (err) {
+        setTtsState((prev) => ({
+          ...prev,
+          running: false,
+          finished: false,
+          err: err instanceof Error ? err.message : 'Seslendirme başarısız.',
+        }));
+      }
+    },
+    [loaded, meta, ttsState.running]
+  );
 
   const startLoading = useCallback(() => {
     setActivated(true);
@@ -94,15 +231,43 @@ export default function TopicVideoInlinePlayer({
       />
 
       {/* Top badges */}
-      <div className="relative z-10 flex items-center justify-between gap-2 p-3 sm:p-4">
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/35 bg-slate-950/75 px-3 py-1 text-[11px] font-semibold text-sky-200 backdrop-blur-md">
           <Sparkles className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
           Etkileşimli Video Ders
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/75 px-3 py-1 text-[11px] font-semibold text-slate-200 backdrop-blur-md">
-          <Video className="h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
-          {minutes} dk · {meta.sceneCount} Sahne
-        </span>
+        <div className="flex items-center gap-2">
+          {canBatchTts && (
+            <button
+              type="button"
+              onClick={handleSynthesizeAllToR2}
+              disabled={ttsState.running}
+              title="Eksik sahneleri Azure TTS ile seslendirip R2'ye yükle"
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-950/85 px-3 py-1 text-[11px] font-bold text-emerald-200 backdrop-blur-md transition hover:bg-emerald-900/90 disabled:opacity-70"
+            >
+              {ttsState.running ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-300" aria-hidden="true" />
+                  Seslendiriliyor ({ttsState.done}/{ttsState.total})
+                </>
+              ) : ttsState.finished ? (
+                <>
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                  Tümü Sesli ({ttsState.total}/{ttsState.total})
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                  {ttsState.err ? ttsState.err : 'Tümünü Seslendir (R2)'}
+                </>
+              )}
+            </button>
+          )}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/75 px-3 py-1 text-[11px] font-semibold text-slate-200 backdrop-blur-md">
+            <Video className="h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
+            {minutes} dk · {meta.sceneCount} Sahne
+          </span>
+        </div>
       </div>
 
       {/* Center clickable facade */}

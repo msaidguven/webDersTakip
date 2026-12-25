@@ -1,4 +1,9 @@
-import type { PreviewSceneDefinition, PreviewWordTiming, TimelineSceneSpan } from './types';
+import type {
+  PreviewNarrationSegment,
+  PreviewSceneDefinition,
+  PreviewWordTiming,
+  TimelineSceneSpan,
+} from './types';
 
 export function buildTimelineSpans(scenes: PreviewSceneDefinition[]): {
   spans: TimelineSceneSpan[];
@@ -82,6 +87,76 @@ function normalizeWordToken(token: string): string {
     .toLocaleLowerCase('tr-TR')
     .replace(/[^\p{L}\p{N}]+/gu, '')
     .trim();
+}
+
+function segmentSpeechWeight(text: string): number {
+  const clean = text.trim();
+  if (!clean) return 0;
+  const sentenceEnds = (clean.match(/[.!?…]/g) || []).length;
+  const midPauses = (clean.match(/[,;:]/g) || []).length;
+  return clean.length + sentenceEnds * 4 + midPauses * 2;
+}
+
+/**
+ * Estimates deterministic word timings from narrationSegments (preserving exact
+ * pauseAfterSec thinking pauses) and punctuation weights when Azure Speech returns
+ * no wordBoundary events (e.g. MAI-Voice-2.1 HD voices).
+ */
+export function estimateWordTimingsFromNarration(
+  scene: {
+    narrationScript?: string;
+    narrationSegments?: PreviewNarrationSegment[];
+    durationSec: number;
+  },
+  actualDurationSec?: number
+): PreviewWordTiming[] {
+  const rawSegments =
+    scene.narrationSegments && scene.narrationSegments.length > 0
+      ? scene.narrationSegments.filter((s) => typeof s?.text === 'string' && s.text.trim().length > 0)
+      : scene.narrationScript?.trim()
+        ? [{ text: scene.narrationScript.trim(), pauseAfterSec: 0 }]
+        : [];
+
+  if (rawSegments.length === 0) return [];
+
+  const totalPauseSec = rawSegments.reduce((sum, seg) => sum + Math.max(0, Number(seg.pauseAfterSec || 0)), 0);
+  const totalWeight = rawSegments.reduce((sum, seg) => sum + segmentSpeechWeight(seg.text), 0);
+  if (totalWeight <= 0) return [];
+
+  const baseDuration =
+    typeof actualDurationSec === 'number' && actualDurationSec > 0
+      ? actualDurationSec
+      : scene.durationSec;
+  const totalDurationSec = Math.max(baseDuration, totalPauseSec + 1);
+  const spokenDurationSec = Math.max(0.5, totalDurationSec - totalPauseSec);
+
+  const timings: PreviewWordTiming[] = [];
+  let cursorSec = 0;
+
+  for (const seg of rawSegments) {
+    const segDurSec = (segmentSpeechWeight(seg.text) / totalWeight) * spokenDurationSec;
+    const rawWords = seg.text.trim().split(/\s+/).filter(Boolean);
+    const wordWeights = rawWords.map((w) => {
+      const sentenceEnd = /[.!?…]$/.test(w) ? 4 : /[,;:]$/.test(w) ? 2 : 0;
+      return Math.max(1, w.length + 1 + sentenceEnd);
+    });
+    const wordWeightSum = wordWeights.reduce((sum, w) => sum + w, 0) || 1;
+
+    let wordCursor = cursorSec;
+    for (let i = 0; i < rawWords.length; i++) {
+      const wDur = (wordWeights[i] / wordWeightSum) * segDurSec;
+      timings.push({
+        word: rawWords[i],
+        startSec: Number(wordCursor.toFixed(3)),
+        endSec: Number((wordCursor + wDur).toFixed(3)),
+      });
+      wordCursor += wDur;
+    }
+
+    cursorSec += segDurSec + Math.max(0, Number(seg.pauseAfterSec || 0));
+  }
+
+  return timings;
 }
 
 /**

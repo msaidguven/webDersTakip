@@ -11,8 +11,8 @@ export default function ShortSunumDosyasiVeHazirlikPreviewPage() {
       project={shortSunumDosyasiVeHazirlikAsamalariProject}
       sceneComponents={SHORT_SUNUM_DOSYASI_VE_HAZIRLIK_SCENE_COMPONENTS}
       aspectRatio="9:16"
-      defaultVoice="tr-TR-Elif:MAI-Voice-2.1"
-      defaultTtsRate="+8%"
+      defaultVoice="gemini:Kore"
+      defaultShowSubtitles
       enableTransitionSfx
       hideStageCounter
     />

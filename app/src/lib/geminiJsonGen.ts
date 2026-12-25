@@ -72,15 +72,20 @@ export async function generateGeminiJson(prompt: string, profile: GeminiWorkerPr
   const dailyRetryAt: number[] = [];
 
   const remaining = () => (profile.deadlineAt ? profile.deadlineAt - Date.now() : Infinity);
+  const overloadDelayMs = profile.retryOverloadDelayMs ?? RETRY_ALL_OVERLOADED_DELAY_MS;
+  const minRequestMs = profile.requestTimeoutMs
+    ? Math.min(MIN_REQUEST_MS, Math.max(5_000, Math.floor(profile.requestTimeoutMs * 0.5)))
+    : MIN_REQUEST_MS;
 
   for (let pass = 0; pass < 2 && pending.length; pass++) {
     if (pass > 0) {
-      if (remaining() < RETRY_ALL_OVERLOADED_DELAY_MS + MIN_REQUEST_MS) break;
-      await sleep(RETRY_ALL_OVERLOADED_DELAY_MS);
+      if (overloadDelayMs <= 0) break;
+      if (remaining() < overloadDelayMs + minRequestMs) break;
+      await sleep(overloadDelayMs);
     }
     const overloaded: Attempt[] = [];
     for (const attempt of pending) {
-      if (remaining() < MIN_REQUEST_MS) {
+      if (remaining() < minRequestMs) {
         failures.push(`${attempt.model}: zaman aşımı (süre bütçesi bitti)`);
         break;
       }

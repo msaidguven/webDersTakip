@@ -3,7 +3,7 @@ import { requireAdmin } from '@/app/src/lib/adminAuth';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE, convertToWebp } from '@/app/src/lib/imageUpload';
 import { CONTENT_IMAGE_BUCKET, buildHeroFolderPrefix, buildHeroImagePath, extractHierarchy } from '@/app/src/lib/contentImageStorage';
-import { revalidateTopicPagesByContentIds } from '@/app/src/lib/topicPageRevalidation';
+import { revalidateHomepage, revalidateTopicPagesByContentIds } from '@/app/src/lib/topicPageRevalidation';
 
 const BUCKET = CONTENT_IMAGE_BUCKET;
 
@@ -103,6 +103,7 @@ async function handlePost(request: NextRequest) {
   }
 
   await revalidateTopicPagesByContentIds(supabase, [topicContentId]);
+  revalidateHomepage();
   return NextResponse.json({ ok: true, imageUrl });
 }
 
@@ -129,5 +130,6 @@ export async function DELETE(request: NextRequest) {
   }
 
   await revalidateTopicPagesByContentIds(supabase, [topicContentId]);
+  revalidateHomepage();
   return NextResponse.json({ ok: true });
 }

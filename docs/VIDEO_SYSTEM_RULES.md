@@ -1,376 +1,528 @@
-# VIDEO_SYSTEM_RULES.md
-# DERS TAKİP — YAPAY ZEKÂ DESTEKLİ VİDEO ÜRETİM SİSTEMİ
-
-## 1. DOSYANIN AMACI VE ÖNCELİĞİ
-
-Bu dosya, Ders Takip projesindeki yapay zekâ destekli eğitim videosu üretim sisteminin kalıcı geliştirme ve çalışma kurallarını tanımlar.
-
-Bu dosyayı okuyan yapay zekâ asistanı, video sistemiyle ilgili herhangi bir göreve başlamadan önce aşağıdaki kuralları dikkate almak zorundadır.
-
-Bu dosya bir görev listesi değildir. Projenin mimari yaklaşımını, kalite standartlarını, teknik sınırlarını ve çalışma prensiplerini belirler.
-
-**Öncelik sırası:**
-1. Kullanıcının mevcut oturumda verdiği açık görev.
-2. Bu dosyadaki kalıcı kurallar.
-3. Projenin mevcut mimarisi ve çalışan kodun gereklilikleri.
-
-Kullanıcının açıkça talep etmediği işlemleri kendiliğinden yapma.
-
-## 2. PROJENİN AMACI
-
-Ders Takip için MEB öğretim programına ve Türkiye Yüzyılı Maarif Modeli'ne uygun, pedagojik açıdan güçlü, görsel açıdan kaliteli ve öğrencinin gerçekten öğrenmesini sağlayan eğitim videoları oluşturmak.
-
-Hedef yalnızca bir metni seslendirmek veya slaytları hareketlendirmek değildir.
-
-Her video:
-- Konunun bütün önemli noktalarını öğretmeli.
-- İlgili öğrenme kazanımlarını karşılamalı.
-- Öğrencinin yaş ve sınıf seviyesine uygun olmalı.
-- Doğal, akıcı ve öğretmen anlatımına yakın bir seslendirmeye sahip olmalı.
-- Görselleri yalnızca süs olarak değil, öğretim aracı olarak kullanmalı.
-- Gerektiğinde örnek, karşılaştırma, problem, deney, senaryo ve günlük yaşam bağlantıları içermeli.
-- Öğrencinin öğrendiğini kontrol edebileceği kısa düşünme ve değerlendirme bölümleri barındırmalı.
-
-## 3. MEVCUT SİSTEMİ KORUMA ZORUNLULUĞU
-
-Geliştirmeye başlamadan önce mevcut video üretim mimarisini incele.
-
-Özellikle:
-- Mevcut video üretim akışını,
-- SceneRegistry yapısını,
-- Hazır sahne bileşenlerini,
-- Animasyon ve geçiş sistemlerini,
-- Seslendirme altyapısını,
-- Zaman çizelgesi (timeline) yapısını,
-- Video oynatıcıyı,
-- Video kayıt ve izleme takibini,
-- Konu sayfalarıyla entegrasyonu,
-- Mevcut API ve veri modellerini incele.
-
-Projede bulunan yaklaşık 70 hazır sahne bileşenini değerlendir.
-
-Bu bileşenler için şu yaklaşımı uygula:
-- İşe yarayanları yeniden kullan.
-- Küçük eksiklikleri olanları geliştir.
-- İhtiyaca göre yeni sahneler oluştur.
-- Kullanılmayan veya gereksiz bileşenleri mevcut sistemden kendiliğinden silme.
-
-**Kesinlikle:**
-- Çalışan sistemi incelemeden değiştirme.
-- Mevcut video altyapısını gerekçesiz biçimde sıfırdan yazma.
-- Kullanıcı onayı olmadan çalışan özellikleri kaldırma.
-- Mevcut video oynatıcısını ve izleme takibini bozma.
-- Konu sayfalarının mevcut işleyişini bozma.
-- Görevle ilgisi olmayan dosyalarda değişiklik yapma.
-
-Yeni mimari gerekiyorsa önce mevcut sistemle ilişkisini analiz et ve mümkün olduğunca geriye dönük uyumluluğu koru.
-
-## 4. EĞİTİM VE PEDAGOJİ KALİTESİ
-
-Her video için öncelikle kaynak içeriği ve öğrenme kazanımlarını analiz et.
-
-Video planını hazırlarken:
-
-1. Öğrenme kazanımlarını ayrı ayrı belirle.
-2. Her kazanımın hangi sahnelerde öğretileceğini eşleştir.
-3. Her kazanımın gerçekten öğretilmesini sağla.
-4. Kaynak metindeki önemli bilgileri atlama.
-5. Öğrencinin ön bilgilerini ve yaş seviyesini dikkate al.
-6. Öğrenmeyi kolaylaştıracak örnekler ve görsel anlatımlar tasarla.
-7. Gerektiğinde konuyu küçük öğrenme adımlarına böl.
-8. Öğrencinin öğrendiğini kontrol edecek etkinlikler ekle.
-
-Bir kazanımın yalnızca adının anlatımda geçmesi, o kazanımın karşılandığı anlamına gelmez.
-
-Her kazanım için öğrencinin neyi öğrenmiş olması gerektiği açıkça tanımlanmalıdır.
-
-### Anlatım standartları
-
-- Öğretmen gibi anlat; ansiklopedi gibi madde sıralama.
-- Öğrenciye doğrudan hitap et.
-- Gereksiz akademik ifadelerden kaçın.
-- Yeni kavramları ilk kullanıldıkları yerde açıkla.
-- Günlük yaşamdan gerçekçi örnekler ver.
-- Konuyu gereksiz tekrarlarla uzatma.
-- Kaynak içeriğin anlamını değiştirme.
-- Bilimsel ve teknik doğruluğu koru.
-- Öğrencinin seviyesinin üzerinde bilgi yükleme.
-
-## 5. VİDEO SÜRESİ
-
-Video süresi hiçbir aşamada önceden sabitlenmemelidir.
-
-5 dakika, 10 dakika veya 15 dakika gibi zorunlu süre hedefleri koyma.
-
-Süreyi belirleyen unsurlar:
-- Öğrenme kazanımlarının kapsamı,
-- Kaynak içeriğin uzunluğu,
-- Konunun zorluk seviyesi,
-- Gerekli örnek ve açıklamalar,
-- Görsel anlatım ihtiyacı,
-- Öğrenme kontrolü için gereken süre.
-
-Önce eksiksiz ve kaliteli bir öğretim planı hazırla. Süreyi en son hesapla.
-
-Gereksiz tekrarlarla süreyi uzatma. Ancak kısa video elde etmek amacıyla önemli bilgileri de çıkarma.
-
-Seslendirme metnini yapay bir süre sınırına sığdırmaya çalışma.
-
-## 6. SAHNE VE GÖRSEL TASARIM
-
-Her sahne, o sahnede öğretilen içeriğe göre özel olarak tasarlanmalıdır.
-
-Görseller yalnızca dekoratif olmamalıdır. Öğrencinin konuyu anlamasına katkı sağlamalıdır.
-
-Kullanılabilecek anlatım biçimleri:
-- Kavram görselleştirmeleri,
-- Süreç animasyonları,
-- Karşılaştırma sahneleri,
-- Şemalar ve diyagramlar,
-- Günlük yaşam senaryoları,
-- Karakterli anlatımlar,
-- Örnek olaylar,
-- Deney ve uygulama canlandırmaları,
-- Grafik ve tablolar,
-- Adım adım açıklamalar.
-
-### Görsel kalite kuralları
-
-- Aynı arka planı ve aynı sahne düzenini sürekli tekrarlama.
-- Her sahneye konuya uygun özgün bir kompozisyon oluştur.
-- Görsel kalabalıktan kaçın.
-- Yazıları okunabilir büyüklükte tut.
-- Görsel ve anlatım arasında doğrudan ilişki kur.
-- Animasyonları öğrenmeyi destekleyecek şekilde kullan.
-- Gereksiz hareket ve efektlerden kaçın.
-- Sahne geçişlerini doğal ve tutarlı tasarla.
-- Kartları ve ana görsel öğeleri sahne başında uzun süre düşük opaklıkta (`0.2–0.3` gibi soluk/hayalet gri) bekletme; öğeler ya baştan net (`opacity: 1`) olmalı ya da sırası geldiğinde hızlı ve keskin bir hareketle (`scale` / kayma / yüksek kontrast) belirmelidir. Açık arka plan üzerinde düşük `fillOpacity` ile beyaz metin kullanma.
-- **Standart Ders Giriş Sahnesi (`scene-00` Zorunlu):** Her yeni canlı video önizleme projesinde, mevcut `app/src/video-preview/components/LessonIntroScene.tsx` (`createLessonIntroScene`) bileşeni en başa `scene-00-giris-ve-hedefler` (`order: 0`) olarak eklenir. JSON'da `scene-1` olsa bile bu giriş sahnesi atlanmaz; ders başlığı, 3 öğrenme hedefi ve başlangıç adımı bu ortak şablonla sunulur.
-- **Sabit Netlik (`opacity: 1`) + Parlama / Büyüme Yasağı (Kalıcı Standart):** Aynı sahnede yan yana/birlikte duran bilgi kartları, öncü kartları, araç türleri, seçim ölçütleri, süreç adımları ve özet kartları **en baştan `opacity: 1`** ile net ve okunur olmalıdır (`opacity: 0.2 / 0.25 / 0.3 / 0.35` gibi soluk bekletme yasaktır). **Tahmini zaman oranlarına (`progress` aralıklarına) göre kartlarda parlama (halo çerçeve), kenarlık kalınlaşması veya büyüme (`scale(1.02–1.07)`) uygulanmaz** — sesle birebir zaman damgası senkronu yoksa bu efektler dikkat dağıttığı için tüm kartlar baştan sona sabit netlikte, sabit boyutta (`scale(1)`) ve tutarlı kenarlıkla (`strokeWidth: 2.5–3`) sunulur. *(Tek istisna: Öğrencinin düşünmesi için bekleme yapılan "Düşünme Zamanı / Sen Olsan?" sahnelerindeki **cevap** kartları pedagojik olarak düşünme süresi bitene kadar gizli tutulur.)*
-- **Açık / Gündüz Tema + Soft Steel Slate Arka Plan Standardı (Kalıcı Standart — Promptta Koyu Renk Olsa Bile Geçerlidir):**
-  - Kullanıcı promptunda koyu lacivert veya koyu arka plan geçse dahi, gündüz/sınıf ekranlarında yansıma (glare) ve okunabilirlik kaybı yaşandığı için **saf beyaz (`#FFFFFF`) olmayan, koyu da olmayan arada bir profesyonel EdTech tonu olan Soft Steel Slate** arka plan kullanılır: `linear-gradient(135deg, #E4ECF7 0%, #DCE6F3 55%, #D2DFEF 100%)` (ve SVG arka planlarda aynı gradyan).
-  - Açık zeminli sahnelerde koyu lacivert/siyah kart (`#0f172a`, `#172554`, `#1e1b33`, `#064e3b`, `#7f1d1d` vb.) kullanma. Tüm kartlar mat kırık-mavi/pastel yüzeylerden (`#F8FBFF` veya vurgu rengine uyumlu pastel dolgu, `fillOpacity: 0.96`), net doygun kenarlıklardan ve koyu okunabilir yazılardan (`#0F172A` / `#334155`) oluşmalıdır:
-  - **Görsel Taşma (Overflow) Sıfır Tolerans Kontrolü:** İlerleme çubukları, sayısal değerler, çok satırlı sorular ve bilgi şeritleri hiçbir zaman kart/kutu kenarına taşmamalı veya kenarlığa bitişmemelidir; uzun soru cümleleri gerekirse iki satıra bölünmeli ve çubuk genişlikleri sağdaki etiket için yeterli boşluk bırakmalıdır.
-  - Genel / Nötr kart: yüzey `#f8fafc`, kenarlık `#94a3b8` / `#cbd5e1`, metin `#0f172a` / `#334155`
-  - Mavi / Bilgi: yüzey `#f0f9ff` (`#eff6ff`), kenarlık `#0284c7` (`#2563eb`), başlık `#0369a1` (`#1e40af`)
-  - Mor / Etiketleme: yüzey `#f8f7ff` (`#f5f3ff`), kenarlık `#7c3aed` (`#8b5cf6`), başlık `#5b21b6` (`#4c1d95`)
-  - Olumlu / Doğrulandı (`✓`): yüzey `#ecfdf5`, kenarlık `#10b981`, başlık `#047857`, gövde `#065f46`
-  - Olumsuz / Hatalı (`✕`): yüzey `#fef2f2`, kenarlık `#ef4444`, başlık `#b91c1c`, gövde `#7f1d1d`
-  - Uyarı / Vurgu (`⚠`): yüzey `#fffbeb` (`#fff7ed`), kenarlık `#d97706` (`#ea580c`), başlık `#b45309` (`#c2410c`), gövde `#78350f`
-  - Açık zemin üzerinde açık pastel alt başlık (`#7dd3fc`, `#67e8f9`, `#e9d5ff`, `#bfdbfe` vb.) kullanma; alt başlıklar mutlaka koyu kontrastlı (`#0369a1`, `#1e3a5f`, `#5b21b6`, `#0e7490` vb.) olmalıdır.
-  - Vurgu rozetleri ve sonuç butonları (örn. `Etiket: Kaktüs`, `Sonuç: Doğru Tanıma`) doygun koyu renk dolgu + `#ffffff` yazı ile ayrıştırılabilir.
-  - SVG katman sırası (z-order): Hareket eden kartlar/öğeler her zaman altındaki sabit kartlardan **sonra** render edilmeli ve diğer kartların metin/simge alanıyla çakışmamalıdır.
-- 16:9 video oranını koru.
-- Profesyonel, modern ve öğrenci dostu bir görsel dil kullan.
-
-Görsel tasarımda mevcut SceneRegistry bileşenlerinden uygun olanları değerlendir. Her konu için aynı sahne şablonlarını zorunlu olarak kullanma.
-
-## 7. SESLENDİRME
-
-Seslendirme için mevcut projedeki Azure Speech altyapısını kullan.
-
-Seslendirme metinleri:
-- Doğal Türkçe olmalı.
-- Öğretmen anlatımına yakın olmalı.
-- Akıcı ve anlaşılır olmalı.
-- Öğrenciye doğrudan hitap etmeli.
-- Noktalama ve duraklamalar doğru kullanılmalı.
-- Matematiksel ve teknik ifadeler konuşma diline uygun biçimde yazılmalı.
-
-Seslendirme metni, ekranda görünen metnin birebir okunmasından ibaret olmamalıdır.
-
-Ekranda kısa ifadeler gösterilirken seslendirme konuyu açıklayabilir, örneklendirebilir ve derinleştirebilir.
-
-Gerektiğinde ekranda görünen metin ile seslendirme metnini ayrı tut.
-
-### Ses süresi
-
-Sahne sürelerini tahmin ederek kesinleştirme.
-
-Gerçek Azure Speech çıktısı üretildikten sonra ses dosyalarının gerçek sürelerini esas al.
-
-Seslendirme metnini:
-- Süreyi kısaltmak için kesme.
-- Hızlandırarak anlaşılmaz hâle getirme.
-- Öğretim kalitesini düşürecek şekilde sıkıştırma.
-
-Gerçek ses süresi, animasyon zamanlaması ve öğrenme amaçlı beklemeler birlikte değerlendirilmelidir.
-
-## 8. SES VE ANİMASYON SENKRONİZASYONU
-
-Ses ve animasyon aynı zaman çizelgesi üzerinde uyumlu çalışmalıdır.
-
-Her sahnede:
-- Sesin başlangıcı,
-- Sesin bitişi,
-- Görsel öğelerin ortaya çıkışı,
-- Animasyonların başlangıç ve bitişi,
-- Metinlerin ekranda kalma süresi,
-- Geçişler
-
-birbiriyle senkronize olmalıdır.
-
-Anlatımda henüz söylenmemiş bir kavramı ekranda erkenden gösterme.
-
-Anlatılan kavramı görsel olarak destekle.
-
-Ses tamamlanmadan sahneyi bitirme. Gereksiz uzun sessizlikler oluşturma.
-
-### Otomatik Zamanlama ve Çapraz Kontrol Standartları (Kalıcı)
-
-- **Sabit `progress` Bölme Yasağı:** Sahne içi aşama geçişlerinde, özet maddelerinde ve özellikle soru/cevap (`pauseAfterSec` içeren) sahnelerde sabit `progress` kesimleri (`progress < 0.30`, `Math.floor(progress * 8)`, `localT > 0.62` vb.) kullanma. Tüm zamanlamaları `app/src/video-preview/timeline.ts` içindeki `cueStage`, `hasReachedCue` ve `cueProgress` yardımcılarıyla `narrationScript` içindeki gerçek sözcüklere bağla; `wordTimings` geldiğinde tam konuşma anıyla eşleşsin.
-- **Ölü İpucu Yasağı:** `cueStage`, `hasReachedCue` ve `cueProgress` içinde verilen her sözcük/ifade, o sahnenin `narrationScript` (veya `narrationSegments`) metninde birebir geçmelidir.
-- **Teslim Öncesi Otomatik Doğrulama:** Yeni bir video önizlemesi oluşturulduğunda veya mevcut sahneler güncellendiğinde `npm run validate:video` komutunu çalıştırıp tüm zamanlama/ipucu kontrollerini geçir.
-- **Çapraz Video Hata Tarama Kuralı:** Kullanıcı herhangi bir videoda bir zamanlama, görsel veya pedagojik hata bildirdiğinde, yalnızca o videoyu değil `TOPIC_VIDEO_PREVIEW_REGISTRY` içindeki diğer aktif videoları da aynı hata kalıbına karşı tara, varsa düzelt ve kuralı/doğrulayıcıyı güncelle.
-
-## 9. CANLI ÖNİZLEME VE GERÇEK VİDEO ÜRETİMİ
-
-Bu iki işlem birbirinden kesinlikle ayrı tutulmalıdır.
-
-### A. Canlı önizleme
-
-Normal geliştirme görevlerinde öncelik canlı önizlemedir.
-
-Canlı önizleme:
-- Tarayıcıda çalışmalı.
-- Sahne animasyonlarını göstermeli.
-- Seslendirmeyi oynatabilmeli.
-- Ses ve animasyonu senkronize etmelidir.
-- Sahne geçişlerini gerçek zamanlı göstermelidir.
-- Kullanıcının videoyu baştan sona izlemesine imkân sağlamalıdır.
-
-Önizleme sırasında gerçek video dosyası üretmek zorunlu değildir.
-
-### B. Gerçek video üretimi
-
-MP4, WebM veya başka bir video dosyası üretimi ayrı bir görevdir.
-
-Kullanıcı açıkça istemedikçe:
-- FFmpeg çalıştırma.
-- MP4 oluşturma.
-- WebM oluşturma.
-- Render işlemi başlatma.
-- Video dosyası dışa aktarma.
-
-Kullanıcı yalnızca canlı önizleme istiyorsa bu işlemlerin hiçbirini yapma.
-
-## 10. MEVCUT OYNATICI VE İZLEME TAKİBİ
-
-Ders Takip'in mevcut video oynatıcısı ve izleme takibi korunmalıdır.
-
-Gelecekteki geliştirmelerde aşağıdaki özelliklerin zarar görmemesi gerekir:
-- Öğrencinin videoyu oynatması ve duraklatması,
-- Videoda ileri ve geri gitmesi,
-- İzlediği süre ve konumun takip edilmesi,
-- Videoyu tamamlayıp tamamlamadığının belirlenmesi,
-- Konu sayfasıyla video arasındaki bağlantı.
-
-Yeni video sistemi mevcut oynatıcıyla uyumlu tasarlanmalıdır.
-
-Kullanıcı istemedikçe yeni bir oynatıcıya geçme.
-
-## 11. TEKNİK ÇALIŞMA PRENSİPLERİ
-
-Her görevde önce ilgili kodları ve bağımlılıkları incele.
-
-Kod değişikliğine başlamadan önce:
-- Mevcut yapıyı anla.
-- İlgili bileşenleri belirle.
-- Veri akışını takip et.
-- Değişikliğin etkileyeceği alanları tespit et.
-
-Kodlama sırasında:
-- Modüler ve sürdürülebilir yapı kullan.
-- Gereksiz bağımlılık ekleme.
-- Tekrarlanan kodları azalt.
-- Mevcut proje standartlarını takip et.
-- Hata yönetimini ihmal etme.
-- Mevcut API sözleşmelerini koru.
-- Kullanılmayan kodları yalnızca görev kapsamındaysa temizle.
-
-Ücretli servisleri, yeni API'leri veya ek maliyet oluşturabilecek altyapıları kullanıcı onayı olmadan devreye alma.
-
-## 12. KALİTE KONTROL
-
-Bir video önizlemesi hazır olduğunda aşağıdaki kontrolleri gerçekleştir:
-
-### Eğitim kontrolü
-- Bütün kazanımlar karşılanıyor mu?
-- Kaynak içeriğin önemli bölümleri eksiksiz mi?
-- Anlatım yaş seviyesine uygun mu?
-- Bilgi ve örnekler doğru mu?
-- Gereksiz tekrar var mı?
-- Öğrencinin öğrenmesini kontrol eden bölümler mevcut mu?
-
-### Görsel kontrol
-- Görseller anlatımla uyumlu mu?
-- Sahne tasarımları yeterince çeşitli mi?
-- Yazılar okunabilir mi?
-- Animasyonlar doğru çalışıyor mu?
-- Geçişlerde bozulma var mı?
-
-### Ses kontrolü
-- Türkçe seslendirme doğal mı?
-- Telaffuz hataları var mı?
-- Ses dosyaları eksiksiz mi?
-- Ses ve animasyon senkronize mi?
-- Gereksiz sessizlik veya kesilme var mı?
-
-### Teknik kontrol
-- Önizleme baştan sona çalışıyor mu?
-- Tarayıcı konsolunda hata var mı?
-- Sahne geçişlerinde sorun var mı?
-- Mevcut sistemin diğer özellikleri etkilenmiş mi?
-
-Tespit edilen sorunları gizleme. Çözülemeyen sorunları açıkça raporla.
-
-## 13. KULLANICIYLA ÇALIŞMA ŞEKLİ
-
-Kullanıcı her oturumda belirli bir görev verecektir.
-
-Görevi yerine getirmek için yeterli bilgi mevcutsa gereksiz sorular sorma.
-
-Eksik bilgi varsa önce proje dosyalarını incele. Cevabı kodda veya mevcut verilerde bulabiliyorsan kullanıcıdan tekrar isteme.
-
-Kullanıcı açıkça istemedikçe:
-- Görevin kapsamını genişletme.
-- Alternatif sistemler kurma.
-- İlgisiz iyileştirmeler yapma.
-- Büyük çaplı refaktör gerçekleştirme.
-- Mevcut özellikleri değiştirme.
-
-Görev açık ve uygulanabilir olduğunda doğrudan çalışmaya başla.
-
-## 14. GÖREV SONU RAPORU
-
-Her görev sonunda kısa ve somut bir rapor hazırla.
-
-Raporda:
-1. Yapılan işlemler,
-2. Değiştirilen dosyalar,
-3. Kullanılan veya geliştirilen sahne bileşenleri,
-4. Oluşturulan sahne sayısı,
-5. Gerçek seslendirme süresi (varsa),
-6. Canlı önizleme durumu,
-7. Gerçekleştirilen testler,
-8. Bilinen eksiklikler ve çözülemeyen sorunlar
-
-belirtilmelidir.
-
-Yapılmamış bir testi yapılmış gibi gösterme.
-
-Önizleme oluşturulmadıysa oluşturulduğunu söyleme.
-
-Gerçek video dosyası üretilmediyse üretilmiş gibi raporlama.
+# Ders Takip – Kalıcı Eğitim Videosu Üretim Standardı
+
+**Dosya:** `docs/VIDEO_SYSTEM_RULES.md`  
+**Sürüm:** 2.1 (Sıfır Kota & Sıfır Clipart Standardı + 4 Ders Temalı Sahne Çerçevesi)  
+**Hedef:** 5–12. sınıf MEB / Türkiye Yüzyılı Maarif Modeli uyumlu eğitim videoları  
+**Görsel format:** 16:9 ana ders videosu, 9:16 dikey kısa video  
+**Teknik altyapı:** Next.js 16, React 19, TypeScript, Tailwind CSS, HTML/CSS Motion Graphics, SVG  
+**Seslendirme:** Gemini TTS ve Azure Speech HD
+
+> **Öncelik sırası:**
+> 1. Kullanıcının mevcut oturumda verdiği açık görev.
+> 2. Bu dosyadaki kalıcı kurallar.
+> 3. Projenin mevcut mimarisi ve çalışan kodun gereklilikleri.
 
 ---
 
-# SON TALİMAT
+# BÖLÜM 1 – VİDEO SİSTEMİNİN TASARIM FELSEFESİ
 
-Bu dosya, Ders Takip video sistemi için kalıcı çalışma standardıdır.
+## 1.1. Temel hedef
 
-Her video geliştirme görevinde bu kurallara uy.
+Ders Takip videoları çizgi film, animasyonlu sunum veya PowerPoint benzeri slayt gösterileri değildir.
 
-Önce mevcut sistemi anla, sonra görevi uygula.
+Hedef, modern eğitim teknolojisi platformlarının ve kaliteli bilimsel anlatım kanallarının görsel diline sahip, profesyonel motion graphics eğitim videoları üretmektir.
 
-**Önceliğin hızlıca kod üretmek değil; çalışan sistemi koruyarak pedagojik açıdan güçlü, görsel olarak kaliteli ve teknik açıdan güvenilir bir eğitim videosu deneyimi oluşturmaktır.**
+Görsel referans alınabilecek yaklaşım:
+
+- **Vox:** Bilgiyi görselleştirme ve veri anlatımı.
+- **Coursera:** Temiz, akademik ve anlaşılır görsel dil.
+- **Modern EdTech kanalları:** Hareketli diyagramlar, ekran simülasyonları ve infografikler.
+- **Profesyonel motion design:** Derinlik, kamera hareketleri, kontrollü geçişler ve ritmik animasyon.
+
+Bu referanslar birebir kopyalanmayacak, yalnızca görsel kalite standardını belirleyecektir.
+
+## 1.2. Değiştirilemez tasarım ilkeleri
+
+1. Konu, karakterden daha önemlidir.
+2. Görsel, seslendirmeyi tekrar etmek yerine açıklamalıdır.
+3. Her sahne bir öğretim hedefi taşımalıdır.
+4. Her sahnede en az bir anlamlı görsel dönüşüm gerçekleşmelidir.
+5. Animasyonlar dekorasyon amacıyla değil, öğrenmeyi kolaylaştırmak amacıyla kullanılmalıdır.
+6. Gereksiz metin, kart, kutu ve ikon kullanılmamalıdır.
+7. **Tek Ekran = Tek Bilgi (Katı Kural):** Bir sahnede yalnızca **tek bir ana fikir ve tek bir görsel odak** bulunmalıdır. İki veya üç farklı kavramı (ör. toplumsal yapı + ekonomi + sanat) tek ekrana sığdırmaya çalışmak yasaktır; farklı konular mutlaka ayrı sahnelere bölünür.
+8. Görsel hareket, seslendirmedeki anlamlı ifadelerle senkronize olmalıdır.
+9. Öğrencinin dikkati sürekli konu üzerinde tutulmalıdır.
+10. Sahneler birbirinin farklı renklerle hazırlanmış kopyaları olmamalıdır.
+11. Video süresi önceden sabitlenmez (5 dk / 10 dk gibi yapay hedefler konmaz); önce eksiksiz öğretim planı hazırlanır, gerçek seslendirme süresi esas alınır.
+
+---
+
+# BÖLÜM 2 – KESİN YASAKLAR
+
+Kodlama ajanı aşağıdaki kuralları istisnasız uygulamalıdır.
+
+## 2.1. Karakter ve figür kullanım kuralı (Konu Odaklı Esneklik)
+
+Gereksiz çizgi film maskotu, chibi karakter, konuşan nesne veya sırf ekranı doldurmak için konulan süs karakterleri kullanılmaz *(9:16 Short formatı bu kısıtın dışındadır)*.
+
+**İzin verilen ve teşvik edilen kullanımlar:** Karakter veya insan figürü **konuyu doğrudan somutlaştırıyorsa** kullanılabilir:
+- **Fen / Fizik / Matematik örnekleri:** Aynalar konusunda bir çocuğun/kişinin aynadaki yansımasını göstermek, kuvvet ve hareket konusunda iten/çeken kişi çizmek, gölge veya perspektif deneyinde gözlemci konumunu göstermek.
+- **Günlük hayat / Sosyal / Türkçe senaryoları:** Özellikle 5–6. sınıfta kısa bir diyalog, problem durumu veya tarihî/kültürel sahne canlandırmak.
+- **Tarihî şahsiyetler:** Portre, fotoğraf, belge veya sade illüstrasyon.
+
+Kullanılan karakter sade, profesyonel ve konunun önüne geçmeyen modern illüstrasyon/vektör stilinde olmalıdır; abartılı çizgi film tepkileri ve dikkat dağıtan sürekli zıplama hareketleri yapılmaz.
+
+## 2.2. PowerPoint ve statik kutu tasarımı yasağı
+
+Şu tasarım alışkanlıkları yasaktır:
+
+- Tüm videoyu yalnızca başlıklı metin kutularını sırayla ekrana getirerek anlatmak.
+- Ekranı 5 veya daha fazla eşit kutuya bölüp sıkışık metin yığmak.
+- Bütün sahnelerde aynı arka plan ve yerleşimi kopyalamak.
+- Sadece `opacity` ile giriş yapan, görsel dönüşüm içermeyen statik slaytlar.
+- Hareket ediyor gibi görünen fakat bilgiyi değiştirmeyen dekoratif nesneler.
+
+**Kural:** Özet, karşılaştırma veya özellik sayma sahnelerinde 3–4 kartlı temiz bir düzen kullanılabilir. Ancak kartlar tek başına videonun ana anlatım dili olamaz; **Tek Ekran = Tek Bilgi** ilkesiyle aynı sahnede bağımsız alt konular birleştirilmez ve içerik sahneleri görsel dönüşümle desteklenir.
+
+**Geriye dönük netlik kuralı (mevcut kart kullanan sahneler):** Yan yana/birlikte duran kartlarda `opacity: 0.2–0.35` soluk bekletme, tahmini `progress` aralıklarına bağlı parlama (halo `rect`), kenarlık kalınlaşması veya büyüme (`scale(1.02–1.07)`) yapılmaz *(düşünme sorularının cevap kartları hariç)*.
+
+## 2.3. Sahte hareket yasağı
+
+Aşağıdakiler tek başına animasyon kabul edilmez:
+
+- Sadece `opacity: 0 → 1`.
+- Sadece `translateY`.
+- Sadece kartların sırayla görünmesi.
+- Bütün sahneye sürekli `scale` uygulanması.
+- Rastgele floating ikonlar.
+- Sürekli dönen dekoratif daireler.
+- Sadece arka planın renk değiştirmesi.
+
+Bunlar gerektiğinde yardımcı hareket olarak kullanılabilir; ancak her sahnede mutlaka en az bir **gerçek görsel dönüşüm** bulunmalıdır:
+
+- Bir ışık ışını kaynağından çıkar ve yüzeye ulaşır.
+- Bir veri akışı ham veriyi işlenmiş bilgiye dönüştürür.
+- Bir grafik, veri geldikçe çizilir.
+- Bir devre, bağlantılar tamamlandıkça çalışmaya başlar.
+- Bir uygulama arayüzünde kullanıcı işlemi yapılır ve sonuç oluşur.
+- Bir haritada bölgeler sırayla belirginleşir.
+- Bir geometrik şekil dönüşerek yeni bir şekle ulaşır.
+
+## 2.4. Sabit progress bölme yasağı
+
+Şu tarz zamanlama kesinlikle kullanılmayacaktır:
+
+```ts
+const revealAt = durationSec * 0.48;
+const answerAt = durationSec * 0.75;
+const animationTime = progress * 12;
+```
+
+Bunlar seslendirmeden bağımsız tahminlerdir ve senkron kaymasına neden olur. Bunun yerine:
+
+- `narrationScript`
+- `narrationSegments`
+- `cueStage`
+- `hasReachedCue`
+- `cueProgress`
+- `cueBeats`
+
+kullanılmalıdır. Her önemli görsel olayın seslendirmede karşılık geldiği belirli bir kelime veya ifade bulunmalıdır.
+
+## 2.5. Sıfır-Kota, Sıfır-Clipart ve Gerçek Görsel Kaynağı Kuralı
+
+Yüzlerce videoyu kotaya takılmadan tutarlı kalitede üretebilmek için **AI görsel kotasına bağımlı sahne tasarımı yapılmaz** ve **elle yazılmış ham SVG clipart çizimleri kesinlikle yasaktır**.
+
+**Kesin Yasak (Ham SVG Clipart & Sahte Metin Çubuğu):**
+- LLM'in koordinat tahminiyle `<path>` / `<polygon>` kullanarak çadır/yurt, dağ, ağaç, cami, medrese, şehir silueti, ev, hayvan veya doğa manzarası çizmesi yasaktır. Bu tür çizimler her zaman ilkel ve uyumsuz görünür.
+- **Sahte metin çubuğu (bar-placeholder) yasağı:** Kitabe, mektup, ferman, belge veya yazılı metin öğeleri gösterilirken yatay siyah/gri çubuklarla (`h-2.5 rounded-full` vb.) grafik/iskelet benzeri sahte satırlar çizilmez; parşömen/belge yüzeyinde gerçek okunabilir metin veya kısa tarihî alıntı satırları (`clip-path`/belirme animasyonuyla) gösterilir.
+
+**Zorunlu 4 Katmanlı Sıfır-Kota Görsel Kaynağı:**
+1. **Ortak Ders Temalı Sahne Çerçevesi (`app/src/video-preview/kit/VideoStageFrame.tsx`):** Yeni videolarda 4 ders temalı standart arka plan ve zarif kenarlık sistemi kullanılır (`fen`, `sosyal`, `bilisim`, `matematik`). Ekranın içi tıka basa kutuyla doldurulmaz; **ferah ve boş nefes alanları** bırakılır, odak tek bir ana görsel dönüşümde tutulur.
+2. **İkonlar:** Sıfırdan SVG ikonu çizmek yerine **`lucide-react`** vektör ikonları kullanılır.
+3. **Haritalar:** Coğrafya ve Tarih haritalarında yamuk SVG şekilleri yerine projede yerleşik **Natural Earth 50m gerçek vektör haritası** (`EurasiaAtlasMap` / `eurasiaGeoData.ts`) kullanılır.
+4. **Bilim, Matematik ve Bilişim Sahneleri:** Gerçek HTML/CSS canlı arayüz simülasyonları (`StagePointerCursor` vb.) ve bilimsel/geometrik şematik modeller (ör. `PlantCellModel`, ışın yolları, canlı grafikler) kullanılır.
+
+**Zorunlu Telifsiz Gerçek Fotoğraf & Arşiv Görseli Kuralı (`public/video-assets/`):**
+- Tarih, coğrafya, mimari veya kültürel miras konularında (ör. balbal, kitabe, medrese, cami, kervansaray, şifahane, tarihi eser veya coğrafi yapı) elle SVG çizmek veya yalnızca soyut metin kutusu bırakmak yerine, **internetten telifsiz / kamu malı (Wikimedia Commons vb. CC0 / Public Domain / CC-BY-SA) gerçek fotoğraf bulup `public/video-assets/<konu-slug>/` klasörüne yükle** ve sahnede `<img src="/video-assets/<konu-slug>/..." />` ile kullan (AI görsel kotası harcama, telifli görsel kullanma).
+- **SVG Diyagramlarda Etiket–Çizgi Çakışması Yasağı:** İç içe halkalar, oklar ve diyagramlarda metin etiketleri asla kenar çizgilerinin (`stroke`) üzerine basılmaz; bantlar arasında yeterli boşluk bırakılır ve etiketler bandın tam ortasına veya opak etiket hapı içine yerleştirilir.
+
+## 2.6. Çocuksu efekt yasağı
+
+Aşağıdaki efektler kullanılmayacaktır:
+
+- Sürekli zıplayan nesneler.
+- Aşırı elastik hareketler.
+- Emoji patlamaları.
+- Konfeti yağmuru.
+- Çizgi film patlamaları.
+- Sürekli titreyen yazılar.
+- Gereksiz ekran sallama.
+- Her nesneye ayrı pop sesi.
+- Yapay ve rahatsız edici elektronik bip sesleri.
+
+Motion tasarım dili profesyonel, kontrollü ve modern olmalıdır.
+
+---
+
+# BÖLÜM 3 – GÖRSEL TASARIM SİSTEMİ
+
+## 3.1. Modern açık tema kimliği
+
+Varsayılan görünüm **modern, ferah ve yüksek kontrastlı açık temadır** (gündüz/sınıf ekranlarında yansıma yapmayan, saf `#FFFFFF` olmayan zarif açık-nötr estetik):
+
+- **Taban arka plan:** Kırık beyaz / buz grisi nötr yüzey (`#F4F6FA` → `#EDF1F7` çok hafif gradyan veya çok düşük opaklıklı mimari grid / ince nokta dokusu).
+- **Yüzeyler:** Temiz beyaz/cam etkili paneller (`#FFFFFF` / `rgba(255,255,255,0.92)`), zarif ince kenarlık (`#E2E8F0`), kontrollü yumuşak gölge.
+- **Konuya özel vurgu rengi:** Her derste tek bir ana vurgu rengi; ikincil renkler yalnızca anlam ayrımı gerektiğinde.
+- **Sahne içi yüksek kontrast odak alanı (istisna):** Optik/ışık, uzay veya devre gibi *yalnızca fiziksel olarak karanlıkta daha net görünen* fen deneylerinde *tüm sahneyi koyulaştırmak yerine* açık zemin üzerinde bir koyu deney penceresi (`#0F172A`) kullanılabilir. Tarih, sosyal bilgiler, kültür, edebiyat, matematik veya arşiv simülasyonu sahnelerinde **kesinlikle koyu/lacivert (`bg-slate-900`) blok kullanılmaz**; her zaman açık, ferah stüdyo panelleri kullanılır.
+- **Rastgele renk değişimi yasağı:** Her sahnede rastgele tema/palet değiştirilmez.
+
+Önerilen modern açık palet:
+
+| Kullanım | Renk |
+|---|---|
+| Ana açık arka plan | `#F4F6FA` → `#EDF1F7` |
+| Yükseltilmiş yüzey / panel | `#FFFFFF` (`border: #E2E8F0`) |
+| İkincil yumuşak yüzey | `#EBF0F7` |
+| Ana metin | `#0F172A` |
+| İkincil metin | `#475569` |
+| Bilgi vurgusu | `#0284C7` (yumuşak zemin: `#E0F2FE`) |
+| Başarı / sonuç | `#059669` (yumuşak zemin: `#ECFDF5`) |
+| Uyarı / vurgu | `#D97706` (yumuşak zemin: `#FFFBEB`) |
+| Hata / yanlış | `#E11D48` (yumuşak zemin: `#FFF1F2`) |
+| Koyu deney odak penceresi *(yalnızca gerektiğinde)* | `#0F172A` |
+
+> **Kontrast & CSS Güvenlik Kuralları:**
+> - Açık zemin üzerinde beyaz, düşük opaklıklı (`opacity < 0.65`) veya açık pastel alt başlık/etiket metni (`#7dd3fc`, `#bfdbfe`, `#e9d5ff` vb.) **kesinlikle kullanılmaz**; her rozet/kart/etikette açıkça yüksek kontrastlı koyu metin rengi (`#0F172A`, `#334155`, `#0369A1`, `#047857`, `#B45309` veya `text-slate-900` / `text-teal-950` / `text-amber-950`) belirtilmelidir.
+> - **İlk Kare (`t = 0`) Boş Kutu & Soluk Öğe Yasağı:** Sahne açıldığında (`t = 0` / oynatılmadan önceki kare) hiçbir ana kart, diyagram halkası, zaman çizelgesi rozeti veya görsel panel `opacity: 0` ya da `opacity < 0.75` ile gizlenip ekranda boş beyaz kutu bırakılmaz *(yalnızca soru/düşünme sahnelerindeki cevap kartları ve sonradan çizilen ok/yol animasyonları hariç)*. Öğeler baştan itibaren net (`opacity: 0.75–1.0`) görünür; seslendirme sırası gelince kenarlık rengi, gölge veya iç hareketle vurgulanır.
+> - Aynı elementte `absolute` ve `relative` Tailwind sınıfları **asla birlikte kullanılmaz** (`relative`, `absolute`'ı ezerek `top/bottom` yerleşimini sıfırlar ve sahne içeriğinin kaybolmasına yol açar).
+
+## 3.2. Tipografi ve güvenli yerleşim bölgeleri (`1280×720`)
+
+- Ana başlıklar: `42–64 px` (`1280×720` referansında).
+- Açıklayıcı metin: `24–32 px`.
+- Küçük yardımcı metin / grafik etiketleri: **Minimum `18 px`**.
+- Bir sahnede tercihen **15–20 kelimeden fazla ekran metni** kullanılmamalıdır; seslendirmede söylenen bütün cümleler ekrana yazılmamalıdır.
+- 16:9 sahnelerde en az **%5 güvenli kenar boşluğu** bırakılmalıdır.
+
+**Zorunlu dikey güvenlik bölgeleri (`1280×720`) — sıfır çakışma:**
+
+- Başlık bandı: `y: 55–125` (üst sol rozetle çakışmamalı)
+- Ana görsel / dönüşüm alanı: `y: 140–500`
+- Kısa açıklama / eksen etiketi: `y: 500–540`
+- Sahne içi alt bant (`VideoStageFrame` `caption`): `top-[590px]` (`y: 590`) konumundadır. `caption` kullanılan sahnelerde ana içerik alanı **`top-[134px]` – `bottom-[144px]`** (`y <= 576`) sınırını aşmamalıdır; `bottom-[106px]` / `bottom-[112px]` gibi daha aşağı inen kapsayıcılar yasaktır.
+- **Sabit Yükseklikli Kart Taşması Yasağı:** `h-[400px]` vb. sabit yükseklikli HTML kartlarında iç elementlerin toplam yüksekliği kutuyu aşıp kenarlığın dışına sarkmamalıdır; kartlarda `overflow-hidden`, iç listelerde `min-h-0` ve dengeli `space-y` / `py` boşlukları kullanılır.
+- Düşünme sayacı (`ThinkTimer`): açıklama metninden **en az `24–36 px`** aşağıda (kutu yüksekliği `48 px`, yani merkez `y >= metin_y + 48`).
+- Alt altyazı güvenlik boşluğu: **`y >= 635`** alanına ana metin, kart veya sayaç yerleştirilmez.
+- **Görsel / Fotoğraf Kart Sığdırma, Taşma ve En-Boy Oranı Kuralı:** Kart içinde gerçek fotoğraf (`<img>`) kullanılırken karta `min-h-0 overflow-hidden` ve görsel çerçevesine sabit yükseklik (`h-[260px]–h-[290px] shrink-0`) veya görselle uyumlu `aspect-*` oranı verilir (`flex-1` içinde kontrolsüz `<img>` bırakılmaz). Fotoğraf çerçevenin/ekranın dışına taşmamalı ve çerçeve içinde yarım/boş şeritli kalmamalıdır; dikey fotoğraf yatay kutuya sıkıştırılmak yerine ya çerçeve dikey orana göre kurulur (yanına bilgi/alıntı sütunu konur) ya da **webden telifsiz/serbest lisanslı uygun en-boy oranında görsel** bulunup `public/video-assets/<konu-slug>/` altına yüklenir. Tarihî eser, anıt, yazıt, tablo ve mimari fotoğraflarında eserin üstünü/yanını kesen `object-cover` yerine eserin tamamını gösteren **`object-contain`** kullanılır (`object-cover` yalnızca arka plan manzara dokuları içindir).
+- **Harita & Tam Alan SVG Doluluk Kuralı (Yarım Görünüm / Boş Şerit Yasağı):** Bir kutuyu veya sahneyi tam doldurması gereken harita (`EurasiaAtlasMap` vb.) ya da arka plan SVG'lerinde `viewBox` en-boy oranı kapsayıcı kutudan farklı olduğunda varsayılan `meet` davranışı kenarlarda boş şeritler ve yarım görünüm oluşturur. Kapsayıcıyı dolduran harita ve arka plan SVG'lerinde mutlaka **`preserveAspectRatio="xMidYMid slice"`** kullanılır; harita üzerindeki işaretçi, rota ve etiketler `slice` sonrası görünür kalan güvenli merkez bölgesinde konumlandırılır ve taşma/yarım kalma yapmaz. Büyük harita kutuları altyazı güvenlik sınırı olan `y >= 635` (`bottom-[92px]`) üstüne kadar dengeli şekilde uzatılır; ekranın altında gereksiz geniş boşluk (`bottom-[154px]` vb.) bırakılmaz.
+- SVG katman sırası (z-order): Hareket eden öğeler her zaman sabit arka katmanlardan **sonra** render edilmeli ve diğer metin/simge alanlarıyla çakışmamalıdır.
+
+## 3.3. HTML/CSS ve React önceliği
+
+Sahne tasarımında temel tercih sırası:
+
+1. React bileşenleri.
+2. HTML yapıları.
+3. Tailwind CSS.
+4. Özel CSS animasyonları.
+5. Projede mevcut motion altyapısı.
+6. Gerektiğinde SVG.
+7. Gerçekten gerektiğinde Three.js / WebGL.
+
+SVG yalnızca grafikler, matematiksel şekiller, bilimsel diyagramlar, harita çizimleri, ışın/akış yolları ve karmaşık geometrik görselleştirmeler için kullanılmalıdır; ekranı dikdörtgen kutularla doldurmak için gerekçe değildir.
+
+## 3.4. Hareket mimarisi
+
+Her sahne en az üç hareket katmanından oluşacak şekilde tasarlanmalıdır:
+
+- **Katman 1 – Ana görsel hareket:** Öğrenme hedefini açıklayan temel dönüşüm (ör. veri noktalarının birleşerek grafiğe dönüşmesi).
+- **Katman 2 – Destekleyici hareket:** Ana dönüşümü anlamayı kolaylaştıran ikincil hareket (ör. kritik veri noktasının vurgulanması).
+- **Katman 3 – Kamera ve odak hareketi:** Görselin belirli bir bölümüne yaklaşma, uzaklaşma veya odağı değiştirme (ör. kritik kesişim noktasına zoom).
+
+Her katmanın her sahnede sürekli hareket etmesi gerekmez; gereksiz hareketten kaçınılmalıdır.
+
+## 3.5. Hareket araçları
+
+Tercih edilen teknikler: `spring`, `interpolate`, `transform: translate / scale / rotate`, `clip-path`, `stroke-dasharray` / `stroke-dashoffset`, `mask`, CSS 3D transform, kamera ölçekleme/odak geçişleri, CSS grid/flex düzenlerinin canlı dönüşümü ve SVG path morphing.
+
+Animasyonlar zaman çizelgesine bağlı ve **deterministik** olmalıdır. Aynı sahne aynı zaman konumunda her oynatıldığında aynı görsel sonucu üretmelidir. Rastgelelik kullanılacaksa sabit seed kullanılmalıdır.
+
+---
+
+# BÖLÜM 4 – SAHNE ARKETİP KÜTÜPHANESİ
+
+Videolarda monotonluğu önlemek için konunun akışına uygun olarak **birden fazla sahne arketipi** (tercihen 4–6 farklı arketip) bir arada kullanılır. Arka arkaya farklı arketip kullanmak tercih edilir; ancak konu akışı gerektiriyorsa (örneğin art arda iki harita olayı veya iki süreç adımı) aynı arketip farklı kadraj/hareket koreografisiyle arka arkaya kullanılabilir.
+
+1. **A – Live Interface Simulation (`interface-simulation`):** Gerçekçi uygulama, araç veya cihaz arayüzü. Zorunlu: işaretçi/odak hareketi, gerçekleşen işlem, arayüzün değişmesi ve sonucun oluşması. Statik ekran görüntüsü kabul edilmez.
+2. **B – Before / After Transformation (`before-after`):** İlk durum → değişimi başlatan işlem → eski yapının dönüşmesi → yeni yapının ortaya çıkması. İki statik kutuyu yan yana koymak yeterli değildir.
+3. **C – Process Flow Animation (`process-flow`):** Akış çizgileri çizilir, bağlantılar sırayla kurulur, veri/enerji hareket eder, sonuç oluşur. Kutuların sırayla belirmesi yeterli değildir.
+4. **D – Data Visualization (`data-visualization`):** Veriler aşamalı görünür, grafik veriye göre büyür/çizilir, kritik değer vurgulanır ve sonuçla ilişkilendirilir.
+5. **E – Macro / Micro Focus (`macro-focus`):** Genel görünüm → kontrollü yaklaşma → detayın belirginleşmesi → gerektiğinde bütüne dönüş.
+6. **F – Interactive Knowledge Challenge (`knowledge-challenge`):** Soru ve görsel problem → düşünme süresi (3-2-1 geri sayım uygulanabilir) → cevabın görsel dönüşümle açıklanması. **Cevap, seslendirme açıklamadan önce kesinlikle gösterilmez.**
+7. **G – Spatial / Geometric Transformation (`spatial-transformation`):** Gerçek geometrik dönüşüm (döndürme, ışın yönü değişimi, açınım, kesit, katman ayrımı), nedeninin ve sonucunun görsel açıklaması.
+8. **H – Timeline / Geographic Reveal (`timeline-map`):** Zaman veya konum ekseni üzerinde ilerleme, olayların/bölgelerin anlamlı sırayla ortaya çıkması ve kritik noktanın vurgulanması.
+
+*Sırf çeşitlilik sağlamak için konuya uymayan sahne tipi kullanılmamalıdır.*
+
+---
+
+# BÖLÜM 5 – SAHNE HAREKET KOREOGRAFİSİ
+
+## 5.1. Her sahne için zorunlu görsel olay
+
+Her sahneyi hazırlamadan önce şu soru cevaplanmalıdır: **"Bu sahnede ekranda fiziksel olarak ne değişiyor?"**
+
+- **Kabul edilebilir:** Işık ışını yüzeye ilerleyip yansıyor; ham veri noktaları işlenip grafiğe dönüşüyor; arayüzde dosya yüklenip sonuç oluşuyor; şekil açılarak açınıma dönüşüyor.
+- **Kabul edilemez:** Başlık ekrana geliyor; kartlar sırayla beliriyor; metinler yukarı kayıyor; arka plan renk değiştiriyor.
+
+## 5.2. Saniyelik hareket yoğunluğu
+
+- Her `1–3` saniyede anlamlı bir görsel gelişme.
+- Her önemli seslendirme ifadesinde karşılık gelen görsel olay.
+- Ortalama `3–5` saniyede bir yeni görsel odak.
+- `8` saniyeden uzun süre aynı statik kompozisyonun korunmaması *(karmaşık açıklamalarda iç hareket devam eder)*.
+
+## 5.3. Kamera hareketleri ve derinlik
+
+Kullanılabilecek hareketler: `slow push-in`, `pull-back`, `pan`, `focus shift`, `parallax`, `detail zoom`. Sürekli zoom yasaktır.
+
+Katmanlı derinlik: (1) Temiz sade arka plan, (2) Öğrenme hedefini taşıyan ana görsel/sistem/diyagram, (3) Vurgu, ölçüm çizgisi, etiket veya kritik detay.
+
+---
+
+# BÖLÜM 6 – SES VE SENKRONİZASYON STANDARDI
+
+## 6.1. Seslendirme önceliklidir
+
+Üretim sırası:
+1. Öğretim hedefini belirle.
+2. Senaryoyu yaz (doğal Türkçe, öğretmen gibi, doğrudan öğrenciye hitap eden).
+3. Senaryoyu anlamlı `narrationSegments` parçalarına ayır.
+4. Seslendirmeyi oluştur.
+5. Mevcut `wordTimings` verisini kontrol et.
+6. `wordTimings` yoksa `narrationSegments` üzerinden zamanlamayı kullan.
+7. Görsel `cueBeat` olaylarını seslendirme ifadelerine bağla.
+8. Animasyonları cue sistemine bağla.
+9. Önizlemede senkronu kontrol et.
+
+## 6.2. Mevcut TTS uyumluluğu ve boş `wordTimings` kuralı (KRİTİK)
+
+Desteklenmesi gereken sistemler:
+- **Gemini TTS** (`gemini:Kore` dahil).
+- **Azure Speech HD** (`MAI-Voice-2.1` dahil).
+
+Her iki sistem de `wordTimings: []` döndürebilir. Bu nedenle:
+1. `VideoPreviewPlayer.tsx` içindeki `estimateWordTimingsFromNarration(scene, activeAudio?.durationSec)` yedeği (`narrationSegments` + `pauseAfterSec` + noktalama ağırlıkları) **asla devre dışı bırakılmamalıdır**.
+2. Soru/cevap ve düşünme sahnelerinde **hem** `hasReachedCue` ifadesi doğru cevap segmentinin ilk sözcüklerine (`'Doğru cevap B'` gibi, asla soru metninde geçen bir kelime değil) bağlanmalı, **hem de** `fallbackProgress` değeri tahminî değil `narrationSegments` + `pauseAfterSec` ağırlığına göre hesaplanmalıdır.
+3. **Sıfır Tolerans — Erken Cevap Yasağı:** Hiçbir çoktan seçmeli soru, bilgi kontrolü veya düşünme sahnesinde cevap kartı / doğru seçenek işareti (`✓`) / açıklama bandı **seçenekler tamamen okunup `pauseAfterSec` bitmeden** görünemez. `fallbackProgress` tahmini konuşma konumundan `0.03`'ten fazla erken ise `validate:video` **`EARLY_ANSWER_FALLBACK`** hatasıyla başarısız olur.
+
+## 6.3. Cue sistemi ve tolerans
+
+- Her `cueBeat.phrase`, `narrationScript` (veya `narrationSegments`) içinde birebir bulunmalıdır (**ölü ipucu yasağı** — `DEAD_CUE`, `CUE_OCCURRENCE`, `PAUSE_WITHOUT_CUE`).
+- Cue sırası senaryo sırasıyla aynı olmalı, birden fazla cue aynı anda tetiklenmemelidir.
+- `cueStage`: Hangi anlatım aşamasında olunduğunu belirler.
+- `hasReachedCue`: İlgili olayın gerçekleşme zamanına ulaşılıp ulaşılmadığını belirler.
+- `cueProgress`: Yalnızca ilgili cue olayının kendi zaman aralığındaki ilerlemesini verir (bütün sahnenin süresiyle ilişkilendirmek yasaktır).
+- Hedef tolerans: kelime zamanlaması varsa `±150 ms`; yoksa segment bazlı tahmini zamanlama kullanılır ve kesin kelime senkronu olduğu iddia edilmez.
+
+## 6.4. Ses tasarımı
+
+| Ses | Kullanım |
+|---|---|
+| `soft-whoosh` | Kamera geçişi, büyük görsel geçiş |
+| `soft-pop` | Yeni önemli veri veya kavram |
+| `tick` | Ölçüm, sıralama, işaretleme |
+| `soft-impact` | Önemli sonucun ortaya çıkması |
+| `correct` / `subtle-chime` | Onay, doğru cevap, öğretim hedefinin tamamlanması |
+| `wrong` / `soft-alert` | Yanlış seçenek, kavram yanılgısı veya hatalı işlem uyarısı (yumuşak, yargılamayan düşük ton) |
+| Ambient BGM | Opsiyonel, çok hafif arka plan desteği |
+
+- Ortalama `5–10` saniyede en fazla bir anlamlı SFX.
+- Seslendirme her zaman ön planda; BGM seslendirmeyi bastırmamalı.
+- Mevcut `sfx.ts` altyapısı korunmalıdır: şimdilik `sfx.ts` içindeki yumuşak Web Audio sentezleri kullanılabilir; sert `square` dalga ve rahatsız edici elektronik bip tonları yasaktır. İleride gerektiğinde gerçek MP3/WAV efekt dosyalarına geçilebilir.
+- Onay (`correct`) ve yanlış/uyarı (`wrong`) sesleri özellikle soru/karşılaştırma sahnelerinde kısa, zarif ve öğrenciyi germeyen yumuşak tonda kullanılmalıdır.
+
+---
+
+# BÖLÜM 7 – SAHNE PLANLAMA JSON ŞEMASI
+
+Yeni bir video kodlanmadan önce sahnelerin tamamı aşağıdaki tasarım sözleşmesiyle tanımlanmalıdır:
+
+```ts
+type SceneArchetype =
+  | "interface-simulation"
+  | "before-after"
+  | "process-flow"
+  | "data-visualization"
+  | "macro-focus"
+  | "knowledge-challenge"
+  | "spatial-transformation"
+  | "timeline-map";
+
+interface CueBeat {
+  id: string;
+  phrase: string;          // narrationScript içinde gerçekten bulunan ifade
+  startSec?: number;
+  endSec?: number;
+  visualAction: string;    // Cue gerçekleştiğinde ne olacak?
+  animationId: string;
+  learningPurpose: string;
+}
+
+interface SceneVisualPlan {
+  sceneId: string;
+  title: string;
+  learningObjective: string;
+  archetype: SceneArchetype;
+  narrationScript: string;
+  narrationSegments: Array<{
+    id: string;
+    text: string;
+    pauseAfterSec?: number;
+  }>;
+  visualTransformation: {
+    initialState: string;
+    action: string;
+    finalState: string;
+    physicalMovement: string;
+    educationalMeaning: string;
+  };
+  cueBeats: CueBeat[];
+  visualLayers: {
+    background: string;
+    primaryVisual: string;
+    secondaryVisual?: string;
+    cameraBehavior: string;
+  };
+  typography: {
+    headline?: string;
+    labels: string[];
+    estimatedWordCount: number;
+  };
+  motionDesign: {
+    primaryAnimation: string;
+    supportingAnimations: string[];
+    easing: string;
+    estimatedDurationSec: number;
+  };
+  soundDesign: {
+    sfx: string[];
+    ambientMusic: boolean;
+    notes?: string;
+  };
+  transitionToNextScene: string;
+  accessibilityNotes: string[];
+}
+```
+
+Özellikle `visualTransformation` ve `cueBeats` alanları boş bırakılamaz.
+
+---
+
+# BÖLÜM 8 – REACT SAHNE MİMARİSİ
+
+- Her sahne bağımsız React bileşeni olarak tasarlanır (`app/src/video-preview/` altında mevcut prop sözleşmesine uyumlu biçimde).
+- Animasyonlar oynatma zamanından hesaplanır (**deterministik**); render sırasında `Math.random()` veya `setInterval` kullanılmaz.
+- Geri sarma, duraklatma ve yeniden oynatma doğru kareyi üretmelidir.
+- Mevcut `timeline.ts` incelenmeden ikinci bir zamanlama sistemi oluşturulmaz.
+- Three.js / React Three Fiber yalnızca gerçek 3D gereksiniminde (gezegen hareketi, 3D geometri, uzamsal bilimsel model) kullanılır; basit grafik/dikdörtgenler için kullanılmaz.
+
+---
+
+# BÖLÜM 9 – VİDEO AÇILIŞI VE RİTİM
+
+## 9.1. İlk 5 saniye ve İlk Kare Kalite Kuralı (Hibrit Açılış Standardı)
+
+Her yeni videonun açılışı iki katmanlı **hibrit** yapıda olur:
+
+1. **`t = 0` İlk Kare ve İlk 3 Saniye Kalitesi (ZORUNLU):** Videonun oynatılmadan önceki ilk karesi (`progress = 0` / poster görünümü) ve açılışın ilk ~3 saniyesi **asla** "yanlış, bozuk, dağınık veya okunmayan tasarım örneği" ile açılmaz. Öğrenci videoyu başlatmadan önce ve ilk birkaç saniyede ekranda mutlaka **şık, yüksek kontrastlı, düzenli ve profesyonel bir eğitim videosu** görmelidir. Pedagojik olarak kötü/hatalı örnek gösterilecekse, bu durum yalnızca ilk ~3 saniye geçtikten sonra kontrollü bir simülasyon/test adımı olarak ekrana getirilir.
+2. **`0–5 sn` (Merak Kancası / Cold Open):** Doğrudan çarpıcı bir soru, gerçek bir problem, beklenmedik bir görsel olay veya kısa bir tahminle başlar.
+3. **Kısa `1,5–2 sn` Başlık Bandı (Overlay / Lower-third):** Kancanın hemen ardından konu başlığı, sınıf ve ders rozeti hareketle belirip çekilir (tam ekran duraklatılmış slayt yok).
+
+**Yasak açılışlar:**
+- *"Merhaba arkadaşlar."*
+- *"Bugün şu konuyu öğreneceğiz."*
+- Uzun tanımlar veya kazanım listesinin baştan sıralanması.
+
+> **Geriye dönük uyumluluk:** Mevcut `app/src/video-preview/components/LessonIntroScene.tsx` (`createLessonIntroScene`) bileşeni eski çalışan videolarda ve **küçük resim (`thumbnail`)** modunda korunur; yeni nesil videolarda tam ekran zorunlu `scene-00` giriş slaytı olarak kullanılmaz.
+
+## 9.2. Ritim
+
+- Önemli kavramlarda kısa duraklama, karmaşık süreçlerde daha yavaş açıklama, soru sahnelerinde düşünme süresi.
+- Her sahne aynı uzunlukta olmak zorunda değildir; süre doldurmak için tekrar sahne üretilmez.
+
+---
+
+# BÖLÜM 10 – CANLI ÖNİZLEME, KALİTE KONTROL VE KABUL KRİTERLERİ
+
+## 10.1. Canlı önizleme vs. gerçek video üretimi
+
+- Normal geliştirme görevlerinde öncelik **canlı önizlemedir** (`/video-onizleme/<slug>`).
+- Kullanıcı açıkça istemedikçe **FFmpeg çalıştırma, MP4/WebM oluşturma veya render başlatma**.
+
+## 10.2. Teknik doğrulama ve tek komut kuralı
+
+Teslim öncesinde aşağıdaki komutlar **0 hata** ile geçilmeli ve `docs/VIDEO_QUALITY_CHECKLIST.md` kural sayfasındaki tüm görsel/medya/pedagojik kontroller tamamlanmalıdır:
+
+```bash
+npm run validate:video -- --url "<url-veya-slug>"
+npm run verify:video -- <slug>
+npx tsc --noEmit
+npm run lint
+```
+
+- **Üretim Sonrası Zorunlu Kalite Kontrolü & URL Taraması:** Her yeni video üretimi bittikten hemen sonra (veya kullanıcı bir video URL'si verip tarama istediğinde) `docs/VIDEO_QUALITY_CHECKLIST.md` adımları eksiksiz uygulanır; özellikle *"resim eklenmesi gerekirken SVG ile geçiştirilmiş mi, `bar-placeholder` / `bg-slate-900` / `t = 0` boş kutu / `object-cover` kırpması / `caption` çakışması var mı"* denetlenir ve hatalar düzeltilir.
+- **Teslim Öncesi Zorunlu Azure Seslendirme:** Yeni oluşturulan veya metni güncellenen her video, kalite kontrolü geçtikten sonra **Azure TTS ile tüm sahneleri seslendirilip cache/R2'ye kaydedilmeden** "hazır" olarak bildirilmez.
+
+- **MCP Onay Spamı Yasağı:** Canlı önizleme doğrularken her sahne/ölçüm için tekrar tekrar `chrome_devtools/evaluate_script` çağırma; tüm konsol/hydration/HTTP/taşma/oynatma ve ekran görüntüsü kontrollerini tek komutta **`npm run verify:video -- <slug>`** ile çalıştır.
+- **Çapraz Video Hata Tarama Kuralı:** Bir videoda zamanlama, görsel çakışma veya pedagojik hata düzeltildiğinde aynı kalıbı `TOPIC_VIDEO_PREVIEW_REGISTRY` içindeki diğer aktif videolarda da tara, varsa düzelt ve doğrulayıcıya ekle.
+- Çok fazlı sahnelerde (`DÜŞÜN`, cevap açılışı, ikinci soru vb.) **her faz ayrı ayrı** kontrol edilir.
+
+## 10.3. Kontrol listesi
+
+- **Görsel:** Gereksiz maskot/çocuksu efekt yok (kullanılan karakter/figür varsa konuya hizmet ediyor); yalnızca statik kutulardan oluşan PowerPoint düzeni yok; ilk kare (`t = 0`) şık ve yüksek kontrastlı (bozuk/kötü örnek ile açılmaz); sahneler arası görsel çeşitlilik sağlanmış; her sahnede gerçek görsel dönüşüm var; modern açık tema ve kontrast uyumlu; `y >= 635` altyazı alanı temiz; `THINK_TIMER_OVERLAP` 0 hata; `1280×720` ve `1920×1080` temiz.
+- **Ses/Senkron:** Gemini TTS ve Azure HD uyumlu; boş `wordTimings` fallback çalışıyor; `DEAD_CUE` / `CUE_OCCURRENCE` / `PAUSE_WITHOUT_CUE` / `EARLY_ANSWER_FALLBACK` 0 hata; cevap önceden açılmıyor; SFX ölçülü.
+- **Teknik:** `validate:video`, `verify:video`, `tsc --noEmit`, `npm run lint` başarılı; konsol/hydration/ağ hatası yok; geri sarma/duraklatma/yeniden oynatma çalışıyor.
+- **Pedagojik:** MEB kazanımı eksiksiz; bilimsel/akademik hata yok; sınıf düzeyine uygun dil; her sahnede tek ana fikir.
+
+---
+
+# BÖLÜM 11 – MEVCUT SİSTEMİ BOZMADAN GEÇİŞ PLANI
+
+Hiçbir dosyayı değiştirmeden önce mevcut mimari incelenmelidir:
+
+```text
+app/src/video-preview/components/VideoPreviewPlayer.tsx
+app/src/video-preview/timeline.ts
+app/src/video-preview/sfx.ts
+app/src/video-preview/components/LessonIntroScene.tsx
+app/studio/prompts/videoSessionPrompt.ts
+app/studio/prompts/shortVideoSessionPrompt.ts
+scripts/validate-video-preview.ts
+scripts/verify-video-preview.mjs
+```
+
+- **Korunacaklar:** 16:9 ve 9:16 oynatıcı, izleme takibi, TTS sağlayıcıları, ses cache, `timeline.ts`, cue yardımcıları, `sfx.ts`, sahne geçişleri, önizleme rotaları, mevcut çalışan videolar ve prompt kopyalama sistemi.
+- **Eski videolar:** Zorunlu olarak yeniden yazılmaz; geriye dönük uyumluluk korunur.
+- **Pilot yaklaşımı:** Yeni standart önce tek bir pilot konuda (ör. **6. sınıf Fen Bilimleri – Işığın Yansıması**) doğrulanır; pilot başarılı olmadan toplu geçiş yapılmaz.
+
+---
+
+# BÖLÜM 12 – YENİ VİDEO ÜRETİMİ İÇİN ZORUNLU GÖREV ŞABLONU
+
+Yeni bir konu videosu üretileceğinde kodlama ajanı şu sırayı izler:
+
+1. **Kural okuma:** `docs/VIDEO_SYSTEM_RULES.md` dosyasını baştan sona oku.
+2. **Mevcut kodu analiz et:** Oynatıcı, timeline, cue, TTS, SFX, registry ve mevcut örnek sahneleri incele.
+3. **Pedagojik ve görsel plan:** Sınıf seviyesi, kazanımlar, her sahne için `archetype`, `visualTransformation`, `cueBeats`, kamera ve geçiş planını çıkar. *"Bu sahnede ekranda fiziksel olarak ne hareket ediyor?"* sorusunu somut yanıtla.
+4. **Sahne tasarımı & uygulama:** Görsel çeşitliliği koruyarak, modern açık temayla, deterministik ve bağımsız React sahneleri kodla.
+5. **Ses ve cue senkronu:** `cueStage`, `hasReachedCue`, `cueProgress` ve `pauseAfterSec` tabanlı `fallbackProgress` ile bağla; sabit `progress` oranı kullanma.
+6. **Kendini eleştir:** *"Sadece statik PowerPoint kutuları gibi mi? Gerçekten hareket eden bir sistem var mı? Kullanılan karakter/figür varsa konuya gerçekten hizmet ediyor mu?"* İlk iki sorudan biri evetse yeniden tasarla.
+7. **Test ve teslim:** `npm run validate:video`, `npm run verify:video -- <slug>`, `npx tsc --noEmit`, `npm run lint` çalıştır ve `1280×720` / `1920×1080` kontrol et.
+8. **Teslim raporu:** (1) İncelenen dosyalar, (2) Değiştirilen dosyalar, (3) Sahne planı ve arketipler, (4) Görsel dönüşümler, (5) Ses senkronu durumu, (6) Doğrulama sonuçları, (7) Kalan sorunlar *(yapılmamış testi yapılmış gibi raporlama)*.
+
+---
+
+# SON VE DEĞİŞTİRİLEMEZ TASARIM PRENSİBİ
+
+Ders Takip videolarında öğrenciye bir bilgiyi anlatırken o bilginin görsel karşılığını da aynı anda göstermeliyiz.
+
+- Işığın yansımasını anlatıyorsak ışık hareket etmeli.
+- Verinin işlenmesini anlatıyorsak veri dönüşmeli.
+- Sistemin çalışmasını anlatıyorsak sistem çalışmalı.
+- Grafiği anlatıyorsak grafik çizilmeli.
+- Coğrafi olayı anlatıyorsak harita üzerinde olay gerçekleşmeli.
+- Matematiksel dönüşümü anlatıyorsak şekil gerçekten dönüşmeli.
+
+**Ekrana yazı koymak anlatım değildir. Bir kutuyu hareket ettirmek animasyon değildir. Görselin anlattığımız bilgiyi fiziksel olarak temsil etmesi gerçek eğitim animasyonudur.**

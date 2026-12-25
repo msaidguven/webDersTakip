@@ -12,8 +12,13 @@ import { TTS_SAMPLE_RATE, trimSilence } from './pcm';
 export type GeminiTtsOptions = { apiKeys: string[]; model: string; voice: string };
 
 class RetryableError extends Error {}
+class DailyQuotaError extends Error {}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function isDailyQuotaMessage(text: string): boolean {
+  return /per\s*day|PerDay|daily|free_tier_requests.*limit:\s*10/i.test(text);
+}
 
 async function requestOnce(text: string, key: string, model: string, voice: string): Promise<Int16Array> {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -27,7 +32,14 @@ async function requestOnce(text: string, key: string, model: string, voice: stri
       },
     }),
   });
-  if (res.status === 429 || res.status >= 500) throw new RetryableError(`Gemini TTS ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  if (res.status === 429) {
+    const body = (await res.text()).slice(0, 300);
+    if (isDailyQuotaMessage(body)) {
+      throw new DailyQuotaError(`Gemini TTS günlük kota doldu (429): ${body}`);
+    }
+    throw new RetryableError(`Gemini TTS 429: ${body}`);
+  }
+  if (res.status >= 500) throw new RetryableError(`Gemini TTS ${res.status}: ${(await res.text()).slice(0, 200)}`);
   if (!res.ok) throw new Error(`Gemini TTS ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const json = await res.json();
   const inline = json?.candidates?.[0]?.content?.parts?.find((p: { inlineData?: unknown }) => p.inlineData)?.inlineData;
@@ -52,21 +64,34 @@ function decodeAudio(buf: Buffer, mimeType: string): Int16Array {
   return new Int16Array(aligned.buffer, aligned.byteOffset, Math.floor(aligned.length / 2));
 }
 
-async function synthesizeSentence(text: string, opts: GeminiTtsOptions): Promise<Int16Array> {
+export async function synthesizeGeminiPcm(text: string, opts: GeminiTtsOptions): Promise<Int16Array> {
   let lastError: unknown;
-  // Anahtarlar sırayla denenir (biri kotayı doldurursa diğerine geçilir); hepsi düşerse beklenip tekrar.
+  const dailyExhaustedKeys = new Set<string>();
+  // Anahtarlar sırayla denenir (biri kotayı doldurursa diğerine geçilir); günlük kotası
+  // dolan anahtar tekrar denenmez. Yalnızca geçici RPM/5xx hatasında beklenir.
   for (let round = 0; round < 4; round++) {
+    let triedAny = false;
     for (const key of opts.apiKeys) {
+      if (dailyExhaustedKeys.has(key)) continue;
+      triedAny = true;
       try {
         return await requestOnce(text, key, opts.model, opts.voice);
       } catch (err) {
+        if (err instanceof DailyQuotaError) {
+          dailyExhaustedKeys.add(key);
+          lastError = err;
+          continue;
+        }
         if (!(err instanceof RetryableError)) throw err;
         lastError = err;
       }
     }
+    if (!triedAny || dailyExhaustedKeys.size >= opts.apiKeys.length) {
+      break;
+    }
     await sleep(15000 * (round + 1));
   }
-  throw lastError;
+  throw lastError ?? new Error('Kullanılabilir Gemini TTS anahtarı kalmadı.');
 }
 
 export function createGeminiEngine(opts: GeminiTtsOptions): NarrationEngine {
@@ -76,7 +101,7 @@ export function createGeminiEngine(opts: GeminiTtsOptions): NarrationEngine {
     voice: opts.voice,
     trailingSilence: 0.06,
     synthesize: async (text) => {
-      const pcm = trimSilence(await synthesizeSentence(text, opts));
+      const pcm = trimSilence(await synthesizeGeminiPcm(text, opts));
       return { mp3: await encodeMp3(pcm, TTS_SAMPLE_RATE), duration: pcm.length / TTS_SAMPLE_RATE };
     },
   };

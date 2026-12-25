@@ -264,9 +264,9 @@ export function IyScene15Ozet(props: PreviewSceneProps) {
 export function IyScene16aSoru1(props: PreviewSceneProps) {
   const { progress, thumbnail } = props;
 
-  const revealed = hasReachedCue(props, 'Doğru cevap', 0.55);
-  const thinkP = revealed ? 1 : segment(progress, 0.04, 0.55);
-  const animT = easeInOutCubic(cueProgress(props, 'Doğru cevap', 0.55, 0.92, 1.4));
+  const revealed = hasReachedCue(props, 'Doğru cevap', 0.65);
+  const thinkP = revealed ? 1 : segment(progress, 0.04, 0.65);
+  const animT = easeInOutCubic(cueProgress(props, 'Doğru cevap', 0.65, 0.94, 1.4));
 
   if (thumbnail) {
     return (
@@ -369,10 +369,10 @@ export function IyScene16bSoru2(props: PreviewSceneProps) {
   const cy = 470;
   const rayLen = 240;
   const rad35 = (35 * Math.PI) / 180;
-  const inX = cx - rayLen * Math.sin(rad35);
-  const inY = cy - rayLen * Math.cos(rad35);
-  const outX = cx + rayLen * Math.sin(rad35);
-  const outY = cy - rayLen * Math.cos(rad35);
+  const inX = Number((cx - rayLen * Math.sin(rad35)).toFixed(2));
+  const inY = Number((cy - rayLen * Math.cos(rad35)).toFixed(2));
+  const outX = Number((cx + rayLen * Math.sin(rad35)).toFixed(2));
+  const outY = Number((cy - rayLen * Math.cos(rad35)).toFixed(2));
 
   if (thumbnail) {
     return (

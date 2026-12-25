@@ -25,8 +25,21 @@ import {
   CheckCircle2,
   Sparkles,
 } from 'lucide-react';
-import { playSceneTransitionSfx } from '../sfx';
-import { buildTimelineSpans, clamp01, easeOutCubic, findActiveSpan, formatTime, pickSubtitleSentence } from '../timeline';
+import {
+  playSceneTransitionSfx,
+  setShortBgmVolume,
+  startShortBgmLoop,
+  stopShortBgmLoop,
+} from '../sfx';
+import {
+  buildTimelineSpans,
+  clamp01,
+  easeOutCubic,
+  estimateWordTimingsFromNarration,
+  findActiveSpan,
+  formatTime,
+  pickSubtitleSentence,
+} from '../timeline';
 import type {
   PreviewLessonProject,
   PreviewNarrationSegment,
@@ -40,11 +53,13 @@ interface VideoPreviewPlayerProps {
   sceneComponents: Record<string, React.ComponentType<PreviewSceneProps>>;
   defaultShowSubtitles?: boolean;
   hideStageCounter?: boolean;
+  hideSyncBadge?: boolean;
   studentMode?: boolean;
   inlineMode?: boolean;
   autoPlay?: boolean;
   defaultVoice?: string;
   defaultTtsRate?: string;
+  defaultTtsStyle?: string;
   enableTransitionSfx?: boolean;
   aspectRatio?: '16:9' | '9:16';
   onClose?: () => void;
@@ -72,6 +87,7 @@ interface R2PreviewTtsResult {
 async function computePreviewTtsHash(params: {
   voice: string;
   rate: string;
+  style?: string;
   text: string;
   segments?: PreviewNarrationSegment[];
 }): Promise<string> {
@@ -82,10 +98,16 @@ async function computePreviewTtsHash(params: {
     text: s.text.trim(),
     pauseAfterSec: Number(s.pauseAfterSec || 0),
   }));
+  const joinedText = normalizedSegments.length > 0
+    ? normalizedSegments.map((s) => s.text).join(' ')
+    : params.text.trim();
+  const hasHistoricalAbbrev = /(?<![\p{L}])(?:M\.?Ö\.?|M\.?S\.?)(?=\s|$|[.,;:!?])/u.test(joinedText);
   const payload = JSON.stringify({
     v: 1,
+    ...(hasHistoricalAbbrev ? { lexicon: 'v2-mo-ms' } : {}),
     voice: params.voice,
     rate: params.rate,
+    ...(params.style ? { style: params.style } : {}),
     text: normalizedSegments.length > 0 ? '' : params.text.trim(),
     segments: normalizedSegments,
   });
@@ -104,6 +126,7 @@ async function computePreviewTtsHash(params: {
 async function tryLoadPreviewTtsFromR2(params: {
   voice: string;
   rate: string;
+  style?: string;
   text: string;
   segments?: PreviewNarrationSegment[];
 }): Promise<R2PreviewTtsResult | null> {
@@ -113,17 +136,22 @@ async function tryLoadPreviewTtsFromR2(params: {
   try {
     const hash = await computePreviewTtsHash(params);
     const metaUrl = `${R2_PUBLIC_BASE_URL}/${R2_TTS_PREFIX}/${hash}.json`;
-    const res = await fetch(metaUrl, { method: 'GET', cache: 'force-cache' });
+    const res = await fetch(metaUrl, { method: 'GET', cache: 'no-cache' });
     if (!res.ok) return null;
     const meta = (await res.json()) as {
       durationSec?: unknown;
+      audioKey?: unknown;
       wordTimings?: unknown;
     };
     if (typeof meta.durationSec !== 'number' || meta.durationSec <= 0) {
       return null;
     }
+    const resolvedKey =
+      typeof meta.audioKey === 'string' && meta.audioKey.trim()
+        ? meta.audioKey.trim().replace(/^\/+/, '')
+        : `${R2_TTS_PREFIX}/${hash}.mp3`;
     return {
-      audioUrl: `${R2_PUBLIC_BASE_URL}/${R2_TTS_PREFIX}/${hash}.mp3`,
+      audioUrl: `${R2_PUBLIC_BASE_URL}/${resolvedKey}`,
       durationSec: meta.durationSec,
       wordTimings: Array.isArray(meta.wordTimings)
         ? (meta.wordTimings as PreviewWordTiming[])
@@ -172,11 +200,13 @@ export function VideoPreviewPlayer({
   sceneComponents,
   defaultShowSubtitles = false,
   hideStageCounter = false,
+  hideSyncBadge = false,
   studentMode = false,
   inlineMode = false,
   autoPlay = false,
   defaultVoice,
   defaultTtsRate = '-12%',
+  defaultTtsStyle,
   enableTransitionSfx,
   aspectRatio = '16:9',
   onClose,
@@ -261,6 +291,9 @@ export function VideoPreviewPlayer({
 
   const [currentTime, setCurrentTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(Boolean(autoPlay));
+  const [audioReadyUrl, setAudioReadyUrl] = useState<string | null>(null);
+  const [audioPlaybackErrorUrl, setAudioPlaybackErrorUrl] = useState<string | null>(null);
+  const [audioWaitingUrl, setAudioWaitingUrl] = useState<string | null>(null);
   const [playbackRate, setPlaybackRate] = useState<(typeof SPEED_OPTIONS)[number]>(1);
   const [showSubtitles, setShowSubtitles] = useState(defaultShowSubtitles);
   const [showInlineScenes, setShowInlineScenes] = useState(false);
@@ -269,11 +302,17 @@ export function VideoPreviewPlayer({
   const [isLandscapeRotated, setIsLandscapeRotated] = useState(false);
   const orientationLockedRef = useRef(false);
 
+  const playerRootRef = useRef<HTMLDivElement | null>(null);
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const nextAudioRef = useRef<HTMLAudioElement | null>(null);
   const activeSceneTimeRef = useRef(0);
+  const activeSpanRef = useRef(spans[0]);
+  const activeAudioRef = useRef<SceneAudioEntry | undefined>(undefined);
+  const playbackRateRef = useRef(playbackRate);
+  const volumeRef = useRef(volume);
+  const isMutedRef = useRef(isMuted);
   const rafRef = useRef<number | null>(null);
   const lastFrameTsRef = useRef<number | null>(null);
   const audioMapRef = useRef(audioMap);
@@ -282,6 +321,12 @@ export function VideoPreviewPlayer({
   useEffect(() => {
     audioMapRef.current = audioMap;
   }, [audioMap]);
+
+  useEffect(() => {
+    playbackRateRef.current = playbackRate;
+    volumeRef.current = volume;
+    isMutedRef.current = isMuted;
+  }, [playbackRate, volume, isMuted]);
 
   // Revoke object URLs on unmount to avoid memory leaks
   useEffect(() => {
@@ -380,6 +425,35 @@ export function VideoPreviewPlayer({
   );
 
   const activeAudio = audioMap[active.span.scene.id];
+  const activeError = audioErrors[active.span.scene.id];
+  const activeAudioUrl = activeAudio?.url ?? null;
+  const activeAudioFailed = Boolean(
+    activeError || (activeAudioUrl && audioPlaybackErrorUrl === activeAudioUrl)
+  );
+  const isInNarrationTail = Boolean(
+    activeAudio && active.sceneTime >= activeAudio.durationSec - 0.02
+  );
+  const isActiveAudioReady = Boolean(
+    activeAudioUrl &&
+      (audioReadyUrl === activeAudioUrl || activeAudioUrl.startsWith('blob:'))
+  );
+  const isActiveAudioWaiting = Boolean(
+    activeAudioUrl && audioWaitingUrl === activeAudioUrl
+  );
+  const waitingForAudio = Boolean(
+    isPlaying &&
+      !isInNarrationTail &&
+      !activeAudioFailed &&
+      (studentMode
+        ? !activeAudioUrl || !isActiveAudioReady || isActiveAudioWaiting
+        : activeAudioUrl && (!isActiveAudioReady || isActiveAudioWaiting))
+  );
+
+  const effectiveWordTimings = useMemo(() => {
+    const real = activeAudio?.wordTimings;
+    if (real && real.length > 0) return real;
+    return estimateWordTimingsFromNarration(active.span.scene, activeAudio?.durationSec);
+  }, [activeAudio?.wordTimings, activeAudio?.durationSec, active.span.scene]);
   const prevSceneIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -394,7 +468,9 @@ export function VideoPreviewPlayer({
   const nextAudio = nextSceneSpan ? audioMap[nextSceneSpan.scene.id] : undefined;
   useEffect(() => {
     activeSceneTimeRef.current = active.sceneTime;
-  }, [active.sceneTime]);
+    activeSpanRef.current = active.span;
+    activeAudioRef.current = activeAudio;
+  }, [active.sceneTime, active.span, activeAudio]);
   const subtitleProgress = useMemo(() => {
     if (activeAudio && activeAudio.durationSec > 0) {
       return Math.min(1, active.sceneTime / activeAudio.durationSec);
@@ -406,12 +482,61 @@ export function VideoPreviewPlayer({
     [active.span.scene.narrationScript, subtitleProgress]
   );
 
+  // Word-by-word 3-word karaoke chunk for 9:16 Shorts captions
+  const karaokeChunk = useMemo(() => {
+    if (!isVertical || !effectiveWordTimings || effectiveWordTimings.length === 0) {
+      return null;
+    }
+    const words = effectiveWordTimings;
+    let activeIdx = -1;
+    for (let i = 0; i < words.length; i++) {
+      if (active.sceneTime >= words[i].startSec - 0.04) {
+        activeIdx = i;
+      } else {
+        break;
+      }
+    }
+    if (activeIdx < 0) activeIdx = 0;
+    const chunkSize = 3;
+    const chunkStart = Math.floor(activeIdx / chunkSize) * chunkSize;
+    return {
+      words: words.slice(chunkStart, chunkStart + chunkSize),
+      activeLocalIdx: activeIdx - chunkStart,
+    };
+  }, [isVertical, effectiveWordTimings, active.sceneTime]);
+
+  // Subtle upbeat procedural BGM loop for 9:16 Shorts (zero external assets)
+  useEffect(() => {
+    if (!isVertical || !isPlaying || !sfxEnabled || isMuted || volume <= 0) {
+      stopShortBgmLoop();
+      return;
+    }
+    startShortBgmLoop(Math.min(0.11, volume * 0.085));
+    return () => {
+      stopShortBgmLoop();
+    };
+  }, [isVertical, isPlaying, sfxEnabled, isMuted, volume]);
+
+  useEffect(() => {
+    if (!isVertical) return;
+    setShortBgmVolume(isMuted || !sfxEnabled ? 0 : Math.min(0.11, volume * 0.085));
+  }, [isVertical, isMuted, sfxEnabled, volume]);
+
+  const applyAudioSettings = useCallback((audio: HTMLAudioElement) => {
+    const rate = playbackRateRef.current;
+    audio.defaultPlaybackRate = rate;
+    audio.playbackRate = rate;
+    audio.volume = isMutedRef.current ? 0 : volumeRef.current;
+    audio.muted = isMutedRef.current;
+  }, []);
+
   // Sync HTMLAudioElement volume/mute/playbackRate
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
     audio.volume = isMuted ? 0 : volume;
     audio.muted = isMuted;
+    audio.defaultPlaybackRate = playbackRate;
     audio.playbackRate = playbackRate;
   }, [volume, isMuted, playbackRate]);
 
@@ -432,6 +557,67 @@ export function VideoPreviewPlayer({
     }
   }, [nextAudio]);
 
+  // Track real <audio> readiness / buffering / error state so the timeline waits
+  // until narration audio is actually ready before advancing.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const handleLoadedMetadata = () => {
+      applyAudioSettings(audio);
+    };
+    const handleReady = () => {
+      applyAudioSettings(audio);
+      const src = audio.getAttribute('src');
+      if (!src) return;
+      setAudioReadyUrl(src);
+      setAudioPlaybackErrorUrl((prev) => (prev === src ? null : prev));
+      setAudioWaitingUrl((prev) => (prev === src ? null : prev));
+    };
+    const handlePlaying = () => {
+      applyAudioSettings(audio);
+      const src = audio.getAttribute('src');
+      if (!src) return;
+      setAudioReadyUrl(src);
+      setAudioPlaybackErrorUrl((prev) => (prev === src ? null : prev));
+      setAudioWaitingUrl((prev) => (prev === src ? null : prev));
+    };
+    const handleWaiting = () => {
+      const src = audio.getAttribute('src');
+      if (!src) return;
+      setAudioWaitingUrl(src);
+    };
+    const handleError = () => {
+      const src = audio.getAttribute('src');
+      if (!src) return;
+      setAudioPlaybackErrorUrl(src);
+      setAudioWaitingUrl((prev) => (prev === src ? null : prev));
+    };
+    const handleEnded = () => {
+      const src = audio.getAttribute('src');
+      setAudioWaitingUrl((prev) => (src && prev === src ? null : prev));
+    };
+
+    audio.addEventListener('loadedmetadata', handleLoadedMetadata);
+    audio.addEventListener('loadeddata', handleReady);
+    audio.addEventListener('canplay', handleReady);
+    audio.addEventListener('canplaythrough', handleReady);
+    audio.addEventListener('playing', handlePlaying);
+    audio.addEventListener('waiting', handleWaiting);
+    audio.addEventListener('error', handleError);
+    audio.addEventListener('ended', handleEnded);
+    return () => {
+      audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
+      audio.removeEventListener('loadeddata', handleReady);
+      audio.removeEventListener('canplay', handleReady);
+      audio.removeEventListener('canplaythrough', handleReady);
+      audio.removeEventListener('playing', handlePlaying);
+      audio.removeEventListener('waiting', handleWaiting);
+      audio.removeEventListener('error', handleError);
+      audio.removeEventListener('ended', handleEnded);
+    };
+  }, [applyAudioSettings]);
+
   // Load and sync active scene audio element (only re-runs on scene/play/audio change, not 60fps)
   useEffect(() => {
     const audio = audioRef.current;
@@ -450,10 +636,15 @@ export function VideoPreviewPlayer({
     const srcChanged = audio.getAttribute('src') !== activeAudio.url;
     if (srcChanged) {
       audio.setAttribute('src', activeAudio.url);
+      applyAudioSettings(audio);
+      // On natural scene transitions (tiny elapsed time), start cleanly at 0 so
+      // the first syllable is never cut off.
+      const startAt = targetTime > 0.25 ? targetTime : 0;
       const applyStartTime = () => {
-        if (targetTime > 0.08) {
+        applyAudioSettings(audio);
+        if (startAt > 0) {
           try {
-            audio.currentTime = targetTime;
+            audio.currentTime = startAt;
           } catch {
             // ignore seek before ready
           }
@@ -467,37 +658,34 @@ export function VideoPreviewPlayer({
     }
 
     if (isPlaying && activeSceneTimeRef.current < activeAudio.durationSec) {
-      audio.play().catch(() => {
-        // Browser autoplay policy may block until user interacts
+      applyAudioSettings(audio);
+      audio.play().catch((err: unknown) => {
+        // Autoplay policy blocked: pause so user sees Play and one tap starts audio+video in sync
+        if (err && typeof err === 'object' && 'name' in err && (err as { name?: string }).name === 'NotAllowedError') {
+          setIsPlaying(false);
+        }
       });
     } else {
       audio.pause();
     }
-  }, [activeAudio, isPlaying]);
+  }, [activeAudio, applyAudioSettings, isPlaying]);
 
-  // Keep audio in sync on large seeks/drifts without calling play() 60 times/sec
+  // Pause audio once narration finishes its tail so it never bleeds into the next scene
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !activeAudio) return;
     if (audio.getAttribute('src') !== activeAudio.url) return;
-    if (audio.readyState < 1) return;
-
-    const drift = Math.abs(audio.currentTime - active.sceneTime);
-    if (drift > 0.65 && active.sceneTime < activeAudio.durationSec) {
-      try {
-        audio.currentTime = Math.min(active.sceneTime, activeAudio.durationSec);
-      } catch {
-        // ignore
-      }
-    }
     if (active.sceneTime >= activeAudio.durationSec && !audio.paused) {
       audio.pause();
     }
   }, [activeAudio, active.sceneTime]);
 
-  // Smooth deterministic rAF loop
+  // Smooth deterministic rAF loop:
+  // - Holds completely while waitingForAudio so visuals never race ahead of audio.
+  // - Uses audio.currentTime as master clock while narration is playing so scene
+  //   audio never drifts or skips mid-sentence.
   useEffect(() => {
-    if (!isPlaying) {
+    if (!isPlaying || waitingForAudio) {
       lastFrameTsRef.current = null;
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
@@ -513,14 +701,37 @@ export function VideoPreviewPlayer({
       const deltaSec = ((now - lastFrameTsRef.current) / 1000) * playbackRate;
       lastFrameTsRef.current = now;
 
-      setCurrentTime((prev) => {
-        const next = prev + deltaSec;
-        if (next >= totalDurationSec) {
-          setIsPlaying(false);
-          return totalDurationSec;
-        }
-        return next;
-      });
+      const audio = audioRef.current;
+      const curSpan = activeSpanRef.current;
+      const curAudio = activeAudioRef.current;
+      const useAudioClock = Boolean(
+        audio &&
+          curAudio &&
+          audio.getAttribute('src') === curAudio.url &&
+          audio.readyState >= 2 &&
+          !audio.paused &&
+          !audio.ended
+      );
+
+      if (useAudioClock && audio && curSpan) {
+        const syncedTime = Math.min(curSpan.endSec, curSpan.startSec + audio.currentTime);
+        setCurrentTime((prev) => {
+          if (syncedTime >= totalDurationSec) {
+            setIsPlaying(false);
+            return totalDurationSec;
+          }
+          return Math.abs(syncedTime - prev) > 0.004 ? syncedTime : prev;
+        });
+      } else {
+        setCurrentTime((prev) => {
+          const next = prev + deltaSec;
+          if (next >= totalDurationSec) {
+            setIsPlaying(false);
+            return totalDurationSec;
+          }
+          return next;
+        });
+      }
 
       rafRef.current = requestAnimationFrame(tick);
     };
@@ -532,18 +743,38 @@ export function VideoPreviewPlayer({
         rafRef.current = null;
       }
     };
-  }, [isPlaying, playbackRate, totalDurationSec]);
+  }, [isPlaying, waitingForAudio, playbackRate, totalDurationSec]);
 
   const seekTo = useCallback(
     (sec: number) => {
       const clamped = Math.max(0, Math.min(totalDurationSec, sec));
       setCurrentTime(clamped);
+      lastFrameTsRef.current = null;
+      const target = findActiveSpan(spans, clamped);
+      activeSceneTimeRef.current = target.sceneTime;
+      const targetAudio = audioMapRef.current[target.span.scene.id];
+      const audio = audioRef.current;
+      if (audio && targetAudio && audio.getAttribute('src') === targetAudio.url && audio.readyState >= 1) {
+        try {
+          audio.currentTime = Math.min(target.sceneTime, Math.max(0, targetAudio.durationSec - 0.05));
+        } catch {
+          // ignore
+        }
+      }
     },
-    [totalDurationSec]
+    [spans, totalDurationSec]
   );
 
   const togglePlay = useCallback(() => {
     if (currentTime >= totalDurationSec) {
+      activeSceneTimeRef.current = 0;
+      if (audioRef.current) {
+        try {
+          audioRef.current.currentTime = 0;
+        } catch {
+          // ignore
+        }
+      }
       setCurrentTime(0);
       setIsPlaying(true);
       return;
@@ -560,13 +791,60 @@ export function VideoPreviewPlayer({
   );
 
   const selectChapter = useCallback((chapterId: string) => {
+    activeSceneTimeRef.current = 0;
     setSelectedChapterId(chapterId);
     setCurrentTime(0);
     lastFrameTsRef.current = null;
   }, []);
 
+  // Preserve the user's current scene & intra-scene offset when background audio
+  // preloading updates earlier scenes' durations and shifts timeline spans.
+  const prevSpansKeyRef = useRef<string>('');
+  useEffect(() => {
+    const key = spans.map((sp) => `${sp.scene.id}:${sp.startSec.toFixed(2)}`).join('|');
+    if (!prevSpansKeyRef.current) {
+      prevSpansKeyRef.current = key;
+      return;
+    }
+    if (prevSpansKeyRef.current === key) return;
+    prevSpansKeyRef.current = key;
+
+    const currentActiveSpan = activeSpanRef.current;
+    if (!currentActiveSpan) return;
+    const updatedSpan = spans.find((sp) => sp.scene.id === currentActiveSpan.scene.id);
+    if (!updatedSpan) return;
+    const clampedOffset = Math.max(
+      0,
+      Math.min(updatedSpan.scene.durationSec, activeSceneTimeRef.current)
+    );
+    const alignedTime = Math.min(totalDurationSec, updatedSpan.startSec + clampedOffset);
+    setCurrentTime((prev) => (Math.abs(alignedTime - prev) > 0.05 ? alignedTime : prev));
+  }, [spans, totalDurationSec]);
+
+  const resolveAudioToPlayableUrl = useCallback(
+    async (rawUrl: string, preloadBinary: boolean): Promise<string> => {
+      if (!preloadBinary || rawUrl.startsWith('blob:')) return rawUrl;
+      try {
+        const res = await fetch(rawUrl, { method: 'GET', cache: 'force-cache' });
+        if (!res.ok) return rawUrl;
+        const blob = await res.blob();
+        if (blob.size === 0) return rawUrl;
+        return URL.createObjectURL(blob);
+      } catch {
+        return rawUrl;
+      }
+    },
+    []
+  );
+
   const synthesizeScene = useCallback(
-    async (sceneId: string, text: string, segments?: PreviewNarrationSegment[]) => {
+    async (
+      sceneId: string,
+      text: string,
+      segments?: PreviewNarrationSegment[],
+      options?: { preloadBinary?: boolean }
+    ) => {
+      const preloadBinary = Boolean(options?.preloadBinary);
       setAudioLoadingIds((prev) => ({ ...prev, [sceneId]: true }));
       setAudioErrors((prev) => {
         const next = { ...prev };
@@ -579,16 +857,18 @@ export function VideoPreviewPlayer({
         const r2Hit = await tryLoadPreviewTtsFromR2({
           voice: selectedVoice,
           rate: ttsRate,
+          style: defaultTtsStyle,
           text,
           segments,
         });
         if (r2Hit) {
+          const playableUrl = await resolveAudioToPlayableUrl(r2Hit.audioUrl, preloadBinary);
           setAudioMap((prev) => {
             if (prev[sceneId]?.url.startsWith('blob:')) URL.revokeObjectURL(prev[sceneId].url);
             return {
               ...prev,
               [sceneId]: {
-                url: r2Hit.audioUrl,
+                url: playableUrl,
                 durationSec: r2Hit.durationSec,
                 fromCache: true,
                 voice: selectedVoice,
@@ -608,6 +888,7 @@ export function VideoPreviewPlayer({
             segments,
             voice: selectedVoice,
             rate: ttsRate,
+            ...(defaultTtsStyle ? { style: defaultTtsStyle } : {}),
           }),
         });
         const data = (await res.json()) as {
@@ -637,7 +918,7 @@ export function VideoPreviewPlayer({
           throw new Error('Ses URL veya verisi alınamadı.');
         }
 
-        const resolvedUrl = url;
+        const resolvedUrl = await resolveAudioToPlayableUrl(url, preloadBinary);
         setAudioMap((prev) => {
           if (prev[sceneId]?.url.startsWith('blob:')) URL.revokeObjectURL(prev[sceneId].url);
           return {
@@ -658,35 +939,203 @@ export function VideoPreviewPlayer({
         setAudioLoadingIds((prev) => ({ ...prev, [sceneId]: false }));
       }
     },
-    [defaultTtsRate, selectedVoice]
+    [defaultTtsRate, defaultTtsStyle, resolveAudioToPlayableUrl, selectedVoice]
   );
 
   const synthesizeAllScenes = useCallback(async () => {
     setIsBatchGenerating(true);
-    for (const scene of project.scenes) {
-      if (audioMapRef.current[scene.id]?.voice === selectedVoice) continue;
-      await synthesizeScene(scene.id, scene.narrationScript, scene.narrationSegments);
-    }
-    setIsBatchGenerating(false);
-  }, [project.scenes, selectedVoice, synthesizeScene]);
+    try {
+      const pendingScenes = project.scenes.filter(
+        (scene) => audioMapRef.current[scene.id]?.voice !== selectedVoice
+      );
+      if (pendingScenes.length === 0) return;
 
-  // In studentMode, automatically load active scene narration + prefetch next scene
+      // For Gemini TTS, check R2 first and send all remaining scenes in ONE single API call.
+      if (selectedVoice.startsWith('gemini:') && pendingScenes.length > 1) {
+        const uncachedScenes: typeof pendingScenes = [];
+        for (const scene of pendingScenes) {
+          const r2Hit = await tryLoadPreviewTtsFromR2({
+            voice: selectedVoice,
+            rate: defaultTtsRate,
+            style: defaultTtsStyle,
+            text: scene.narrationScript,
+            segments: scene.narrationSegments,
+          });
+          if (r2Hit) {
+            setAudioMap((prev) => {
+              if (prev[scene.id]?.url.startsWith('blob:')) URL.revokeObjectURL(prev[scene.id].url);
+              return {
+                ...prev,
+                [scene.id]: {
+                  url: r2Hit.audioUrl,
+                  durationSec: r2Hit.durationSec,
+                  fromCache: true,
+                  voice: selectedVoice,
+                  wordTimings: r2Hit.wordTimings,
+                },
+              };
+            });
+          } else {
+            uncachedScenes.push(scene);
+          }
+        }
+
+        if (uncachedScenes.length > 0) {
+          setAudioLoadingIds((prev) => {
+            const next = { ...prev };
+            for (const s of uncachedScenes) next[s.id] = true;
+            return next;
+          });
+          try {
+            const res = await fetch('/api/video-preview/tts', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                mode: 'batch',
+                voice: selectedVoice,
+                rate: defaultTtsRate,
+                items: uncachedScenes.map((s) => ({
+                  sceneId: s.id,
+                  text: s.narrationScript,
+                  segments: s.narrationSegments,
+                })),
+              }),
+            });
+            const data = (await res.json()) as {
+              ok: boolean;
+              error?: string;
+              results?: Array<{
+                sceneId: string;
+                audioUrl?: string;
+                audioBase64?: string;
+                mimeType?: string;
+                durationSec: number;
+                fromCache?: boolean;
+                wordTimings?: PreviewWordTiming[];
+              }>;
+            };
+            if (!res.ok || !data.ok || !Array.isArray(data.results)) {
+              throw new Error(data.error || 'Toplu seslendirme üretilemedi.');
+            }
+            for (const item of data.results) {
+              let url = item.audioUrl;
+              if (!url && item.audioBase64) {
+                const binary = atob(item.audioBase64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                const blob = new Blob([bytes], { type: item.mimeType || 'audio/mpeg' });
+                url = URL.createObjectURL(blob);
+              }
+              if (!url) continue;
+              const resolvedUrl = url;
+              setAudioMap((prev) => {
+                if (prev[item.sceneId]?.url.startsWith('blob:')) URL.revokeObjectURL(prev[item.sceneId].url);
+                return {
+                  ...prev,
+                  [item.sceneId]: {
+                    url: resolvedUrl,
+                    durationSec: item.durationSec || 10,
+                    fromCache: Boolean(item.fromCache),
+                    voice: selectedVoice,
+                    wordTimings: Array.isArray(item.wordTimings) ? item.wordTimings : undefined,
+                  },
+                };
+              });
+            }
+          } catch (err) {
+            const message = err instanceof Error ? err.message : 'Toplu seslendirme hatası.';
+            setAudioErrors((prev) => {
+              const next = { ...prev };
+              for (const s of uncachedScenes) next[s.id] = message;
+              return next;
+            });
+          } finally {
+            setAudioLoadingIds((prev) => {
+              const next = { ...prev };
+              for (const s of uncachedScenes) next[s.id] = false;
+              return next;
+            });
+          }
+        }
+        return;
+      }
+
+      for (const scene of pendingScenes) {
+        await synthesizeScene(scene.id, scene.narrationScript, scene.narrationSegments);
+      }
+    } finally {
+      setIsBatchGenerating(false);
+    }
+  }, [defaultTtsRate, defaultTtsStyle, project.scenes, selectedVoice, synthesizeScene]);
+
+  // In studentMode, prioritize active + next scene immediately, then preload all
+  // remaining scenes' audio in the background (with MP3 blob caching) so seeking
+  // anywhere in the timeline plays instantaneously like YouTube.
   useEffect(() => {
     if (!studentMode) return;
+    let cancelled = false;
+
     const currentScene = active.span.scene;
     const nextScene = spans[active.span.index + 1]?.scene;
-    const targets = [currentScene, nextScene].filter(
+    const priorityTargets = [currentScene, nextScene].filter(
       (s): s is NonNullable<typeof s> => Boolean(s)
     );
 
-    for (const scene of targets) {
+    for (let i = 0; i < priorityTargets.length; i++) {
+      const scene = priorityTargets[i];
       const key = `${selectedVoice}::${scene.id}`;
       if (autoRequestedRef.current.has(key)) continue;
       if (audioMapRef.current[scene.id]?.voice === selectedVoice) continue;
       autoRequestedRef.current.add(key);
-      void synthesizeScene(scene.id, scene.narrationScript, scene.narrationSegments);
+      // Active scene streams immediately; next scene preloads full MP3 blob
+      void synthesizeScene(scene.id, scene.narrationScript, scene.narrationSegments, {
+        preloadBinary: i > 0,
+      });
     }
-  }, [studentMode, active.span.index, active.span.scene, spans, selectedVoice, synthesizeScene]);
+
+    // Queue all remaining scenes in order (forward from current, then earlier scenes)
+    const startIdx = active.span.index;
+    const orderedScenes = [
+      ...project.scenes.slice(startIdx),
+      ...project.scenes.slice(0, startIdx),
+    ];
+
+    const runBackgroundPreload = async () => {
+      const CONCURRENCY = 3;
+      const queue = orderedScenes.filter((scene) => {
+        const key = `${selectedVoice}::${scene.id}`;
+        if (autoRequestedRef.current.has(key)) return false;
+        if (audioMapRef.current[scene.id]?.voice === selectedVoice) return false;
+        return true;
+      });
+      if (queue.length === 0) return;
+
+      let cursor = 0;
+      const worker = async () => {
+        while (!cancelled && cursor < queue.length) {
+          const scene = queue[cursor++];
+          if (!scene) break;
+          const key = `${selectedVoice}::${scene.id}`;
+          if (autoRequestedRef.current.has(key)) continue;
+          if (audioMapRef.current[scene.id]?.voice === selectedVoice) continue;
+          autoRequestedRef.current.add(key);
+          await synthesizeScene(scene.id, scene.narrationScript, scene.narrationSegments, {
+            preloadBinary: true,
+          });
+        }
+      };
+
+      await Promise.all(
+        Array.from({ length: Math.min(CONCURRENCY, queue.length) }, () => worker())
+      );
+    };
+
+    void runBackgroundPreload();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [studentMode, active.span.index, active.span.scene, spans, project.scenes, selectedVoice, synthesizeScene]);
 
   const checkMobilePortrait = useCallback(() => {
     if (typeof window === 'undefined') return false;
@@ -847,10 +1296,13 @@ export function VideoPreviewPlayer({
   const handlePlayerKeyDown = useCallback(
     (e: KeyboardEvent | React.KeyboardEvent) => {
       const target = e.target;
+      const isPlayerRangeInput =
+        target instanceof HTMLInputElement && target.dataset.playerRange === 'true';
       if (
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        target instanceof HTMLSelectElement
+        !isPlayerRangeInput &&
+        (target instanceof HTMLInputElement ||
+          target instanceof HTMLTextAreaElement ||
+          target instanceof HTMLSelectElement)
       ) {
         return;
       }
@@ -894,7 +1346,6 @@ export function VideoPreviewPlayer({
   const progressPercent = totalDurationSec > 0 ? (currentTime / totalDurationSec) * 100 : 0;
   const voicedCount = Object.keys(audioMap).length;
   const activeIsLoading = Boolean(audioLoadingIds[active.span.scene.id]);
-  const activeError = audioErrors[active.span.scene.id];
 
   const sceneListItems = spans.map((sp) => {
     const isActive = sp.index === active.span.index;
@@ -951,6 +1402,7 @@ export function VideoPreviewPlayer({
 
   return (
     <div
+      ref={playerRootRef}
       className={
         inlineMode
           ? 'text-slate-100 outline-none'
@@ -987,7 +1439,12 @@ export function VideoPreviewPlayer({
             )}
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">
-                {project.gradeLabel} • {project.subjectLabel} • {studentMode ? 'Video Ders' : 'Azure TTS Destekli Önizleme'}
+                {project.gradeLabel} • {project.subjectLabel} •{' '}
+                {studentMode
+                  ? 'Video Ders'
+                  : selectedVoice.startsWith('gemini:')
+                    ? 'Gemini TTS Destekli Önizleme'
+                    : 'Azure TTS Destekli Önizleme'}
               </div>
               <h1 className="text-base font-bold text-white sm:text-lg">{project.topicTitle}</h1>
             </div>
@@ -1001,10 +1458,27 @@ export function VideoPreviewPlayer({
                   onChange={(e) => {
                     setSelectedVoice(e.target.value);
                     setVoiceTestError(null);
+                    setAudioMap((prev) => {
+                      Object.values(prev).forEach((entry) => {
+                        if (entry.url.startsWith('blob:')) URL.revokeObjectURL(entry.url);
+                      });
+                      return {};
+                    });
+                    setAudioReadyUrl(null);
+                    setAudioPlaybackErrorUrl(null);
+                    setAudioWaitingUrl(null);
+                    autoRequestedRef.current.clear();
                   }}
-                  aria-label="Azure ses seçimi"
+                  aria-label="Ses seçimi"
                   className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200"
                 >
+                  <optgroup label="Gemini TTS (Shorts / Doğal Ses)">
+                    <option value="gemini:Kore">Gemini Kore (Kadın · Enerjik &amp; Net)</option>
+                    <option value="gemini:Puck">Gemini Puck (Erkek · Canlı &amp; Genç)</option>
+                    <option value="gemini:Zephyr">Gemini Zephyr (Kadın · Samimi)</option>
+                    <option value="gemini:Aoede">Gemini Aoede (Kadın · Anlatıcı)</option>
+                    <option value="gemini:Charon">Gemini Charon (Erkek · Derin)</option>
+                  </optgroup>
                   <optgroup label="Yeni Nesil Türkçe HD (MAI-Voice-2.1)">
                     <option value="tr-TR-Elif:MAI-Voice-2.1">Elif HD (Kadın · Doğal TR)</option>
                     <option value="tr-TR-Aydin:MAI-Voice-2.1">Aydın HD (Erkek · Doğal TR)</option>
@@ -1121,7 +1595,7 @@ export function VideoPreviewPlayer({
             <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs text-rose-200">
               <span className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0" />
-                Azure TTS hatası: {activeError}
+                {selectedVoice.startsWith('gemini:') ? 'Gemini TTS' : 'Azure TTS'} hatası: {activeError}
               </span>
               <button
                 type="button"
@@ -1201,27 +1675,27 @@ export function VideoPreviewPlayer({
               >
               {/* Top overlay badge */}
               <div
-                className={`pointer-events-none absolute left-3 right-3 top-2.5 z-10 flex items-center gap-2 ${
-                  inlineMode ? 'justify-end' : 'justify-between'
+                className={`pointer-events-none absolute left-2 right-2 top-1.5 z-10 flex items-center gap-1.5 sm:left-3 sm:right-3 sm:top-2.5 sm:gap-2 ${
+                  inlineMode || isVertical ? 'justify-end' : 'justify-between'
                 }`}
               >
-                {!inlineMode && (
-                  <div className="flex items-center gap-2 rounded-full border border-white/15 bg-slate-950/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                {!inlineMode && !isVertical && (
+                  <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/75 px-2 py-0.5 text-[9px] font-semibold text-white backdrop-blur-md sm:gap-2 sm:px-3 sm:py-1 sm:text-[11px]">
                     <span
-                      className="h-2 w-2 rounded-full"
+                      className="h-1.5 w-1.5 rounded-full sm:h-2 sm:w-2"
                       style={{ backgroundColor: active.span.scene.accentColor }}
                     />
                     <span>{active.span.scene.badgeLabel}</span>
                   </div>
                 )}
                 <div className="flex items-center gap-1.5">
-                  {studentMode && activeIsLoading && !activeAudio && (
+                  {studentMode && activeIsLoading && !activeAudio && !waitingForAudio && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/40 bg-slate-950/80 px-2.5 py-1 text-[10px] font-semibold text-sky-300 backdrop-blur-md">
                       <Loader2 className="h-3 w-3 animate-spin" />
                       Ses hazırlanıyor...
                     </span>
                   )}
-                  {!studentMode && activeAudio && (
+                  {!studentMode && !hideSyncBadge && activeAudio && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-950/80 px-2.5 py-1 text-[10px] font-bold text-emerald-300 backdrop-blur-md">
                       <CheckCircle2 className="h-3 w-3" />
                       Ses Senkron ({formatTime(activeAudio.durationSec)})
@@ -1238,7 +1712,11 @@ export function VideoPreviewPlayer({
               {/* Active bespoke animated SVG scene */}
               <div
                 className="h-full w-full will-change-transform"
-                style={getTransitionStyle(active.span.scene.transition, active.sceneTime)}
+                style={
+                  isVertical && active.span.index === 0
+                    ? undefined
+                    : getTransitionStyle(active.span.scene.transition, active.sceneTime)
+                }
               >
                 {ActiveSceneComponent ? (
                   <ActiveSceneComponent
@@ -1246,7 +1724,7 @@ export function VideoPreviewPlayer({
                     sceneTime={active.sceneTime}
                     durationSec={active.span.scene.durationSec}
                     isPlaying={isPlaying}
-                    wordTimings={activeAudio?.wordTimings}
+                    wordTimings={effectiveWordTimings}
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-slate-400">
@@ -1255,12 +1733,43 @@ export function VideoPreviewPlayer({
                 )}
               </div>
 
-              {/* Optional Sentence-by-Sentence Subtitle bar (max 2 lines) */}
-              {showSubtitles && currentSubtitle && (
+              {/* Optional Captions: Karaoke 3-word pop for 9:16 Shorts, sentence bar for 16:9 */}
+              {showSubtitles && isVertical && karaokeChunk && karaokeChunk.words.length > 0 && (
+                <div className="pointer-events-none absolute bottom-[10.5%] left-3 right-3 z-10 flex justify-center">
+                  <div className="inline-flex max-w-[94%] flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-2xl border-2 border-slate-950 bg-slate-950/88 px-3.5 py-2 shadow-xl backdrop-blur-sm">
+                    {karaokeChunk.words.map((w, idx) => {
+                      const isActiveWord = idx === karaokeChunk.activeLocalIdx;
+                      return (
+                        <span
+                          key={`${w.startSec}-${idx}`}
+                          className={`inline-block text-[15px] font-black leading-tight tracking-tight transition-transform duration-100 ${
+                            isActiveWord
+                              ? 'scale-110 text-[#FACC15]'
+                              : 'text-white/90'
+                          }`}
+                        >
+                          {w.word}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {showSubtitles && (!isVertical || !karaokeChunk) && currentSubtitle && (
                 <div className="pointer-events-none absolute bottom-3 left-4 right-4 z-10 flex justify-center">
                   <p className="line-clamp-2 max-w-3xl rounded-xl border border-white/10 bg-slate-950/85 px-4 py-2 text-center text-xs leading-snug text-slate-100 shadow-lg backdrop-blur-md sm:text-sm">
                     {currentSubtitle}
                   </p>
+                </div>
+              )}
+
+              {/* Buffering Indicator while waiting for scene narration audio */}
+              {waitingForAudio && (
+                <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-950/20">
+                  <div className="inline-flex items-center gap-2.5 rounded-full border border-sky-400/40 bg-slate-950/85 px-4 py-2 text-xs font-semibold text-sky-100 shadow-2xl backdrop-blur">
+                    <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
+                    <span>Ses yükleniyor...</span>
+                  </div>
                 </div>
               )}
 
@@ -1312,11 +1821,16 @@ export function VideoPreviewPlayer({
                 />
                 <input
                   type="range"
+                  data-player-range="true"
                   min={0}
                   max={totalDurationSec}
                   step={0.1}
                   value={currentTime}
                   onChange={(e) => seekTo(Number(e.target.value))}
+                  onPointerUp={(e) => {
+                    e.currentTarget.blur();
+                    playerRootRef.current?.focus({ preventScroll: true });
+                  }}
                   aria-label="Video zaman çizelgesi"
                   className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 />
@@ -1324,7 +1838,7 @@ export function VideoPreviewPlayer({
 
               {/* Control buttons row */}
               <div className={`flex items-center justify-between gap-1.5 ${isFullscreen ? 'flex-nowrap overflow-x-auto sm:flex-wrap sm:gap-2' : inlineMode ? 'flex-nowrap overflow-x-auto' : 'flex-wrap gap-2'}`}>
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   <button
                     type="button"
                     onClick={togglePlay}
@@ -1399,7 +1913,7 @@ export function VideoPreviewPlayer({
                   </span>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   {/* Synthesize current scene button */}
                   {!studentMode && (
                     <button

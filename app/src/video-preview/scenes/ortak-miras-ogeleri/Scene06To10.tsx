@@ -17,7 +17,7 @@ import {
 
 /** SCENE 06 — Somut ve somut olmayan miras */
 export function Scene06SomutVeSomutOlmayan(props: PreviewSceneProps) {
-  const showAnswer = hasReachedCue(props, 'kuşaktan kuşağa aktarıldığı', 0.68);
+  const showAnswer = hasReachedCue(props, 'kuşaktan kuşağa aktarıldığı', 0.83);
   const steamRise = (props.sceneTime * 18) % 24;
 
   return (
@@ -118,7 +118,7 @@ export function Scene07DunyaninOrtakMirasi(props: PreviewSceneProps) {
     { phrase: 'Hiroşima Barış Anıtı', fallbackProgress: 0.76 },
   ]);
 
-  const danceBounce = Math.abs(Math.sin(sceneTime * 4.5)) * 12;
+  const danceBounce = Number((Math.abs(Math.sin(sceneTime * 4.5)) * 12).toFixed(2));
   const items = [
     { title: 'Mostar Köprüsü', place: 'Bosna Hersek', tag: 'Barış ve birliktelik simgesi', color: PALETTE.blueDark, soft: PALETTE.blueSoft, x: 580, y: 248 },
     { title: 'Ceviche', place: 'Peru', tag: 'Mutfak kültürü (Somut olmayan)', color: PALETTE.amberDark, soft: PALETTE.amberSoft, x: 315, y: 396 },

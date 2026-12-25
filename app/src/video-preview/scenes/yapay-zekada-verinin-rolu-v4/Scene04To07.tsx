@@ -101,7 +101,7 @@ export function V4Scene04FiveInputTypes(props: PreviewSceneProps) {
           {/* Hareketli ses dalgaları */}
           <g transform="translate(640, 355)" stroke={V4_COLORS.turquoise} strokeWidth="5" strokeLinecap="round">
             {[-70, -35, 0, 35, 70].map((dx, i) => {
-              const h = 16 + Math.abs(Math.sin(stepLocal * Math.PI * 4 + i * 0.9)) * 42;
+              const h = Number((16 + Math.abs(Math.sin(stepLocal * Math.PI * 4 + i * 0.9)) * 42).toFixed(2));
               return <line key={dx} x1={dx} y1={-h} x2={dx} y2={h} />;
             })}
           </g>

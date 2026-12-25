@@ -194,7 +194,7 @@ export function HvScene20HayvanHucresi(props: PreviewSceneProps) {
 /** SAHNE 21 — KARŞILAŞTIRMA OYUNU */
 export function HvScene21KarsilastirmaOyunu(props: PreviewSceneProps) {
   const { thumbnail } = props;
-  const showAnswer = hasReachedCue(props, 'Doğru cevap', 0.56);
+  const showAnswer = hasReachedCue(props, 'Doğru cevap', 0.67);
 
   return (
     <svg viewBox="0 0 1280 720" className="h-full w-full select-none">

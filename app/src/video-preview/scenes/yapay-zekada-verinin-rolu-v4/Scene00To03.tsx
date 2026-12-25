@@ -490,7 +490,7 @@ export function V4Scene03Labeling(props: PreviewSceneProps) {
   // Yanlış etiketler, sürükle-bırak animasyonu, doğru onay
   const dragT = easeInOutCubic(cueProgress(props, 'etiketleme denir', 0.36, 0.64, 1.4));
   const confirmed = dragT > 0.85;
-  const shake = progress > 0.14 && progress < 0.36 ? Math.sin(progress * 90) * 5 : 0;
+  const shake = progress > 0.14 && progress < 0.36 ? Number((Math.sin(progress * 90) * 5).toFixed(2)) : 0;
 
   // Başlangıçta yanlış konumlar:
   // Kaktüs x=310, Papatya x=640, Lale x=970
@@ -535,7 +535,7 @@ export function V4Scene03Labeling(props: PreviewSceneProps) {
       {/* Hareket eden etiket rozetleri (kartların üzerinde z-order) */}
       {labels.map((lbl) => {
         const curX = lerp(lbl.startX, lbl.endX, dragT);
-        const curY = 475 + Math.sin(dragT * Math.PI) * lbl.arcY;
+        const curY = Number((475 + Math.sin(dragT * Math.PI) * lbl.arcY).toFixed(2));
         const badgeFill = confirmed ? V4_COLORS.turquoiseSoft : dragT > 0.05 && dragT < 0.9 ? V4_COLORS.blueSoft : V4_COLORS.redSoft;
         const badgeStroke = confirmed ? V4_COLORS.turquoise : dragT > 0.05 && dragT < 0.9 ? V4_COLORS.blue : V4_COLORS.red;
 

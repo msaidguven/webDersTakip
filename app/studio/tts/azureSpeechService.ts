@@ -227,6 +227,7 @@ export async function synthesizeWithAzureTts(
     voice,
     rate,
     pitch,
+    style: request.style,
     leadingSilenceMs: request.leadingSilenceMs ?? 120,
     tailingSilenceMs: request.tailingSilenceMs ?? 250,
     emphasisWords: request.emphasisWords,

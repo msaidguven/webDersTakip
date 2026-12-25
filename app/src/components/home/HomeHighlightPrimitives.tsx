@@ -2,6 +2,7 @@
 
 // Ana sayfa (GuestHomeV1) ve Soru Bankası merkezi (SoruBankasiHubClient) tarafından
 // paylaşılan ortak UI parçaları (DRY UI): Sınıf sekmeleri ve konu/test satırları.
+import type { ReactNode } from 'react';
 import Link from "@/app/src/components/AppLink";
 import { ArrowRight } from 'lucide-react';
 import { SubjectIcon } from './SubjectIcon';
@@ -19,12 +20,14 @@ export function TopicRow({
   href,
   imageUrl,
   lessonName,
+  trailing,
 }: {
   title: string;
   subtitle: string;
   href: string | null;
   imageUrl: string | null;
   lessonName: string;
+  trailing?: ReactNode;
 }) {
   const body = (
     <>
@@ -53,6 +56,7 @@ export function TopicRow({
           {subtitle}
         </span>
       </span>
+      {trailing}
       {href && (
         <ArrowRight
           className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1 ${r.accent}`}

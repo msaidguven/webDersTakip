@@ -18,7 +18,7 @@ import {
 export function Scene11KarainVeSafranbolu(props: PreviewSceneProps) {
   const { sceneTime } = props;
   const focusSafran = hasReachedCue(props, 'Safranbolu', 0.5);
-  const scanY = 128 + ((Math.sin(sceneTime * 1.4) + 1) / 2) * 185;
+  const scanY = Number((128 + ((Math.sin(sceneTime * 1.4) + 1) / 2) * 185).toFixed(2));
 
   return (
     <svg viewBox="0 0 1280 720" className="h-full w-full select-none" aria-label="Karain Mağarası ve Safranbolu">
@@ -111,7 +111,7 @@ export function Scene11KarainVeSafranbolu(props: PreviewSceneProps) {
 /** SCENE 12 — Yaşayan miras: Çay kültürü */
 export function Scene12CayKulturu(props: PreviewSceneProps) {
   const { sceneTime } = props;
-  const pourWave = Math.sin(sceneTime * 4) * 3;
+  const pourWave = Number((Math.sin(sceneTime * 4) * 3).toFixed(2));
   const steamOffset = (sceneTime * 22) % 28;
   const highlightHospitality = hasReachedCue(props, 'misafirperverliği', 0.65);
 

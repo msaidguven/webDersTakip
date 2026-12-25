@@ -33,6 +33,7 @@ import {
   ListTree,
   MessageCircle,
   MonitorPlay,
+  Play,
   Presentation,
   Share2,
   Sparkles,
@@ -50,8 +51,9 @@ import AdminTopicToolsHost, { preloadAdminTopicTools, ADMIN_TOOLS_MENU, SECTION_
 import SlidePlayer from '@/app/src/components/SlidePlayer';
 import type { SlideDeck } from '@/app/src/lib/topicSlideDeck';
 import { resolveTopicSimulation } from '@/app/src/lib/topicSimulations';
-import { findTopicVideoPreview } from '@/app/src/video-preview/topicVideoRegistry';
+import { findTopicSectionShortVideo, findTopicVideoPreview, type TopicVideoPreviewMeta } from '@/app/src/video-preview/topicVideoRegistry';
 import TopicVideoInlinePlayer from '@/app/src/video-preview/components/TopicVideoInlinePlayer';
+const TopicVideoPreviewModal = dynamic(() => import('@/app/src/video-preview/components/TopicVideoPreviewModal'), { ssr: false });
 import { findTopicSlidePreview } from '@/app/src/slide-preview/topicSlideRegistry';
 const CustomSlideDeckPlayer = dynamic(() => import('@/app/src/slide-preview/components/CustomSlideDeckPlayer'), { ssr: false });
 import UnitDiscussion from '@/app/src/components/UnitDiscussion';
@@ -396,6 +398,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
   const [slidesState, setSlidesState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [narrationOpen, setNarrationOpen] = useState(false);
   const [videoPlaySignal, setVideoPlaySignal] = useState(0);
+  const [activeShortVideo, setActiveShortVideo] = useState<TopicVideoPreviewMeta | null>(null);
   const [interactiveOpen, setInteractiveOpen] = useState(false);
   const [simOpen, setSimOpen] = useState(false);
   const [yaziliOpen, setYaziliOpen] = useState(false);
@@ -611,6 +614,24 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
     startTest();
   };
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const showShortVideos = isAdmin; // Herkese açmak için true yapın veya bu satırı kaldırın.
+  const renderSectionShortChip = (slug: string, heading: string) => {
+    if (!showShortVideos) return null;
+    const shortMeta = findTopicSectionShortVideo(currentTopicPath, slug);
+    if (!shortMeta) return null;
+    return (
+      <button
+        type="button"
+        className={s.shortChip}
+        onClick={() => setActiveShortVideo(shortMeta)}
+        aria-label={`${heading} için ${shortMeta.durationSec} saniyelik kısa anlatım videosunu izle`}
+        title={`${shortMeta.durationSec} sn kısa anlatım`}
+      >
+        <Play size={12} fill="currentColor" aria-hidden="true" />
+        <span>{shortMeta.durationSec} sn</span>
+      </button>
+    );
+  };
   const renderSectionAdmin = (sec: TopicSection) =>
     isAdmin && topic && (
       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
@@ -906,6 +927,10 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
           </div>
         </div>
 
+        {isAdmin && (
+          <VideoPromptCopyButton data={{ ...initialData, topicTitle: topic.title }} week={week} topicId={topic.id} />
+        )}
+
         {/* HERO */}
         <header className={s.hero}>
           <div className={s.heroInner}>
@@ -1032,6 +1057,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
                   gradeName={gradeName}
                   lessonName={lessonName}
                   playSignal={videoPlaySignal}
+                  isAdmin={isAdmin}
                 />
               </section>
             )}
@@ -1099,7 +1125,10 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
                           <div className={s.sheetHead}>
                             <span className={cx(s.sheetNo, s.num)} data-no={pad2(i)} aria-hidden="true" />
                             <h3 className={s.sheetTitle}>{sec.heading}</h3>
-                            {renderSectionAdmin(sec)}
+                            <div className={s.sectionActions}>
+                              {renderSectionShortChip(slug, sec.heading)}
+                              {renderSectionAdmin(sec)}
+                            </div>
                           </div>
                           {sec.recapCard ? (
                             <RecapCardView card={sec.recapCard} media={hasMedia ? media : undefined} />
@@ -1189,7 +1218,10 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
                         <div className={s.partTitleWrap}>
                           <h3 className={s.partTitle}>{sec.heading}</h3>
                         </div>
-                        {renderSectionAdmin(sec)}
+                        <div className={s.sectionActions}>
+                          {renderSectionShortChip(slug, sec.heading)}
+                          {renderSectionAdmin(sec)}
+                        </div>
                       </div>
                       {body ?? <p className={s.pending}>İçerik hazırlanıyor.</p>}
                     </article>
@@ -1203,7 +1235,6 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
             </section>
 
             {/* Özet (kapalı details) + düşün ve yorumla */}
-            <VideoPromptCopyButton data={{ ...initialData, topicTitle: topic.title }} week={week} topicId={topic.id} />
             {(topic.summaryHtml || topic.discussionPromptHtml) && (
               <section className={s.block} id="ozet" data-step="ozet">
                 <div className={s.wrapup}>
@@ -1846,6 +1877,10 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
         document.body,
       )}
       {topicTest.error && createPortal(<TopicTestErrorModal message={topicTest.error} onClose={topicTest.closeTest} />, document.body)}
+      {activeShortVideo && createPortal(
+        <TopicVideoPreviewModal meta={activeShortVideo} onClose={() => setActiveShortVideo(null)} />,
+        document.body,
+      )}
       {isAdmin && adminTool && <AdminTopicToolsHost topicId={Number(topic.id)} request={adminTool} onClose={closeAdminTool} />}
     </div>
   );

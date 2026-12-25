@@ -4,15 +4,18 @@
 // ilk kaynak onay bekleyen öğretmenler (/api/admin/alerts), satırdan onaylanır.
 // "Öğrenci / Öğretmen anasayfası" düğmeleri header'daki rol menüsüyle aynı seçimi yapar (lib/viewAs.ts):
 // admin'in kendi hesabıyla, değiştirilene kadar her sayfada o rolde görünüm.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from "@/app/src/components/AppLink";
-import { BellRing, Check, GraduationCap, LayoutDashboard, MessageSquareHeart, Presentation, UserCheck } from 'lucide-react';
+import { BellRing, Check, GraduationCap, LayoutDashboard, MessageSquareHeart, Presentation, UserCheck, Video, X } from 'lucide-react';
+import { createClient } from '@/utils/supabase/client';
 import r from '@/app/src/components/robotic/robotic.module.css';
 import { AdminYaziliUsage } from './AdminYaziliUsage';
 import { AdminDownloadStats } from './AdminDownloadStats';
 import { AdminContentUsage } from './AdminContentUsage';
 import { AdminInteractiveLessons } from './AdminInteractiveLessons';
 import { GradeSelectSection, ThisWeekByGradeSection } from './GradeSelectPanel';
+import { ADMIN_WEEK_CACHE_STORAGE_KEY, clearAdminWeekCache, getTopicsForWeekByGrade } from '@/app/src/lib/weekTopics';
+import { findTopicVideoPreview } from '@/app/src/video-preview/topicVideoRegistry';
 import type { Grade } from '@/app/src/models/homeTypes';
 import type { HomeGradeSection } from '@/app/src/lib/homeStats';
 import type { ThisWeekTopicItem } from '@/app/src/lib/homeHighlights';
@@ -162,6 +165,180 @@ function AlertsSection() {
   );
 }
 
+// Admin için hafta değiştirmeli "Okulda bu hafta" kartı:
+// Cloud Run CPU ve anasayfa ISR yükünü artırmamak için ek haftalar yalnızca admin
+// tıkladığında doğrudan tarayıcıdan Supabase'e sorulur; hem oturum içi Map'te hem de
+// localStorage'da (48 saat TTL) önbelleklenir ki sayfa yenilense/konu açıp dönülse bile
+// tekrar Supabase sorgusu atılmasın.
+const WEEK_CACHE_TTL_MS = 48 * 60 * 60 * 1000;
+
+type StoredWeekCache = {
+  publishedKeys?: string[];
+  weeks: Record<string, { savedAt: number; byGradeId: Record<string, ThisWeekTopicItem[]> }>;
+};
+
+function readWeekCache(): StoredWeekCache {
+  try {
+    const raw = window.localStorage.getItem(ADMIN_WEEK_CACHE_STORAGE_KEY);
+    if (!raw) return { weeks: {} };
+    const parsed = JSON.parse(raw) as StoredWeekCache;
+    if (!parsed || typeof parsed !== 'object' || !parsed.weeks) return { weeks: {} };
+    return parsed;
+  } catch {
+    return { weeks: {} };
+  }
+}
+
+function writeWeekCache(next: StoredWeekCache) {
+  try {
+    window.localStorage.setItem(ADMIN_WEEK_CACHE_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Gizli sekme veya kota doluysa sessizce geç; bellek içi önbellek çalışmaya devam eder.
+  }
+}
+
+function AdminWeekTopicsCard({
+  grades,
+  thisWeek,
+}: {
+  grades: Grade[];
+  thisWeek: { week: number; byGradeId: Record<string, ThisWeekTopicItem[]> };
+}) {
+  const [selectedWeek, setSelectedWeek] = useState(thisWeek.week);
+  const [overrideData, setOverrideData] = useState<{
+    week: number;
+    byGradeId: Record<string, ThisWeekTopicItem[]>;
+  } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const cacheRef = useRef<Map<number, Record<string, ThisWeekTopicItem[]>>>(new Map());
+  const publishedKeysRef = useRef<Set<string> | null>(null);
+  const reqIdRef = useRef(0);
+
+  const activeData =
+    overrideData && overrideData.week === selectedWeek
+      ? overrideData
+      : selectedWeek === thisWeek.week
+        ? thisWeek
+        : { week: selectedWeek, byGradeId: {} };
+
+  const loadWeek = useCallback(async (target: number, forceRefresh = false) => {
+    const week = Math.max(1, Math.min(38, target));
+    setSelectedWeek(week);
+    setError(null);
+
+    if (forceRefresh) {
+      clearAdminWeekCache();
+      cacheRef.current.clear();
+    } else {
+      if (week === thisWeek.week) {
+        reqIdRef.current += 1;
+        setLoading(false);
+        setOverrideData(null);
+        return;
+      }
+
+      const memCached = cacheRef.current.get(week);
+      if (memCached) {
+        reqIdRef.current += 1;
+        setLoading(false);
+        setOverrideData({ week, byGradeId: memCached });
+        return;
+      }
+
+      const stored = readWeekCache();
+      const entry = stored.weeks[String(week)];
+      if (entry && Date.now() - entry.savedAt < WEEK_CACHE_TTL_MS) {
+        if (!publishedKeysRef.current && stored.publishedKeys?.length) {
+          publishedKeysRef.current = new Set(stored.publishedKeys);
+        }
+        cacheRef.current.set(week, entry.byGradeId);
+        reqIdRef.current += 1;
+        setLoading(false);
+        setOverrideData({ week, byGradeId: entry.byGradeId });
+        return;
+      }
+    }
+
+    const reqId = ++reqIdRef.current;
+    setLoading(true);
+    try {
+      const supabase = createClient();
+      const { byGradeId, publishedKeys } = await getTopicsForWeekByGrade(
+        supabase,
+        week,
+        forceRefresh ? null : publishedKeysRef.current,
+      );
+      publishedKeysRef.current = publishedKeys;
+      cacheRef.current.set(week, byGradeId);
+
+      const stored = readWeekCache();
+      const now = Date.now();
+      const weeks: StoredWeekCache['weeks'] = {};
+      for (const [k, v] of Object.entries(stored.weeks)) {
+        if (now - v.savedAt < WEEK_CACHE_TTL_MS) weeks[k] = v;
+      }
+      weeks[String(week)] = { savedAt: now, byGradeId };
+      writeWeekCache({ publishedKeys: Array.from(publishedKeys), weeks });
+
+      if (reqId === reqIdRef.current) {
+        setOverrideData({ week, byGradeId });
+        setLoading(false);
+      }
+    } catch {
+      if (reqId === reqIdRef.current) {
+        setLoading(false);
+        setError('Konular yüklenemedi.');
+      }
+    }
+  }, [thisWeek.week]);
+
+  const handleSelectWeek = useCallback((target: number) => loadWeek(target, false), [loadWeek]);
+  const handleRefreshWeek = useCallback((target: number) => loadWeek(target, true), [loadWeek]);
+
+  // Sadece admin görünümünde: konuda bölüm videosu veya animasyonlu ders videosu var mı.
+  const renderVideoBadge = useCallback((topic: ThisWeekTopicItem) => {
+    const hasVideo = Boolean(topic.hasVideo || findTopicVideoPreview(topic.href));
+    return (
+      <span
+        title={hasVideo ? 'Video var' : 'Video yok'}
+        aria-label={hasVideo ? 'Video var' : 'Video yok'}
+        className={`inline-flex shrink-0 items-center gap-0.5 rounded-full border px-1.5 py-0.5 ${
+          hasVideo
+            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+            : 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400'
+        }`}
+      >
+        <Video className="h-3.5 w-3.5" aria-hidden="true" />
+        {hasVideo ? (
+          <Check className="h-3.5 w-3.5 stroke-[2.75]" aria-hidden="true" />
+        ) : (
+          <X className="h-3.5 w-3.5 stroke-[2.75]" aria-hidden="true" />
+        )}
+      </span>
+    );
+  }, []);
+
+  return (
+    <ThisWeekByGradeSection
+      grades={grades}
+      thisWeek={activeData}
+      renderTopicBadge={renderVideoBadge}
+      wide
+      weekNav={{
+        currentWeek: thisWeek.week,
+        selectedWeek,
+        minWeek: 1,
+        maxWeek: 38,
+        loading,
+        error,
+        onSelectWeek: handleSelectWeek,
+        onRefreshWeek: handleRefreshWeek,
+      }}
+    />
+  );
+}
+
 export function AdminHome({
   firstName,
   onPreview,
@@ -175,7 +352,6 @@ export function AdminHome({
   gradeSections: Record<string, HomeGradeSection>;
   thisWeek: { week: number; byGradeId: Record<string, ThisWeekTopicItem[]> };
 }) {
-  const hasThisWeek = grades.some((g) => (thisWeek.byGradeId[g.id] ?? []).length > 0);
   return (
     <section aria-labelledby="admin-baslik" className="flex flex-col gap-6">
       <div className={`flex flex-col gap-5 p-5 sm:p-7 ${card} ${r.hero}`}>
@@ -207,14 +383,10 @@ export function AdminHome({
       </div>
 
       {grades.length > 0 && (
-        <div className={`grid grid-cols-1 items-start gap-5 lg:gap-6 ${hasThisWeek ? 'lg:grid-cols-[minmax(0,1fr)_350px]' : ''}`}>
+        <>
+          <AdminWeekTopicsCard grades={grades} thisWeek={thisWeek} />
           <GradeSelectSection grades={grades} gradeSections={gradeSections} />
-          {hasThisWeek && (
-            <aside className="flex flex-col gap-4">
-              <ThisWeekByGradeSection grades={grades} thisWeek={thisWeek} />
-            </aside>
-          )}
-        </div>
+        </>
       )}
 
       <AlertsSection />

@@ -66,17 +66,18 @@ Görevin, aşağıda verilen **tek bir alt konu başlığı** için Ders Takip'i
    - Short'lar kesinlikle "anime görünümlü slayt / kart okutma" **olmamalıdır**. Karakter kenarda durup kart okumaz; **olayı yaşar**.
    - **Cel-shaded anime / manga estetiği** kullan: kalın siyah mürekkep konturlar (\`#0F172A\`, \`strokeWidth: 4.5–6\`), offset comic shadow, radyal hız çizgileri (yalnız vurgu anında), halftone köşe noktaları, canlı gündüz anime renkleri ve ifadeli **chibi/anime karakter** (\`panic\`, \`think\`, \`idea\`, \`happy\`, \`cheer\`).
    - Aynı ekranda duran öğeler baştan net (\`opacity: 1\`) olsun; tahmini \`progress\` ile soluk bekletme veya parlama yapma.
-6. **Geçiş & Olay Sesleri + Canlı Seslendirme:**
-   - \`VideoPreviewPlayer\` içinde mutlaka \`aspectRatio="9:16"\`, \`defaultVoice="tr-TR-Elif:MAI-Voice-2.1"\` (veya \`Aydin\`), \`defaultTtsRate="+8%"\` ve \`enableTransitionSfx\` kullan.
-   - Anlamlı anlarda \`app/src/video-preview/sfx.ts\` içindeki \`playShortEventSfx\` ile **impact** (DUR!/kaos), **pop** (basamak/kavram), **tick** (soru sayacı) ve **victory** (doğru cevap) seslerini çal (sadece \`isPlaying\` iken ve her oynatma geçişinde tek sefer).
+6. **Geçiş & Olay Sesleri, Karaoke Altyazı ve Canlı Seslendirme:**
+   - \`VideoPreviewPlayer\` içinde mutlaka \`aspectRatio="9:16"\`, \`defaultVoice="gemini:Kore"\`, \`defaultShowSubtitles\`, \`enableTransitionSfx\` ve \`hideStageCounter\` kullan (\`9:16\` modunda 3 kelimelik aktif sarı vurgulu karaoke altyazı ve hafif prosedürel BGM otomatik açılır).
+   - Anlamlı anlarda \`app/src/video-preview/sfx.ts\` içindeki \`playShortEventSfx\` ile **impact** (DUR!/kaos), yükselen \`pitchMul\` ile **pop** (her basamakta/kavramda), her saniye **tick** (\`3-2-1\` sayacı) ve **victory** (doğru cevap) seslerini çal (sadece \`isPlaying\` iken).
+   - Hareketlerde **yaylanma (spring pop)**, darbe anında kısa ekran sarsıntısı, basamaklar arası **parabolik zıplama yayı** ve doğru cevapta **hareketli konfeti** kullan; maskotta göz kırpma ve konuşurken hafif ağız hareketi olsun.
    - Seslendirme metni kısa, ritmik, nefesli cümlelerden oluşsun; ansiklopedi dili kullanma.
 7. **Ses–Animasyon Senkronu:**
-   - Tüm aşama/vurgu geçişlerini \`app/src/video-preview/timeline.ts\` içindeki \`cueStage\`, \`hasReachedCue\` ve \`cueProgress\` yardımcılarıyla \`narrationScript\` içindeki **gerçek sözcüklere** bağla. Sabit \`progress < 0.30\` gibi kesimler kullanma.
-   - Teslim öncesi \`npm run validate:video\` ve \`npx tsc --noEmit\` çalıştır.
-7. **Seslendirme Dili (Doğal ve Enerjik):**
+   - Tüm aşama/vurgu geçişlerini \`app/src/video-preview/timeline.ts\` içindeki \`cueStage\`, \`hasReachedCue\` ve \`cueProgress\` yardımcılarıyla \`narrationScript\` içindeki **gerçek sözcüklere** bağla. Sabit \`progress < 0.30\` kesimleri veya render içinde ref okuma/yazma (\`react-hooks/refs\`) kullanma; \`Math.sin/cos/tan\` sonuçlarını \`.toFixed(2)\` ile yuvarla.
+   - Teslim öncesi \`npm run validate:video\`, \`eslint\` ve \`npx tsc --noEmit\` çalıştır.
+8. **Seslendirme Dili (Doğal ve Enerjik):**
    - Robotik veya ansiklopedik yazma; 5–9. sınıf öğrencisine hitap eden samimi, net, akıcı ve enerjik bir öğretmen tonu kullan.
    - Ekrandaki kısa metni birebir okuma; seslendirme açıklar ve örneklendirir.
-   - Ses dosyasını sen üretme; sadece \`narrationScript\` yaz (Azure sesini kullanıcı önizleme sayfasında seçer).
+   - Ses dosyasını sen üretme; sadece \`narrationScript\` yaz (sesi kullanıcı önizleme sayfasında seçer).
 
 ## 2. ÇIKTI VE TESLİM
 

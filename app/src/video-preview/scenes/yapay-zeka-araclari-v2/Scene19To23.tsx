@@ -232,8 +232,8 @@ export function V2Scene23SummaryRecap({ progress, thumbnail }: PreviewSceneProps
         </FocusCard>
       ))}
 
-      <rect x="200" y="616" width="880" height="58" rx="20" fill="#ecfdf5" fillOpacity="0.96" stroke="#059669" strokeWidth="3" />
-      <text x="640" y="652" textAnchor="middle" fill="#047857" fontSize="21" fontWeight="800">
+      <rect x="200" y="576" width="880" height="54" rx="20" fill="#ecfdf5" fillOpacity="0.96" stroke="#059669" strokeWidth="3" />
+      <text x="640" y="610" textAnchor="middle" fill="#047857" fontSize="21" fontWeight="800">
         🌟 Yapay zekâyı doğru ve güvenli kullanan kişi bilinçli kullanıcıdır!
       </text>
     </svg>

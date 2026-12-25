@@ -9,10 +9,12 @@ import type { GeminiWorkerProfile } from '@/app/src/lib/geminiWorkerProfile';
 
 const GRADING_PROFILE: GeminiWorkerProfile = {
   // 2026-10-26: gemini-3.8-flash bu key'de yanıt vermeden asılı kaldı (60 sn+); 3.6 ~3 sn. Önce 3.6, süre sınırı ile.
+  // 2026-12-25: Canlı öğrenci isteğinde 30 sn overload beklemesi kaldırıldı, 3.5-flash ve GEMINI_API_KEY yedek eklendi.
   model: 'gemini-3.6-flash',
-  fallbackModels: ['gemini-3.8-flash'],
-  apiKeyEnvs: ['GEMINI_API_KEY_YAZILI'],
-  requestTimeoutMs: 45_000,
+  fallbackModels: ['gemini-3.8-flash', 'gemini-3.5-flash'],
+  apiKeyEnvs: ['GEMINI_API_KEY_YAZILI', 'GEMINI_API_KEY'],
+  requestTimeoutMs: 18_000,
+  retryOverloadDelayMs: 0,
 };
 
 export const MAX_ANSWER_LENGTH = 2000;
@@ -99,7 +101,11 @@ export async function gradeAnswers(inputs: GradingInput[]): Promise<{ results: G
     'Her SORU için tam bir sonuç ver.\n\n' +
     blocks;
 
-  const { data, model } = await generateGeminiJson(prompt, GRADING_PROFILE, images);
+  const { data, model } = await generateGeminiJson(
+    prompt,
+    { ...GRADING_PROFILE, deadlineAt: Date.now() + 30_000 },
+    images
+  );
   const raw = (data as { results?: { questionId?: unknown; score?: unknown; feedback?: unknown }[] } | null)?.results;
   if (!Array.isArray(raw)) throw new Error('Yapay zekâ beklenen biçimde cevap vermedi');
 
