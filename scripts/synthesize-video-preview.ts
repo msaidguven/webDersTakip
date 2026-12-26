@@ -7,6 +7,7 @@ import {
   type TopicVideoPreviewMeta,
 } from '../app/src/video-preview/topicVideoRegistry';
 import type { PreviewNarrationSegment } from '../app/src/video-preview/types';
+import { buildPreviewTtsHashPayload } from '../app/src/video-preview/ttsHashPayload';
 
 const DEFAULT_AZURE_VOICE = 'tr-TR-Grant:MAI-Voice-2.1';
 const DEFAULT_TTS_RATE = '-12%';
@@ -44,18 +45,7 @@ function buildPreviewTtsHash(params: {
   text: string;
   segments?: PreviewNarrationSegment[];
 }): string {
-  const normalizedSegments = (params.segments || []).map((s) => ({
-    text: s.text.trim(),
-    pauseAfterSec: Number(s.pauseAfterSec || 0),
-  }));
-  const payload = JSON.stringify({
-    v: 1,
-    voice: params.voice,
-    rate: params.rate,
-    ...(params.style ? { style: params.style } : {}),
-    text: normalizedSegments.length > 0 ? '' : params.text,
-    segments: normalizedSegments,
-  });
+  const payload = buildPreviewTtsHashPayload(params);
   return crypto.createHash('sha256').update(payload).digest('hex').slice(0, 24);
 }
 

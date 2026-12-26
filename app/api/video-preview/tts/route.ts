@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { buildPreviewTtsHashPayload } from '@/app/src/video-preview/ttsHashPayload';
 import { encodeMp3 } from '@/app/src/lib/narration/encodeMp3';
 import { createGeminiEngine, synthesizeGeminiPcm } from '@/app/src/lib/narration/geminiTts';
 import { mp3DurationSeconds } from '@/app/src/lib/narration/mp3';
@@ -35,23 +36,7 @@ function buildPreviewTtsHash(params: {
   text: string;
   segments: NarrationSegmentInput[];
 }): string {
-  const normalizedSegments = params.segments.map((s) => ({
-    text: s.text.trim(),
-    pauseAfterSec: Number(s.pauseAfterSec || 0),
-  }));
-  const joinedText = normalizedSegments.length > 0
-    ? normalizedSegments.map((s) => s.text).join(' ')
-    : params.text;
-  const hasHistoricalAbbrev = /(?<![\p{L}])(?:M\.?Ö\.?|M\.?S\.?)(?=\s|$|[.,;:!?])/u.test(joinedText);
-  const payload = JSON.stringify({
-    v: 1,
-    ...(hasHistoricalAbbrev ? { lexicon: 'v2-mo-ms' } : {}),
-    voice: params.voice,
-    rate: params.rate,
-    ...(params.style ? { style: params.style } : {}),
-    text: normalizedSegments.length > 0 ? '' : params.text,
-    segments: normalizedSegments,
-  });
+  const payload = buildPreviewTtsHashPayload(params);
   return crypto.createHash('sha256').update(payload).digest('hex').slice(0, 24);
 }
 

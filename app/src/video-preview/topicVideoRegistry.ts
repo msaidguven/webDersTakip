@@ -499,12 +499,12 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
     },
   },
   {
-    slug: 'turkistan-da-kurulan-ilk-turk-devletlerinin-medeniyetimize-katkilari-vii-xiii-yuzyillar-arasinda-islam-medeniyetinin-insanligin-ortak-mirasina-katkilari',
+    slug: 'turkistan-ve-islam-medeniyeti-ortak-miras',
     topicRoute:
       '/6-sinif/sosyal-bilgiler/ortak-mirasimiz/turkistan-da-kurulan-ilk-turk-devletlerinin-medeniyetimize-katkilari-vii-xiii-yuzyillar-arasinda-islam-medeniyetinin-insanligin-ortak-mirasina-katkilari',
-    title: "Türkistan'da İlk Türk Devletleri ve İslam Medeniyetinin Ortak Mirasa Katkıları",
-    durationSec: 640,
-    sceneCount: 16,
+    title: "Türkistan'da Kurulan İlk Türk Devletleri ve İslam Medeniyetinin Ortak Mirasa Katkıları",
+    durationSec: 690,
+    sceneCount: 38,
     load: async () => {
       const [
         { turkistanVeIslamMedeniyetiProject },
@@ -521,6 +521,7 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
         hideStageCounter: true,
         hideSyncBadge: true,
         defaultShowSubtitles: true,
+        enableTransitionSfx: true,
       };
     },
   },

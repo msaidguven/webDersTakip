@@ -158,6 +158,9 @@ function detectStaticProgressSlicing(body: string): string[] {
   if (/(?:showAnswer|revealed)\s*=[\s\S]{0,60}?(?:localT|progress)\s*(?:>|>=)\s*0\.\d+/.test(body)) {
     findings.push('showAnswer/revealed sabit progress/localT eşiğine bağlı');
   }
+  if (/(?:0\.\d+\s*\*\s*durationSec|durationSec\s*\*\s*0\.\d+)\s*-\s*sceneTime/.test(body)) {
+    findings.push('Geri sayım (remainingSec) sabit durationSec * 0.xx - sceneTime ile hesaplanıyor; cueRemainingSec kullanılmalı');
+  }
   return findings;
 }
 

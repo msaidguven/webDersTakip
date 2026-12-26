@@ -222,6 +222,27 @@ export function hasReachedCue(
   return props.progress >= fallbackProgress;
 }
 
+/**
+ * Returns remaining seconds until the specified spoken phrase is reached
+ * (using the exact same wordTimings + leadSec logic as hasReachedCue).
+ */
+export function cueRemainingSec(
+  props: {
+    sceneTime: number;
+    durationSec: number;
+    wordTimings?: PreviewWordTiming[];
+  },
+  phrase: string,
+  fallbackProgress: number,
+  occurrence = 1,
+  leadSec = 0.12
+): number {
+  const cueSec = findCueTimeSec(props.wordTimings, phrase, occurrence);
+  const targetSec =
+    cueSec !== null ? Math.max(0, cueSec - leadSec) : fallbackProgress * props.durationSec;
+  return Math.max(0, targetSec - props.sceneTime);
+}
+
 export interface CueStageDef {
   phrase: string;
   occurrence?: number;

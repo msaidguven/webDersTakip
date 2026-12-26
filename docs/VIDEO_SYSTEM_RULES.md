@@ -184,7 +184,7 @@ Varsayılan görünüm **modern, ferah ve yüksek kontrastlı açık temadır** 
 
 > **Kontrast & CSS Güvenlik Kuralları:**
 > - Açık zemin üzerinde beyaz, düşük opaklıklı (`opacity < 0.65`) veya açık pastel alt başlık/etiket metni (`#7dd3fc`, `#bfdbfe`, `#e9d5ff` vb.) **kesinlikle kullanılmaz**; her rozet/kart/etikette açıkça yüksek kontrastlı koyu metin rengi (`#0F172A`, `#334155`, `#0369A1`, `#047857`, `#B45309` veya `text-slate-900` / `text-teal-950` / `text-amber-950`) belirtilmelidir.
-> - **İlk Kare (`t = 0`) Boş Kutu & Soluk Öğe Yasağı:** Sahne açıldığında (`t = 0` / oynatılmadan önceki kare) hiçbir ana kart, diyagram halkası, zaman çizelgesi rozeti veya görsel panel `opacity: 0` ya da `opacity < 0.75` ile gizlenip ekranda boş beyaz kutu bırakılmaz *(yalnızca soru/düşünme sahnelerindeki cevap kartları ve sonradan çizilen ok/yol animasyonları hariç)*. Öğeler baştan itibaren net (`opacity: 0.75–1.0`) görünür; seslendirme sırası gelince kenarlık rengi, gölge veya iç hareketle vurgulanır.
+> - **İlk Kare (`t = 0`) ve Sıralı Gösterim Kuralı:** Sahne açıldığında (`t = 0` / oynatılmadan önceki kare) ana odak (sol/merkez görsel, diyagram veya açılış sahnesi) şık ve net (`opacity: 0.75–1.0`) görünür; hiçbir dış çerçeve/panel `opacity: 0` ile boş beyaz kutu bırakılmaz. Buna karşılık **sağdaki (veya ikincil) bilgi kartları, sonuç kutuları, adım listeleri ve sonradan anlatılan karşılaştırma resimleri** henüz anlatılmadan `t = 0`'da hemen gösterilmez — seslendirmede **sırası ve zamanı geldiğinde** (`cueProgress` / `cueStage` / `hasReachedCue` ile) kendi bütünlüğü içinde yumuşak (`opacity` + `translateY`) geçişle açılır *(soru/düşünme sahnelerindeki cevap kartları da yalnızca `pauseAfterSec` sonrası açılır)*.
 > - Aynı elementte `absolute` ve `relative` Tailwind sınıfları **asla birlikte kullanılmaz** (`relative`, `absolute`'ı ezerek `top/bottom` yerleşimini sıfırlar ve sahne içeriğinin kaybolmasına yol açar).
 
 ## 3.2. Tipografi ve güvenli yerleşim bölgeleri (`1280×720`)
@@ -463,7 +463,7 @@ npm run lint
 ```
 
 - **Üretim Sonrası Zorunlu Kalite Kontrolü & URL Taraması:** Her yeni video üretimi bittikten hemen sonra (veya kullanıcı bir video URL'si verip tarama istediğinde) `docs/VIDEO_QUALITY_CHECKLIST.md` adımları eksiksiz uygulanır; özellikle *"resim eklenmesi gerekirken SVG ile geçiştirilmiş mi, `bar-placeholder` / `bg-slate-900` / `t = 0` boş kutu / `object-cover` kırpması / `caption` çakışması var mı"* denetlenir ve hatalar düzeltilir.
-- **Teslim Öncesi Zorunlu Azure Seslendirme:** Yeni oluşturulan veya metni güncellenen her video, kalite kontrolü geçtikten sonra **Azure TTS ile tüm sahneleri seslendirilip cache/R2'ye kaydedilmeden** "hazır" olarak bildirilmez.
+- **TTS / MP4 Üretimi Yapılmaz:** Ajan teslim öncesi TTS seslendirmesi (`npm run tts:video`) veya MP4 render yapmaz; yalnızca `/video-onizleme/<slug>` canlı önizlemesini 0 hata ile teslim eder. Seslendirme kullanıcı tarafından tarayıcıdaki **"Tümünü Seslendir"** butonuyla yapılır.
 
 - **MCP Onay Spamı Yasağı:** Canlı önizleme doğrularken her sahne/ölçüm için tekrar tekrar `chrome_devtools/evaluate_script` çağırma; tüm konsol/hydration/HTTP/taşma/oynatma ve ekran görüntüsü kontrollerini tek komutta **`npm run verify:video -- <slug>`** ile çalıştır.
 - **Çapraz Video Hata Tarama Kuralı:** Bir videoda zamanlama, görsel çakışma veya pedagojik hata düzeltildiğinde aynı kalıbı `TOPIC_VIDEO_PREVIEW_REGISTRY` içindeki diğer aktif videolarda da tara, varsa düzelt ve doğrulayıcıya ekle.
@@ -471,7 +471,7 @@ npm run lint
 
 ## 10.3. Kontrol listesi
 
-- **Görsel:** Gereksiz maskot/çocuksu efekt yok (kullanılan karakter/figür varsa konuya hizmet ediyor); yalnızca statik kutulardan oluşan PowerPoint düzeni yok; ilk kare (`t = 0`) şık ve yüksek kontrastlı (bozuk/kötü örnek ile açılmaz); sahneler arası görsel çeşitlilik sağlanmış; her sahnede gerçek görsel dönüşüm var; modern açık tema ve kontrast uyumlu; `y >= 635` altyazı alanı temiz; `THINK_TIMER_OVERLAP` 0 hata; `1280×720` ve `1920×1080` temiz.
+- **Görsel:** Gereksiz maskot/çocuksu efekt yok (kullanılan karakter/figür varsa konuya hizmet ediyor); yalnızca statik kutulardan oluşan PowerPoint düzeni yok; ilk kare (`t = 0`) şık ve yüksek kontrastlı (bozuk/kötü örnek ile açılmaz); sağdaki/ikincil bilgi, kart ve resimler baştan görünmek yerine seslendirme sırası (`cueProgress` / `cueStage`) geldiğinde açılıyor; sahneler arası görsel çeşitlilik sağlanmış; her sahnede gerçek görsel dönüşüm var; modern açık tema ve kontrast uyumlu; `y >= 635` altyazı alanı temiz; `THINK_TIMER_OVERLAP` 0 hata; `1280×720` ve `1920×1080` temiz.
 - **Ses/Senkron:** Gemini TTS ve Azure HD uyumlu; boş `wordTimings` fallback çalışıyor; `DEAD_CUE` / `CUE_OCCURRENCE` / `PAUSE_WITHOUT_CUE` / `EARLY_ANSWER_FALLBACK` 0 hata; cevap önceden açılmıyor; SFX ölçülü.
 - **Teknik:** `validate:video`, `verify:video`, `tsc --noEmit`, `npm run lint` başarılı; konsol/hydration/ağ hatası yok; geri sarma/duraklatma/yeniden oynatma çalışıyor.
 - **Pedagojik:** MEB kazanımı eksiksiz; bilimsel/akademik hata yok; sınıf düzeyine uygun dil; her sahnede tek ana fikir.

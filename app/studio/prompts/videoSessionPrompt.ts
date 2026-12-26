@@ -43,7 +43,7 @@ Konuda geçen tarihî eser, mimari yapı, yazıt, el yazması, şahsiyet, harita
 
 Yalnızca doğrudan kodlama ajanına kopyalanabilecek nihai üretim promptunu üret (ön açıklama veya sohbet ekleme). Promptta şunlar eksiksiz yer alsın:
 
-1. **Kısa Teknik Yönlendirme:** Kodlama ajanının projedeki \`AGENTS.md\` ve \`docs/VIDEO_SYSTEM_RULES.md\` kurallarına (açık tema, kontrast, ilk kare doluluğu, harita için \`EurasiaAtlasMap\`, ortak \`VideoStageFrame\`, ses senkronu için \`timeline.ts\`, doğrulama için \`npm run validate:video\`, \`npm run verify:video -- <konu-slug>\`, \`npx tsc --noEmit\`, \`npm run lint\`) uyması; TTS/MP4 üretmeden yalnızca \`/video-onizleme/<konu-slug>\` canlı önizlemesi oluşturması.
+1. **Kısa Teknik Yönlendirme:** Kodlama ajanının projedeki \`AGENTS.md\`, \`docs/VIDEO_SYSTEM_RULES.md\` ve \`docs/VIDEO_QUALITY_CHECKLIST.md\` kurallarına (açık tema, kontrast, ilk kare doluluğu, harita için \`EurasiaAtlasMap\`, ortak \`VideoStageFrame\`, ses senkronu için \`timeline.ts\`, doğrulama için \`npm run validate:video\`, \`npm run verify:video -- <konu-slug>\`, \`npx tsc --noEmit\`, \`npm run lint\`) uyması; TTS/MP4 üretmeden yalnızca \`/video-onizleme/<konu-slug>\` canlı önizlemesini 0 hata ile teslim etmesi.
 2. **İndirilecek Telifsiz Gerçek Görseller Listesi** (Wikimedia Commons üzerinden \`public/video-assets/<konu-slug>/\` altına).
 3. **Sahne Planları (\`SceneVisualPlan\`):** Her sahne için \`sceneId\`, \`title\`, \`learningObjective\`, \`archetype\`, \`narrationScript\`, \`narrationSegments\` (\`pauseAfterSec\` dahil), \`visualTransformation\` (\`initialState\`, \`action\`, \`finalState\`, \`physicalMovement\`, \`educationalMeaning\`), \`cueBeats\`, \`typography\` (≤ 20 kelime) ve \`soundDesign\`.`;
 

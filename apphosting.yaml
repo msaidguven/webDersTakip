@@ -69,3 +69,8 @@ env:
     availability:
       - BUILD
       - RUNTIME
+  # Next.js build + TypeScript worker'ı 2048 MB varsayılan heap sınırında OOM olmaması için artırılır
+  - variable: NODE_OPTIONS
+    value: --max-old-space-size=4096
+    availability:
+      - BUILD

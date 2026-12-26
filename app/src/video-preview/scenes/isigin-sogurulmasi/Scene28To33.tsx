@@ -3,6 +3,7 @@
 import React from 'react';
 import {
   cueProgress,
+  cueRemainingSec,
   cueStage,
   easeInOutCubic,
   easeOutCubic,
@@ -121,11 +122,11 @@ export function Scene28LightAbsorptionSummary(props: PreviewSceneProps) {
 
 /** SAHNE 29 — Kontrol Sorusu 1 */
 export function Scene29Quiz01(props: PreviewSceneProps) {
-  const { sceneTime, durationSec, thumbnail } = props;
+  const { thumbnail } = props;
   const thinkingActive = hasReachedCue(props, 'Biraz düşünün', 0.36);
   const answerRevealed = hasReachedCue(props, 'Doğru cevap siyah', 0.62);
   const proofT = answerRevealed ? easeOutCubic(cueProgress(props, 'büyük kısmını soğurur', 0.64, 0.94, 1.2)) : 0;
-  const remainingSec = Math.max(0, durationSec * 0.62 - sceneTime);
+  const remainingSec = cueRemainingSec(props, 'Doğru cevap siyah', 0.62);
 
   return (
     <QuizChallengeShell
@@ -169,11 +170,11 @@ export function Scene29Quiz01(props: PreviewSceneProps) {
 
 /** SAHNE 30 — Kontrol Sorusu 2 */
 export function Scene30Quiz02(props: PreviewSceneProps) {
-  const { sceneTime, durationSec, thumbnail } = props;
+  const { thumbnail } = props;
   const thinkingActive = hasReachedCue(props, 'Düşünün', 0.36);
   const answerRevealed = hasReachedCue(props, 'Doğru cevap, beyaz ışığın', 0.62);
   const proofT = answerRevealed ? easeOutCubic(cueProgress(props, 'renklerine ayırır', 0.64, 0.94, 1.2)) : 0;
-  const remainingSec = Math.max(0, durationSec * 0.62 - sceneTime);
+  const remainingSec = cueRemainingSec(props, 'Doğru cevap, beyaz ışığın', 0.62);
 
   return (
     <QuizChallengeShell
@@ -217,11 +218,11 @@ export function Scene30Quiz02(props: PreviewSceneProps) {
 
 /** SAHNE 31 — Kontrol Sorusu 3 */
 export function Scene31Quiz03(props: PreviewSceneProps) {
-  const { sceneTime, durationSec, thumbnail } = props;
+  const { thumbnail } = props;
   const thinkingActive = hasReachedCue(props, 'Biraz düşünün', 0.36);
   const answerRevealed = hasReachedCue(props, 'Doğru cevap siyahtır', 0.62);
   const proofT = answerRevealed ? easeOutCubic(cueProgress(props, 'yeşil ışığı soğurur', 0.64, 0.94, 1.2)) : 0;
-  const remainingSec = Math.max(0, durationSec * 0.62 - sceneTime);
+  const remainingSec = cueRemainingSec(props, 'Doğru cevap siyahtır', 0.62);
 
   return (
     <QuizChallengeShell
@@ -267,11 +268,11 @@ export function Scene31Quiz03(props: PreviewSceneProps) {
 
 /** SAHNE 32 — Kontrol Sorusu 4 */
 export function Scene32Quiz04(props: PreviewSceneProps) {
-  const { sceneTime, durationSec, thumbnail } = props;
+  const { thumbnail } = props;
   const thinkingActive = hasReachedCue(props, 'Biraz düşünün', 0.36);
   const answerRevealed = hasReachedCue(props, 'Doğru cevap, daha fazla', 0.62);
   const proofT = answerRevealed ? easeOutCubic(cueProgress(props, 'elektrik enerjisi üretir', 0.64, 0.94, 1.2)) : 0;
-  const remainingSec = Math.max(0, durationSec * 0.62 - sceneTime);
+  const remainingSec = cueRemainingSec(props, 'Doğru cevap, daha fazla', 0.62);
 
   return (
     <QuizChallengeShell

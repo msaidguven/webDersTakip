@@ -21,8 +21,10 @@ import { StagePointerCursor } from '../../kit';
 import {
   clamp01,
   cueProgress,
+  cueRemainingSec,
   cueStage,
   easeInOutCubic,
+  easeOutCubic,
   hasReachedCue,
   lerp,
 } from '../../timeline';
@@ -31,7 +33,7 @@ import { ASSET_BASE, NetStage, PhotoCard, r2, ThinkTimerPill, useNetSfx } from '
 
 /** SAHNE 09 — İNTERNET OLMADAN DA AĞ KURULABİLİR (knowledge-challenge) */
 export function NetScene09LocalNetwork(props: PreviewSceneProps) {
-  const { sceneTime, durationSec, thumbnail } = props;
+  const { thumbnail } = props;
 
   cueStage(props, [
     { phrase: 'Hayır', fallbackProgress: 0.28 },
@@ -40,7 +42,8 @@ export function NetScene09LocalNetwork(props: PreviewSceneProps) {
   ]);
 
   const answerShown = hasReachedCue(props, 'Hayır', 0.28);
-  const thinkRemaining = Math.max(0, 0.28 * durationSec - sceneTime);
+  const wifiChipsT = easeOutCubic(cueProgress(props, 'evdeki Wi-Fi', 0.72, 0.9, 0.65));
+  const thinkRemaining = cueRemainingSec(props, 'Hayır', 0.28);
 
   useNetSfx(answerShown, props.isPlaying, 'correct', 0.2);
 
@@ -137,7 +140,13 @@ export function NetScene09LocalNetwork(props: PreviewSceneProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div
+            className="grid grid-cols-2 gap-4"
+            style={{
+              opacity: r2(wifiChipsT),
+              transform: `translateY(${r2(lerp(12, 0, wifiChipsT))}px)`,
+            }}
+          >
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 flex items-center gap-3">
               <Wifi className="w-6 h-6 text-sky-600 shrink-0" />
               <span className="text-[16px] font-bold text-slate-800">Evdeki Wi-Fi Ağı</span>
@@ -162,6 +171,7 @@ export function NetScene10EthernetCard(props: PreviewSceneProps) {
   ]);
 
   const zoomT = easeInOutCubic(cueProgress(props, 'iletişim kapısıdır', 0.35, 0.72, 1.0));
+  const flowCardT = easeOutCubic(cueProgress(props, 'veri göndermesine ve almasına', 0.7, 0.9, 0.65));
   useNetSfx(stage === 1, props.isPlaying, 'soft-pop', 0.18);
 
   return (
@@ -205,7 +215,13 @@ export function NetScene10EthernetCard(props: PreviewSceneProps) {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col gap-4">
+          <div
+            className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col gap-4"
+            style={{
+              opacity: r2(flowCardT),
+              transform: `translateY(${r2(lerp(14, 0, flowCardT))}px)`,
+            }}
+          >
             <div className="flex items-center justify-between text-[18px] font-bold text-slate-900">
               <span>Veri Gönderme ve Alma</span>
               <ArrowLeftRight className="w-6 h-6 text-emerald-600" />
@@ -565,6 +581,8 @@ export function NetScene15WiredWireless(props: PreviewSceneProps) {
     { phrase: 'kablosuz ağ adaptörleri', fallbackProgress: 0.88 },
   ]);
 
+  const wirelessT = easeOutCubic(cueProgress(props, 'radyo dalgalarından', 0.45, 0.68, 0.65));
+  const adapterWarnT = easeOutCubic(cueProgress(props, 'kablosuz ağ adaptörleri', 0.78, 0.94, 0.65));
   useNetSfx(stage === 2, props.isPlaying, 'soft-alert', 0.18);
 
   return (
@@ -599,7 +617,11 @@ export function NetScene15WiredWireless(props: PreviewSceneProps) {
         {/* Wireless */}
         <div
           className="rounded-2xl bg-white border-2 p-5 flex flex-col gap-4 shadow-sm"
-          style={{ borderColor: stage >= 2 ? '#059669' : '#CBD5E1' }}
+          style={{
+            borderColor: stage >= 2 ? '#059669' : '#CBD5E1',
+            opacity: r2(wirelessT),
+            transform: `translateY(${r2(lerp(16, 0, wirelessT))}px)`,
+          }}
         >
           <div className="flex items-center justify-between">
             <span className="text-[24px] font-extrabold text-slate-900">Kablosuz Bağlantı</span>
@@ -613,7 +635,13 @@ export function NetScene15WiredWireless(props: PreviewSceneProps) {
             alt="USB kablosuz ağ adaptörü"
             className="flex-1"
           />
-          <div className="rounded-xl bg-amber-50 border border-amber-300 px-4 py-2.5 text-[17px] font-bold text-amber-950">
+          <div
+            className="rounded-xl bg-amber-50 border border-amber-300 px-4 py-2.5 text-[17px] font-bold text-amber-950"
+            style={{
+              opacity: r2(adapterWarnT),
+              transform: `translateY(${r2(lerp(10, 0, adapterWarnT))}px)`,
+            }}
+          >
             Kablo olmasa da modem ve kablosuz ağ adaptörü donanımı gerekir!
           </div>
         </div>
@@ -631,6 +659,8 @@ export function NetScene16NetworkSoftware(props: PreviewSceneProps) {
   ]);
 
   const missingComponent = stage >= 2;
+  const swCardT = easeOutCubic(cueProgress(props, 'veri trafiğini yönetir', 0.45, 0.68, 0.65));
+  const missingCardT = easeOutCubic(cueProgress(props, 'bileşenlerden biri eksik olduğunda', 0.7, 0.9, 0.65));
   useNetSfx(missingComponent, props.isPlaying, 'wrong', 0.18);
 
   return (
@@ -659,7 +689,11 @@ export function NetScene16NetworkSoftware(props: PreviewSceneProps) {
           {/* Software */}
           <div
             className="rounded-2xl bg-white border-2 p-6 flex flex-col justify-between shadow-sm"
-            style={{ borderColor: stage >= 1 ? '#059669' : '#CBD5E1' }}
+            style={{
+              borderColor: stage >= 1 ? '#059669' : '#CBD5E1',
+              opacity: r2(swCardT),
+              transform: `translateY(${r2(lerp(16, 0, swCardT))}px)`,
+            }}
           >
             <div className="flex items-center gap-3 text-emerald-800 font-extrabold text-[22px]">
               <ShieldCheck className="w-8 h-8" />
@@ -679,6 +713,8 @@ export function NetScene16NetworkSoftware(props: PreviewSceneProps) {
             style={{
               backgroundColor: missingComponent ? '#FFF1F2' : '#FFFFFF',
               borderColor: missingComponent ? '#E11D48' : '#CBD5E1',
+              opacity: r2(missingCardT),
+              transform: `translateY(${r2(lerp(16, 0, missingCardT))}px)`,
             }}
           >
             <div className="flex items-center gap-3 font-extrabold text-[22px]" style={{ color: missingComponent ? '#BE123C' : '#0F172A' }}>

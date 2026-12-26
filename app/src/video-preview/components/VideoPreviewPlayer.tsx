@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from "@/app/src/components/AppLink";
+import { buildPreviewTtsHashPayload } from '../ttsHashPayload';
 import {
   AlertCircle,
   ArrowLeft,
@@ -91,26 +92,7 @@ async function computePreviewTtsHash(params: {
   text: string;
   segments?: PreviewNarrationSegment[];
 }): Promise<string> {
-  const validSegments = Array.isArray(params.segments)
-    ? params.segments.filter((s) => typeof s?.text === 'string' && s.text.trim().length > 0)
-    : [];
-  const normalizedSegments = validSegments.map((s) => ({
-    text: s.text.trim(),
-    pauseAfterSec: Number(s.pauseAfterSec || 0),
-  }));
-  const joinedText = normalizedSegments.length > 0
-    ? normalizedSegments.map((s) => s.text).join(' ')
-    : params.text.trim();
-  const hasHistoricalAbbrev = /(?<![\p{L}])(?:M\.?Ö\.?|M\.?S\.?)(?=\s|$|[.,;:!?])/u.test(joinedText);
-  const payload = JSON.stringify({
-    v: 1,
-    ...(hasHistoricalAbbrev ? { lexicon: 'v2-mo-ms' } : {}),
-    voice: params.voice,
-    rate: params.rate,
-    ...(params.style ? { style: params.style } : {}),
-    text: normalizedSegments.length > 0 ? '' : params.text.trim(),
-    segments: normalizedSegments,
-  });
+  const payload = buildPreviewTtsHashPayload(params);
   const encoded = new TextEncoder().encode(payload);
   const digest = await crypto.subtle.digest('SHA-256', encoded);
   return Array.from(new Uint8Array(digest))

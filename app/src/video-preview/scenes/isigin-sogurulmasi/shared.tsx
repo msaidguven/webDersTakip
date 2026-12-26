@@ -381,7 +381,7 @@ export function QuizChallengeShell({
               </span>
               {thinkingActive && typeof remainingSec === 'number' && (
                 <span className="px-3.5 py-1 rounded-full bg-amber-500 text-white text-[16px] font-black">
-                  {Math.max(1, Math.ceil(remainingSec))} sn
+                  {Math.max(0, Math.round(remainingSec))} sn
                 </span>
               )}
             </div>

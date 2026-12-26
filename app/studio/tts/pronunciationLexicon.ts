@@ -234,6 +234,25 @@ export function applyPronunciationRules(params: {
       'milattan sonra'
     );
 
+  // 0b. Şık harfleri: "C:" veya "C seçeneği" gibi ifadelerde Azure Türkçe sesleri (özellikle
+  // MAI-Voice-2.1) tek başına "C" harfini "ç" diye okuyabiliyor. Ekran/altyazı metnini
+  // değiştirmeden yalnızca SSML içinde Türkçe harf adına ("be", "ce", "de") çeviriyoruz.
+  const optionLetterMap: Record<string, string> = {
+    B: 'be',
+    C: 'ce',
+    D: 'de',
+  };
+  working = working
+    .replace(/(?<![\p{L}\d])([BCD]):(?=\s|$)/gu, (_m, letter: string) => `${optionLetterMap[letter]}:`)
+    .replace(
+      /(?<![\p{L}\d])([BCD])\s+(seçene\p{L}+|şıkk\p{L}+)/gu,
+      (_m, letter: string, noun: string) => `${optionLetterMap[letter]} ${noun}`
+    )
+    .replace(
+      /(cevap)\s+([BCD])(?=$|[\s.,;:!?])/giu,
+      (_m, prefix: string, letter: string) => `${prefix} ${optionLetterMap[letter.toUpperCase()]}`
+    );
+
   // 1. Sözlükteki terimleri uzunluktan kısaya eşleştir
   for (const key of SORTED_LEXICON_KEYS) {
     const entry = FOREIGN_TERM_LEXICON[key];

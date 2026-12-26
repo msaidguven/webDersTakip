@@ -62,8 +62,10 @@ Otomatik scriptlerin tek başına yakalayamadığı **görsel tasarım ve içeri
 - Kitabe, mektup, ferman, gazete, belge veya arayüz metni gösterilirken yatay siyah/gri çubuklar (`h-2`, `h-2.5 rounded-full bg-slate-...` veya SVG `<rect>` satırları) ile sahte metin satırı yapılmış mı?
   - **Kural:** Yasaktır; yerine gerçek okunabilir metin veya kısa tarihî alıntı konur.
 
-### 3.3. İlk Kare (`t = 0`) ve Opaklık / Kontrast Kontrolü
-- Video oynatılmadan önceki ilk karede (`progress = 0`) ana kartlar, diyagram halkaları veya zaman çizelgesi rozetleri `opacity: 0` ya da `opacity < 0.75` ile gizlenip boş beyaz kutu bırakıyor mu? *(Sadece soru cevapları ve sonradan çizilen ok/yol animasyonları gizlenebilir.)*
+### 3.3. İlk Kare (`t = 0`), Sıralı Gösterim ve Opaklık / Kontrast Kontrolü
+- Video oynatılmadan önceki ilk karede (`progress = 0`) ana odak (sol/merkez görsel, diyagram veya açılış sahnesi) net görünmeli; dış çerçevesi boş bırakılmış beyaz kutu olmamalıdır.
+- **Sıralı Bilgi / Kart / Görsel Gösterimi (KRİTİK):** Sahnelerde sağdaki (veya ikincil) bilgi kartları, sonuç kutuları, adım listeleri ve sonradan anlatılan resimler **`t = 0`'da hemen gösteriliyor mu?**
+  - **Kural:** Hayır! Anlatım sırası gelmeden sağdaki bilgi, kart veya resimler baştan açılmaz; `cueProgress` / `cueStage` / `hasReachedCue` ile seslendirmede **sırası ve zamanı geldiğinde** kendi bütünlüğü içinde yumuşakça (`opacity` + `translateY`) ekrana gelir.
 - Tarih, sosyal bilgiler, kültür, matematik veya arşiv sahnelerinde yasaklı koyu blok (`bg-slate-900` / koyu lacivert tam arka plan) kullanılmış mı? *(Yalnızca optik/uzay gibi fiziksel karanlık deney pencerelerinde izin verilir.)*
 - Açık zemin üzerinde beyaz, düşük opaklıklı (`opacity < 0.65`) veya açık pastel (`#7dd3fc`, `#bfdbfe`, `text-slate-300` vb.) okunmayan metin var mı?
 
@@ -93,15 +95,10 @@ Otomatik scriptlerin tek başına yakalayamadığı **görsel tasarım ve içeri
 
 ---
 
-## 5. Aşama 4 — Azure TTS ile Zorunlu Seslendirme (Teslim Ön Koşulu)
+## 5. Seslendirme ve Render Sınırı
 
-Yeni bir video oluşturulduktan veya sahne metinleri (`narrationScript` / `narrationSegments`) güncellendikten sonra, Aşama 1–3 kalite kontrolleri 0 hata ile geçilse bile **tüm sahneler Azure TTS ile seslendirilmeden video "hazır" sayılmaz**:
-1. Varsayılan Azure sesiyle (proje `defaultVoice` veya `tr-TR-Grant:MAI-Voice-2.1`) tüm sahneler tek komutla seslendirilir ve cache/R2'ye yazılır:
-   ```bash
-   npm run tts:video -- --url "<url-veya-slug>"
-   ```
-2. Her sahnenin ses üretiminin hatasız tamamlandığı (`durationSec > 0`, eksik/hatalı sahne `0`) ve seslendirme sonrası senkronun bozulmadığı doğrulanır.
-3. Ancak tüm sahneler Azure ile seslendirildikten sonra kullanıcıya **"hazır"** raporu verilir.
+- Ajan **TTS seslendirmesi (`npm run tts:video`) veya MP4/WebM render yapmaz** (kullanıcı açıkça istemedikçe).
+- Aşama 1–3 kalite kontrolleri **0 hata** ile geçildikten sonra video canlı önizleme (`/video-onizleme/<slug>`) olarak teslim edilir; seslendirme kullanıcı tarafından tarayıcıdaki **"Tümünü Seslendir"** butonuyla yapılır.
 
 ---
 

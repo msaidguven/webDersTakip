@@ -117,7 +117,7 @@ export function ThinkTimerPill({
   label?: string;
 }) {
   if (!active) return null;
-  const secs = Math.max(1, Math.ceil(remainingSec));
+  const secs = Math.max(0, Math.round(remainingSec));
   return (
     <div className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-amber-50 border-2 border-amber-400 text-amber-950 shadow-sm">
       <Clock className="w-5 h-5 text-amber-700" />

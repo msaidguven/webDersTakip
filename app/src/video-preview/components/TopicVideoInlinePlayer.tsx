@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, Play, Sparkles, Video, Volume2 } from 'lucide-react';
 import type { LoadedTopicVideoPreview, TopicVideoPreviewMeta } from '../topicVideoRegistry';
 import type { PreviewNarrationSegment } from '../types';
+import { buildPreviewTtsHashPayload } from '../ttsHashPayload';
 import { VideoPreviewPlayer } from './VideoPreviewPlayer';
 
 const R2_PUBLIC_BASE_URL = (process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL || '')
@@ -19,17 +20,7 @@ async function computeTtsHash(params: {
   text: string;
   segments?: PreviewNarrationSegment[];
 }): Promise<string> {
-  const normalizedSegments = (params.segments || []).map((s) => ({
-    text: s.text.trim(),
-    pauseAfterSec: Number(s.pauseAfterSec || 0),
-  }));
-  const payload = JSON.stringify({
-    v: 1,
-    voice: params.voice,
-    rate: params.rate,
-    text: normalizedSegments.length > 0 ? '' : params.text,
-    segments: normalizedSegments,
-  });
+  const payload = buildPreviewTtsHashPayload(params);
   const encoded = new TextEncoder().encode(payload);
   const digest = await crypto.subtle.digest('SHA-256', encoded);
   return Array.from(new Uint8Array(digest))

@@ -210,6 +210,8 @@ export function NetScene02Smoke(props: PreviewSceneProps) {
   const camScale = lerp(1.02, 1.18, zoomT) - pullT * 0.12;
   const smokeDriftX = lerp(0, 150, windT);
   const smokeOpacity = lerp(0.85, 0.28, windT);
+  const clearCardT = easeOutCubic(cueProgress(props, 'uzaktan görülebiliyordu', 0.3, 0.55, 0.7));
+  const weatherCardT = easeOutCubic(cueProgress(props, 'yağmur', 0.6, 0.85, 0.7));
 
   useNetSfx(stage === 2, props.isPlaying, 'soft-alert', 0.16);
 
@@ -277,7 +279,13 @@ export function NetScene02Smoke(props: PreviewSceneProps) {
 
         {/* Right: Clear pedagogical condition cards */}
         <div className="col-span-4 flex flex-col gap-4 justify-center">
-          <div className="rounded-2xl bg-white border-2 border-emerald-200 p-5 shadow-sm">
+          <div
+            className="rounded-2xl bg-white border-2 border-emerald-200 p-5 shadow-sm"
+            style={{
+              opacity: r2(clearCardT),
+              transform: `translateY(${r2(lerp(14, 0, clearCardT))}px)`,
+            }}
+          >
             <span className="text-[16px] font-bold text-emerald-700 uppercase">Açık Hava</span>
             <h3 className="text-[24px] font-extrabold text-slate-900 mt-1">Uzaktan Görülür</h3>
             <p className="text-[18px] text-slate-600 mt-1">
@@ -290,6 +298,8 @@ export function NetScene02Smoke(props: PreviewSceneProps) {
             style={{
               backgroundColor: stage >= 2 ? '#FFFBEB' : '#FFFFFF',
               borderColor: stage >= 2 ? '#F59E0B' : '#CBD5E1',
+              opacity: r2(weatherCardT),
+              transform: `translateY(${r2(lerp(14, 0, weatherCardT))}px)`,
             }}
           >
             <div className="flex items-center gap-2 text-amber-800 font-bold text-[16px]">
@@ -317,6 +327,7 @@ export function NetScene03LetterTelegraph(props: PreviewSceneProps) {
   ]);
 
   const letterMoveT = easeInOutCubic(cueProgress(props, 'günler, hatta haftalar', 0.15, 0.5, 1.0));
+  const telegraphCardT = easeOutCubic(cueProgress(props, 'on dokuzuncu yüzyılda', 0.52, 0.78, 0.7));
   const signalT = easeInOutCubic(cueProgress(props, 'elektrik sinyalleri', 0.6, 0.96, 1.0));
 
   useNetSfx(stage === 2, props.isPlaying, 'tick', 0.2);
@@ -357,7 +368,11 @@ export function NetScene03LetterTelegraph(props: PreviewSceneProps) {
           {/* Telegraph Card */}
           <div
             className="rounded-2xl bg-white border-2 p-5 flex flex-col gap-3 min-h-0 overflow-hidden shadow-sm transition-colors"
-            style={{ borderColor: stage >= 2 ? '#0284C7' : '#CBD5E1' }}
+            style={{
+              borderColor: stage >= 2 ? '#0284C7' : '#CBD5E1',
+              opacity: r2(telegraphCardT),
+              transform: `translateY(${r2(lerp(16, 0, telegraphCardT))}px)`,
+            }}
           >
             <div className="flex items-center justify-between shrink-0">
               <span className="text-[24px] font-extrabold text-slate-900">Telgraf (19. yy)</span>
@@ -397,6 +412,7 @@ export function NetScene04TelephoneToDigital(props: PreviewSceneProps) {
 
   const waveT = easeInOutCubic(cueProgress(props, 'seslerini teller aracılığıyla', 0.05, 0.48, 1.0));
   const digitalT = easeInOutCubic(cueProgress(props, 'bilgisayar ağları', 0.55, 0.95, 1.0));
+  const rightCardT = easeOutCubic(cueProgress(props, 'bilgisayar ağları', 0.55, 0.82, 0.7));
 
   useNetSfx(stage === 2, props.isPlaying, 'soft-pop', 0.18);
 
@@ -466,7 +482,11 @@ export function NetScene04TelephoneToDigital(props: PreviewSceneProps) {
         {/* Right: Modern digital computers */}
         <div
           className="col-span-4 rounded-2xl bg-white border-2 p-6 flex flex-col justify-between shadow-sm transition-colors"
-          style={{ borderColor: stage >= 2 ? '#059669' : '#CBD5E1' }}
+          style={{
+            borderColor: stage >= 2 ? '#059669' : '#CBD5E1',
+            opacity: r2(rightCardT),
+            transform: `translateY(${r2(lerp(16, 0, rightCardT))}px)`,
+          }}
         >
           <div className="flex items-center justify-between">
             <span className="text-[22px] font-extrabold text-slate-900">Dijital Ağlar</span>
@@ -503,6 +523,7 @@ export function NetScene05NetworkDefinition(props: PreviewSceneProps) {
 
   const link1T = easeOutCubic(cueProgress(props, 'birbirine bağlanmasına', 0.12, 0.38, 0.8));
   const extraT = easeOutCubic(cueProgress(props, 'bilgisayar, tablet', 0.38, 0.65, 0.8));
+  const ruleCardT = easeOutCubic(cueProgress(props, 'en az iki bilgisayar', 0.8, 0.98, 0.65));
   const minTwoHighlight = hasReachedCue(props, 'en az iki bilgisayar', 0.82);
 
   useNetSfx(stage === 1 || stage === 3, props.isPlaying, 'soft-pop', 0.18);
@@ -592,15 +613,33 @@ export function NetScene05NetworkDefinition(props: PreviewSceneProps) {
           </div>
 
           {/* Tablet, Phone, Printer */}
-          <div className="absolute right-[40px] top-[40px] w-[145px] h-[78px] rounded-xl bg-slate-50 border border-slate-300 flex items-center justify-center gap-2.5">
+          <div
+            className="absolute right-[40px] top-[40px] w-[145px] h-[78px] rounded-xl bg-slate-50 border border-slate-300 flex items-center justify-center gap-2.5"
+            style={{
+              opacity: r2(extraT),
+              transform: `scale(${r2(lerp(0.9, 1, extraT))})`,
+            }}
+          >
             <Tablet className="w-7 h-7 text-slate-700" />
             <span className="text-[17px] font-bold text-slate-800">Tablet</span>
           </div>
-          <div className="absolute right-[20px] top-[160px] w-[155px] h-[78px] rounded-xl bg-slate-50 border border-slate-300 flex items-center justify-center gap-2.5">
+          <div
+            className="absolute right-[20px] top-[160px] w-[155px] h-[78px] rounded-xl bg-slate-50 border border-slate-300 flex items-center justify-center gap-2.5"
+            style={{
+              opacity: r2(extraT),
+              transform: `scale(${r2(lerp(0.9, 1, extraT))})`,
+            }}
+          >
             <Smartphone className="w-7 h-7 text-slate-700" />
             <span className="text-[17px] font-bold text-slate-800">Telefon</span>
           </div>
-          <div className="absolute right-[40px] top-[282px] w-[145px] h-[78px] rounded-xl bg-slate-50 border border-slate-300 flex items-center justify-center gap-2.5">
+          <div
+            className="absolute right-[40px] top-[282px] w-[145px] h-[78px] rounded-xl bg-slate-50 border border-slate-300 flex items-center justify-center gap-2.5"
+            style={{
+              opacity: r2(extraT),
+              transform: `scale(${r2(lerp(0.9, 1, extraT))})`,
+            }}
+          >
             <Printer className="w-7 h-7 text-slate-700" />
             <span className="text-[17px] font-bold text-slate-800">Yazıcı</span>
           </div>
@@ -612,6 +651,8 @@ export function NetScene05NetworkDefinition(props: PreviewSceneProps) {
           style={{
             backgroundColor: minTwoHighlight ? '#ECFDF5' : '#F8FAFC',
             borderColor: minTwoHighlight ? '#059669' : '#CBD5E1',
+            opacity: r2(ruleCardT),
+            transform: `translateY(${r2(lerp(16, 0, ruleCardT))}px)`,
           }}
         >
           <span className="text-[16px] font-extrabold text-sky-700 uppercase">Temel Kural</span>
@@ -749,6 +790,7 @@ export function NetScene07PrinterSharing(props: PreviewSceneProps) {
   ]);
 
   const cleanT = easeInOutCubic(cueProgress(props, 'tek bir yazıcı', 0.45, 0.78, 1.0));
+  const solutionCardT = easeOutCubic(cueProgress(props, 'tek bir yazıcı', 0.45, 0.72, 0.7));
   useNetSfx(stage >= 2, props.isPlaying, 'correct', 0.18);
 
   return (
@@ -794,7 +836,11 @@ export function NetScene07PrinterSharing(props: PreviewSceneProps) {
         {/* Right: After (shared single printer) */}
         <div
           className="col-span-7 rounded-2xl bg-white border-2 p-6 flex flex-col justify-between shadow-sm"
-          style={{ borderColor: stage >= 1 ? '#059669' : '#CBD5E1' }}
+          style={{
+            borderColor: stage >= 1 ? '#059669' : '#CBD5E1',
+            opacity: r2(solutionCardT),
+            transform: `translateY(${r2(lerp(16, 0, solutionCardT))}px)`,
+          }}
         >
           <div className="flex items-center justify-between">
             <span className="text-[22px] font-extrabold text-slate-900">Ağ Çözümü: Tek Ortak Yazıcı</span>
@@ -888,7 +934,11 @@ export function NetScene08Communication(props: PreviewSceneProps) {
         {/* Right: Collaborative Shared Document */}
         <div
           className="col-span-6 rounded-2xl bg-white border-2 shadow-sm p-6 flex flex-col justify-between transition-colors"
-          style={{ borderColor: stage >= 2 ? '#059669' : '#CBD5E1' }}
+          style={{
+            borderColor: stage >= 2 ? '#059669' : '#CBD5E1',
+            opacity: r2(collabT),
+            transform: `translateY(${r2(lerp(16, 0, collabT))}px)`,
+          }}
         >
           <div className="flex items-center justify-between">
             <span className="text-[22px] font-extrabold text-slate-900">Ortak Çalışma Belgesi</span>

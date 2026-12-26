@@ -67,13 +67,15 @@ export function NetScene17DataPacket(props: PreviewSceneProps) {
         <div className="flex-1 flex flex-col gap-4">
           {[1, 2, 3].map((num) => {
             const offset = (num - 2) * lerp(0, 10, splitT);
+            const itemT = clamp01(splitT * 1.4 - (num - 1) * 0.18);
             return (
               <div
                 key={num}
                 className="rounded-2xl bg-white border-2 p-4 flex items-center justify-between shadow-sm"
                 style={{
                   borderColor: stage >= 2 ? '#0284C7' : '#CBD5E1',
-                  transform: `translateY(${r2(offset)}px)`,
+                  opacity: r2(itemT),
+                  transform: `translateY(${r2(offset + lerp(12, 0, itemT))}px)`,
                 }}
               >
                 <div className="flex items-center gap-3">
@@ -295,6 +297,8 @@ export function NetScene20NetworkTraffic(props: PreviewSceneProps) {
   ]);
 
   const loadRatio = stage === 0 ? 35 : stage === 1 ? 82 : 95;
+  const webDelayT = easeOutCubic(cueProgress(props, 'web sayfaları geç açılır', 0.62, 0.82, 0.65));
+  const videoDelayT = easeOutCubic(cueProgress(props, 'videolar duraklayabilir', 0.82, 0.96, 0.65));
   useNetSfx(stage === 2, props.isPlaying, 'soft-alert', 0.18);
 
   return (
@@ -353,7 +357,13 @@ export function NetScene20NetworkTraffic(props: PreviewSceneProps) {
         </div>
 
         {/* Right: User experience effect */}
-        <div className="col-span-5 rounded-2xl bg-white border-2 border-amber-200 p-6 flex flex-col justify-between shadow-sm">
+        <div
+          className="col-span-5 rounded-2xl bg-white border-2 border-amber-200 p-6 flex flex-col justify-between shadow-sm"
+          style={{
+            opacity: r2(webDelayT),
+            transform: `translateY(${r2(lerp(16, 0, webDelayT))}px)`,
+          }}
+        >
           <div className="text-[22px] font-extrabold text-slate-900">Ağ Gecikmesi Sonuçları</div>
 
           <div className="rounded-2xl bg-amber-50 border border-amber-200 p-5 flex items-center gap-4">
@@ -369,6 +379,8 @@ export function NetScene20NetworkTraffic(props: PreviewSceneProps) {
             style={{
               backgroundColor: stage >= 3 ? '#FFF1F2' : '#F8FAFC',
               borderColor: stage >= 3 ? '#FDA4AF' : '#E2E8F0',
+              opacity: r2(videoDelayT),
+              transform: `translateY(${r2(lerp(12, 0, videoDelayT))}px)`,
             }}
           >
             <div className="w-10 h-10 rounded-full bg-rose-600 text-white flex items-center justify-center font-black shrink-0">
@@ -394,6 +406,7 @@ export function NetScene21DataCenterEnergy(props: PreviewSceneProps) {
   ]);
 
   const panT = easeInOutCubic(cueProgress(props, 'büyük sunucu merkezlerinde', 0.2, 0.6, 1.0));
+  const coolingCardT = easeOutCubic(cueProgress(props, 'soğutma sistemlerinin', 0.52, 0.78, 0.7));
   useNetSfx(stage === 1, props.isPlaying, 'soft-pop', 0.16);
 
   return (
@@ -413,22 +426,30 @@ export function NetScene21DataCenterEnergy(props: PreviewSceneProps) {
           imgStyle={{ transform: `scale(${r2(lerp(1.0, 1.12, panT))})` }}
         />
 
-        <PhotoCard
-          src={`${ASSET_BASE}/data-center-cooling.jpg`}
-          alt="Veri merkezi soğutma kulesi altyapısı"
-          label="Soğutma Sistemi"
-          sublabel="Isı Kontrolü"
-          className="col-span-6"
+        <div
+          className="col-span-6 flex min-h-0"
+          style={{
+            opacity: r2(coolingCardT),
+            transform: `translateY(${r2(lerp(16, 0, coolingCardT))}px)`,
+          }}
         >
-          <div className="absolute right-4 top-4 px-4 py-2 rounded-full bg-white/95 border border-sky-300 shadow flex items-center gap-2">
-            <Fan className="w-5 h-5 text-sky-600" />
-            <span className="text-[16px] font-bold text-slate-900">Hava Akışı ve Soğutma</span>
-          </div>
-          <div className="absolute left-4 bottom-4 px-4 py-2 rounded-full bg-amber-50 border border-amber-300 shadow flex items-center gap-2">
-            <Zap className="w-5 h-5 text-amber-600" />
-            <span className="text-[16px] font-bold text-amber-950">Sürekli Enerji Tüketimi</span>
-          </div>
-        </PhotoCard>
+          <PhotoCard
+            src={`${ASSET_BASE}/data-center-cooling.jpg`}
+            alt="Veri merkezi soğutma kulesi altyapısı"
+            label="Soğutma Sistemi"
+            sublabel="Isı Kontrolü"
+            className="w-full"
+          >
+            <div className="absolute right-4 top-4 px-4 py-2 rounded-full bg-white/95 border border-sky-300 shadow flex items-center gap-2">
+              <Fan className="w-5 h-5 text-sky-600" />
+              <span className="text-[16px] font-bold text-slate-900">Hava Akışı ve Soğutma</span>
+            </div>
+            <div className="absolute left-4 bottom-4 px-4 py-2 rounded-full bg-amber-50 border border-amber-300 shadow flex items-center gap-2">
+              <Zap className="w-5 h-5 text-amber-600" />
+              <span className="text-[16px] font-bold text-amber-950">Sürekli Enerji Tüketimi</span>
+            </div>
+          </PhotoCard>
+        </div>
       </div>
     </NetStage>
   );
@@ -521,6 +542,7 @@ export function NetScene23ReduceFootprint(props: PreviewSceneProps) {
   ]);
 
   const reduced = stage >= 1;
+  const ecoCardT = easeOutCubic(cueProgress(props, 'sekmeleri kapatmak', 0.48, 0.72, 0.7));
   useNetSfx(stage >= 2, props.isPlaying, 'correct', 0.18);
 
   return (
@@ -559,7 +581,11 @@ export function NetScene23ReduceFootprint(props: PreviewSceneProps) {
         {/* After: Eco-friendly habits */}
         <div
           className="rounded-2xl bg-white border-2 p-6 flex flex-col justify-between shadow-sm transition-colors"
-          style={{ borderColor: reduced ? '#059669' : '#CBD5E1' }}
+          style={{
+            borderColor: reduced ? '#059669' : '#CBD5E1',
+            opacity: r2(ecoCardT),
+            transform: `translateY(${r2(lerp(16, 0, ecoCardT))}px)`,
+          }}
         >
           <div className="flex items-center justify-between">
             <span className="text-[22px] font-extrabold text-emerald-900">Ayak İzini Küçültenler</span>
@@ -624,7 +650,10 @@ export function NetScene24Inquiry(props: PreviewSceneProps) {
         <div className="flex-1 flex flex-col justify-center gap-5">
           <div
             className="rounded-2xl bg-sky-50 border-2 border-sky-200 p-5 flex items-center gap-4"
-            style={{ opacity: clamp01(0.78 + q1T * 0.22) }}
+            style={{
+              opacity: r2(q1T),
+              transform: `translateY(${r2(lerp(12, 0, q1T))}px)`,
+            }}
           >
             <HelpCircle className="w-9 h-9 text-sky-700 shrink-0" />
             <div>
@@ -637,7 +666,10 @@ export function NetScene24Inquiry(props: PreviewSceneProps) {
 
           <div
             className="rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-5 flex items-center gap-4"
-            style={{ opacity: clamp01(0.78 + q2T * 0.22) }}
+            style={{
+              opacity: r2(q2T),
+              transform: `translateY(${r2(lerp(12, 0, q2T))}px)`,
+            }}
           >
             <HelpCircle className="w-9 h-9 text-emerald-700 shrink-0" />
             <div>

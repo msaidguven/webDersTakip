@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import {
   cueProgress,
+  cueRemainingSec,
   cueStage,
   easeInOutCubic,
   easeOutCubic,
@@ -38,6 +39,8 @@ export function NetScene25Verification(props: PreviewSceneProps) {
     { phrase: 'hiçbir donanım kullanılmadığı', fallbackProgress: 0.85 },
   ]);
 
+  const fact1T = easeOutCubic(cueProgress(props, 'yerel ağ kurabilir', 0.6, 0.78, 0.6));
+  const claim2T = easeOutCubic(cueProgress(props, 'hiçbir donanım kullanılmadığı', 0.76, 0.94, 0.65));
   useNetSfx(stage === 2 || stage === 3, props.isPlaying, 'wrong', 0.16);
 
   return (
@@ -64,6 +67,8 @@ export function NetScene25Verification(props: PreviewSceneProps) {
             style={{
               backgroundColor: stage >= 2 ? '#ECFDF5' : '#FFF1F2',
               borderColor: stage >= 2 ? '#059669' : '#FDA4AF',
+              opacity: r2(fact1T),
+              transform: `translateY(${r2(lerp(12, 0, fact1T))}px)`,
             }}
           >
             <div className="flex items-center gap-2.5 text-[19px] font-extrabold text-slate-900 mb-2">
@@ -81,7 +86,13 @@ export function NetScene25Verification(props: PreviewSceneProps) {
         </div>
 
         {/* Claim 2 */}
-        <div className="rounded-2xl bg-white border-2 border-slate-200 p-6 flex flex-col justify-between shadow-sm gap-4">
+        <div
+          className="rounded-2xl bg-white border-2 border-slate-200 p-6 flex flex-col justify-between shadow-sm gap-4"
+          style={{
+            opacity: r2(claim2T),
+            transform: `translateY(${r2(lerp(16, 0, claim2T))}px)`,
+          }}
+        >
           <div>
             <span className="px-3.5 py-1 rounded-full bg-rose-100 text-rose-900 text-[15px] font-bold">
               İddia 2 • Kanıtla Çürüt
@@ -123,6 +134,9 @@ export function NetScene26Inference(props: PreviewSceneProps) {
   ]);
 
   const zoomT = easeInOutCubic(cueProgress(props, 'modemin durum ışıklarına', 0.4, 0.72, 0.9));
+  const step1T = easeOutCubic(cueProgress(props, 'modemin durum ışıklarına', 0.42, 0.62, 0.65));
+  const step2T = easeOutCubic(cueProgress(props, 'bağlantı hattında veya cihazda', 0.62, 0.8, 0.65));
+  const step3T = easeOutCubic(cueProgress(props, 'sunucu yoğunluğunu', 0.8, 0.96, 0.65));
   useNetSfx(stage === 1, props.isPlaying, 'soft-pop', 0.18);
 
   return (
@@ -149,19 +163,37 @@ export function NetScene26Inference(props: PreviewSceneProps) {
           </div>
 
           <div className="flex flex-col gap-3 my-auto">
-            <div className="rounded-xl bg-sky-50 border border-sky-200 p-4 flex items-center gap-3">
+            <div
+              className="rounded-xl bg-sky-50 border border-sky-200 p-4 flex items-center gap-3"
+              style={{
+                opacity: r2(step1T),
+                transform: `translateY(${r2(lerp(10, 0, step1T))}px)`,
+              }}
+            >
               <AlertCircle className="w-6 h-6 text-sky-700 shrink-0" />
               <span className="text-[18px] font-bold text-slate-900">
                 1. Evde internet kesildiğinde önce modem ışıklarına bakarız.
               </span>
             </div>
-            <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 flex items-center gap-3">
+            <div
+              className="rounded-xl bg-amber-50 border border-amber-200 p-4 flex items-center gap-3"
+              style={{
+                opacity: r2(step2T),
+                transform: `translateY(${r2(lerp(10, 0, step2T))}px)`,
+              }}
+            >
               <ShieldAlert className="w-6 h-6 text-amber-700 shrink-0" />
               <span className="text-[18px] font-bold text-slate-900">
                 2. Işıklar sönükse sorun bağlantı hattında veya modemde olabilir.
               </span>
             </div>
-            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 flex items-center gap-3">
+            <div
+              className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 flex items-center gap-3"
+              style={{
+                opacity: r2(step3T),
+                transform: `translateY(${r2(lerp(10, 0, step3T))}px)`,
+              }}
+            >
               <Server className="w-6 h-6 text-emerald-700 shrink-0" />
               <span className="text-[18px] font-bold text-slate-900">
                 3. Veri yavaşladığında ağ kartı, kablo ve sunucu yoğunluğunu da değerlendiririz.
@@ -208,10 +240,12 @@ export function NetScene27Summary(props: PreviewSceneProps) {
           return (
             <div
               key={idx}
-              className="rounded-2xl bg-white border-2 p-6 flex flex-col justify-between shadow-sm transition-colors"
+              className="rounded-2xl bg-white border-2 p-6 flex flex-col justify-between shadow-sm transition-all duration-300"
               style={{
                 borderColor: active ? '#0284C7' : '#CBD5E1',
                 backgroundColor: active ? '#FFFFFF' : '#F8FAFC',
+                opacity: active ? 1 : 0,
+                transform: `translateY(${active ? 0 : 12}px)`,
               }}
             >
               <div className="flex items-center justify-between">
@@ -234,10 +268,9 @@ export function NetScene27Summary(props: PreviewSceneProps) {
 
 /** SAHNE 28 — KONTROL SORUSU 1 (knowledge-challenge) */
 export function NetScene28Quiz1(props: PreviewSceneProps) {
-  const { sceneTime, durationSec } = props;
   const answerShown = hasReachedCue(props, 'Doğru cevap B', 0.68);
   const thinkStart = hasReachedCue(props, 'Biraz düşün', 0.5);
-  const remainingSec = Math.max(0, 0.68 * durationSec - sceneTime);
+  const remainingSec = cueRemainingSec(props, 'Doğru cevap B', 0.68);
 
   useNetSfx(answerShown, props.isPlaying, 'correct', 0.22);
 
@@ -304,10 +337,9 @@ export function NetScene28Quiz1(props: PreviewSceneProps) {
 
 /** SAHNE 29 — KONTROL SORUSU 2 (interface-simulation) */
 export function NetScene29Quiz2(props: PreviewSceneProps) {
-  const { sceneTime, durationSec } = props;
   const answerShown = hasReachedCue(props, 'Doğru cevap istemcidir', 0.58);
   const thinkStart = hasReachedCue(props, 'Biraz düşün', 0.4);
-  const remainingSec = Math.max(0, 0.58 * durationSec - sceneTime);
+  const remainingSec = cueRemainingSec(props, 'Doğru cevap istemcidir', 0.58);
 
   useNetSfx(answerShown, props.isPlaying, 'correct', 0.22);
 
@@ -370,10 +402,9 @@ export function NetScene29Quiz2(props: PreviewSceneProps) {
 
 /** SAHNE 30 — KONTROL SORUSU 3 (spatial-transformation) */
 export function NetScene30Quiz3(props: PreviewSceneProps) {
-  const { sceneTime, durationSec } = props;
   const answerShown = hasReachedCue(props, 'Doğru cevap B', 0.73);
   const thinkStart = hasReachedCue(props, 'Düşünmek için', 0.56);
-  const remainingSec = Math.max(0, 0.73 * durationSec - sceneTime);
+  const remainingSec = cueRemainingSec(props, 'Doğru cevap B', 0.73);
 
   useNetSfx(answerShown, props.isPlaying, 'correct', 0.22);
 
@@ -440,10 +471,9 @@ export function NetScene30Quiz3(props: PreviewSceneProps) {
 
 /** SAHNE 31 — KONTROL SORUSU 4 (before-after) */
 export function NetScene31Quiz4(props: PreviewSceneProps) {
-  const { sceneTime, durationSec } = props;
   const answerShown = hasReachedCue(props, 'Doğru cevap B', 0.72);
   const thinkStart = hasReachedCue(props, 'Biraz düşün', 0.56);
-  const remainingSec = Math.max(0, 0.72 * durationSec - sceneTime);
+  const remainingSec = cueRemainingSec(props, 'Doğru cevap B', 0.72);
 
   useNetSfx(answerShown, props.isPlaying, 'correct', 0.22);
 
@@ -515,10 +545,9 @@ export function NetScene31Quiz4(props: PreviewSceneProps) {
 
 /** SAHNE 32 — KAPANIŞ ETKİNLİĞİ (knowledge-challenge) */
 export function NetScene32FinalActivity(props: PreviewSceneProps) {
-  const { sceneTime, durationSec } = props;
   const answerShown = hasReachedCue(props, 'aynı ağa bağlayabiliriz', 0.61);
   const thinkStart = hasReachedCue(props, 'Biraz düşün', 0.42);
-  const remainingSec = Math.max(0, 0.61 * durationSec - sceneTime);
+  const remainingSec = cueRemainingSec(props, 'aynı ağa bağlayabiliriz', 0.61);
 
   const linkT = easeOutCubic(cueProgress(props, 'aynı ağa bağlayabiliriz', 0.6, 0.92, 1.0));
   useNetSfx(answerShown, props.isPlaying, 'correct', 0.22);
