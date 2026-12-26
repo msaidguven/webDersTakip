@@ -5,7 +5,7 @@ import { ArrowRight, BookOpen, Building2, Coins, Landmark, Languages, Scale, Spa
 import { EurasiaAtlasMap, VideoStageFrame } from '../../kit';
 import { cueProgress, easeInOutCubic, easeOutCubic, hasReachedCue, lerp } from '../../timeline';
 import type { PreviewSceneProps } from '../../types';
-import { ASSET_BASE, GeoArcRoute, GeoMarker, HIST_COLORS, MuseumPhotoCard, r2 } from './shared';
+import { ASSET_BASE, CueReveal, GeoArcRoute, GeoMarker, HIST_COLORS, MuseumPhotoCard, r2 } from './shared';
 
 /** SAHNE 26 — Emevîler: İlk Müstakil İslam Parası (macro-focus) */
 export function S26UmayyadCoinage(props: PreviewSceneProps) {
@@ -34,7 +34,7 @@ export function S26UmayyadCoinage(props: PreviewSceneProps) {
       rightTag="Ekonomi & Yönetim"
       caption="Abdülmelik döneminde ilk müstakil İslam parası bastırıldı, Arapça resmî dil oldu."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
         <div className="col-span-6 flex flex-col min-h-0">
           <MuseumPhotoCard
             src={`${ASSET_BASE}/emeviler-dinari.jpg`}
@@ -43,32 +43,36 @@ export function S26UmayyadCoinage(props: PreviewSceneProps) {
             subtitle="Wikimedia Commons • Gerçek tarihî sikke"
             badge="Altın Dinar"
             zoom={lerp(1.0, 1.16, coinP)}
-            imgHeight={330}
+            imgHeight={290}
           />
         </div>
 
-        <div className="col-span-6 flex flex-col justify-between gap-4">
-          <div className="p-5 rounded-2xl bg-white border-2 shadow-md" style={{ borderColor: umayyadReached || abdulmelikReached ? HIST_COLORS.amber : '#CBD5E1' }}>
-            <div className="flex items-center gap-2.5 text-amber-800">
-              <Coins className="w-6 h-6" />
-              <span className="text-[14px] font-extrabold uppercase">Ekonomik Bağımsızlık</span>
+        <div className="col-span-6 flex flex-col justify-center gap-4">
+          <CueReveal show={umayyadReached || abdulmelikReached}>
+            <div className="p-5 rounded-2xl bg-white border-2 shadow-md" style={{ borderColor: HIST_COLORS.amber }}>
+              <div className="flex items-center gap-2.5 text-amber-800">
+                <Coins className="w-6 h-6" />
+                <span className="text-[14px] font-extrabold uppercase">Ekonomik Bağımsızlık</span>
+              </div>
+              <div className="text-[22px] font-black text-slate-900 mt-1">Halife Abdülmelik Dönemi</div>
+              <p className="text-[15.5px] font-semibold text-slate-600 mt-1">
+                Bizans ve Sasani paraları yerine tamamen İslam devletine özgü altın dinar bastırıldı.
+              </p>
             </div>
-            <div className="text-[22px] font-black text-slate-900 mt-1">Halife Abdülmelik Dönemi</div>
-            <p className="text-[15.5px] font-semibold text-slate-600 mt-1">
-              Bizans ve Sasani paraları yerine tamamen İslam devletine özgü altın dinar bastırıldı.
-            </p>
-          </div>
+          </CueReveal>
 
-          <div className="p-5 rounded-2xl bg-white border-2 shadow-md" style={{ borderColor: langReached ? HIST_COLORS.teal : '#CBD5E1' }}>
-            <div className="flex items-center gap-2.5 text-teal-800">
-              <Languages className="w-6 h-6" />
-              <span className="text-[14px] font-extrabold uppercase">İdarî Birlik</span>
+          <CueReveal show={langReached}>
+            <div className="p-5 rounded-2xl bg-white border-2 shadow-md" style={{ borderColor: HIST_COLORS.teal }}>
+              <div className="flex items-center gap-2.5 text-teal-800">
+                <Languages className="w-6 h-6" />
+                <span className="text-[14px] font-extrabold uppercase">İdarî Birlik</span>
+              </div>
+              <div className="text-[22px] font-black text-slate-900 mt-1">Arapça Resmî Devlet Dili Oldu</div>
+              <p className="text-[15.5px] font-semibold text-slate-600 mt-1">
+                Devlet yazışmaları ve kayıtlar tek resmî dilde düzenlenmeye başlandı.
+              </p>
             </div>
-            <div className="text-[22px] font-black text-slate-900 mt-1">Arapça Resmî Devlet Dili Oldu</div>
-            <p className="text-[15.5px] font-semibold text-slate-600 mt-1">
-              Devlet yazışmaları ve kayıtlar tek resmî dilde düzenlenmeye başlandı.
-            </p>
-          </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -102,7 +106,7 @@ export function S27MawaliPolicy(props: PreviewSceneProps) {
       rightTag="Karşılaştırma"
       caption="Emevîlerin ayrımcı mevali politikası, Abbâsîler döneminde yerini eşitliğe bıraktı."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch min-h-0 overflow-hidden">
         <div className="col-span-6 rounded-2xl bg-white border-2 p-6 shadow-md flex flex-col justify-between" style={{ borderColor: nonArabReached || secondClassReached || mevaliReached ? '#E11D48' : '#CBD5E1' }}>
           <div>
             <span className="px-3.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-900 text-[13px] font-extrabold">Emevîler Dönemi</span>
@@ -112,6 +116,11 @@ export function S27MawaliPolicy(props: PreviewSceneProps) {
             </p>
           </div>
           <div className="space-y-2.5">
+            <svg viewBox="0 0 420 42" className="w-full h-[38px]">
+              <line x1="20" y1="21" x2="400" y2="21" stroke="#E11D48" strokeWidth="3" strokeDasharray="6 4" />
+              <circle cx="210" cy="21" r="14" fill="#FFF1F2" stroke="#E11D48" strokeWidth="2.5" />
+              <text x="210" y="26" textAnchor="middle" fill="#9F1239" fontSize="14" fontWeight="900">≠</text>
+            </svg>
             <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-[15.5px] font-bold text-rose-950">
               1. Arap Müslümanlar (Üstün konum)
             </div>
@@ -121,21 +130,20 @@ export function S27MawaliPolicy(props: PreviewSceneProps) {
           </div>
         </div>
 
-        <div className="col-span-6 rounded-2xl bg-white border-2 p-6 shadow-md flex flex-col justify-between" style={{ borderColor: eqP > 0.2 ? '#059669' : '#CBD5E1' }}>
-          <div>
-            <span className="px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-[13px] font-extrabold">Abbâsîler Dönemi</span>
-            <h3 className="text-[26px] font-black text-slate-900 mt-3">Eşitlik Anlayışı</h3>
-            <p className="text-[16px] font-semibold text-slate-700 mt-2 leading-relaxed">
-              Mevali politikası terk edildi; tüm Müslümanlar eşit kabul edildi ve ümmet bilinci güçlendi.
-            </p>
-          </div>
-          <div className="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-center">
-            <div className="text-[19px] font-black text-emerald-900">Arap Müslümanlar = Diğer Müslümanlar</div>
-            <div className="mt-2 h-2.5 rounded-full bg-emerald-200 overflow-hidden">
-              <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${r2(Math.max(30, eqP * 100))}%` }} />
+        <CueReveal show={eqP > 0.1} className="col-span-6">
+          <div className="rounded-2xl bg-white border-2 p-6 shadow-md flex flex-col justify-between h-full" style={{ borderColor: '#059669' }}>
+            <div>
+              <span className="px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-[13px] font-extrabold">Abbâsîler Dönemi</span>
+              <h3 className="text-[26px] font-black text-slate-900 mt-3">Eşitlik Anlayışı</h3>
+              <p className="text-[16px] font-semibold text-slate-700 mt-2 leading-relaxed">
+                Mevali politikası terk edildi; tüm Müslümanlar eşit kabul edildi ve ümmet bilinci güçlendi.
+              </p>
+            </div>
+            <div className="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-center">
+              <div className="text-[19px] font-black text-emerald-900">Arap Müslümanlar = Diğer Müslümanlar</div>
             </div>
           </div>
-        </div>
+        </CueReveal>
       </div>
     </VideoStageFrame>
   );
@@ -168,8 +176,8 @@ export function S28AndalusiaCordoba(props: PreviewSceneProps) {
       rightTag="İspanya • Kurtuba"
       caption="Endülüs Emevîleri kütüphaneleri ve Kurtuba Ulu Camii ile Avrupa'ya ilham verdi."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
-        <div className="col-span-5 rounded-2xl overflow-hidden border border-slate-300 shadow-lg bg-white">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
+        <div className="relative col-span-5 rounded-2xl overflow-hidden border border-slate-300 shadow-lg bg-white min-h-0">
           <EurasiaAtlasMap cameraScale={lerp(1.2, 1.55, Math.max(0.4, andalusP))} cameraOriginX={280} cameraOriginY={430}>
             <GeoArcRoute from={[36.3, 33.5]} to={[26.5, 38.5]} t={Math.max(0.3, andalusP)} color={HIST_COLORS.amber} strokeWidth={3.5} />
             <GeoMarker lon={26.5} lat={38.5} label="Batı Akdeniz → Endülüs" sublabel="Kurtuba Yönü" t={1} color={HIST_COLORS.teal} dyLabel={-24} pulse />
@@ -184,12 +192,14 @@ export function S28AndalusiaCordoba(props: PreviewSceneProps) {
             subtitle="Endülüs mimarisinin dünyaca ünlü kemer ve sütun düzeni"
             badge="Mimari Miras"
             zoom={lerp(1.0, 1.12, cordobaP)}
-            imgHeight={250}
+            imgHeight={225}
           />
-          <div className="p-4 rounded-xl bg-white border-2 shadow-sm flex items-center justify-between" style={{ borderColor: spainReached || libReached ? HIST_COLORS.teal : '#CBD5E1' }}>
-            <div className="text-[16px] font-black text-slate-900">Zengin Kütüphaneler ve Bilim Merkezi</div>
-            <span className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[13px] font-extrabold">Avrupa’ya Katkı</span>
-          </div>
+          <CueReveal show={libReached || cordobaP > 0.1}>
+            <div className="p-4 rounded-xl bg-white border-2 shadow-sm flex items-center justify-between" style={{ borderColor: HIST_COLORS.teal }}>
+              <div className="text-[16px] font-black text-slate-900">Zengin Kütüphaneler ve Bilim Merkezi</div>
+              <span className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[13px] font-extrabold">Avrupa’ya Katkı</span>
+            </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -224,20 +234,20 @@ export function S29BaytAlHikma(props: PreviewSceneProps) {
       rightTag="Bağdat • Çeviri Merkezi"
       caption="Antik Yunan ve Hint eserleri Arapçaya çevrilerek insanlığın ortak birikimi korundu."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
-        <div className="col-span-5 flex flex-col min-h-0">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6 items-center min-h-0 overflow-hidden">
+        <div className="col-span-4 flex flex-col min-h-0">
           <MuseumPhotoCard
             src={`${ASSET_BASE}/abbasi-beytulhikme-tasvir.jpg`}
             alt="Abbâsî dönemi Bağdat kütüphanesi tarihî minyatür tasviri"
-            title="Abbâsî Dönemi Bağdat Kütüphanesi"
-            subtitle="Vâsıtî'nin el yazması minyatürü (Beytülhikme için temsili)"
+            title="Bağdat Kütüphanesi"
+            subtitle="Vâsıtî minyatürü (temsili)"
             zoom={lerp(1.0, 1.1, transP)}
-            imgHeight={330}
+            imgHeight={345}
             isRepresentative
           />
         </div>
 
-        <div className="col-span-7 rounded-2xl bg-white border border-slate-300 shadow-md p-5 flex flex-col justify-between">
+        <div className="col-span-8 rounded-2xl bg-white border border-slate-300 shadow-md p-6 flex flex-col justify-center gap-5 min-h-0">
           <div className="flex items-center justify-between">
             <span className="text-[15px] font-extrabold uppercase text-teal-800">Çeviri ve İlim Süreci</span>
             <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[13px] font-extrabold">
@@ -263,9 +273,11 @@ export function S29BaytAlHikma(props: PreviewSceneProps) {
             </div>
           </div>
 
-          <div className="p-4 rounded-xl border-2 text-[15.5px] font-extrabold" style={{ borderColor: keptReached ? '#047857' : '#CBD5E1', backgroundColor: keptReached ? '#ECFDF5' : '#F8FAFC', color: '#065F46' }}>
-            ✓ Farklı medeniyetlerin bilgi birikimi korundu ve geliştirildi.
-          </div>
+          <CueReveal show={keptReached}>
+            <div className="p-4 rounded-xl border-2 text-[15.5px] font-extrabold" style={{ borderColor: '#047857', backgroundColor: '#ECFDF5', color: '#065F46' }}>
+              ✓ Farklı medeniyetlerin bilgi birikimi korundu ve geliştirildi.
+            </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -299,36 +311,40 @@ export function S30IbnSinaMedicine(props: PreviewSceneProps) {
       rightTag="Avrupa'da Ders Kitabı"
       caption="İbn-i Sina'nın tıp alanındaki eseri Avrupa üniversitelerinde uzun yıllar okutuldu."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
-        <div className="col-span-5 flex flex-col min-h-0">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6 items-center min-h-0 overflow-hidden">
+        <div className="col-span-4 flex flex-col min-h-0">
           <MuseumPhotoCard
             src={`${ASSET_BASE}/ibni-sina-portre.jpg`}
             alt="İbn-i Sina tarihî minyatür portresi"
             title="İbn-i Sina (980–1037)"
-            subtitle="Wikimedia Commons • Tarihî minyatür"
+            subtitle="Tarihî minyatür"
             badge={ibnReached ? 'Büyük Bilgin' : 'Tıp Âlimi'}
-            imgHeight={330}
+            imgHeight={345}
           />
         </div>
 
-        <div className="col-span-7 flex flex-col justify-between gap-3.5 min-h-0">
+        <div className="col-span-8 flex flex-col justify-center gap-4 min-h-0">
           <MuseumPhotoCard
             src={`${ASSET_BASE}/ibni-sina-kanun.jpg`}
             alt="el-Kânûn fi't-Tıbb el yazması"
             title="el-Kânûn fi't-Tıbb (Tıbbın Kanunu)"
             subtitle="Hastalıklar, teşhis ve tedavi yöntemlerini sistemli ele alan eser"
             zoom={lerp(1.0, 1.15, kanunP)}
-            imgHeight={235}
+            imgHeight={195}
           />
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-xl bg-white border-2" style={{ borderColor: sysReached ? HIST_COLORS.teal : '#CBD5E1' }}>
-              <div className="text-[15px] font-black text-slate-900">Sistemli Tıp Bilgisi</div>
-              <div className="text-[13.5px] font-semibold text-slate-600">Gözlem ve deney temelli anlatım</div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-white border-2" style={{ borderColor: eurReached ? HIST_COLORS.emerald : '#CBD5E1' }}>
-              <div className="text-[15px] font-black text-slate-900">Avrupa Üniversiteleri</div>
-              <div className="text-[13.5px] font-semibold text-slate-600">Yüzyıllarca temel ders kitabı</div>
-            </div>
+            <CueReveal show={sysReached}>
+              <div className="p-3.5 rounded-xl bg-white border-2" style={{ borderColor: HIST_COLORS.teal }}>
+                <div className="text-[15px] font-black text-slate-900">Sistemli Tıp Bilgisi</div>
+                <div className="text-[13.5px] font-semibold text-slate-600">Gözlem ve deney temelli anlatım</div>
+              </div>
+            </CueReveal>
+            <CueReveal show={eurReached}>
+              <div className="p-3.5 rounded-xl bg-white border-2" style={{ borderColor: HIST_COLORS.emerald }}>
+                <div className="text-[15px] font-black text-slate-900">Avrupa Üniversiteleri</div>
+                <div className="text-[13.5px] font-semibold text-slate-600">Yüzyıllarca temel ders kitabı</div>
+              </div>
+            </CueReveal>
           </div>
         </div>
       </div>
@@ -363,7 +379,7 @@ export function S31SamarraMosque(props: PreviewSceneProps) {
       rightTag="Mimari Miras"
       caption="Dıştan dolanan sarmal merdivenli minaresiyle Abbâsî mimarisinin özgün örneğidir."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
         <div className="col-span-7 flex flex-col min-h-0">
           <MuseumPhotoCard
             src={`${ASSET_BASE}/samerra-ulu-camii.jpg`}
@@ -373,7 +389,7 @@ export function S31SamarraMosque(props: PreviewSceneProps) {
             badge={abbasidReached ? 'Abbâsî Eseri' : 'Mimari'}
             zoom={lerp(1.0, 1.14, Math.max(photoP * 0.4, spiralP))}
             panY={lerp(0, -14, spiralP)}
-            imgHeight={330}
+            imgHeight={290}
           />
         </div>
 
@@ -394,9 +410,11 @@ export function S31SamarraMosque(props: PreviewSceneProps) {
               strokeDashoffset={r2(520 * (1 - Math.max(0.25, spiralP)))}
             />
           </svg>
-          <div className="p-3.5 rounded-xl border-2 text-[15px] font-bold" style={{ borderColor: archReached ? HIST_COLORS.teal : '#CBD5E1', backgroundColor: '#F0FDFA', color: '#0F766E' }}>
-            Dışarıdan yukarı tırmanan sarmal rampa, dönemin ileri inşa tekniğini gösterir.
-          </div>
+          <CueReveal show={archReached}>
+            <div className="p-3.5 rounded-xl border-2 text-[15px] font-bold" style={{ borderColor: HIST_COLORS.teal, backgroundColor: '#F0FDFA', color: '#0F766E' }}>
+              Dışarıdan yukarı tırmanan sarmal rampa, dönemin ileri inşa tekniğini gösterir.
+            </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -430,7 +448,7 @@ export function S32IslamicBookArts(props: PreviewSceneProps) {
       rightTag="Estetik Miras"
       caption="Hüsn-ü hat güzel yazı yazma, tezhip ise altın kullanarak süsleme sanatıdır."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch min-h-0 overflow-hidden">
         <div className="col-span-6 flex flex-col gap-3 min-h-0">
           <MuseumPhotoCard
             src={`${ASSET_BASE}/husnu-hat.jpg`}
@@ -447,22 +465,24 @@ export function S32IslamicBookArts(props: PreviewSceneProps) {
           </div>
         </div>
 
-        <div className="col-span-6 flex flex-col gap-3 min-h-0">
-          <MuseumPhotoCard
-            src={`${ASSET_BASE}/tezhip.jpg`}
-            alt="Altın bezemeli klasik tezhip sanatı"
-            title="Tezhip (Altınlama Sanatı)"
-            subtitle="El yazmalarını altın ve renklerle süsleme sanatı"
-            badge={tezhipP > 0.2 ? 'Altın Süsleme' : 'Süsleme'}
-            accentColor={HIST_COLORS.amber}
-            zoom={lerp(1.0, 1.1, tezhipP)}
-            imgHeight={265}
-          />
-          <div className="p-3.5 rounded-xl bg-white border-2 text-[15px] font-bold text-slate-800 flex items-center gap-2" style={{ borderColor: valueReached || tezhipP > 0.2 ? HIST_COLORS.amber : '#CBD5E1' }}>
-            <Sparkles className="w-5 h-5 text-amber-700 shrink-0" />
-            <span>İki sanat birlikte el yazmalarına eşsiz bir estetik değer kazandırdı.</span>
+        <CueReveal show={tezhipP > 0.1} className="col-span-6 min-h-0">
+          <div className="flex flex-col gap-3 min-h-0 h-full">
+            <MuseumPhotoCard
+              src={`${ASSET_BASE}/tezhip.jpg`}
+              alt="Altın bezemeli klasik tezhip sanatı"
+              title="Tezhip (Altınlama Sanatı)"
+              subtitle="El yazmalarını altın ve renklerle süsleme sanatı"
+              badge="Altın Süsleme"
+              accentColor={HIST_COLORS.amber}
+              zoom={lerp(1.0, 1.1, tezhipP)}
+              imgHeight={265}
+            />
+            <div className="p-3.5 rounded-xl bg-white border-2 text-[15px] font-bold text-slate-800 flex items-center gap-2" style={{ borderColor: valueReached || tezhipP > 0.2 ? HIST_COLORS.amber : '#CBD5E1' }}>
+              <Sparkles className="w-5 h-5 text-amber-700 shrink-0" />
+              <span>İki sanat birlikte el yazmalarına eşsiz bir estetik değer kazandırdı.</span>
+            </div>
           </div>
-        </div>
+        </CueReveal>
       </div>
     </VideoStageFrame>
   );
@@ -519,20 +539,28 @@ export function S33QadiAlQudat(props: PreviewSceneProps) {
               <div className="text-[15px] font-bold text-amber-900">Ülkedeki tüm kadıların başındaki en yüksek yargı makamı</div>
             </div>
 
-            <div className="text-[20px] font-black text-slate-500">▲ ▼</div>
+            <svg viewBox="0 0 600 44" className="w-full h-[40px]">
+              <line x1="300" y1="2" x2="300" y2="22" stroke="#0F766E" strokeWidth="3" />
+              <line x1="100" y1="22" x2="500" y2="22" stroke="#0F766E" strokeWidth="3" />
+              <line x1="100" y1="22" x2="100" y2="42" stroke="#0F766E" strokeWidth="3" />
+              <line x1="300" y1="22" x2="300" y2="42" stroke="#0F766E" strokeWidth="3" />
+              <line x1="500" y1="22" x2="500" y2="42" stroke="#0F766E" strokeWidth="3" />
+            </svg>
 
-            <div className="grid grid-cols-3 gap-4 w-full">
-              {['Eyalet Kadısı', 'Şehir Kadısı', 'Bölge Mahkemeleri'].map((role) => (
-                <div
-                  key={role}
-                  className="p-4 rounded-xl bg-slate-50 border-2 text-center"
-                  style={{ borderColor: treeP > 0.2 ? HIST_COLORS.teal : '#CBD5E1' }}
-                >
-                  <Scale className="w-6 h-6 text-teal-700 mx-auto mb-1" />
-                  <div className="text-[17px] font-black text-slate-900">{role}</div>
-                </div>
-              ))}
-            </div>
+            <CueReveal show={treeP > 0.15} className="w-full">
+              <div className="grid grid-cols-3 gap-4 w-full">
+                {['Eyalet Kadısı', 'Şehir Kadısı', 'Bölge Mahkemeleri'].map((role) => (
+                  <div
+                    key={role}
+                    className="p-4 rounded-xl bg-slate-50 border-2 text-center"
+                    style={{ borderColor: HIST_COLORS.teal }}
+                  >
+                    <Scale className="w-6 h-6 text-teal-700 mx-auto mb-1" />
+                    <div className="text-[17px] font-black text-slate-900">{role}</div>
+                  </div>
+                ))}
+              </div>
+            </CueReveal>
           </div>
         </div>
       </div>

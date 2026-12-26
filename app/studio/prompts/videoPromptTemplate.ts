@@ -196,6 +196,8 @@ Seslendirme, deneyimli ve anlaşılır bir öğretmenin sınıfta ders anlatmas�
 - Her sahnenin anlatımını önceki sahneyle doğal biçimde ilişkilendir.
 - Gereksiz tekrarlar ve dolgu cümleleri kullanma.
 - Seslendirme metninde kısaltma, sembol, emoji veya madde işareti kullanma; doğrudan seslendirmeye hazır doğal Türkçe cümleler yaz.
+- Ekranda birden fazla madde, adım veya kart gösterilecekse her maddeyi seslendirmede ayrı bir cümle olarak oku; ekranda da maddeleri toplu hâlde değil, ses hangisini okuyorsa sırayla tek tek göster.
+- Ekrana konan her görsel, fotoğraf, harita öğesi ve şema da seslendirmede tek tek açıklanır; ekranda kısa anahtar ifadeler (3–7 kelime), seste ise birebir tekrar etmeyen detaylı öğretmen açıklaması kullanılır.
 
 ## 5. Süre ve İçerik Derinliği
 

@@ -31,7 +31,7 @@ npm run validate:video -- --url "<url-veya-slug>"
 npx tsc --noEmit
 ```
 
-> Yerel geliştirme sunucusu (`localhost:3000`) çalışıyorsa veya canlı tarayıcı doğrulaması gerekiyorsa ek olarak tek komutla çalıştırılır:
+> Yerel geliştirme sunucusu (`localhost:3000`) zaten çalışıyorsa doğrudan, çalışmıyorsa geçici olarak arka planda `npm run dev` başlatılıp (kontrol biter bitmez bu geçici görev sonlandırılmak üzere) tek komutla çalıştırılır:
 > ```bash
 > npm run verify:video -- <slug>
 > ```
@@ -42,8 +42,16 @@ npx tsc --noEmit
 - `THINK_TIMER_OVERLAP`: `ThinkTimer` ile açıklama metni veya alt bandın çakışması.
 - `CAPTION_OVERLAP_RISK`: `VideoStageFrame` `caption` bandı (`top-[590px]`) kullanılırken içerik kutusunun `bottom-[<138px]` ile bunun altına inip kart–hap çakışması oluşturması.
 - `ABSOLUTE_RELATIVE_CONFLICT`: Aynı HTML/React elementinde `absolute` ve `relative` Tailwind sınıflarının birlikte kullanılması.
+- `MAP_CONTAINER_MISSING_RELATIVE`: `<EurasiaAtlasMap />` veya `<CenteredAtlasMap />` saran `<div>` kapsayıcısında `relative` (veya `absolute`) sınıfının unutulması (haritanın sütundan taşıp yanındaki kartları ezmesi).
+- `MAP_LEFT_EDGE_ZOOM_RISK`: Anadolu gibi `24°E` sol sınırına yakın bölgelerde `CenteredAtlasMap` yerine ham `EurasiaAtlasMap` ile `cameraScale >= 1.8` yakınlaştırma yapılması (haritanın sol kenara sıkışması, etiketlerin üst üste binmesi veya kenarda boş mavi şerit kalması).
+- `PHOTO_GRID_MISSING_MIN_H_0`: Fotoğraf/kart içeren gerilmiş grid kapsayıcılarında (`items-stretch` / `bottom-[` / `h-[`) `min-h-0 overflow-hidden` eksikliği (görsel yüksekliğinin kartı alt kenardan taşırması).
+- `GRID_MISSING_ROW_CONSTRAINT`: Sabit yükseklikli/gerilmiş grid kapsayıcılarında `grid-rows-[minmax(0,1fr)]` eksikliği (CSS Grid satır yüksekliğinin içeriğe göre uzayıp alttaki `ThinkTimerPill` veya kart altını `overflow-hidden` ile kesmesi).
+- `MISSING_SEQUENTIAL_REVEAL`: Yeni videolarda çoklu kart/grid sahnelerinde `CueReveal` veya koşullu `opacity` olmadan tüm kartların `t = 0`'da aynı anda gösterilmesi.
+- `CUE_FLICKER_PATTERN`: `|| props.progress < 0.05` gibi geçici açılış koşuluyla ikincil kartın sahne başında 1 saniye görünüp kaybolması ve cue gelince tekrar görünmesi (yasaktır; öğe ya baştan kalıcı olur ya da yalnızca kendi cue'su geldiğinde monotonik açılır).
+- `MEDIA_OR_DIAGRAM_MISSING`: Sahnede `<img>` / `MuseumPhotoCard`, `EurasiaAtlasMap` veya `<svg viewBox>` diyagramı olmadan yalnızca ikon + metin kutusu kullanılması (tarihî nesne/eser varsa Wikimedia'dan fotoğraf indirilir, soyut kavramlarda şematik diyagram eklenir).
 - `UNROUNDED_TRIG`: `Math.sin/cos/tan` sonucunun `.toFixed()` / `Math.round()` olmadan kullanılması (SSR hydration hatası riski).
-- Canlı `verify:video` kontrolünde `captionOverlapScenes > 0` veya `brokenImageScenes > 0` çıkması.
+- `IMAGE_DOUBLE_EXPOSURE_RISK`: Aynı kapsayıcıda farklı iki `<img>` fotoğrafının `clipPath` olmadan `absolute` + dinamik `opacity` ile üst üste bindirilerek yarı saydam hayalet görüntü (double-exposure) oluşturması.
+- Canlı `verify:video` kontrolünde `captionOverlapScenes > 0`, `clippedOverflowScenes > 0` (aktif sahnede görünür içeriğin `overflow-hidden` ile dikey kesilmesi) veya `brokenImageScenes > 0` çıkması; ayrıca `verify:video` sonrası oluşan ekran görüntülerinden (`out/video-preview-qc/<slug>/`) harita/fotoğraf içeren sahnelerin ajan tarafından görsel olarak incelenmesi.
 
 ---
 
@@ -63,16 +71,17 @@ Otomatik scriptlerin tek başına yakalayamadığı **görsel tasarım ve içeri
   - **Kural:** Yasaktır; yerine gerçek okunabilir metin veya kısa tarihî alıntı konur.
 
 ### 3.3. İlk Kare (`t = 0`), Sıralı Gösterim ve Opaklık / Kontrast Kontrolü
-- Video oynatılmadan önceki ilk karede (`progress = 0`) ana odak (sol/merkez görsel, diyagram veya açılış sahnesi) net görünmeli; dış çerçevesi boş bırakılmış beyaz kutu olmamalıdır.
-- **Sıralı Bilgi / Kart / Görsel Gösterimi (KRİTİK):** Sahnelerde sağdaki (veya ikincil) bilgi kartları, sonuç kutuları, adım listeleri ve sonradan anlatılan resimler **`t = 0`'da hemen gösteriliyor mu?**
-  - **Kural:** Hayır! Anlatım sırası gelmeden sağdaki bilgi, kart veya resimler baştan açılmaz; `cueProgress` / `cueStage` / `hasReachedCue` ile seslendirmede **sırası ve zamanı geldiğinde** kendi bütünlüğü içinde yumuşakça (`opacity` + `translateY`) ekrana gelir.
+- Video oynatılmadan önceki ilk karede (`progress = 0`) ana odak (ilk kart, sol/merkez görsel, diyagram veya açılış sahnesi) her zaman tam net ve tam opak (`opacity: 1`) görünmelidir — ilk kart veya ana görsel `opacity-80` gibi ara değerlerle soluk bekletilmez; dış çerçevesi boş bırakılmış beyaz kutu olmamalıdır.
+- **Sıralı Bilgi / Kart / Görsel Gösterimi (KRİTİK — Odak Dağılması Yasağı):** Sahnelerde sağdaki (veya ikincil) tüm bilgi kartları, sonuç kutuları, adım listeleri ve sonradan anlatılan resimler **`t = 0`'da hepsi birden gösteriliyor mu?**
+  - **Kural:** Hayır! `t = 0`'da yalnızca ana görsel odak (ilk kart, harita, ana eser fotoğrafı veya temel diyagram) `opacity: 1` ile görünür. Sağdaki bilgi kartları, maddeler ve sonuç kutuları seslendirme sırası gelmeden baştan açılmaz; `hasReachedCue` / `cueProgress` / `cueStage` ile **ses hangisini okuyorsa o anda** yumuşakça (`opacity: 0 → 1` + `translateY`) sırayla ekrana gelir.
+  - **Karşılaştırma / Öncesi-Sonrası (`before-after`) İstisnası:** Ortada dönüşüm oku (`→`) bulunan karşılaştırma sahnelerinde sağ tarafın boş kalmaması için sıradaki hedef görsel sırası gelene kadar soluk önizleme (`opacity-30`) olarak durup kendi cue'sunda `opacity-100`'e geçebilir.
 - Tarih, sosyal bilgiler, kültür, matematik veya arşiv sahnelerinde yasaklı koyu blok (`bg-slate-900` / koyu lacivert tam arka plan) kullanılmış mı? *(Yalnızca optik/uzay gibi fiziksel karanlık deney pencerelerinde izin verilir.)*
 - Açık zemin üzerinde beyaz, düşük opaklıklı (`opacity < 0.65`) veya açık pastel (`#7dd3fc`, `#bfdbfe`, `text-slate-300` vb.) okunmayan metin var mı?
 
 ### 3.4. Görsel Sığdırma, Çerçeve Doluluğu, Taşma ve Kırpma Kontrolü (KRİTİK)
-- **Yarım Kalan / Boş Şeritli Resimler & Çerçeve Taşması Yasağı:**
+- **Yarım Kalan / Boş Şeritli Resimler, Ayrık Kartlar & Çerçeve Taşması Yasağı:**
   - `<img>` kendi çerçevesini dengeli şekilde doldurmalı; fotoğrafın üstünde, altında veya yanında garip boş şeritler/yarım kalmış görünüm olmamalı, aynı şekilde fotoğraf kartın ya da ekranın dışına taşmamalıdır.
-  - **En-Boy Oranı (Aspect Ratio) Uyumu:** Yatay bir kart/çerçeve alanına dar dikey bir fotoğraf sıkıştırılmaz (veya tam tersi). Dikey eser fotoğrafı kullanılacaksa çerçeve dikey orana göre (`aspect-[3/4]` + yanında bilgi/alıntı sütunu) tasarlanır; yatay alan gerekiyorsa **webden telifsiz / serbest lisanslı (Wikimedia Commons, Unsplash, Pexels vb. CC0 / Public Domain / CC-BY) uygun en-boy oranında yeni bir görsel** bulunup `public/video-assets/<slug>/` altına yüklenerek değiştirilir.
+  - **En-Boy Oranı (Aspect Ratio) Uyumu & Bütüncül Hizalama:** Yatay bir kart/çerçeve alanına dar dikey bir fotoğraf sıkıştırılmaz (veya tam tersi). Dikey eser fotoğrafı kullanılacaksa çerçeve dikey orana göre (`col-span-4`/`5` + yanında bilgi/alıntı sütunu) tasarlanır; yan sütundaki kartlar `justify-between` ile birbirinden kopuk bırakılmayıp **`justify-center gap-4`** ile dengeli gruplanır. Yatay alan gerekiyorsa **webden telifsiz / serbest lisanslı (Wikimedia Commons, Unsplash, Pexels vb. CC0 / Public Domain / CC-BY) uygun en-boy oranında yeni bir görsel** bulunup `public/video-assets/<slug>/` altına yüklenerek değiştirilir.
 - `<img>` kullanılan kartlarda taşmayı önlemek için `min-h-0 overflow-hidden` ve görsel çerçevesinde sabit yükseklik (`h-[260px]–h-[290px] shrink-0` veya `aspect-*`) var mı?
 - Tarihi eser, anıt, yazıt, tablo ve mimari fotoğraflarında eserin üstünü/yanını kesen `object-cover` yerine **`object-contain`** kullanılmış mı? (Ancak `object-contain` kullanıldığında da çerçeve oranı görselin oranıyla uyumlu tutulur; etrafında devasa boş çerçeve bırakılmaz.)
 - Tam alan harita ve arka plan SVG'lerinde boş şerit/yarım görünüm oluşmaması için **`preserveAspectRatio="xMidYMid slice"`** kullanılmış mı?
@@ -92,6 +101,8 @@ Otomatik scriptlerin tek başına yakalayamadığı **görsel tasarım ve içeri
 3. **Sabit `progress` Bölme Yasağı:** `progress < 0.30`, `Math.floor(progress * 6)` gibi tahminî zamanlama kalmış mı? Hepsi `cueStage`, `hasReachedCue`, `cueProgress` ile seslendirmeye bağlı olmalı.
 4. **Açılış (İlk 5 Saniye):** *"Merhaba arkadaşlar / Bugün ... öğreneceğiz"* gibi yasak açılışlar var mı? İlk 3 saniye şık ve yüksek kontrastlı olmalı (kötü/bozuk örnek ile başlamamalı).
 5. **Bilimsel / Akademik Doğruluk:** MEB kazanımıyla çelişen, eksik veya yanlış bilgi var mı? Sahneler arası seslendirme (`narrationSegments`) ile ekrandaki veriler tutarlı mı?
+6. **Açıklanmayan Görsel / Madde Denetimi (Mayer İlkeleri):** Videodaki tüm sahnelerde ekrana konan her resim, tarihî eser, harita noktası, şema ve her madde seslendirmede tek tek açıklanıyor mu? Sesin değinmediği öğe ekranda bırakılmamış olmalı; ekranda kısa/özlü ifade (3–7 kelime), seste ise kelime kelime tekrar etmeyen detaylı öğretmen açıklaması bulunmalıdır.
+7. **İlk Cümle–Görsel Eşzamanlılığı & Erken Etiket Kontrolü:** Seslendirme aynı cümlede birden fazla öğeyi sayıyorsa (ör. *"katı, sıvı ve gaz"*), her öğe **kendi kelimesi söylendiği anda** açılıyor mu? Ekranın 2/3'ü boş kalacak şekilde diğer kartlar sonraki cümlelere ertelenmiş mi? Kart başlıklarında henüz seslendirilmemiş bir dönüşüm/sonuç etiketi erkenden gösteriliyor mu?
 
 ---
 

@@ -12,6 +12,54 @@ import type { AzureTurkishVoiceId } from '@/app/studio/tts/types';
 export const runtime = 'nodejs';
 
 const R2_TTS_PREFIX = 'video-preview-tts';
+const MAX_TTS_TEXT_CHARS = 2500;
+const MAX_TTS_SEGMENTS = 12;
+const MAX_SEGMENT_PAUSE_SEC = 15;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_UNCACHED_PER_MIN = 45;
+
+interface SynthesizedAudioResult {
+  audioBytes: Uint8Array;
+  durationSec: number;
+  fromCache: boolean;
+  wordTimings: Array<{ word: string; startSec: number; endSec: number }>;
+  audioUrl?: string;
+  storage?: 'r2';
+}
+
+// Deduplicates concurrent synthesis requests for the exact same r2Hash so
+// multiple guests opening an uncached video simultaneously trigger Azure/Gemini once.
+const inFlightSynthesis = new Map<string, Promise<SynthesizedAudioResult>>();
+
+// Sliding-window rate limiter per client IP applied ONLY on R2 cache misses (real TTS cost).
+const uncachedHitsByIp = new Map<string, number[]>();
+
+function getClientIp(request: NextRequest): string {
+  const fwd = request.headers.get('x-forwarded-for');
+  if (fwd) {
+    const first = fwd.split(',')[0]?.trim();
+    if (first) return first;
+  }
+  return request.headers.get('x-real-ip')?.trim() || 'unknown';
+}
+
+function consumeUncachedQuota(ip: string, cost = 1): boolean {
+  const now = Date.now();
+  const cutoff = now - RATE_LIMIT_WINDOW_MS;
+  const recent = (uncachedHitsByIp.get(ip) || []).filter((ts) => ts > cutoff);
+  if (recent.length + cost > RATE_LIMIT_MAX_UNCACHED_PER_MIN) {
+    uncachedHitsByIp.set(ip, recent);
+    return false;
+  }
+  for (let i = 0; i < cost; i++) recent.push(now);
+  uncachedHitsByIp.set(ip, recent);
+  if (uncachedHitsByIp.size > 500) {
+    for (const [k, list] of uncachedHitsByIp.entries()) {
+      if (list.every((ts) => ts <= cutoff)) uncachedHitsByIp.delete(k);
+    }
+  }
+  return true;
+}
 
 interface R2TtsMetadata {
   durationSec: number;
@@ -365,6 +413,23 @@ export async function POST(request: NextRequest) {
         })
         .filter((it) => it.sceneId && (it.text || it.segments.length > 0));
 
+      if (
+        prepared.length > 25 ||
+        prepared.some(
+          (it) =>
+            (it.segments.length > 0
+              ? it.segments.reduce((sum, s) => sum + s.text.trim().length, 0)
+              : it.text.length) > MAX_TTS_TEXT_CHARS ||
+            it.segments.length > MAX_TTS_SEGMENTS ||
+            it.segments.some((s) => Number(s.pauseAfterSec || 0) > MAX_SEGMENT_PAUSE_SEC)
+        )
+      ) {
+        return NextResponse.json(
+          { ok: false, error: 'Toplu seslendirme isteği izin verilen sahne veya metin sınırını aşıyor.' },
+          { status: 400 }
+        );
+      }
+
       const results: Array<{
         sceneId: string;
         voice: string;
@@ -409,6 +474,15 @@ export async function POST(request: NextRequest) {
       }
 
       if (uncached.length > 0) {
+        if (!consumeUncachedQuota(getClientIp(request), uncached.length)) {
+          return NextResponse.json(
+            {
+              ok: false,
+              error: 'Çok fazla yeni seslendirme isteği gönderildi. Lütfen kısa bir süre sonra tekrar deneyin.',
+            },
+            { status: 429 }
+          );
+        }
         const flatUnits: string[] = [];
         const unitRanges: Array<{ start: number; count: number }> = [];
         for (const item of uncached) {
@@ -517,6 +591,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const totalChars =
+      segments.length > 0
+        ? segments.reduce((sum, s) => sum + s.text.trim().length, 0)
+        : text.length;
+    if (
+      totalChars > MAX_TTS_TEXT_CHARS ||
+      segments.length > MAX_TTS_SEGMENTS ||
+      segments.some((s) => Number(s.pauseAfterSec || 0) > MAX_SEGMENT_PAUSE_SEC)
+    ) {
+      return NextResponse.json(
+        { ok: false, error: 'Seslendirme metni veya segment sayısı izin verilen sınırı aşıyor.' },
+        { status: 400 }
+      );
+    }
+
     const r2Hash = buildPreviewTtsHash({ voice, rate, style, text, segments });
     const r2Mp3Key = `${R2_TTS_PREFIX}/${r2Hash}.mp3`;
     const r2MetaKey = `${R2_TTS_PREFIX}/${r2Hash}.json`;
@@ -551,184 +640,244 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    let finalAudioBytes: Uint8Array;
-    let finalDurationSec: number;
-    let finalFromCache: boolean;
-    let finalWordTimings: Array<{ word: string; startSec: number; endSec: number }>;
-
-    if (isGeminiVoice) {
-      const apiKeys = getGeminiTtsApiKeys();
-      if (apiKeys.length === 0) {
-        return NextResponse.json(
-          {
-            ok: false,
-            error:
-              'Sunucuda GEMINI_API_KEY_VIDEOSES1 veya GEMINI_API_KEY tanımlı değil. Lütfen .env.local ayarlarını kontrol edin.',
-          },
-          { status: 503 }
-        );
-      }
-      const geminiVoiceName = voice.slice('gemini:'.length);
-      const engine = createGeminiEngine({
-        apiKeys,
-        model: GEMINI_TTS_MODEL,
-        voice: geminiVoiceName,
-      });
-
-      if (segments.length > 0) {
-        // Single Gemini TTS API call even for multi-segment scenes (e.g. Q&A + pauseAfterSec).
-        const segTexts = segments.map((s) => s.text.trim());
-        const combinedPcm = await synthesizeGeminiPcm(segTexts.join('\n\n\n'), {
-          apiKeys,
-          model: GEMINI_TTS_MODEL,
-          voice: geminiVoiceName,
-        });
-        const segPcms = splitPcmIntoUnits(combinedPcm, segTexts);
-        const merged = await mergeSegmentsWithPauses(segPcms, segments);
-
-        finalAudioBytes = merged.bytes;
-        finalDurationSec = merged.durationSec;
-        finalFromCache = false;
-        finalWordTimings = [];
-      } else {
-        const out = await engine.synthesize(text);
-        finalAudioBytes = out.mp3;
-        finalDurationSec = Number((mp3DurationSeconds(out.mp3) || out.duration).toFixed(2));
-        finalFromCache = false;
-        finalWordTimings = [];
-      }
-    } else if (
-      !process.env.AZURE_SPEECH_KEY?.trim() ||
-      !process.env.AZURE_SPEECH_REGION?.trim()
-    ) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            'Sunucuda AZURE_SPEECH_KEY veya AZURE_SPEECH_REGION tanımlı değil. Lütfen .env.local ayarlarını kontrol edin.',
-        },
-        { status: 503 }
-      );
-    } else if (segments.length > 0) {
-      const parts: Uint8Array[] = [];
-      const mergedTimings: Array<{ word: string; startSec: number; endSec: number }> = [];
-      let cursorSec = 0;
-      let allCached = true;
-
-      for (let i = 0; i < segments.length; i++) {
-        const seg = segments[i];
-        const segResult = await synthesizeWithAzureTts({
-          sceneId: `${sceneId}__seg${i}`,
-          text: seg.text.trim(),
-          voice: voice as AzureTurkishVoiceId,
-          rate,
-          pitch: '0%',
-          style,
-          format: 'mp3',
-          leadingSilenceMs: isHd ? 0 : 120,
-          tailingSilenceMs: isHd ? 0 : 150,
-          autoPedagogicalPauses: !isHd,
-        });
-        if (!segResult.fromCache) allCached = false;
-
-        const segBytes = new Uint8Array(segResult.audioBuffer);
-        const segDur = mp3DurationSeconds(segBytes) || segResult.durationSec;
-
-        for (const w of segResult.wordTimings) {
-          mergedTimings.push({
-            word: w.word,
-            startSec: Number((cursorSec + w.startSec).toFixed(3)),
-            endSec: Number((cursorSec + w.endSec).toFixed(3)),
-          });
-        }
-
-        parts.push(segBytes);
-        cursorSec += segDur;
-
-        const pauseSec = Number(seg.pauseAfterSec || 0);
-        if (pauseSec > 0) {
-          const silence = buildSilentMp3Pause(pauseSec);
-          if (silence.bytes.length > 0) {
-            parts.push(silence.bytes);
-            cursorSec += silence.actualSec;
-          }
-        }
-      }
-
-      const totalLen = parts.reduce((acc, p) => acc + p.length, 0);
-      const mergedBuffer = new Uint8Array(totalLen);
-      let offset = 0;
-      for (const p of parts) {
-        mergedBuffer.set(p, offset);
-        offset += p.length;
-      }
-
-      finalAudioBytes = mergedBuffer;
-      finalDurationSec = Number((mp3DurationSeconds(mergedBuffer) || cursorSec).toFixed(2));
-      finalFromCache = allCached;
-      finalWordTimings = mergedTimings;
-    } else {
-      const result = await synthesizeWithAzureTts({
-        sceneId,
-        text,
-        voice: voice as AzureTurkishVoiceId,
-        rate,
-        pitch: '0%',
-        style,
-        format: 'mp3',
-        leadingSilenceMs: isHd ? 0 : 200,
-        tailingSilenceMs: isHd ? 0 : 300,
-        autoPedagogicalPauses: !isHd,
-      });
-
-      finalAudioBytes = new Uint8Array(result.audioBuffer);
-      finalDurationSec = result.durationSec;
-      finalFromCache = result.fromCache;
-      finalWordTimings = result.wordTimings.map((w) => ({
-        word: w.word,
-        startSec: w.startSec,
-        endSec: w.endSec,
-      }));
-    }
-
-    if (r2Enabled) {
-      try {
-        const versionedMp3Key = buildAudioContentKey(r2Hash, finalAudioBytes);
-        const metaPayload: R2TtsMetadata = {
-          durationSec: finalDurationSec,
-          voice,
-          rate,
-          audioKey: versionedMp3Key,
-          wordTimings: finalWordTimings,
-          createdAt: new Date().toISOString(),
-        };
-        await Promise.all([
-          uploadToR2(versionedMp3Key, finalAudioBytes, 'audio/mpeg'),
-          uploadToR2(
-            r2MetaKey,
-            JSON.stringify(metaPayload),
-            'application/json',
-            R2_META_CACHE_CONTROL
-          ),
-        ]);
+    // If another request is already synthesizing the exact same r2Hash, await it instead of
+    // firing a duplicate Azure/Gemini TTS call.
+    const existingFlight = inFlightSynthesis.get(r2Hash);
+    if (existingFlight) {
+      const shared = await existingFlight;
+      if (shared.audioUrl) {
         return NextResponse.json({
           ok: true,
           sceneId,
           voice,
           mimeType: 'audio/mpeg',
-          audioUrl: getR2PublicUrl(versionedMp3Key),
-          durationSec: finalDurationSec,
-          fromCache: finalFromCache,
-          storage: 'r2',
-          wordCount: finalWordTimings.length,
-          wordTimings: finalWordTimings,
+          audioUrl: shared.audioUrl,
+          durationSec: shared.durationSec,
+          fromCache: true,
+          storage: shared.storage ?? 'r2',
+          wordCount: shared.wordTimings.length,
+          wordTimings: shared.wordTimings,
         });
-      } catch (r2UploadErr) {
-        console.warn('[video-preview/tts] R2 yükleme hatası, base64 fallback dönülüyor:', r2UploadErr);
       }
+      return NextResponse.json({
+        ok: true,
+        sceneId,
+        voice,
+        mimeType: 'audio/mpeg',
+        audioBase64: Buffer.from(shared.audioBytes).toString('base64'),
+        durationSec: shared.durationSec,
+        fromCache: shared.fromCache,
+        wordCount: shared.wordTimings.length,
+        wordTimings: shared.wordTimings,
+      });
     }
 
-    const audioBase64 = Buffer.from(finalAudioBytes).toString('base64');
+    const clientIp = getClientIp(request);
+    if (!consumeUncachedQuota(clientIp, 1)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: 'Çok fazla yeni seslendirme isteği gönderildi. Lütfen kısa bir süre sonra tekrar deneyin.',
+        },
+        { status: 429 }
+      );
+    }
+
+    const synthesisTask = (async (): Promise<SynthesizedAudioResult> => {
+      let finalAudioBytes: Uint8Array;
+      let finalDurationSec: number;
+      let finalFromCache: boolean;
+      let finalWordTimings: Array<{ word: string; startSec: number; endSec: number }>;
+
+      if (isGeminiVoice) {
+        const apiKeys = getGeminiTtsApiKeys();
+        if (apiKeys.length === 0) {
+          throw new Error(
+            'Sunucuda GEMINI_API_KEY_VIDEOSES1 veya GEMINI_API_KEY tanımlı değil. Lütfen .env.local ayarlarını kontrol edin.'
+          );
+        }
+        const geminiVoiceName = voice.slice('gemini:'.length);
+        const engine = createGeminiEngine({
+          apiKeys,
+          model: GEMINI_TTS_MODEL,
+          voice: geminiVoiceName,
+        });
+
+        if (segments.length > 0) {
+          const segTexts = segments.map((s) => s.text.trim());
+          const combinedPcm = await synthesizeGeminiPcm(segTexts.join('\n\n\n'), {
+            apiKeys,
+            model: GEMINI_TTS_MODEL,
+            voice: geminiVoiceName,
+          });
+          const segPcms = splitPcmIntoUnits(combinedPcm, segTexts);
+          const merged = await mergeSegmentsWithPauses(segPcms, segments);
+
+          finalAudioBytes = merged.bytes;
+          finalDurationSec = merged.durationSec;
+          finalFromCache = false;
+          finalWordTimings = [];
+        } else {
+          const out = await engine.synthesize(text);
+          finalAudioBytes = out.mp3;
+          finalDurationSec = Number((mp3DurationSeconds(out.mp3) || out.duration).toFixed(2));
+          finalFromCache = false;
+          finalWordTimings = [];
+        }
+      } else if (
+        !process.env.AZURE_SPEECH_KEY?.trim() ||
+        !process.env.AZURE_SPEECH_REGION?.trim()
+      ) {
+        throw new Error(
+          'Sunucuda AZURE_SPEECH_KEY veya AZURE_SPEECH_REGION tanımlı değil. Lütfen .env.local ayarlarını kontrol edin.'
+        );
+      } else if (segments.length > 0) {
+        const parts: Uint8Array[] = [];
+        const mergedTimings: Array<{ word: string; startSec: number; endSec: number }> = [];
+        let cursorSec = 0;
+        let allCached = true;
+
+        for (let i = 0; i < segments.length; i++) {
+          const seg = segments[i];
+          const segResult = await synthesizeWithAzureTts({
+            sceneId: `${sceneId}__seg${i}`,
+            text: seg.text.trim(),
+            voice: voice as AzureTurkishVoiceId,
+            rate,
+            pitch: '0%',
+            style,
+            format: 'mp3',
+            leadingSilenceMs: isHd ? 0 : 120,
+            tailingSilenceMs: isHd ? 0 : 150,
+            autoPedagogicalPauses: !isHd,
+          });
+          if (!segResult.fromCache) allCached = false;
+
+          const segBytes = new Uint8Array(segResult.audioBuffer);
+          const segDur = mp3DurationSeconds(segBytes) || segResult.durationSec;
+
+          for (const w of segResult.wordTimings) {
+            mergedTimings.push({
+              word: w.word,
+              startSec: Number((cursorSec + w.startSec).toFixed(3)),
+              endSec: Number((cursorSec + w.endSec).toFixed(3)),
+            });
+          }
+
+          parts.push(segBytes);
+          cursorSec += segDur;
+
+          const pauseSec = Number(seg.pauseAfterSec || 0);
+          if (pauseSec > 0) {
+            const silence = buildSilentMp3Pause(pauseSec);
+            if (silence.bytes.length > 0) {
+              parts.push(silence.bytes);
+              cursorSec += silence.actualSec;
+            }
+          }
+        }
+
+        const totalLen = parts.reduce((acc, p) => acc + p.length, 0);
+        const mergedBuffer = new Uint8Array(totalLen);
+        let offset = 0;
+        for (const p of parts) {
+          mergedBuffer.set(p, offset);
+          offset += p.length;
+        }
+
+        finalAudioBytes = mergedBuffer;
+        finalDurationSec = Number((mp3DurationSeconds(mergedBuffer) || cursorSec).toFixed(2));
+        finalFromCache = allCached;
+        finalWordTimings = mergedTimings;
+      } else {
+        const result = await synthesizeWithAzureTts({
+          sceneId,
+          text,
+          voice: voice as AzureTurkishVoiceId,
+          rate,
+          pitch: '0%',
+          style,
+          format: 'mp3',
+          leadingSilenceMs: isHd ? 0 : 200,
+          tailingSilenceMs: isHd ? 0 : 300,
+          autoPedagogicalPauses: !isHd,
+        });
+
+        finalAudioBytes = new Uint8Array(result.audioBuffer);
+        finalDurationSec = result.durationSec;
+        finalFromCache = result.fromCache;
+        finalWordTimings = result.wordTimings.map((w) => ({
+          word: w.word,
+          startSec: w.startSec,
+          endSec: w.endSec,
+        }));
+      }
+
+      if (r2Enabled) {
+        try {
+          const versionedMp3Key = buildAudioContentKey(r2Hash, finalAudioBytes);
+          const metaPayload: R2TtsMetadata = {
+            durationSec: finalDurationSec,
+            voice,
+            rate,
+            audioKey: versionedMp3Key,
+            wordTimings: finalWordTimings,
+            createdAt: new Date().toISOString(),
+          };
+          await Promise.all([
+            uploadToR2(versionedMp3Key, finalAudioBytes, 'audio/mpeg'),
+            uploadToR2(
+              r2MetaKey,
+              JSON.stringify(metaPayload),
+              'application/json',
+              R2_META_CACHE_CONTROL
+            ),
+          ]);
+          return {
+            audioBytes: finalAudioBytes,
+            durationSec: finalDurationSec,
+            fromCache: finalFromCache,
+            wordTimings: finalWordTimings,
+            audioUrl: getR2PublicUrl(versionedMp3Key),
+            storage: 'r2',
+          };
+        } catch (r2UploadErr) {
+          console.warn('[video-preview/tts] R2 yükleme hatası, base64 fallback dönülüyor:', r2UploadErr);
+        }
+      }
+
+      return {
+        audioBytes: finalAudioBytes,
+        durationSec: finalDurationSec,
+        fromCache: finalFromCache,
+        wordTimings: finalWordTimings,
+      };
+    })();
+
+    inFlightSynthesis.set(r2Hash, synthesisTask);
+    let synthResult: SynthesizedAudioResult;
+    try {
+      synthResult = await synthesisTask;
+    } finally {
+      inFlightSynthesis.delete(r2Hash);
+    }
+
+    if (synthResult.audioUrl) {
+      return NextResponse.json({
+        ok: true,
+        sceneId,
+        voice,
+        mimeType: 'audio/mpeg',
+        audioUrl: synthResult.audioUrl,
+        durationSec: synthResult.durationSec,
+        fromCache: synthResult.fromCache,
+        storage: synthResult.storage ?? 'r2',
+        wordCount: synthResult.wordTimings.length,
+        wordTimings: synthResult.wordTimings,
+      });
+    }
+
+    const audioBase64 = Buffer.from(synthResult.audioBytes).toString('base64');
 
     return NextResponse.json({
       ok: true,
@@ -736,10 +885,10 @@ export async function POST(request: NextRequest) {
       voice,
       mimeType: 'audio/mpeg',
       audioBase64,
-      durationSec: finalDurationSec,
-      fromCache: finalFromCache,
-      wordCount: finalWordTimings.length,
-      wordTimings: finalWordTimings,
+      durationSec: synthResult.durationSec,
+      fromCache: synthResult.fromCache,
+      wordCount: synthResult.wordTimings.length,
+      wordTimings: synthResult.wordTimings,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Azure TTS seslendirme sırasında bir hata oluştu.';

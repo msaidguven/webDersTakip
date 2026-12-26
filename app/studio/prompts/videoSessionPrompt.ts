@@ -30,7 +30,9 @@ Sahneler statik slayt veya kutu/kart dizisi olmamalıdır. Harici bir animasyon 
   - *Bilişim / Dil Bilgisi:* Canlı arayüz simülasyonu (imleç hareketi → tıklama → sonuç), cümle/yapı dönüşümü.
 - **8 Sahne Arketipini Çeşitlendir (arka arkaya aynı arketip olmasın):** \`interface-simulation\`, \`before-after\`, \`process-flow\`, \`data-visualization\`, \`macro-focus\`, \`knowledge-challenge\`, \`spatial-transformation\`, \`timeline-map\`.
 - **Yasaklar:** Çizgi film karakteri/maskot, PowerPoint kutu düzeni, çocuksu zıplama/konfeti efektleri ve belge yerine siyah yatay çubuklar kullanma.
-- **Ses–Görsel Eşleşmesi (\`cueBeats\`):** Her sahnede \`narrationScript\` içinde birebir geçen 3–5 anahtar ifadeyi (\`phrase\`) ve o anda ekranda gerçekleşecek görsel olayı (\`visualAction\`) eşleştir.
+- **Ses–Görsel Eşleşmesi (\`cueBeats\`) ve Sıralı Gösterim (Madde Madde):** Her sahnede \`narrationScript\` içinde birebir geçen 3–5 anahtar ifadeyi (\`phrase\`) ve o anda ekranda gerçekleşecek görsel olayı (\`visualAction\`) eşleştir. Sahnede birden fazla ikincil kart, adım veya madde listesi olacaksa hepsini tek cümleye sıkıştırma ve ekranda hepsini birden gösterme; **her kart/madde için \`narrationSegments\` içinde ayrı bir cümle ve ayrı bir \`cueBeats\` ifadesi yaz** ki ses hangi maddeyi okuyorsa ekranda yalnızca o madde sırayla açılsın.
+- **İlk Kare (\`t = 0\`) ve Sıralı Gösterim:** İlk kart ve ana görsel odak sahne açıldığında (\`t = 0\`) her zaman tam net (\`opacity: 1\`) görünür, asla soluk bekletilmez. İkincil bilgi kartları ve madde listeleri sırası geldikçe açılır; yalnızca \`before-after\` / karşılaştırma sahnelerinde (ortada dönüşüm oku varken sağ tarafın boş kalmaması için) sıradaki hedef görsel kendi sırası gelene kadar soluk önizleme (\`opacity-30\`) olarak durup cue'sunda tam net (\`opacity-100\`) hâle gelebilir.
+- **Açıklanmayan Görsel / Madde Yasağı (Mayer İlkeleri):** Videodaki tüm sahnelerde ekrana konan **her resim, tarihî eser fotoğrafı, harita noktası, şema ve her madde** seslendirmede mutlaka tek tek açıklanır; ekranda sesin değinmediği hiçbir öğe bırakılmaz. Ekranda kısa/özlü ifadeler (3–7 kelime) tutulurken, seslendirmede birebir slayt okuma yapılmaz; her öğe doğal öğretmen diliyle detaylı biçimde açıklanır.
 
 ## 3. WİKİMEDİA / TELİFSİZ GERÇEK FOTOĞRAF LİSTESİ (ÖNEMLİ)
 
@@ -41,7 +43,7 @@ Konuda geçen tarihî eser, mimari yapı, yazıt, el yazması, şahsiyet, harita
 
 ## 4. ÇIKTI FORMATI (KODLAMA AJANINA VERİLECEK NİHAİ PROMPT)
 
-Yalnızca doğrudan kodlama ajanına kopyalanabilecek nihai üretim promptunu üret (ön açıklama veya sohbet ekleme). Promptta şunlar eksiksiz yer alsın:
+Tüm çıktıyı **tek bir kod bloğu (\`\`\`\`markdown ... \`\`\`\`) içinde** ver (kod bloğunun dışına ön açıklama, selamlama veya sohbet ekleme; böylece kopyala ikonuyla tek tıkla alınıp doğrudan kaydedilebilsin; içeride \`\`\` kullanacaksan dış bloğu 4 backtick \`\`\`\` ile açıp kapat ki blok bölünmesin). Kod bloğunun içindeki nihai üretim promptunda şunlar eksiksiz yer alsın:
 
 1. **Kısa Teknik Yönlendirme:** Kodlama ajanının projedeki \`AGENTS.md\`, \`docs/VIDEO_SYSTEM_RULES.md\` ve \`docs/VIDEO_QUALITY_CHECKLIST.md\` kurallarına (açık tema, kontrast, ilk kare doluluğu, harita için \`EurasiaAtlasMap\`, ortak \`VideoStageFrame\`, ses senkronu için \`timeline.ts\`, doğrulama için \`npm run validate:video\`, \`npm run verify:video -- <konu-slug>\`, \`npx tsc --noEmit\`, \`npm run lint\`) uyması; TTS/MP4 üretmeden yalnızca \`/video-onizleme/<konu-slug>\` canlı önizlemesini 0 hata ile teslim etmesi.
 2. **İndirilecek Telifsiz Gerçek Görseller Listesi** (Wikimedia Commons üzerinden \`public/video-assets/<konu-slug>/\` altına).
@@ -223,5 +225,5 @@ ${formatTopicDataMarkdown(data)}
 
 ---
 
-**UYGULAMA NOTU:** Tüm teknik kurallar, tasarım standartları ve doğrulama adımları projedeki \`AGENTS.md\` ve \`docs/VIDEO_SYSTEM_RULES.md\` dosyalarından okunur; çıktı yalnızca sahne planı, animasyon senaryosu ve Wikimedia görsel listesi odaklı olmalıdır.`;
+**UYGULAMA NOTU:** Tüm teknik kurallar, tasarım standartları ve doğrulama adımları projedeki \`AGENTS.md\` ve \`docs/VIDEO_SYSTEM_RULES.md\` dosyalarından okunur; çıktı yalnızca sahne planı, animasyon senaryosu ve Wikimedia görsel listesi odaklı olmalı ve **tamamı tek bir kod bloğu (\`\`\`\`markdown ... \`\`\`\`) içinde** verilmelidir.`;
 }

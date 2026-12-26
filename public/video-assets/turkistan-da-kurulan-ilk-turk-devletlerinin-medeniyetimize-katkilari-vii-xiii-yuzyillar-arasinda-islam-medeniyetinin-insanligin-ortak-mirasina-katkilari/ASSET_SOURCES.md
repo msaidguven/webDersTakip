@@ -21,3 +21,5 @@ Bu klasördeki tüm görseller **Wikimedia Commons** üzerinden doğrulanmış a
 | `samerra-ulu-camii.jpg` | https://commons.wikimedia.org/wiki/File:Samarra_Great_Mosque_Minaret.jpg | CC BY-SA | Abbâsî dönemi Samerra Ulu Camii ve sarmal minaresi | Sahne 31, 34 |
 | `husnu-hat.jpg` | https://commons.wikimedia.org/wiki/File:Islamic_calligraphy_specimen.jpg | Public domain | Klasik hüsn-ü hat levha örneği | Sahne 32 |
 | `tezhip.jpg` | https://commons.wikimedia.org/wiki/File:Illuminated_Islamic_manuscript.jpg | Public domain | Altın bezemeli klasik tezhip sanatı örneği | Sahne 32 |
+| `temren-ok-ucu.jpg` | https://commons.wikimedia.org/wiki/File:Iron_arrowheads_and_spearheads_from_Thermopyles.jpg | CC BY 2.0 | Antik demir ok uçları (temren) ve mızrak uçları müze koleksiyonu | Sahne 17 |
+| `bozkir-kilic-museum.jpg` | https://commons.wikimedia.org/wiki/File:Sabres,_sword_-_Nomads,_late_1mill_AD_-_Museum_of_Archeology_and_Ethnography,_Ufa.jpg | CC0 | Bozkır göçebe kılıç ve kılıç aksamları müze koleksiyonu (Ufa) | Sahne 17 (ek kaynak) |

@@ -475,30 +475,6 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
     },
   },
   {
-    slug: 'turkistan-da-kurulan-ilk-turk-devletlerinin-medeniyetimize-katkilari-vii-xiii-yuzyillar-arasinda-islam-medeniyetinin-ortak-mirasi',
-    topicRoute:
-      '/6-sinif/sosyal-bilgiler/ortak-mirasimiz/turkistan-da-kurulan-ilk-turk-devletlerinin-medeniyetimize-katkilari-vii-xiii-yuzyillar-arasinda-islam-medeniyetinin-insanligin-ortak-mirasina-katkilari',
-    title: "Türkistan'dan İslam Medeniyetine: İnsanlığın Ortak Mirası",
-    durationSec: 547,
-    sceneCount: 23,
-    load: async () => {
-      const [
-        { turkistanOrtakMirasProject },
-        { TURKISTAN_ORTAK_MIRAS_SCENE_COMPONENTS },
-      ] = await Promise.all([
-        import('./data/turkistanOrtakMirasProject'),
-        import('./scenes/turkistan-ortak-miras'),
-      ]);
-      return {
-        project: turkistanOrtakMirasProject,
-        sceneComponents: TURKISTAN_ORTAK_MIRAS_SCENE_COMPONENTS,
-        hideStageCounter: true,
-        hideSyncBadge: true,
-        defaultShowSubtitles: true,
-      };
-    },
-  },
-  {
     slug: 'turkistan-ve-islam-medeniyeti-ortak-miras',
     topicRoute:
       '/6-sinif/sosyal-bilgiler/ortak-mirasimiz/turkistan-da-kurulan-ilk-turk-devletlerinin-medeniyetimize-katkilari-vii-xiii-yuzyillar-arasinda-islam-medeniyetinin-insanligin-ortak-mirasina-katkilari',
@@ -526,6 +502,30 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
     },
   },
   {
+    slug: 'turkistan-da-kurulan-ilk-turk-devletlerinin-medeniyetimize-katkilari-vii-xiii-yuzyillar-arasinda-islam-medeniyetinin-ortak-mirasi',
+    topicRoute:
+      '/6-sinif/sosyal-bilgiler/ortak-mirasimiz/turkistan-da-kurulan-ilk-turk-devletlerinin-medeniyetimize-katkilari-vii-xiii-yuzyillar-arasinda-islam-medeniyetinin-insanligin-ortak-mirasina-katkilari',
+    title: "Türkistan'dan İslam Medeniyetine: İnsanlığın Ortak Mirası",
+    durationSec: 547,
+    sceneCount: 23,
+    load: async () => {
+      const [
+        { turkistanOrtakMirasProject },
+        { TURKISTAN_ORTAK_MIRAS_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/turkistanOrtakMirasProject'),
+        import('./scenes/turkistan-ortak-miras'),
+      ]);
+      return {
+        project: turkistanOrtakMirasProject,
+        sceneComponents: TURKISTAN_ORTAK_MIRAS_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+      };
+    },
+  },
+  {
     slug: 'bilgisayar-aglari-ve-ag-bilesenleri',
     topicRoute:
       '/5-sinif/bilisim-teknolojileri-ve-yazilim/bilgisayar-aglari-ve-iletisim/bilgisayar-aglari-ve-ag-bilesenleri',
@@ -543,6 +543,83 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
       return {
         project: bilgisayarAglariVeAgBilesenleriProject,
         sceneComponents: BILGISAYAR_AGLARI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'islamiyetin-kabuluyle-turklerin-sosyal-ve-kulturel-hayatlarinda-meydana-gelen-degisimler',
+    topicRoute:
+      '/6-sinif/sosyal-bilgiler/ortak-mirasimiz/islamiyet-in-kabuluyle-turklerin-sosyal-ve-kulturel-hayatlarinda-meydana-gelen-degisimler-xi-xiii-yuzyillar-arasinda-meydana-gelen-askeri-mucadelelerin-anadolu-nun-turklesmesi-ve-islamlasmasina-katkilari',
+    title: "İslamiyet'in Kabulü, Anadolu'nun Türkleşmesi ve İslamlaşması",
+    durationSec: 790,
+    sceneCount: 35,
+    load: async () => {
+      const [
+        { islamiyetinKabuluyleDegisimlerProject },
+        { ISLAMIYETIN_KABULUYLE_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/islamiyetinKabuluyleDegisimlerProject'),
+        import(
+          './scenes/islamiyetin-kabuluyle-turklerin-sosyal-ve-kulturel-hayatlarinda-meydana-gelen-degisimler'
+        ),
+      ]);
+      return {
+        project: islamiyetinKabuluyleDegisimlerProject,
+        sceneComponents: ISLAMIYETIN_KABULUYLE_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'fiziksel-ve-kimyasal-degisimler',
+    topicRoute:
+      '/8-sinif/fen-bilimleri/madde-ve-endustri/fiziksel-ve-kimyasal-degisimler',
+    title: 'Fiziksel ve Kimyasal Değişimler',
+    durationSec: 487,
+    sceneCount: 22,
+    load: async () => {
+      const [
+        { fizikselVeKimyasalDegisimlerProject },
+        { FIZIKSEL_VE_KIMYASAL_DEGISIMLER_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/fizikselVeKimyasalDegisimlerProject'),
+        import('./scenes/fiziksel-ve-kimyasal-degisimler'),
+      ]);
+      return {
+        project: fizikselVeKimyasalDegisimlerProject,
+        sceneComponents: FIZIKSEL_VE_KIMYASAL_DEGISIMLER_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'dogu-ve-guney-cepheleri',
+    topicRoute:
+      '/8-sinif/t-c-inkilap-tarihi-ve-ataturkculuk/milli-bir-destan-ya-istiklal-ya-olum/dogu-ve-guney-cepheleri',
+    title: 'Doğu ve Güney Cepheleri',
+    durationSec: 540,
+    sceneCount: 24,
+    load: async () => {
+      const [
+        { doguVeGuneyCepheleriProject },
+        { DOGU_VE_GUNEY_CEPHELERI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/doguVeGuneyCepheleriProject'),
+        import('./scenes/dogu-ve-guney-cepheleri'),
+      ]);
+      return {
+        project: doguVeGuneyCepheleriProject,
+        sceneComponents: DOGU_VE_GUNEY_CEPHELERI_SCENE_COMPONENTS,
         hideStageCounter: true,
         hideSyncBadge: true,
         defaultShowSubtitles: true,

@@ -164,7 +164,7 @@ export function TomScene12EmevilerEndulus(props: PreviewSceneProps) {
       rightTag="SB.6.3.2"
       caption={mevaliT > 0.25 ? 'Endülüs’te bilim ve mimari gelişirken mevali politikası eşitsizliklere yol açtı' : undefined}
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 min-h-0 overflow-hidden">
         {/* Left: Abdülmelik Standardization + Mevali Comparison */}
         <div className="col-span-5 flex flex-col gap-4">
           <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-5 flex-1 flex flex-col justify-between">
@@ -210,7 +210,7 @@ export function TomScene12EmevilerEndulus(props: PreviewSceneProps) {
           </div>
 
           {/* Schematic West-to-East Knowledge & Geographic Vector + Real Kurtuba Photo */}
-          <div className="grid grid-cols-12 gap-3 my-2 flex-1 items-stretch">
+          <div className="grid grid-cols-12 gap-3 my-2 flex-1 items-stretch min-h-0 overflow-hidden">
             <svg viewBox="0 0 420 260" className="col-span-7 w-full h-full rounded-xl">
               <rect x="0" y="0" width="420" height="260" rx="14" fill="#E4EFF7" />
               {/* Schematic Iberian Peninsula & Eastern Med Regions */}
@@ -453,7 +453,7 @@ export function TomScene14IbniSina(props: PreviewSceneProps) {
       rightTag="SB.6.3.2"
       caption={euroT > 0.25 ? 'el-Kânûn fi’t-Tıbb farklı dillere çevrilerek Avrupa’da tıp eğitimini etkiledi' : undefined}
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 min-h-0 overflow-hidden">
         {/* Left: Book Macro Focus + Real Manuscript */}
         <div className="col-span-6 rounded-2xl bg-white border border-amber-300 shadow-md p-5 flex flex-col justify-between min-h-0 overflow-hidden">
           <div className="flex items-center justify-between shrink-0">
@@ -476,7 +476,7 @@ export function TomScene14IbniSina(props: PreviewSceneProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-12 gap-3 flex-1 min-h-0 items-stretch">
+            <div className="grid grid-cols-12 gap-3 flex-1 min-h-0 items-stretch overflow-hidden">
               <div className="col-span-5 h-[205px] shrink-0 rounded-lg overflow-hidden border border-amber-200 bg-[#FAF6EE] flex items-center justify-center">
                 <img
                   src="/video-assets/turkistan-ortak-miras/ibni-sina-kanun.jpg"
@@ -574,7 +574,7 @@ export function TomScene15aKitapSanatlari(props: PreviewSceneProps) {
       rightTag="SB.6.3.2"
       caption={tezhipT > 0.25 ? 'Güzel yazı ve altın süsleme kitap sanatlarında birlikte gelişti' : undefined}
     >
-      <div className="absolute left-[72px] right-[72px] top-[128px] bottom-[144px] grid grid-cols-2 gap-6">
+      <div className="absolute left-[72px] right-[72px] top-[128px] bottom-[144px] grid grid-cols-2 gap-6 min-h-0 overflow-hidden">
         <div
           className="rounded-2xl bg-white border shadow-md p-5 flex flex-col justify-between gap-3 min-h-0 overflow-hidden"
           style={{ borderColor: hatT > 0.2 ? TOM_COLORS.teal : '#CBD5E1' }}
@@ -653,7 +653,7 @@ export function TomScene15bSamerraMimari(props: PreviewSceneProps) {
       rightTag="SB.6.3.2"
       caption={spiralT > 0.25 ? 'Yükselen sarmal minare formu İslam mimarisinin özgün örneklerindendir' : undefined}
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6 min-h-0 overflow-hidden">
         <div className="col-span-7 rounded-2xl bg-white border border-teal-200 shadow-md p-3 flex flex-col min-h-0 overflow-hidden">
           <div className="flex-1 min-h-0 rounded-xl overflow-hidden bg-[#FAF6EE] flex items-center justify-center">
             <img

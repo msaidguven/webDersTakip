@@ -65,7 +65,7 @@ export function NetScene09LocalNetwork(props: PreviewSceneProps) {
       tag="DİKKAT: Yerel Ağ"
       caption="Bilgisayarlar internet olmadan da kendi aralarında yerel ağ kurabilir."
     >
-      <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-12 grid-rows-[minmax(0,1fr)] gap-6 items-stretch min-h-0 overflow-hidden">
         {/* Left: Question & Answer */}
         <div className="col-span-5 rounded-2xl bg-white border-2 border-amber-200 p-6 flex flex-col justify-between shadow-sm">
           <div>
@@ -181,7 +181,7 @@ export function NetScene10EthernetCard(props: PreviewSceneProps) {
       title="Bilgisayarın Ağa Açılan Kapısı"
       tag="Ethernet Kartı = Ağ Bağlantısı"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch min-h-0 overflow-hidden">
         {/* Real PCI Ethernet Card photo with macro zoom to RJ45 port */}
         <div className="col-span-7 rounded-2xl bg-white border border-slate-200 shadow-sm p-4 relative overflow-hidden flex items-center justify-center">
           <img
@@ -263,7 +263,7 @@ export function NetScene11Server(props: PreviewSceneProps) {
       title="Ağın Hizmet Sağlayıcısı"
       tag="Sunucu = Hizmet Sağlayan Bilgisayar"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch min-h-0 overflow-hidden">
         <PhotoCard
           src={`${ASSET_BASE}/server-rack.jpg`}
           alt="Gerçek sunucu rafı"
@@ -510,7 +510,7 @@ export function NetScene14Modem(props: PreviewSceneProps) {
       title="Modem Ne İşe Yarar?"
       tag="Modem = Sinyal Dönüştürücü"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch min-h-0 overflow-hidden">
         <PhotoCard
           src={`${ASSET_BASE}/modem-router.jpg`}
           alt="Gerçek ADSL modem cihazı"
@@ -592,10 +592,10 @@ export function NetScene15WiredWireless(props: PreviewSceneProps) {
       title="Veriler Nasıl Taşınır?"
       tag="Kablolu: Kablo / Kablosuz: Radyo Dalgaları"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-2 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[112px] grid grid-cols-2 gap-6 items-stretch min-h-0 overflow-hidden">
         {/* Wired */}
         <div
-          className="rounded-2xl bg-white border-2 p-5 flex flex-col gap-4 shadow-sm"
+          className="rounded-2xl bg-white border-2 p-5 flex flex-col gap-3.5 shadow-sm min-h-0 overflow-hidden"
           style={{ borderColor: stage <= 1 ? '#0284C7' : '#CBD5E1' }}
         >
           <div className="flex items-center justify-between">
@@ -616,7 +616,7 @@ export function NetScene15WiredWireless(props: PreviewSceneProps) {
 
         {/* Wireless */}
         <div
-          className="rounded-2xl bg-white border-2 p-5 flex flex-col gap-4 shadow-sm"
+          className="rounded-2xl bg-white border-2 p-5 flex flex-col gap-3.5 shadow-sm min-h-0 overflow-hidden"
           style={{
             borderColor: stage >= 2 ? '#059669' : '#CBD5E1',
             opacity: r2(wirelessT),
@@ -671,7 +671,7 @@ export function NetScene16NetworkSoftware(props: PreviewSceneProps) {
       tag="Donanım + Yazılım = Çalışan Ağ"
     >
       <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] flex flex-col gap-5">
-        <div className="flex-1 grid grid-cols-3 gap-6 items-stretch">
+        <div className="flex-1 grid grid-cols-3 gap-6 items-stretch min-h-0 overflow-hidden">
           {/* Hardware */}
           <div className="rounded-2xl bg-white border-2 border-sky-200 p-6 flex flex-col justify-between shadow-sm">
             <div className="flex items-center gap-3 text-sky-800 font-extrabold text-[22px]">

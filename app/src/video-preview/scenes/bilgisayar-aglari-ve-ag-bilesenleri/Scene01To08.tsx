@@ -73,7 +73,7 @@ export function NetScene01Opening(props: PreviewSceneProps) {
     >
       <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] flex flex-col gap-5">
         {/* Top split comparison stage (fully visible at t=0!) */}
-        <div className="flex-1 min-h-0 grid grid-cols-12 gap-6 items-stretch">
+        <div className="flex-1 min-h-0 grid grid-cols-12 gap-6 items-stretch overflow-hidden">
           {/* Left: Sender device + message bubble */}
           <div className="col-span-4 rounded-2xl bg-white border-2 border-sky-200 shadow-sm p-6 flex flex-col justify-between">
             <div className="flex items-center justify-between">
@@ -223,7 +223,7 @@ export function NetScene02Smoke(props: PreviewSceneProps) {
       tag="Dumanla Haberleşme"
       caption="Hava koşulları (yağmur, rüzgâr, sis) dumanla haberleşmeyi zorlaştırıyordu."
     >
-      <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-12 gap-6">
+      <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-12 gap-6 min-h-0 overflow-hidden">
         {/* Left: Real historical smoke signal tower photo + animated smoke & wind */}
         <div className="col-span-8 rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-sm relative min-h-0 flex items-center justify-center p-2">
           <div
@@ -423,7 +423,7 @@ export function NetScene04TelephoneToDigital(props: PreviewSceneProps) {
       title="Sesten Dijital Veriye"
       tag="İletişimin Dijital Dönüşümü"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch min-h-0 overflow-hidden">
         {/* Left: Rotary Telephone Photo */}
         <PhotoCard
           src={`${ASSET_BASE}/old-telephone.jpg`}
@@ -801,7 +801,7 @@ export function NetScene07PrinterSharing(props: PreviewSceneProps) {
       tag="Ortak Donanım Kullanımı"
       caption="Ağ üzerinden ortak yazıcı kullanımı maliyet ve yer tasarrufu sağlar."
     >
-      <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch min-h-0 overflow-hidden">
         {/* Left: Before (separate printers) -> fades/crosses out */}
         <div
           className="col-span-5 rounded-2xl bg-white border-2 p-6 flex flex-col justify-between shadow-sm"
@@ -905,7 +905,7 @@ export function NetScene08Communication(props: PreviewSceneProps) {
       title="Ağlar Birlikte Çalışmayı Kolaylaştırır"
       tag="Veri + Donanım + İletişim"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch min-h-0 overflow-hidden">
         {/* Left: Instant Messaging */}
         <div className="col-span-6 rounded-2xl bg-white border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
           <div className="flex items-center justify-between">

@@ -363,7 +363,7 @@ export function OrucScene03IftarFitreSadaka(props: PreviewSceneProps) {
           />
         </svg>
 
-        <div className="grid grid-cols-3 gap-[72px] h-[335px]">
+        <div className="grid grid-cols-3 gap-[72px] h-[335px] min-h-0 overflow-hidden">
           {/* Node 1: İftar Daveti */}
           <div className="rounded-2xl bg-white border-2 border-teal-700 shadow-lg overflow-hidden flex flex-col min-h-0">
             <div className="h-[225px] w-full shrink-0 overflow-hidden">
@@ -601,7 +601,7 @@ export function OrucScene05DusunDayanisma(props: PreviewSceneProps) {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-6 h-[370px]">
+          <div className="grid grid-cols-2 grid-rows-[minmax(0,1fr)] gap-6 h-[370px] min-h-0 overflow-hidden">
             <div
               className="rounded-2xl bg-white border-2 border-teal-700 shadow-lg overflow-hidden flex flex-col min-h-0"
               style={{

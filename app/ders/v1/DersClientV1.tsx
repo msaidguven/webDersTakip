@@ -928,7 +928,12 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
         </div>
 
         {isAdmin && (
-          <VideoPromptCopyButton data={{ ...initialData, topicTitle: topic.title }} week={week} topicId={topic.id} />
+          <VideoPromptCopyButton
+            data={{ ...initialData, topicTitle: topic.title }}
+            week={week}
+            topicId={topic.id}
+            hasVideo={Boolean(topicVideoPreview || studioVideos.length > 0)}
+          />
         )}
 
         {/* HERO */}

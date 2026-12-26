@@ -71,12 +71,13 @@ Görevin, aşağıda verilen **tek bir alt konu başlığı** için Ders Takip'i
    - Anlamlı anlarda \`app/src/video-preview/sfx.ts\` içindeki \`playShortEventSfx\` ile **impact** (DUR!/kaos), yükselen \`pitchMul\` ile **pop** (her basamakta/kavramda), her saniye **tick** (\`3-2-1\` sayacı) ve **victory** (doğru cevap) seslerini çal (sadece \`isPlaying\` iken).
    - Hareketlerde **yaylanma (spring pop)**, darbe anında kısa ekran sarsıntısı, basamaklar arası **parabolik zıplama yayı** ve doğru cevapta **hareketli konfeti** kullan; maskotta göz kırpma ve konuşurken hafif ağız hareketi olsun.
    - Seslendirme metni kısa, ritmik, nefesli cümlelerden oluşsun; ansiklopedi dili kullanma.
-7. **Ses–Animasyon Senkronu:**
-   - Tüm aşama/vurgu geçişlerini \`app/src/video-preview/timeline.ts\` içindeki \`cueStage\`, \`hasReachedCue\` ve \`cueProgress\` yardımcılarıyla \`narrationScript\` içindeki **gerçek sözcüklere** bağla. Sabit \`progress < 0.30\` kesimleri veya render içinde ref okuma/yazma (\`react-hooks/refs\`) kullanma; \`Math.sin/cos/tan\` sonuçlarını \`.toFixed(2)\` ile yuvarla.
+7. **Ses–Animasyon Senkronu ve Sıralı Gösterim:**
+   - Tüm aşama/madde/vurgu geçişlerini \`app/src/video-preview/timeline.ts\` içindeki \`cueStage\`, \`hasReachedCue\` ve \`cueProgress\` yardımcılarıyla \`narrationScript\` içindeki **gerçek sözcüklere** bağla. Birden fazla adım veya madde varsa her biri seslendirmede ayrı bir kısa cümlede okunsun ve ekranda yalnızca okunduğu anda tek tek görünsün. Sabit \`progress < 0.30\` kesimleri veya render içinde ref okuma/yazma (\`react-hooks/refs\`) kullanma; \`Math.sin/cos/tan\` sonuçlarını \`.toFixed(2)\` ile yuvarla.
    - Teslim öncesi \`npm run validate:video\`, \`eslint\` ve \`npx tsc --noEmit\` çalıştır.
 8. **Seslendirme Dili (Doğal ve Enerjik):**
    - Robotik veya ansiklopedik yazma; 5–9. sınıf öğrencisine hitap eden samimi, net, akıcı ve enerjik bir öğretmen tonu kullan.
    - Ekrandaki kısa metni birebir okuma; seslendirme açıklar ve örneklendirir.
+   - Ekrana konan her görsel, adım ve madde mutlaka seslendirmede tek tek açıklanır; sesin değinmediği hiçbir öğe ekranda bırakılmaz.
    - Ses dosyasını sen üretme; sadece \`narrationScript\` yaz (sesi kullanıcı önizleme sayfasında seçer).
 
 ## 2. ÇIKTI VE TESLİM

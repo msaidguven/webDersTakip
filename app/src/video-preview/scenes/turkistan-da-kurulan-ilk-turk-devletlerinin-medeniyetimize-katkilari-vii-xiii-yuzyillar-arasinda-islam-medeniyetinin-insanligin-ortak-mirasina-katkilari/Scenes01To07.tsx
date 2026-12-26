@@ -5,7 +5,7 @@ import { BookOpen, Crown, Landmark, ScrollText, Shield, Sparkles, Sprout } from 
 import { EurasiaAtlasMap, geoToStage1280, VideoStageFrame } from '../../kit';
 import { cueProgress, easeInOutCubic, easeOutBack, easeOutCubic, hasReachedCue, lerp } from '../../timeline';
 import type { PreviewSceneProps } from '../../types';
-import { ASSET_BASE, GeoArcRoute, GeoMarker, HIST_COLORS, MuseumPhotoCard, r2, useSceneSfx } from './shared';
+import { ASSET_BASE, CueReveal, GeoArcRoute, GeoMarker, HIST_COLORS, MuseumPhotoCard, r2, useSceneSfx } from './shared';
 
 /** SAHNE 01 — Medeniyetin İzinde (spatial-transformation) */
 export function S01CivilizationOpening(props: PreviewSceneProps) {
@@ -42,7 +42,7 @@ export function S01CivilizationOpening(props: PreviewSceneProps) {
       rightTag="Ortak Miras"
       caption="Yüzyıllar içinde oluşan bilgi, yönetim ve sanat birikimi ortak mirasımızdır."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
         <div className="col-span-8 rounded-2xl overflow-hidden border border-slate-300 shadow-lg bg-white relative">
           <EurasiaAtlasMap cameraScale={camScale} cameraOriginX={camOx} cameraOriginY={camOy}>
             <GeoArcRoute
@@ -58,39 +58,36 @@ export function S01CivilizationOpening(props: PreviewSceneProps) {
           </EurasiaAtlasMap>
         </div>
 
-        <div className="col-span-4 flex flex-col justify-between gap-3 min-h-0">
-          <div
-            className="p-4 rounded-xl bg-white border-2 shadow-sm transition-all duration-300"
-            style={{ borderColor: govReached ? HIST_COLORS.teal : '#E2E8F0' }}
-          >
-            <div className="flex items-center gap-2.5">
-              <Crown className="w-5 h-5 text-teal-700 shrink-0" />
-              <span className="text-[17px] font-extrabold text-slate-900">Yönetim Kuralları</span>
+        <div className="col-span-4 flex flex-col justify-center gap-4 min-h-0">
+          <CueReveal show={govReached}>
+            <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.teal }}>
+              <div className="flex items-center gap-2.5">
+                <Crown className="w-5 h-5 text-teal-700 shrink-0" />
+                <span className="text-[17px] font-extrabold text-slate-900">Yönetim Kuralları</span>
+              </div>
+              <p className="text-[14px] font-semibold text-slate-600 mt-1">Kurultay, töre ve adalet anlayışı</p>
             </div>
-            <p className="text-[14px] font-semibold text-slate-600 mt-1">Kurultay, töre ve adalet anlayışı</p>
-          </div>
+          </CueReveal>
 
-          <div
-            className="p-4 rounded-xl bg-white border-2 shadow-sm transition-all duration-300"
-            style={{ borderColor: artP > 0.15 ? HIST_COLORS.amber : '#E2E8F0' }}
-          >
-            <div className="flex items-center gap-2.5">
-              <Sparkles className="w-5 h-5 text-amber-700 shrink-0" />
-              <span className="text-[17px] font-extrabold text-slate-900">Sanat Eserleri</span>
+          <CueReveal show={artP > 0.1}>
+            <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.amber }}>
+              <div className="flex items-center gap-2.5">
+                <Sparkles className="w-5 h-5 text-amber-700 shrink-0" />
+                <span className="text-[17px] font-extrabold text-slate-900">Sanat Eserleri</span>
+              </div>
+              <p className="text-[14px] font-semibold text-slate-600 mt-1">Bezeklik freskleri, mimari ve hat</p>
             </div>
-            <p className="text-[14px] font-semibold text-slate-600 mt-1">Bezeklik freskleri, mimari ve hat</p>
-          </div>
+          </CueReveal>
 
-          <div
-            className="p-4 rounded-xl bg-white border-2 shadow-sm transition-all duration-300"
-            style={{ borderColor: sciP > 0.15 ? HIST_COLORS.sky : '#E2E8F0' }}
-          >
-            <div className="flex items-center gap-2.5">
-              <BookOpen className="w-5 h-5 text-sky-700 shrink-0" />
-              <span className="text-[17px] font-extrabold text-slate-900">Bilimsel Bilgiler</span>
+          <CueReveal show={sciP > 0.1}>
+            <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.sky }}>
+              <div className="flex items-center gap-2.5">
+                <BookOpen className="w-5 h-5 text-sky-700 shrink-0" />
+                <span className="text-[17px] font-extrabold text-slate-900">Bilimsel Bilgiler</span>
+              </div>
+              <p className="text-[14px] font-semibold text-slate-600 mt-1">El yazmaları, tıp ve çeviri mirası</p>
             </div>
-            <p className="text-[14px] font-semibold text-slate-600 mt-1">El yazmaları, tıp ve çeviri mirası</p>
-          </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -191,8 +188,8 @@ export function S03AsianHuns(props: PreviewSceneProps) {
       rightTag="İlk Siyasi Teşkilat"
       caption="Ötüken merkezli Asya Hun Devleti, bilinen ilk Türk devletidir."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
-        <div className="col-span-7 rounded-2xl overflow-hidden border border-slate-300 shadow-lg bg-white">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
+        <div className="relative col-span-7 rounded-2xl overflow-hidden border border-slate-300 shadow-lg bg-white min-h-0">
           <EurasiaAtlasMap
             cameraScale={lerp(1.22, 1.48, otukenP)}
             cameraOriginX={lerp(820, otukenX, otukenP)}
@@ -219,17 +216,21 @@ export function S03AsianHuns(props: PreviewSceneProps) {
             title="Ötüken / Orhun Vadisi"
             subtitle="Asya Hun Devleti'nin tarihî merkezi"
             badge="Tarihî Coğrafya"
-            imgHeight={225}
+            imgHeight={195}
           />
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: teomanReached ? HIST_COLORS.teal : '#CBD5E1' }}>
-              <div className="text-[12px] font-extrabold uppercase text-teal-800">Kurucu Hükümdar</div>
-              <div className="text-[20px] font-black text-slate-900 mt-0.5">Teoman</div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: dateReached ? HIST_COLORS.amber : '#CBD5E1' }}>
-              <div className="text-[12px] font-extrabold uppercase text-amber-800">Kuruluş Tarihi</div>
-              <div className="text-[20px] font-black text-slate-900 mt-0.5">MÖ 220</div>
-            </div>
+            <CueReveal show={teomanReached}>
+              <div className="p-3.5 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.teal }}>
+                <div className="text-[12px] font-extrabold uppercase text-teal-800">Kurucu Hükümdar</div>
+                <div className="text-[20px] font-black text-slate-900 mt-0.5">Teoman</div>
+              </div>
+            </CueReveal>
+            <CueReveal show={dateReached}>
+              <div className="p-3.5 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.amber }}>
+                <div className="text-[12px] font-extrabold uppercase text-amber-800">Kuruluş Tarihi</div>
+                <div className="text-[20px] font-black text-slate-900 mt-0.5">MÖ 220</div>
+              </div>
+            </CueReveal>
           </div>
         </div>
       </div>
@@ -310,10 +311,12 @@ export function S04MeteHan(props: PreviewSceneProps) {
               <div className="h-full bg-amber-600 rounded-full" style={{ width: `${r2(Math.max(25, tributeP * 100))}%` }} />
             </div>
           </div>
-          <div className="p-3.5 rounded-xl border-2 text-[15px] font-extrabold flex items-center gap-2" style={{ borderColor: powerReached ? '#047857' : '#E2E8F0', backgroundColor: powerReached ? '#ECFDF5' : '#F8FAFC', color: '#065F46' }}>
-            <Shield className="w-5 h-5 shrink-0" />
-            <span>Sonuç: Siyasi birlik + ekonomik güç</span>
-          </div>
+          <CueReveal show={powerReached}>
+            <div className="p-3.5 rounded-xl border-2 text-[15px] font-extrabold flex items-center gap-2" style={{ borderColor: '#047857', backgroundColor: '#ECFDF5', color: '#065F46' }}>
+              <Shield className="w-5 h-5 shrink-0" />
+              <span>Sonuç: Siyasi birlik + ekonomik güç</span>
+            </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -350,8 +353,8 @@ export function S05Gokturks(props: PreviewSceneProps) {
       rightTag="Bumin & Mukan Kağan"
       caption="Bumin Kağan kurdu; Mukan Kağan döneminde İpek Yolu hâkimiyeti güçlendi."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
-        <div className="col-span-8 rounded-2xl overflow-hidden border border-slate-300 shadow-lg bg-white">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
+        <div className="relative col-span-8 rounded-2xl overflow-hidden border border-slate-300 shadow-lg bg-white min-h-0">
           <EurasiaAtlasMap cameraScale={lerp(1.18, 1.3, gokturkP)} cameraOriginX={740} cameraOriginY={385}>
             <ellipse
               cx={r2(otukenX - 65)}
@@ -376,20 +379,26 @@ export function S05Gokturks(props: PreviewSceneProps) {
           </EurasiaAtlasMap>
         </div>
 
-        <div className="col-span-4 flex flex-col justify-between gap-3">
-          <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: turkNameReached ? HIST_COLORS.teal : '#CBD5E1' }}>
-            <div className="text-[12px] font-extrabold uppercase text-teal-800">İlk Kez Resmî Ad</div>
-            <div className="text-[22px] font-black text-slate-900 mt-1">“Türk” Adı</div>
-            <p className="text-[14px] font-semibold text-slate-600 mt-1">Tarihte Türk adını devlet adı olarak kullanan ilk devlettir.</p>
-          </div>
-          <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: buminReached ? HIST_COLORS.sky : '#CBD5E1' }}>
-            <div className="text-[12px] font-extrabold uppercase text-sky-800">Kurucu</div>
-            <div className="text-[20px] font-black text-slate-900 mt-0.5">Bumin Kağan</div>
-          </div>
-          <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: silkP > 0.2 ? HIST_COLORS.amber : '#CBD5E1' }}>
-            <div className="text-[12px] font-extrabold uppercase text-amber-800">Ekonomik Güç</div>
-            <div className="text-[20px] font-black text-slate-900 mt-0.5">Mukan Kağan & İpek Yolu</div>
-          </div>
+        <div className="col-span-4 flex flex-col justify-center gap-4">
+          <CueReveal show={turkNameReached}>
+            <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.teal }}>
+              <div className="text-[12px] font-extrabold uppercase text-teal-800">İlk Kez Resmî Ad</div>
+              <div className="text-[22px] font-black text-slate-900 mt-1">“Türk” Adı</div>
+              <p className="text-[14px] font-semibold text-slate-600 mt-1">Tarihte Türk adını devlet adı olarak kullanan ilk devlettir.</p>
+            </div>
+          </CueReveal>
+          <CueReveal show={buminReached}>
+            <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.sky }}>
+              <div className="text-[12px] font-extrabold uppercase text-sky-800">Kurucu</div>
+              <div className="text-[20px] font-black text-slate-900 mt-0.5">Bumin Kağan</div>
+            </div>
+          </CueReveal>
+          <CueReveal show={silkP > 0.15}>
+            <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.amber }}>
+              <div className="text-[12px] font-extrabold uppercase text-amber-800">Ekonomik Güç</div>
+              <div className="text-[20px] font-black text-slate-900 mt-0.5">Mukan Kağan & İpek Yolu</div>
+            </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -399,10 +408,11 @@ export function S05Gokturks(props: PreviewSceneProps) {
 /** SAHNE 06 — Orhun Kitabeleri (macro-focus) */
 export function S06OrhunInscriptions(props: PreviewSceneProps) {
   const { thumbnail } = props;
-  const gokturk2Reached = hasReachedCue(props, 'İkinci Göktürk Devleti döneminde', 0.14);
-  const zoomP = easeInOutCubic(cueProgress(props, 'Orhun Kitabeleri', 0.24, 0.55, 1.0));
-  const scanP = easeInOutCubic(cueProgress(props, 'ilk yazılı belgeleridir', 0.5, 0.78, 0.9));
-  const sourceReached = hasReachedCue(props, 'tarihî kaynaklardır', 0.8);
+  const gokturk2Reached = hasReachedCue(props, 'İkinci Göktürk Devleti döneminde', 0.12);
+  const zoomP = easeInOutCubic(cueProgress(props, 'Orhun Kitabeleri', 0.2, 0.45, 0.9));
+  const quoteReached = hasReachedCue(props, 'aç milleti doyurdum', 0.54);
+  const scanP = easeInOutCubic(cueProgress(props, 'sosyal devlet anlayışını', 0.58, 0.78, 0.9));
+  const sourceReached = hasReachedCue(props, 'tarihî kaynaklardır', 0.82);
 
   if (thumbnail) {
     return (
@@ -423,48 +433,51 @@ export function S06OrhunInscriptions(props: PreviewSceneProps) {
       rightTag="II. Göktürk Dönemi"
       caption="Taş yazıtlar, devlet yönetimi ve toplum hakkında doğrudan tarihî bilgi verir."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch">
-        <div className="col-span-6 flex flex-col min-h-0">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6 items-center min-h-0 overflow-hidden">
+        <div className="col-span-4 flex flex-col min-h-0">
           <MuseumPhotoCard
             src={`${ASSET_BASE}/orhun-kultigin.jpg`}
             alt="Kül Tigin / Orhun Kitabeleri"
-            title="Kül Tigin Yazıtı (Orhun)"
-            subtitle="Wikimedia Commons • Gerçek tarihî anıt"
+            title="Kül Tigin Yazıtı"
+            subtitle="Orhun • Gerçek tarihî anıt"
             badge="İlk Yazılı Belge"
-            zoom={lerp(1.0, 1.18, zoomP)}
-            panY={lerp(0, -14, scanP)}
-            imgHeight={330}
+            zoom={lerp(1.0, 1.14, zoomP)}
+            panY={lerp(0, -10, scanP)}
+            imgHeight={345}
           />
         </div>
 
-        <div className="col-span-6 flex flex-col justify-between gap-3.5 min-h-0">
-          <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: gokturk2Reached ? HIST_COLORS.teal : '#CBD5E1' }}>
-            <div className="flex items-center gap-2 text-teal-800 text-[13px] font-extrabold uppercase">
-              <Landmark className="w-4 h-4" />
-              <span>II. Göktürk (Kutluk) Devleti</span>
+        <div className="col-span-8 flex flex-col justify-center gap-4 min-h-0">
+          <CueReveal show={gokturk2Reached}>
+            <div className="p-5 rounded-2xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.teal }}>
+              <div className="flex items-center gap-2 text-teal-800 text-[13px] font-extrabold uppercase">
+                <Landmark className="w-4 h-4" />
+                <span>II. Göktürk (Kutluk) Devleti</span>
+              </div>
+              <p className="text-[18px] font-bold text-slate-900 mt-1">
+                Türk tarihinin ve edebiyatının bilinen ilk yazılı belgeleridir.
+              </p>
             </div>
-            <p className="text-[16px] font-bold text-slate-900 mt-1">
-              Türk tarihinin ve edebiyatının bilinen ilk yazılı belgeleridir.
-            </p>
-          </div>
+          </CueReveal>
 
-          <div className="p-4 rounded-xl bg-[#FDFBF7] border-2 border-amber-300 shadow-sm">
-            <div className="text-[13px] font-extrabold uppercase text-amber-800">Yazıttan Gerçek İçerik</div>
-            <p className="text-[17px] font-extrabold text-slate-900 mt-1.5 leading-snug">
-              “Türk milleti için gece uyumadım, gündüz oturmadım. Aç milleti doyurdum, çıplağı giydirdim.”
-            </p>
-            <div className="mt-2 h-1.5 rounded-full bg-amber-200 overflow-hidden">
-              <div className="h-full bg-amber-600 rounded-full" style={{ width: `${r2(Math.max(20, scanP * 100))}%` }} />
+          <CueReveal show={quoteReached}>
+            <div className="p-5 rounded-2xl bg-[#FDFBF7] border-2 border-amber-300 shadow-sm">
+              <div className="text-[13px] font-extrabold uppercase text-amber-800">Yazıttan Gerçek İçerik</div>
+              <p className="text-[19px] font-extrabold text-slate-900 mt-1.5 leading-snug">
+                “Türk milleti için gece uyumadım, gündüz oturmadım. Aç milleti doyurdum, çıplağı giydirdim.”
+              </p>
             </div>
-          </div>
+          </CueReveal>
 
-          <div className="p-4 rounded-xl border-2 flex items-center gap-3 shadow-sm" style={{ borderColor: sourceReached ? '#047857' : '#CBD5E1', backgroundColor: sourceReached ? '#ECFDF5' : '#FFFFFF' }}>
-            <ScrollText className="w-6 h-6 text-emerald-700 shrink-0" />
-            <div>
-              <div className="text-[16px] font-black text-slate-900">Birinci Elden Tarihî Kaynak</div>
-              <div className="text-[14px] font-semibold text-slate-600">Devlet, toplum ve yönetim bilgisi sunar.</div>
+          <CueReveal show={sourceReached}>
+            <div className="p-5 rounded-2xl border-2 flex items-center gap-3.5 shadow-sm" style={{ borderColor: '#047857', backgroundColor: '#ECFDF5' }}>
+              <ScrollText className="w-6 h-6 text-emerald-700 shrink-0" />
+              <div>
+                <div className="text-[18px] font-black text-slate-900">Birinci Elden Tarihî Kaynak</div>
+                <div className="text-[15px] font-semibold text-slate-700">Devlet, toplum ve yönetim bilgisi sunar.</div>
+              </div>
             </div>
-          </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -498,28 +511,31 @@ export function S07UyghursSettlement(props: PreviewSceneProps) {
       rightTag="Bögü Kağan & Manihaizm"
       caption="Manihaizm inancının etkisiyle tarım, mimari ve kalıcı şehirler gelişti."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
-        <div className="col-span-5 flex flex-col justify-between gap-3">
-          <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: founderReached ? HIST_COLORS.teal : '#CBD5E1' }}>
-            <div className="text-[12px] font-extrabold uppercase text-teal-800">Kuruluş</div>
-            <div className="text-[19px] font-black text-slate-900 mt-0.5">Kutluk Bilge Kül Kağan</div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: maniReached ? HIST_COLORS.amber : '#CBD5E1' }}>
-            <div className="text-[12px] font-extrabold uppercase text-amber-800">Dönüm Noktası</div>
-            <div className="text-[19px] font-black text-slate-900 mt-0.5">Bögü Kağan → Manihaizm</div>
-            <p className="text-[14px] font-semibold text-slate-600 mt-1">Hayvansal gıdaların yasaklanması tarımı teşvik etti.</p>
-          </div>
-
-          <div className="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-300 shadow-sm">
-            <div className="flex items-center gap-2 text-emerald-900 text-[16px] font-black">
-              <Sprout className="w-5 h-5" />
-              <span>Konargöçerlik → Tarım ve Şehir</span>
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
+        <div className="col-span-5 flex flex-col justify-center gap-4">
+          <CueReveal show={founderReached}>
+            <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.teal }}>
+              <div className="text-[12px] font-extrabold uppercase text-teal-800">Kuruluş</div>
+              <div className="text-[19px] font-black text-slate-900 mt-0.5">Kutluk Bilge Kül Kağan</div>
             </div>
-            <div className="mt-2 h-2.5 rounded-full bg-emerald-200 overflow-hidden">
-              <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${r2(Math.max(25, settleP * 100))}%` }} />
+          </CueReveal>
+
+          <CueReveal show={maniReached}>
+            <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.amber }}>
+              <div className="text-[12px] font-extrabold uppercase text-amber-800">Dönüm Noktası</div>
+              <div className="text-[19px] font-black text-slate-900 mt-0.5">Bögü Kağan → Manihaizm</div>
+              <p className="text-[14px] font-semibold text-slate-600 mt-1">Hayvansal gıdaların yasaklanması tarımı teşvik etti.</p>
             </div>
-          </div>
+          </CueReveal>
+
+          <CueReveal show={settleP > 0.15}>
+            <div className="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-300 shadow-sm">
+              <div className="flex items-center gap-2 text-emerald-900 text-[16px] font-black">
+                <Sprout className="w-5 h-5" />
+                <span>Konargöçerlik → Tarım ve Şehir</span>
+              </div>
+            </div>
+          </CueReveal>
         </div>
 
         <div className="col-span-7 flex flex-col min-h-0">
@@ -530,7 +546,7 @@ export function S07UyghursSettlement(props: PreviewSceneProps) {
             subtitle="Kalıcı yapılar, tarım kanalları ve surlu şehirler"
             badge="Yerleşik Yaşam"
             zoom={lerp(1.0, 1.12, cityP)}
-            imgHeight={330}
+            imgHeight={290}
           />
         </div>
       </div>

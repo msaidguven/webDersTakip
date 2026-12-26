@@ -50,9 +50,9 @@ export function NetScene25Verification(props: PreviewSceneProps) {
       title="İnternetteki Her Bilgi Doğru mu?"
       tag="Bilgiyi Araştır, Karşılaştır, Doğrula"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-2 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-2 grid-rows-[minmax(0,1fr)] gap-6 items-stretch min-h-0 overflow-hidden">
         {/* Claim 1 */}
-        <div className="rounded-2xl bg-white border-2 border-slate-200 p-6 flex flex-col justify-between shadow-sm">
+        <div className="min-h-0 rounded-2xl bg-white border-2 border-slate-200 p-6 flex flex-col justify-between shadow-sm">
           <div>
             <span className="px-3.5 py-1 rounded-full bg-rose-100 text-rose-900 text-[15px] font-bold">
               İddia 1 • Sorgula
@@ -87,7 +87,7 @@ export function NetScene25Verification(props: PreviewSceneProps) {
 
         {/* Claim 2 */}
         <div
-          className="rounded-2xl bg-white border-2 border-slate-200 p-6 flex flex-col justify-between shadow-sm gap-4"
+          className="min-h-0 rounded-2xl bg-white border-2 border-slate-200 p-5 flex flex-col justify-between shadow-sm gap-3"
           style={{
             opacity: r2(claim2T),
             transform: `translateY(${r2(lerp(16, 0, claim2T))}px)`,
@@ -146,7 +146,7 @@ export function NetScene26Inference(props: PreviewSceneProps) {
       title="Bilgiler Bize Ne Söyler?"
       tag="Bilgi + Mantık = Çıkarım"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 grid-rows-[minmax(0,1fr)] gap-6 items-stretch min-h-0 overflow-hidden">
         <PhotoCard
           src={`${ASSET_BASE}/modem-router.jpg`}
           alt="Modem durum ışıkları incelemesi"
@@ -233,7 +233,7 @@ export function NetScene27Summary(props: PreviewSceneProps) {
       title="Öğrendiklerimizi Birleştirelim"
       tag="Bağlantı • Paylaşım • İletim • Çevre"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-3 grid-rows-2 gap-5">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-3 grid-rows-2 gap-5 min-h-0 overflow-hidden">
         {items.map((item, idx) => {
           const active = stage >= idx;
           const Icon = item.icon;
@@ -559,7 +559,7 @@ export function NetScene32FinalActivity(props: PreviewSceneProps) {
       title="Bir Okulda Tek Yazıcı Yeterli mi?"
       tag="Tek Yazıcı • Ortak Ağ • Tasarruf"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 grid-rows-[minmax(0,1fr)] gap-6 items-stretch min-h-0 overflow-hidden">
         <PhotoCard
           src={`${ASSET_BASE}/computer-laboratory.jpg`}
           alt="Okul bilgisayar laboratuvarı"

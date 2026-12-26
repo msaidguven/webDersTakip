@@ -30,8 +30,14 @@ export function buildPreviewTtsHashPayload(params: {
     /(?<![\p{L}\d])[BCD]:(?=\s|$)/u.test(joinedText) ||
     /(?<![\p{L}\d])[BCD]\s+(?:seçene\p{L}+|şıkk\p{L}+)/u.test(joinedText) ||
     /cevap\s+[BCD](?=$|[\s.,;:!?])/iu.test(joinedText);
+  const hasRomanOrdinal =
+    /(?<![\p{L}\d.])(?:XX|XIX|XVIII|XVII|XVI|XV|XIV|XIII|XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I)\.(?=\s|$|[,;:!?)"'”’])/u.test(
+      joinedText
+    );
+  const hasMalazgirt = /(?<![\p{L}])Malazgirt(?![\p{L}])/u.test(joinedText);
+  const hasTanecik = /(?<![\p{L}])tanecik/iu.test(joinedText);
 
-  const lexicon =
+  const baseLexicon =
     hasHistoricalAbbrev && hasOptionLetterCue
       ? 'v3-mo-ms-opt'
       : hasOptionLetterCue
@@ -39,6 +45,21 @@ export function buildPreviewTtsHashPayload(params: {
         : hasHistoricalAbbrev
           ? 'v2-mo-ms'
           : undefined;
+  const withRoman = hasRomanOrdinal
+    ? baseLexicon
+      ? `${baseLexicon.replace(/^v\d+/, 'v4')}-rom`
+      : 'v4-rom'
+    : baseLexicon;
+  const withMalazgirt = hasMalazgirt
+    ? withRoman
+      ? `${withRoman.replace(/^v\d+/, 'v5')}-mlz`
+      : 'v5-mlz'
+    : withRoman;
+  const lexicon = hasTanecik
+    ? withMalazgirt
+      ? `${withMalazgirt.replace(/^v\d+/, 'v6')}-tnc`
+      : 'v6-tnc'
+    : withMalazgirt;
 
   return JSON.stringify({
     v: 1,

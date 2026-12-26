@@ -275,6 +275,17 @@ function detectVisualQualityIssues(body: string): Array<{
     });
   }
 
+  // 4b. Aynı kapsayıcıda iki farklı <img> öğesinin clipPath olmadan absolute + opacity ile üst üste bindirilmesi (double-exposure)
+  const imgCount = (body.match(/<img\b/gi) || []).length;
+  const overlayImgRe = /<img\b(?:(?!\/>)[\s\S])*?\bclassName="[^"]*\babsolute\b[^"]*"(?:(?!\/>)[\s\S])*?opacity\s*:/i;
+  if (imgCount >= 2 && overlayImgRe.test(body) && !/clipPath/i.test(body)) {
+    findings.push({
+      severity: 'ERROR',
+      code: 'IMAGE_DOUBLE_EXPOSURE_RISK',
+      message: 'Farklı iki <img> öğesi clipPath olmadan absolute + opacity ile üst üste bindirilmiş; ara karelerde hayalet görüntü (double-exposure) oluşturur. Tek görsel üzerinde filtre veya yan yana ayrı kart kullanın.',
+    });
+  }
+
   // 5. Gerçek görsel (<img>) veya harita (EurasiaAtlasMap) olmadan yoğun ham SVG <path>/<polygon>
   const hasRealImg = /<img\b/i.test(body) || /EurasiaAtlasMap/.test(body);
   const rawVectorCount = (body.match(/<(?:path|polygon)\b/g) || []).length;
@@ -301,7 +312,101 @@ function detectVisualQualityIssues(body: string): Array<{
     }
   }
 
-  // 7. SVG FocusCard/rect alt kenarının y>=635 altyazı bölgesine girmesi
+  // 7. EurasiaAtlasMap / CenteredAtlasMap kapsayıcısında relative/absolute eksikliği (haritanın tüm sahneye taşması)
+  const mapContainerRe = /<div\b([^>]*)>\s*<(?:EurasiaAtlasMap|CenteredAtlasMap)\b/g;
+  for (const mm of body.matchAll(mapContainerRe)) {
+    const attrs = mm[1] || '';
+    const clsMatch = attrs.match(/className\s*=\s*(?:"([^"]*)"|'([^']*)'|\{`([^`]*)`\})/);
+    const cls = clsMatch ? clsMatch[1] || clsMatch[2] || clsMatch[3] || '' : '';
+    if (!/\b(?:relative|absolute)\b/.test(cls)) {
+      findings.push({
+        severity: 'ERROR',
+        code: 'MAP_CONTAINER_MISSING_RELATIVE',
+        message: `<EurasiaAtlasMap /> / <CenteredAtlasMap /> saran <div> üzerinde "relative" (veya "absolute") sınıfı eksik ("${cls.slice(0, 60)}"). Harita kendi sütunundan taşıp yanındaki kartların arkasına/altına yayılır.`,
+      });
+    }
+  }
+
+  // 7b. Ham EurasiaAtlasMap ile >= 1.8x zoom yapılıyorsa ve merkez sol kenara yakınsa uyar (CenteredAtlasMap kullanılmalı)
+  const rawMapZoomRe = /<EurasiaAtlasMap\b[^>]*cameraScale=\{(?:lerp\([^,]+,\s*)?([0-9.]+)[^>]*cameraOriginX=\{([^}]+)\}/g;
+  for (const zm of body.matchAll(rawMapZoomRe)) {
+    const scaleVal = Number(zm[1]);
+    const originExpr = (zm[2] || '').trim();
+    const numericOrigin = Number(originExpr);
+    if (
+      scaleVal >= 1.8 &&
+      (!Number.isNaN(numericOrigin) ? numericOrigin < 320 : /\b(?:ankX|izX|koX|mx|px|kx)\b/.test(originExpr))
+    ) {
+      findings.push({
+        severity: 'WARN',
+        code: 'MAP_LEFT_EDGE_ZOOM_RISK',
+        message: `Ham <EurasiaAtlasMap> ile sol kenar yakınında (${originExpr}) >= ${scaleVal}x zoom yapılmış; bölgeyi ortalamak ve boş şeritleri önlemek için <CenteredAtlasMap> kullanın.`,
+      });
+    }
+  }
+
+  // 8b. İkincil kartlarda "|| props.progress < 0.05" görünüp-kaybolma (flicker) hatası
+  if (/\|\|\s*(?:props\.)?progress\s*<\s*0\.\d+/.test(body)) {
+    findings.push({
+      severity: 'ERROR',
+      code: 'CUE_FLICKER_PATTERN',
+      message: `İkincil kartta "|| progress < 0.xx" kullanılmış; öğe t=0'da görünüp 1 sn sonra kaybolur ve cue gelince tekrar açılır. Ya kalıcı (visible={true}) yapın ya da yalnızca cue koşuluna bağlayın.`,
+    });
+  }
+
+  // 8. VideoStageFrame kullanan çoklu kart/grid sahnelerinde sıralı gösterim (CueReveal / koşullu opacity) eksikliği
+  if (/VideoStageFrame\b/.test(body) && /grid-cols-(?:2|3|4|5)\b/.test(body)) {
+    const hasSequentialReveal =
+      /<CueReveal\b/.test(body) ||
+      /QuizOptionRow\b/.test(body) ||
+      /opacity\s*:\s*[^,\n}]*\?/.test(body) ||
+      /opacity\s*:\s*r2?\(/.test(body) ||
+      /showAnswer|revealed|answerRevealed|ans\d*Revealed/.test(body);
+    if (!hasSequentialReveal) {
+      findings.push({
+        severity: 'WARN',
+        code: 'MISSING_SEQUENTIAL_REVEAL',
+        message: `Sahnede çoklu kart/grid (grid-cols-2..5) var ancak CueReveal veya koşullu opacity ile sıralı gösterim uygulanmamış. t=0'da tüm kartları aynı anda gösterme; ses sırası gelince aç.`,
+      });
+    }
+  }
+
+  // 9. VideoStageFrame sahnesinde fotoğraf (<img> / MuseumPhotoCard), harita (EurasiaAtlasMap) veya diyagram (<svg viewBox>) eksikliği
+  if (/VideoStageFrame\b/.test(body)) {
+    const hasVisualMedia = /<img\b|<MuseumPhotoCard\b|EurasiaAtlasMap|<svg\b[^>]*viewBox/i.test(body);
+    if (!hasVisualMedia) {
+      findings.push({
+        severity: 'WARN',
+        code: 'MEDIA_OR_DIAGRAM_MISSING',
+        message: `Sahnede gerçek fotoğraf (<img> / MuseumPhotoCard), harita (EurasiaAtlasMap) veya diyagram (<svg viewBox>) yok; yalnızca ikon/metin kutuları bulunuyor.`,
+      });
+    }
+  }
+
+  // 10. PhotoCard / MuseumPhotoCard / <img> içeren dış/gerilmiş grid sütunlarında min-h-0 veya overflow-hidden eksikliği (kartın aşağı taşması)
+  if (/<(?:PhotoCard|MuseumPhotoCard|img|ThinkTimerPill)\b/i.test(body)) {
+    const gridImgContainerRe = /<div\b[^>]*className\s*=\s*(?:"([^"]*\bgrid-cols-\d+[^"]*)"|'([^']*\bgrid-cols-\d+[^']*)')[^>]*>/g;
+    for (const gm of body.matchAll(gridImgContainerRe)) {
+      const cls = gm[1] || gm[2] || '';
+      const isStretchedOrBounded = /\b(?:items-stretch|bottom-\[|h-\[)/.test(cls);
+      if (isStretchedOrBounded && (!/\bmin-h-0\b/.test(cls) || !/\boverflow-hidden\b/.test(cls))) {
+        findings.push({
+          severity: 'ERROR',
+          code: 'PHOTO_GRID_MISSING_MIN_H_0',
+          message: `Fotoğraf/kart içeren gerilmiş grid kapsayıcısında "min-h-0" veya "overflow-hidden" eksik ("${cls.slice(0, 70)}..."). Görsel yüksekliği kartı alt kenardan taşırabilir.`,
+        });
+      }
+      if (isStretchedOrBounded && !/\bgrid-rows-/.test(cls) && /ThinkTimerPill|flex-1\s+border/.test(body)) {
+        findings.push({
+          severity: 'ERROR',
+          code: 'GRID_MISSING_ROW_CONSTRAINT',
+          message: `Sabit yükseklikli/gerilmiş grid kapsayıcısında "grid-rows-[minmax(0,1fr)]" eksik ("${cls.slice(0, 70)}..."). CSS Grid satır yüksekliği içeriğe göre uzayıp alttaki öğeyi (ör. ThinkTimerPill) overflow-hidden ile kesebilir.`,
+        });
+      }
+    }
+  }
+
+  // 11. SVG FocusCard/rect alt kenarının y>=635 altyazı bölgesine girmesi
   const cardMatches = Array.from(
     body.matchAll(/<FocusCard\b[^>]*\by=\{(\d+)\}[^>]*\bh=\{(\d+)\}/g)
   );

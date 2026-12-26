@@ -310,7 +310,7 @@ export function TomScene03GokturklerOrhun(props: PreviewSceneProps) {
       rightTag="SB.6.3.1"
       caption={orhunT > 0.3 ? 'Orhun Kitabeleri Türk tarihinin en önemli ilk yazılı belgelerindendir' : undefined}
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 min-h-0 overflow-hidden">
         {/* Left: Map + Silk Road */}
         <div
           className="col-span-7 rounded-2xl overflow-hidden border border-slate-300 bg-white shadow-md relative"
@@ -368,7 +368,7 @@ export function TomScene03GokturklerOrhun(props: PreviewSceneProps) {
               <span className="text-[12px] font-bold text-amber-900/80">732–735</span>
             </div>
 
-            <div className="my-2 flex-1 grid grid-cols-12 gap-3 items-stretch">
+            <div className="my-2 flex-1 grid grid-cols-12 gap-3 items-stretch min-h-0 overflow-hidden">
               <div className="col-span-5 rounded-lg overflow-hidden border border-[#D8CBB4] bg-[#FAF6EE] flex items-center justify-center relative">
                 <img
                   src="/video-assets/turkistan-ortak-miras/orhun-kultigin.jpg"

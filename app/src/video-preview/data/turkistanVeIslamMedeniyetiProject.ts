@@ -65,11 +65,12 @@ export const TURKISTAN_SCENE_VISUAL_PLANS: SceneVisualPlan[] = [
     learningObjective: 'Öğrencide Türk tarihi ve ortak miras konusunda merak uyandırmak.',
     archetype: 'spatial-transformation',
     narrationScript:
-      "Bugün kullandığımız bazı yönetim kuralları, sanat eserleri ve bilimsel bilgiler yüzyıllar önce şekillendi. Peki bu ortak mirasın arkasında hangi medeniyetler var? Türkistan'dan İslam Medeniyetine.",
+      "Bugün kullandığımız bazı yönetim kuralları yüzyıllar önce şekillendi. Sanat eserleri geçmişten izler taşır. Bilimsel bilgiler ise medeniyetler arasında aktarıldı. Peki bu ortak mirasın arkasında hangi medeniyetler var? Türkistan'dan İslam Medeniyetine.",
     narrationSegments: [
-      { id: 's01-1', text: 'Bugün kullandığımız bazı yönetim kuralları, sanat eserleri ve bilimsel bilgiler yüzyıllar önce şekillendi.' },
-      { id: 's01-2', text: 'Peki bu ortak mirasın arkasında hangi medeniyetler var?' },
-      { id: 's01-3', text: "Türkistan'dan İslam Medeniyetine." },
+      { id: 's01-1', text: 'Bugün kullandığımız bazı yönetim kuralları yüzyıllar önce şekillendi.' },
+      { id: 's01-2', text: 'Sanat eserleri geçmişten izler taşır.' },
+      { id: 's01-3', text: 'Bilimsel bilgiler ise medeniyetler arasında aktarıldı.' },
+      { id: 's01-4', text: "Peki bu ortak mirasın arkasında hangi medeniyetler var? Türkistan'dan İslam Medeniyetine." },
     ],
     visualTransformation: {
       initialState: 'Eski kâğıt dokulu Orta Asya haritası.',
@@ -225,11 +226,12 @@ export const TURKISTAN_SCENE_VISUAL_PLANS: SceneVisualPlan[] = [
     learningObjective: 'Orhun Kitabeleri’nin II. Göktürk Dönemi’nde dikilen ilk yazılı Türk belgeleri olduğunu öğrenmek.',
     archetype: 'macro-focus',
     narrationScript:
-      "İkinci Göktürk Devleti döneminde dikilen Orhun Kitabeleri, Türk tarihinin ilk yazılı belgeleridir. Bu taşlarda devlet yönetimi, toplum ve tarih hakkında önemli bilgiler yer alır. Yazıtlar, geçmişimizi doğrudan inceleyebildiğimiz tarihî kaynaklardır.",
+      "İkinci Göktürk Devleti döneminde dikilen Orhun Kitabeleri, Türk tarihinin ilk yazılı belgeleridir. Bu taşlarda devlet yönetimi, toplum ve tarih hakkında önemli bilgiler yer alır. Kül Tigin yazıtındaki aç milleti doyurdum, çıplağı giydirdim sözleri sosyal devlet anlayışını gösterir. Yazıtlar, geçmişimizi doğrudan inceleyebildiğimiz tarihî kaynaklardır.",
     narrationSegments: [
       { id: 's06-1', text: 'İkinci Göktürk Devleti döneminde dikilen Orhun Kitabeleri, Türk tarihinin ilk yazılı belgeleridir.' },
       { id: 's06-2', text: 'Bu taşlarda devlet yönetimi, toplum ve tarih hakkında önemli bilgiler yer alır.' },
-      { id: 's06-3', text: 'Yazıtlar, geçmişimizi doğrudan inceleyebildiğimiz tarihî kaynaklardır.' },
+      { id: 's06-3', text: 'Kül Tigin yazıtındaki aç milleti doyurdum, çıplağı giydirdim sözleri sosyal devlet anlayışını gösterir.' },
+      { id: 's06-4', text: 'Yazıtlar, geçmişimizi doğrudan inceleyebildiğimiz tarihî kaynaklardır.' },
     ],
     visualTransformation: {
       initialState: 'Gerçek Orhun Yazıtı fotoğrafı.',
@@ -289,12 +291,13 @@ export const TURKISTAN_SCENE_VISUAL_PLANS: SceneVisualPlan[] = [
     learningObjective: 'Kut anlayışının anlamını ve hükümdarın sorumluluklarını kavratmak.',
     archetype: 'macro-focus',
     narrationScript:
-      "İlk Türk devletlerinde hükümdarın devleti yönetme yetkisini Gök Tanrı'dan aldığına inanılırdı. Bu anlayışa kut denirdi. Ancak hükümdarın görevi yalnızca yönetmek değildi. Halkı doyurmak, giydirmek ve boyları bir arada tutmak da onun sorumluluğundaydı.",
+      "İlk Türk devletlerinde hükümdarın devleti yönetme yetkisini Gök Tanrı'dan aldığına inanılırdı. Bu anlayışa kut denirdi. Ancak hükümdarın görevi yalnızca yönetmek değildi. Aç kalan halkı doyurmak onun en temel göreviydi. Halkı giydirmek ve refahını sağlamak da sorumluluğundaydı. Ayrıca boyları bir arada tutmak ve birliği korumak zorundaydı.",
     narrationSegments: [
       { id: 's08-1', text: "İlk Türk devletlerinde hükümdarın devleti yönetme yetkisini Gök Tanrı'dan aldığına inanılırdı." },
-      { id: 's08-2', text: 'Bu anlayışa kut denirdi.' },
-      { id: 's08-3', text: 'Ancak hükümdarın görevi yalnızca yönetmek değildi.' },
-      { id: 's08-4', text: 'Halkı doyurmak, giydirmek ve boyları bir arada tutmak da onun sorumluluğundaydı.' },
+      { id: 's08-2', text: 'Bu anlayışa kut denirdi. Ancak hükümdarın görevi yalnızca yönetmek değildi.' },
+      { id: 's08-3', text: 'Aç kalan halkı doyurmak onun en temel göreviydi.' },
+      { id: 's08-4', text: 'Halkı giydirmek ve refahını sağlamak da sorumluluğundaydı.' },
+      { id: 's08-5', text: 'Ayrıca boyları bir arada tutmak ve birliği korumak zorundaydı.' },
     ],
     visualTransformation: {
       initialState: 'Eski Türk hükümdarlık sembolü ve merkezî yönetim alanı.',
@@ -322,11 +325,13 @@ export const TURKISTAN_SCENE_VISUAL_PLANS: SceneVisualPlan[] = [
     learningObjective: 'Kurultayın devlet işlerinin görüşüldüğü meclis olduğunu ve hatunun katılımını öğrenmek.',
     archetype: 'interface-simulation',
     narrationScript:
-      "İlk Türk devletlerinde önemli devlet işleri kurultayda veya toyda görüşülürdü. Siyasi, askerî ve ekonomik meseleler burada ele alınırdı. Hükümdarın eşi olan hatun da meclise katılır, oy kullanabilir ve yabancı elçileri kabul edebilirdi.",
+      "İlk Türk devletlerinde önemli devlet işleri kurultayda veya toyda görüşülürdü. Burada ülkenin siyasi meseleleri karara bağlanırdı. Savaş ve barış gibi askerî kararlar alınırdı. Ayrıca ekonomik düzen ve ticaret konuları ele alınırdı. Hükümdarın eşi olan hatun da meclise katılır, oy kullanabilir ve yabancı elçileri kabul edebilirdi.",
     narrationSegments: [
       { id: 's09-1', text: 'İlk Türk devletlerinde önemli devlet işleri kurultayda veya toyda görüşülürdü.' },
-      { id: 's09-2', text: 'Siyasi, askerî ve ekonomik meseleler burada ele alınırdı.' },
-      { id: 's09-3', text: 'Hükümdarın eşi olan hatun da meclise katılır, oy kullanabilir ve yabancı elçileri kabul edebilirdi.' },
+      { id: 's09-2', text: 'Burada ülkenin siyasi meseleleri karara bağlanırdı.' },
+      { id: 's09-3', text: 'Savaş ve barış gibi askerî kararlar alınırdı.' },
+      { id: 's09-4', text: 'Ayrıca ekonomik düzen ve ticaret konuları ele alınırdı.' },
+      { id: 's09-5', text: 'Hükümdarın eşi olan hatun da meclise katılır, oy kullanabilir ve yabancı elçileri kabul edebilirdi.' },
     ],
     visualTransformation: {
       initialState: 'Tarihî bir kurultay toplantısını temsil eden mekân şeması.',
@@ -354,11 +359,14 @@ export const TURKISTAN_SCENE_VISUAL_PLANS: SceneVisualPlan[] = [
     learningObjective: 'Töre kavramını ve hükümdarın yetkilerini sınırlandırmasını anlamak.',
     archetype: 'before-after',
     narrationScript:
-      "İlk Türk toplumlarında adaleti sağlayan yazısız hukuk kurallarına töre denirdi. Töre; adalet, iyilik, eşitlik ve insanlık ilkelerine dayanırdı. En önemli özelliği, hükümdarın bile bu kurallara uymak zorunda olmasıydı.",
+      "İlk Türk toplumlarında adaleti sağlayan yazısız hukuk kurallarına töre denirdi. Töre, herkese hak ettiğini veren adalet ilkesine dayanırdı. Toplum yararını gözeten iyilik anlayışı esastı. Kuralların herkese aynı uygulanmasını sağlayan eşitlik ilkesi vardı. İnsan onurunu koruyan insanlık anlayışı öne çıkardı. En önemli özelliği, hükümdarın bile bu kurallara uymak zorunda olmasıydı.",
     narrationSegments: [
       { id: 's10-1', text: 'İlk Türk toplumlarında adaleti sağlayan yazısız hukuk kurallarına töre denirdi.' },
-      { id: 's10-2', text: 'Töre; adalet, iyilik, eşitlik ve insanlık ilkelerine dayanırdı.' },
-      { id: 's10-3', text: 'En önemli özelliği, hükümdarın bile bu kurallara uymak zorunda olmasıydı.' },
+      { id: 's10-2', text: 'Töre, herkese hak ettiğini veren adalet ilkesine dayanırdı.' },
+      { id: 's10-3', text: 'Toplum yararını gözeten iyilik anlayışı esastı.' },
+      { id: 's10-4', text: 'Kuralların herkese aynı uygulanmasını sağlayan eşitlik ilkesi vardı.' },
+      { id: 's10-5', text: 'İnsan onurunu koruyan insanlık anlayışı öne çıkardı.' },
+      { id: 's10-6', text: 'En önemli özelliği, hükümdarın bile bu kurallara uymak zorunda olmasıydı.' },
     ],
     visualTransformation: {
       initialState: 'Yönetim merkezinde tek başına karar veren hükümdarlık sembolü.',
@@ -386,11 +394,13 @@ export const TURKISTAN_SCENE_VISUAL_PLANS: SceneVisualPlan[] = [
     learningObjective: 'Mete Han’ın MÖ 209 yılında kurduğu onluk sistemin ordu düzenini öğrenmek.',
     archetype: 'data-visualization',
     narrationScript:
-      "Mete Han, milattan önce 209 yılında Türk ordusunda onluk sistemi uygulamıştır. Askerler on, yüz, bin ve tümen şeklinde birliklere ayrılmıştır. Bu düzen, ordunun daha planlı ve kolay yönetilmesini sağlamıştır.",
+      "Mete Han, milattan önce 209 yılında Türk ordusunda onluk sistemi uygulamıştır. En küçük birlik on askerlik onluk bölüktü. On onluğun birleşmesiyle yüzlük birlikler oluşurdu. Bin askerlik birlikler ve on bin askerlik tümenler kurulurdu. Bu düzen, ordunun daha planlı ve kolay yönetilmesini sağlamıştır.",
     narrationSegments: [
       { id: 's11-1', text: 'Mete Han, milattan önce 209 yılında Türk ordusunda onluk sistemi uygulamıştır.' },
-      { id: 's11-2', text: 'Askerler on, yüz, bin ve tümen şeklinde birliklere ayrılmıştır.' },
-      { id: 's11-3', text: 'Bu düzen, ordunun daha planlı ve kolay yönetilmesini sağlamıştır.' },
+      { id: 's11-2', text: 'En küçük birlik on askerlik onluk bölüktü.' },
+      { id: 's11-3', text: 'On onluğun birleşmesiyle yüzlük birlikler oluşurdu.' },
+      { id: 's11-4', text: 'Bin askerlik birlikler ve on bin askerlik tümenler kurulurdu.' },
+      { id: 's11-5', text: 'Bu düzen, ordunun daha planlı ve kolay yönetilmesini sağlamıştır.' },
     ],
     visualTransformation: {
       initialState: 'Dağınık asker sembolleri.',
@@ -736,11 +746,12 @@ export const TURKISTAN_SCENE_VISUAL_PLANS: SceneVisualPlan[] = [
     learningObjective: 'Medine Vesikası’nın farklı toplumsal ve dinî gruplar arasındaki ilişkileri düzenlediğini öğrenmek.',
     archetype: 'macro-focus',
     narrationScript:
-      "Medine'de farklı toplumsal ve dinî gruplar bir arada yaşıyordu. Bu grupların ilişkilerini düzenlemek ve toplumsal barışı sağlamak amacıyla Medine Vesikası hazırlandı. Bu belge, insanlık tarihinin ilk yazılı anayasası olarak kabul edilir.",
+      "Medine'de farklı toplumsal ve dinî gruplar bir arada yaşıyordu. Bu grupların ilişkilerini düzenlemek ve toplumsal barışı sağlamak amacıyla Medine Vesikası hazırlandı. Bu belgeyle her topluluk kendi inanç özgürlüğünü korudu, dış tehditlere karşı ortak savunma kararlaştırıldı ve anlaşmazlıklar yazılı kurallarla çözüldü. Bu belge, insanlık tarihinin ilk yazılı anayasası olarak kabul edilir.",
     narrationSegments: [
       { id: 's22-1', text: "Medine'de farklı toplumsal ve dinî gruplar bir arada yaşıyordu." },
       { id: 's22-2', text: 'Bu grupların ilişkilerini düzenlemek ve toplumsal barışı sağlamak amacıyla Medine Vesikası hazırlandı.' },
-      { id: 's22-3', text: 'Bu belge, insanlık tarihinin ilk yazılı anayasası olarak kabul edilir.' },
+      { id: 's22-3', text: 'Bu belgeyle her topluluk kendi inanç özgürlüğünü korudu, dış tehditlere karşı ortak savunma kararlaştırıldı ve anlaşmazlıklar yazılı kurallarla çözüldü.' },
+      { id: 's22-4', text: 'Bu belge, insanlık tarihinin ilk yazılı anayasası olarak kabul edilir.' },
     ],
     visualTransformation: {
       initialState: 'Farklı toplumsal grupları temsil eden ayrı mekânsal alanlar.',
@@ -799,11 +810,12 @@ export const TURKISTAN_SCENE_VISUAL_PLANS: SceneVisualPlan[] = [
     learningObjective: 'Dört Halife dönemindeki temel kurumlaşma çalışmalarını öğrenmek.',
     archetype: 'timeline-map',
     narrationScript:
-      "İslam devletinin sınırları genişledikçe yeni yönetim kurumlarına ihtiyaç duyuldu. Hazreti Ömer döneminde adalet işleri için kadılık makamı ve devlet hazinesi olan Beytülmal kuruldu. Ayrıca Hicret yılı olan 622, Hicri takvimin başlangıcı kabul edildi.",
+      "İslam devletinin sınırları genişledikçe yeni yönetim kurumlarına ihtiyaç duyuldu. Hazreti Ömer döneminde adalet işlerini yürütmek için kadılık makamı kuruldu. Devletin gelir ve giderlerini yöneten Beytülmal hazinesi oluşturuldu. Ayrıca Hicret yılı olan 622, Hicri takvimin başlangıcı kabul edildi.",
     narrationSegments: [
       { id: 's24-1', text: 'İslam devletinin sınırları genişledikçe yeni yönetim kurumlarına ihtiyaç duyuldu.' },
-      { id: 's24-2', text: 'Hazreti Ömer döneminde adalet işleri için kadılık makamı ve devlet hazinesi olan Beytülmal kuruldu.' },
-      { id: 's24-3', text: 'Ayrıca Hicret yılı olan 622, Hicri takvimin başlangıcı kabul edildi.' },
+      { id: 's24-2', text: 'Hazreti Ömer döneminde adalet işlerini yürütmek için kadılık makamı kuruldu.' },
+      { id: 's24-3', text: 'Devletin gelir ve giderlerini yöneten Beytülmal hazinesi oluşturuldu.' },
+      { id: 's24-4', text: 'Ayrıca Hicret yılı olan 622, Hicri takvimin başlangıcı kabul edildi.' },
     ],
     visualTransformation: {
       initialState: 'Dönemleri gösteren zaman çizelgesi.',
@@ -1089,10 +1101,10 @@ export const TURKISTAN_SCENE_VISUAL_PLANS: SceneVisualPlan[] = [
     learningObjective: 'Abbâsîlerde başkadılık makamının oluşturulduğunu öğrenmek.',
     archetype: 'interface-simulation',
     narrationScript:
-      "Abbâsîler döneminde adalet teşkilatı da gelişmiştir. Başkadı anlamına gelen kâdı'l-kudâtlık kurumu oluşturulmuştur. Bu gelişme, hukuk yönetiminin daha kurumsal bir yapıya kavuştuğunu gösterir.",
+      "Abbâsîler döneminde adalet teşkilatı da gelişmiştir. Eyalet, şehir ve bölge mahkemelerindeki kadıların başında yer alan kâdı'l-kudâtlık yani başkadılık kurumu oluşturulmuştur. Bu gelişme, hukuk yönetiminin daha kurumsal bir yapıya kavuştuğunu gösterir.",
     narrationSegments: [
       { id: 's33-1', text: 'Abbâsîler döneminde adalet teşkilatı da gelişmiştir.' },
-      { id: 's33-2', text: "Başkadı anlamına gelen kâdı'l-kudâtlık kurumu oluşturulmuştur." },
+      { id: 's33-2', text: "Eyalet, şehir ve bölge mahkemelerindeki kadıların başında yer alan kâdı'l-kudâtlık yani başkadılık kurumu oluşturulmuştur." },
       { id: 's33-3', text: 'Bu gelişme, hukuk yönetiminin daha kurumsal bir yapıya kavuştuğunu gösterir.' },
     ],
     visualTransformation: {

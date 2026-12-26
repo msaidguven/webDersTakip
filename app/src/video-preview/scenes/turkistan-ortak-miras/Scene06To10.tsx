@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { BookOpen, CheckCircle2, Hammer, Landmark, Sparkles } from 'lucide-react';
-import { EurasiaAtlasMap, geoToStage1280, VideoStageFrame } from '../../kit';
+import { CenteredAtlasMap, projectCenteredMap, VideoStageFrame } from '../../kit';
 import {
   clamp01,
   cueProgress,
@@ -13,7 +13,7 @@ import {
   lerp,
 } from '../../timeline';
 import type { PreviewSceneProps } from '../../types';
-import { GeoArcRoute, GeoMarker, r2, ThinkTimer, TOM_COLORS, useSceneSfx } from './shared';
+import { r2, ThinkTimer, TOM_COLORS, useSceneSfx } from './shared';
 
 /** SAHNE 6A — ONLUK SİSTEM: DÜZENLİ ORDU (data-visualization) */
 export function TomScene06aOnlukSistem(props: PreviewSceneProps) {
@@ -227,7 +227,7 @@ export function TomScene07aToplumsalYapi(props: PreviewSceneProps) {
       rightTag="SB.6.3.1"
       caption={econT > 0.2 ? 'Aileden millete uzanan yapı hayvancılık ve demircilikle desteklendi' : undefined}
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6 min-h-0 overflow-hidden">
         {/* Left: Concentric Social Structure (Oguş -> Sülale -> Boy -> Millet) */}
         <div className="col-span-6 rounded-2xl bg-white border border-slate-200 shadow-md p-5 flex flex-col items-center justify-between">
           <div className="text-[17px] font-black text-slate-900 self-start">Toplumsal Örgütlenme</div>
@@ -327,7 +327,7 @@ export function TomScene07bBalbalVeSanat(props: PreviewSceneProps) {
       rightTag="SB.6.3.1"
       caption={artT > 0.2 ? 'Taş anıt geleneğinden yerleşik duvar ve minyatür sanatına' : undefined}
     >
-      <div className="absolute left-[72px] right-[72px] top-[128px] bottom-[144px] grid grid-cols-2 gap-6">
+      <div className="absolute left-[72px] right-[72px] top-[128px] bottom-[144px] grid grid-cols-2 gap-6 min-h-0 overflow-hidden">
         <div
           className="rounded-2xl bg-white border p-5 flex flex-col justify-between shadow-md gap-3 min-h-0 overflow-hidden"
           style={{ borderColor: balbalT > 0.25 ? TOM_COLORS.teal : '#CBD5E1' }}
@@ -394,14 +394,33 @@ export function TomScene08TurkMirasindanGunumuze(props: PreviewSceneProps) {
 
   useSceneSfx(ansReached, props.isPlaying, 'victory', 0.2);
 
-  const [ankX, ankY] = geoToStage1280(32.86, 39.93);
+  const cLon = 34.0;
+  const cLat = 39.2;
+  const zoom = 4.2;
+
+  const renderPin = (lon: number, lat: number, label: string, t: number, color: string, dyLabel = -22) => {
+    const p = easeOutCubic(clamp01(t));
+    if (p <= 0.02) return null;
+    const [x, y] = projectCenteredMap(lon, lat, cLon, cLat, zoom);
+    const labelW = Math.max(82, label.length * 10 + 22);
+    return (
+      <g transform={`translate(${r2(x)}, ${r2(y)})`} opacity={r2(p)}>
+        <circle cx="0" cy="0" r={r2(10 + 14 * p)} fill="none" stroke={color} strokeWidth="2.5" opacity={r2(0.55 * (1 - p * 0.45))} />
+        <circle cx="0" cy="0" r={r2(7 * p)} fill={color} stroke="#FFFFFF" strokeWidth="2.5" />
+        <g transform={`translate(0, ${dyLabel})`}>
+          <rect x={-labelW / 2} y="-16" width={labelW} height="26" rx="13" fill="#FFFFFF" fillOpacity="0.96" stroke={color} strokeWidth="1.8" />
+          <text x="0" y="2" textAnchor="middle" fill={TOM_COLORS.text} fontSize="14" fontWeight="800">{label}</text>
+        </g>
+      </g>
+    );
+  };
 
   if (thumbnail) {
     return (
       <VideoStageFrame theme="sosyal" ariaLabel="Türk Mirasından Günümüze" thumbnail>
-        <EurasiaAtlasMap cameraScale={2.2} cameraOriginX={ankX} cameraOriginY={ankY}>
-          <GeoMarker lon={32.86} lat={39.93} label="Kınık • Bayat • Çiğil" t={1} color={TOM_COLORS.teal} pulse />
-        </EurasiaAtlasMap>
+        <CenteredAtlasMap centerLon={cLon} centerLat={cLat} zoom={zoom}>
+          {renderPin(32.86, 39.93, 'Kınık • Bayat • Çiğil', 1, TOM_COLORS.teal)}
+        </CenteredAtlasMap>
       </VideoStageFrame>
     );
   }
@@ -426,18 +445,17 @@ export function TomScene08TurkMirasindanGunumuze(props: PreviewSceneProps) {
         )}
       </div>
 
-      {/* Anatolia Map */}
+      {/* Anatolia Map (centered & edge-clamped) */}
       <div className="absolute left-[56px] right-[56px] top-[198px] bottom-[168px] rounded-2xl overflow-hidden border border-slate-300 bg-white shadow-md">
-        <EurasiaAtlasMap cameraScale={2.25} cameraOriginX={ankX + 20} cameraOriginY={ankY - 10}>
+        <CenteredAtlasMap centerLon={cLon} centerLat={cLat} zoom={zoom}>
           {ansReached && (
             <>
-              <GeoArcRoute from={[44, 38]} to={[32.86, 39.93]} t={arcT} color={TOM_COLORS.teal} strokeWidth={3.5} arcLift={-28} />
-              <GeoMarker lon={27.3} lat={39.1} label="Kınık" t={pinsT} color={TOM_COLORS.teal} dyLabel={-20} pulse />
-              <GeoMarker lon={34.2} lat={40.6} label="Bayat" t={pinsT} color={TOM_COLORS.warning} dyLabel={-20} pulse />
-              <GeoMarker lon={31.9} lat={37.9} label="Çiğil" t={pinsT} color={TOM_COLORS.info} dyLabel={28} pulse />
+              {renderPin(27.3, 39.1, 'Kınık', pinsT, TOM_COLORS.teal, -22)}
+              {renderPin(34.2, 40.6, 'Bayat', pinsT, TOM_COLORS.warning, -22)}
+              {renderPin(31.9, 37.9, 'Çiğil', pinsT, TOM_COLORS.info, 28)}
             </>
           )}
-        </EurasiaAtlasMap>
+        </CenteredAtlasMap>
       </div>
 
       {/* ThinkTimer strictly in safe zone y=588 */}
@@ -476,7 +494,7 @@ export function TomScene09aSuffe(props: PreviewSceneProps) {
       rightTag="SB.6.3.2"
       caption={rolesT > 0.2 ? 'Suffe hem eğitim görülen hem de barınılan ilk kurumsal merkezdi' : undefined}
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6 min-h-0 overflow-hidden">
         <div
           className="col-span-7 rounded-2xl bg-white border shadow-md p-4 flex flex-col justify-between gap-2.5 min-h-0 overflow-hidden"
           style={{ borderColor: suffeT > 0.2 ? TOM_COLORS.teal : '#CBD5E1' }}
@@ -554,7 +572,7 @@ export function TomScene09bKuttab(props: PreviewSceneProps) {
       rightTag="SB.6.3.2"
       caption={kuttabT > 0.2 ? 'Küttâblar çocuklara okuma yazma ve ilk dinî bilgileri öğretti' : undefined}
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6 min-h-0 overflow-hidden">
         <div
           className="col-span-5 rounded-2xl bg-white border shadow-md p-4 flex flex-col justify-between gap-2.5 min-h-0 overflow-hidden"
           style={{ borderColor: kuttabT > 0.2 ? TOM_COLORS.warning : '#FDE68A' }}

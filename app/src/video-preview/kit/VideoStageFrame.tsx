@@ -226,6 +226,74 @@ export function geoToStage1280(lon: number, lat: number): [number, number] {
   return [Math.round(((x1920 / 1920) * 1280) * 100) / 100, Math.round(((y1080 / 1080) * 720) * 100) / 100];
 }
 
+/** Computes clamped (cx, cy) in 1280x720 image space so eurasia-physical.jpg always fills 100% of the frame. */
+export function getClampedMapCenter(
+  centerLon: number,
+  centerLat: number,
+  zoom: number
+): [number, number] {
+  const z = Math.max(1, zoom);
+  const [rawX, rawY] = geoToStage1280(centerLon, centerLat);
+  const halfW = 640 / z;
+  const halfH = 360 / z;
+  const cx = Math.max(halfW, Math.min(1280 - halfW, rawX));
+  const cy = Math.max(halfH, Math.min(720 - halfH, rawY));
+  return [cx, cy];
+}
+
+/** Projects (lon, lat) into 1280x720 centered on clamped (centerLon, centerLat) at given zoom. */
+export function projectCenteredMap(
+  lon: number,
+  lat: number,
+  centerLon: number,
+  centerLat: number,
+  zoom: number
+): [number, number] {
+  const [x, y] = geoToStage1280(lon, lat);
+  const [cx, cy] = getClampedMapCenter(centerLon, centerLat, zoom);
+  return [640 + (x - cx) * zoom, 360 + (y - cy) * zoom];
+}
+
+/**
+ * Centered & edge-clamped Natural Earth map: pans (centerLon, centerLat) to (640, 360)
+ * and clamps viewport bounds so western/edge regions (e.g. Anatolia) never leave empty strips.
+ */
+export function CenteredAtlasMap({
+  centerLon = 35.2,
+  centerLat = 39.1,
+  zoom = 4.4,
+  children,
+}: {
+  centerLon?: number;
+  centerLat?: number;
+  zoom?: number;
+  children?: React.ReactNode;
+}) {
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const [cx, cy] = getClampedMapCenter(centerLon, centerLat, zoom);
+  return (
+    <svg
+      viewBox="0 0 1280 720"
+      preserveAspectRatio="xMidYMid slice"
+      className="absolute inset-0 w-full h-full"
+      aria-hidden="true"
+    >
+      <rect x="0" y="0" width="1280" height="720" fill="#D3E5F2" />
+      <g transform={`translate(640, 360) scale(${r2(zoom)}) translate(${r2(-cx)}, ${r2(-cy)})`}>
+        <image
+          href="/video-assets/maps/eurasia-physical.jpg"
+          x="0"
+          y="0"
+          width="1280"
+          height="720"
+          preserveAspectRatio="none"
+        />
+      </g>
+      {children}
+    </svg>
+  );
+}
+
 /**
  * Reusable Natural Earth 50m Eurasia topographic vector map (0 quota, accurate coastlines).
  * Drop into any History, Social Studies, or Geography scene with camera zoom/pan.

@@ -299,6 +299,30 @@ export function QuizOptionRow({
   );
 }
 
+/** Smoothly reveals a secondary card/step only when its narration cue is reached */
+export function CueReveal({
+  show,
+  children,
+  className = '',
+}: {
+  show: boolean;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`transition-all duration-300 ${className}`}
+      style={{
+        opacity: show ? 1 : 0,
+        transform: show ? 'translateY(0px)' : 'translateY(10px)',
+        pointerEvents: show ? 'auto' : 'none',
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 /** Clean HTML thinking pill (avoids SVG ThinkTimer collision rules while showing clear countdown) */
 export function ThinkingBadge({
   active,

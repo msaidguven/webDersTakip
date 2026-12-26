@@ -193,6 +193,57 @@ async function inspectCurrentScene(page) {
       }
     }
 
+    const clippedOverflowIssues = [];
+    const activeStageHost = Array.from(document.querySelectorAll('[role="img"]')).find(
+      (el) => el.getBoundingClientRect().width >= 400,
+    );
+    const activeStageCanvas = activeStageHost?.firstElementChild || activeStageHost;
+    if (activeStageCanvas) {
+      const overflowEls = Array.from(activeStageCanvas.querySelectorAll('*'));
+      for (const el of overflowEls) {
+        const style = window.getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) {
+          continue;
+        }
+        const ovY = style.overflowY;
+        if (ovY !== 'hidden' && ovY !== 'clip') continue;
+        // Tekil gorsel cerceveleri (metinsiz ve sadece img/svg veya overlay cizgisi iceren) haric tut
+        const hasOnlyMedia =
+          (el.children.length === 1 &&
+            (el.firstElementChild?.tagName === 'IMG' || el.firstElementChild?.tagName === 'SVG')) ||
+          (Boolean(el.querySelector('img')) && (el.innerText || '').trim() === '');
+        if (hasOnlyMedia) continue;
+        if (el.clientHeight < 40) continue;
+        if (el.scrollHeight > el.clientHeight + 3) {
+          // Yalnizca gorunur ve normal akista (position !== 'absolute') olan veya gercekten kesilen cocuklari kontrol et;
+          // gizli CueReveal (opacity: 0) ve absolute arka plan gorsel zoom'larini (scale) ele.
+          const elRect = el.getBoundingClientRect();
+          const hasVisibleOverflowChild = Array.from(el.children).some((child) => {
+            const cs = window.getComputedStyle(child);
+            if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) {
+              return false;
+            }
+            if (cs.position === 'absolute' && (child.tagName === 'IMG' || child.querySelector('img'))) {
+              return false;
+            }
+            const cr = child.getBoundingClientRect();
+            return cr.bottom > elRect.bottom + 3;
+          });
+          if (!hasVisibleOverflowChild) {
+            continue;
+          }
+          clippedOverflowIssues.push({
+            tag: el.tagName.toLowerCase(),
+            className: (typeof el.className === 'string' ? el.className : '').slice(0, 80),
+            clientHeight: el.clientHeight,
+            scrollHeight: el.scrollHeight,
+            overflowPx: el.scrollHeight - el.clientHeight,
+            textSample: (el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 70),
+          });
+        }
+      }
+    }
+
     return {
       horizontalOverflow,
       hasAppError,
@@ -201,6 +252,7 @@ async function inspectCurrentScene(page) {
       svgOverflowIssues: svgOverflowIssues.slice(0, 10),
       captionOverlapIssues: captionOverlapIssues.slice(0, 5),
       brokenImages: brokenImages.slice(0, 5),
+      clippedOverflowIssues: clippedOverflowIssues.slice(0, 8),
       nextDisabled: Boolean(
         document.querySelector('button[title="Sonraki sahne"]')?.disabled,
       ),
@@ -374,6 +426,7 @@ async function main() {
   const svgOverflowScenes = sceneReports.filter((s) => s.svgOverflowIssues.length > 0).length;
   const captionOverlapScenes = sceneReports.filter((s) => s.captionOverlapIssues?.length > 0).length;
   const brokenImageScenes = sceneReports.filter((s) => s.brokenImages?.length > 0).length;
+  const clippedOverflowScenes = sceneReports.filter((s) => s.clippedOverflowIssues?.length > 0).length;
 
   const summary = {
     url: targetUrl,
@@ -393,6 +446,7 @@ async function main() {
       svgOverflowScenes,
       captionOverlapScenes,
       brokenImageScenes,
+      clippedOverflowScenes,
     },
     consoleErrors,
     hydrationIssues,
@@ -407,6 +461,9 @@ async function main() {
     brokenImageSamples: sceneReports
       .filter((s) => s.brokenImages?.length > 0)
       .map((s) => ({ index: s.index, images: s.brokenImages })),
+    clippedOverflowSamples: sceneReports
+      .filter((s) => s.clippedOverflowIssues?.length > 0)
+      .map((s) => ({ index: s.index, issues: s.clippedOverflowIssues })),
   };
 
   console.log(JSON.stringify(summary, null, 2));
@@ -418,7 +475,8 @@ async function main() {
     httpErrors.length > 0 ||
     appErrorScenes > 0 ||
     captionOverlapScenes > 0 ||
-    brokenImageScenes > 0;
+    brokenImageScenes > 0 ||
+    clippedOverflowScenes > 0;
 
   if (failed) {
     process.exitCode = 1;

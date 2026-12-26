@@ -58,7 +58,7 @@ export function OrucScene06IradeyiEgitmek(props: PreviewSceneProps) {
       rightTag="DKAB.6.2.3.a"
       caption="Öz denetim = Kendini kontrol edebilmek"
     >
-      <div className="absolute left-[56px] right-[56px] top-[132px] bottom-[154px] grid grid-cols-12 gap-8 items-center">
+      <div className="absolute left-[56px] right-[56px] top-[132px] bottom-[154px] grid grid-cols-12 gap-8 items-center min-h-0 overflow-hidden">
         {/* Left: Macro focus on water & dates */}
         <div className="col-span-6 h-[360px] rounded-2xl bg-white border-2 border-amber-500 shadow-lg overflow-hidden flex flex-col min-h-0">
           <div className="h-[285px] w-full shrink-0 overflow-hidden">
@@ -421,7 +421,7 @@ export function OrucScene09SukurVeNimet(props: PreviewSceneProps) {
       rightTag="DKAB.6.2.3.a"
       caption="Şükür = Nimetlerin değerini bilmek"
     >
-      <div className="absolute left-[56px] right-[56px] top-[132px] bottom-[154px] grid grid-cols-12 gap-6">
+      <div className="absolute left-[56px] right-[56px] top-[132px] bottom-[154px] grid grid-cols-12 gap-6 min-h-0 overflow-hidden">
         {/* Left: Sequential macro focus from dates/water to full bread & fruit table */}
         <div className="col-span-8 h-[360px] rounded-2xl bg-white border-2 border-amber-600 shadow-lg overflow-hidden relative">
           <img
@@ -430,7 +430,6 @@ export function OrucScene09SukurVeNimet(props: PreviewSceneProps) {
             className="absolute inset-0 w-full h-full object-cover"
             style={{
               transform: `scale(${r2(lerp(1.06, 1.22, detailT))})`,
-              opacity: clamp01(1 - tableT * 0.95),
             }}
           />
           <img
@@ -439,7 +438,7 @@ export function OrucScene09SukurVeNimet(props: PreviewSceneProps) {
             className="absolute inset-0 w-full h-full object-cover"
             style={{
               transform: `scale(${r2(lerp(1.12, 1.0, tableT))})`,
-              opacity: clamp01(tableT),
+              clipPath: `inset(0 ${r2(lerp(100, 0, tableT))}% 0 0)`,
             }}
           />
           <div className="absolute bottom-4 left-4 px-4 py-2 rounded-xl bg-white/95 border border-amber-300 shadow text-[19px] font-black text-slate-900">
@@ -524,7 +523,7 @@ export function OrucScene10BedenSagligi(props: PreviewSceneProps) {
       rightTag="Bedensel faydalar"
       caption="Konu anlatımında yer alan bedensel faydalar"
     >
-      <div className="absolute left-[56px] right-[56px] top-[132px] bottom-[154px] grid grid-cols-12 gap-6">
+      <div className="absolute left-[56px] right-[56px] top-[132px] bottom-[154px] grid grid-cols-12 gap-6 min-h-0 overflow-hidden">
         {/* Left: Scientific Anatomical & Cellular Layer Switcher */}
         <div className="col-span-5 h-[360px] rounded-2xl bg-white border-2 border-teal-700 shadow-lg p-4 flex flex-col items-center justify-center relative overflow-hidden">
           {activeLayer === 'digestive' && (

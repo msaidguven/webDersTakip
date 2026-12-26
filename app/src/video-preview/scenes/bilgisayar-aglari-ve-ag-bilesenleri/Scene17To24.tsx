@@ -122,7 +122,7 @@ export function NetScene18PacketRouting(props: PreviewSceneProps) {
       title="Paketler Hedefi Nasıl Bulur?"
       tag="Yönlendirme = Hedefe Uygun Rota"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch min-h-0 overflow-hidden">
         <PhotoCard
           src={`${ASSET_BASE}/network-router.jpg`}
           alt="Fiziksel ağ yönlendirici cihazı"
@@ -308,7 +308,7 @@ export function NetScene20NetworkTraffic(props: PreviewSceneProps) {
       title="İnternet Neden Yavaşlar?"
       tag="Yoğun Trafik = Gecikme"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch min-h-0 overflow-hidden">
         {/* Left: Traffic congestion visualization */}
         <div className="col-span-7 rounded-2xl bg-white border border-slate-200 p-6 flex flex-col justify-between shadow-sm">
           <div className="flex items-center justify-between">
@@ -416,7 +416,7 @@ export function NetScene21DataCenterEnergy(props: PreviewSceneProps) {
       title="İnternetin Görünmeyen Enerji İhtiyacı"
       tag="Dijital Hizmetler de Enerji Tüketir"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch min-h-0 overflow-hidden">
         <PhotoCard
           src={`${ASSET_BASE}/data-center.jpg`}
           alt="Gerçek veri merkezi sunucu odası"
@@ -475,7 +475,7 @@ export function NetScene22DigitalCarbonFootprint(props: PreviewSceneProps) {
       title="Dijital Dünyanın Çevreye Etkisi"
       tag="Dijital Karbon Ayak İzi"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-12 gap-6 items-stretch min-h-0 overflow-hidden">
         <div className="col-span-5 rounded-2xl bg-white border-2 border-amber-200 p-6 flex flex-col justify-between shadow-sm">
           <div>
             <span className="px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[15px] font-bold">
@@ -552,7 +552,7 @@ export function NetScene23ReduceFootprint(props: PreviewSceneProps) {
       title="Küçük Alışkanlıklar, Daha Az Enerji"
       tag="Gereksiz Kullanımı Azalt!"
     >
-      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-2 gap-6 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[136px] bottom-[92px] grid grid-cols-2 gap-6 items-stretch min-h-0 overflow-hidden">
         {/* Before: Wasteful habits */}
         <div className="rounded-2xl bg-white border-2 border-rose-200 p-6 flex flex-col justify-between shadow-sm">
           <div className="flex items-center justify-between">

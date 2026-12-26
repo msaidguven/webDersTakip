@@ -253,6 +253,48 @@ export function applyPronunciationRules(params: {
       (_m, prefix: string, letter: string) => `${prefix} ${optionLetterMap[letter.toUpperCase()]}`
     );
 
+  // 0c. Tarihî Türkçe ve İslam medeniyeti özel isim / terim telaffuzları (ekran/altyazı metni değişmez)
+  working = working
+    .replace(/\bBumin\b/gu, 'Buumin')
+    .replace(/\bKağan\b/gu, 'Kaan')
+    .replace(/\bkağan\b/gu, 'kaan')
+    .replace(/\bküttâb\b/giu, 'küttab')
+    .replace(/el-Kânûn fi['’]t-Tıbb/giu, 'el Kaanun fit Tıp')
+    .replace(/kâdı['’]l-kudâtlık/giu, 'kaadıl kudatlık')
+    .replace(/kâdı['’]l-kudât/giu, 'kaadıl kudat')
+    .replace(/(?<![\p{L}])Malazgirt(?![\p{L}])/gu, 'Malaz-girt')
+    .replace(/(?<![\p{L}])([Tt])anecik(\p{L}*)/gu, '$1ane-cik$2');
+
+  // 0d. Romen rakamı sıra sayıları: "II. Kılıç Arslan", "III. Selim", "I. Haçlı Seferi" gibi
+  // ifadelerde Azure sesleri "II."yi "iki" diye okuyabiliyor. Ekran/altyazı metnini
+  // değiştirmeden yalnızca SSML içinde Türkçe sıra sayısına ("ikinci", "üçüncü" vb.) çeviriyoruz.
+  const romanOrdinalMap: Record<string, string> = {
+    I: 'birinci',
+    II: 'ikinci',
+    III: 'üçüncü',
+    IV: 'dördüncü',
+    V: 'beşinci',
+    VI: 'altıncı',
+    VII: 'yedinci',
+    VIII: 'sekizinci',
+    IX: 'dokuzuncu',
+    X: 'onuncu',
+    XI: 'on birinci',
+    XII: 'on ikinci',
+    XIII: 'on üçüncü',
+    XIV: 'on dördüncü',
+    XV: 'on beşinci',
+    XVI: 'on altıncı',
+    XVII: 'on yedinci',
+    XVIII: 'on sekizinci',
+    XIX: 'on dokuzuncu',
+    XX: 'yirminci',
+  };
+  working = working.replace(
+    /(?<![\p{L}\d.])(XX|XIX|XVIII|XVII|XVI|XV|XIV|XIII|XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I)\.(?=\s|$|[,;:!?)"'”’])/gu,
+    (_m, numeral: string) => romanOrdinalMap[numeral] ?? _m
+  );
+
   // 1. Sözlükteki terimleri uzunluktan kısaya eşleştir
   for (const key of SORTED_LEXICON_KEYS) {
     const entry = FOREIGN_TERM_LEXICON[key];

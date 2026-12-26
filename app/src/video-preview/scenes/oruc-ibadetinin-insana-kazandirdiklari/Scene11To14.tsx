@@ -64,7 +64,7 @@ export function OrucScene11SihhatHadisi(props: PreviewSceneProps) {
       <div className="absolute left-[56px] right-[56px] top-[132px] bottom-[154px] flex items-center justify-center">
         {/* Clean Open Book Visual (visible at t=0, opens smoothly) */}
         <div
-          className="w-[980px] h-[350px] rounded-3xl bg-white border-2 border-amber-600/80 shadow-xl grid grid-cols-2 overflow-hidden"
+          className="w-[980px] h-[350px] rounded-3xl bg-white border-2 border-amber-600/80 shadow-xl grid grid-cols-2 overflow-hidden min-h-0"
           style={{
             transform: `scale(${r2(lerp(0.94, 1.0, openT))})`,
           }}
@@ -158,7 +158,7 @@ export function OrucScene12ManeviArinma(props: PreviewSceneProps) {
       rightTag="DKAB.6.2.3.a"
       caption="Samimiyetle ve sevabı Allah’tan bekleyerek tutulan oruç manevi hayatı destekler"
     >
-      <div className="absolute left-[56px] right-[56px] top-[132px] bottom-[154px] grid grid-cols-12 gap-6 items-center">
+      <div className="absolute left-[56px] right-[56px] top-[132px] bottom-[154px] grid grid-cols-12 gap-6 items-center min-h-0 overflow-hidden">
         {/* Left: Ramadan Calendar Timeline */}
         <div className="col-span-6 h-[355px] rounded-2xl bg-white border-2 border-teal-700 shadow-lg p-6 flex flex-col justify-between">
           <div className="flex items-center justify-between">
@@ -387,7 +387,7 @@ export function OrucScene14Kapanis(props: PreviewSceneProps) {
       rightTag="DKAB.6.2.3.b"
     >
       <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[96px] flex flex-col gap-4">
-        <div className="grid grid-cols-12 gap-6 h-[370px]">
+        <div className="grid grid-cols-12 grid-rows-[minmax(0,1fr)] gap-6 h-[370px] min-h-0 overflow-hidden">
           {/* Left: Student Study Desk & Focus Simulation */}
           <div className="col-span-7 rounded-2xl bg-white border-2 border-teal-700 shadow-lg p-6 flex flex-col justify-between relative overflow-hidden">
             <div className="flex items-center justify-between">

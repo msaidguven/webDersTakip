@@ -5,7 +5,7 @@ import { BookOpen, Calendar, Coins, HeartPulse, Scale, ScrollText } from 'lucide
 import { VideoStageFrame } from '../../kit';
 import { cueProgress, easeInOutCubic, easeOutCubic, hasReachedCue, lerp } from '../../timeline';
 import type { PreviewSceneProps } from '../../types';
-import { ASSET_BASE, HIST_COLORS, MuseumPhotoCard, r2 } from './shared';
+import { ASSET_BASE, CueReveal, HIST_COLORS, MuseumPhotoCard, r2 } from './shared';
 
 /** SAHNE 20 — Suffe: İlk Eğitim Kurumu (spatial-transformation) */
 export function S20Suffa(props: PreviewSceneProps) {
@@ -34,7 +34,7 @@ export function S20Suffa(props: PreviewSceneProps) {
       rightTag="SB.6.3.2"
       caption="Mescid-i Nebevî'nin arka kısmında yer alan Suffe, ilk eğitim kurumu kabul edilir."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
         <div className="col-span-6 flex flex-col min-h-0">
           <MuseumPhotoCard
             src={`${ASSET_BASE}/mescidi-nebevi.jpg`}
@@ -66,9 +66,11 @@ export function S20Suffa(props: PreviewSceneProps) {
             <text x="400" y="108" textAnchor="middle" fill="#0F172A" fontSize="20" fontWeight="900">SUFFE</text>
             <text x="400" y="132" textAnchor="middle" fill="#0F766E" fontSize="13.5" fontWeight="800">Arka Bölüm</text>
           </svg>
-          <div className="p-4 rounded-xl border-2 text-[15.5px] font-bold" style={{ borderColor: firstReached || eduReached ? '#047857' : '#CBD5E1', backgroundColor: '#ECFDF5', color: '#065F46' }}>
-            ✓ Öğrenciler burada barınır, Kur’an ve temel ilimleri öğrenirdi.
-          </div>
+          <CueReveal show={firstReached || suffaP > 0.2}>
+            <div className="p-4 rounded-xl border-2 text-[15.5px] font-bold" style={{ borderColor: '#047857', backgroundColor: '#ECFDF5', color: '#065F46' }}>
+              ✓ Öğrenciler burada barınır, Kur’an ve temel ilimleri öğrenirdi.
+            </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -104,7 +106,7 @@ export function S21Kuttab(props: PreviewSceneProps) {
       rightTag="Okuma & Yazma"
       caption="Küttâb kurumlarında çocuklara temel dinî bilgiler ile okuma yazma öğretilirdi."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
         <div className="col-span-6 flex flex-col min-h-0">
           <MuseumPhotoCard
             src={`${ASSET_BASE}/kuttab.jpg`}
@@ -142,14 +144,18 @@ export function S21Kuttab(props: PreviewSceneProps) {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-4 rounded-xl border-2" style={{ borderColor: childReached || relReached ? HIST_COLORS.sky : '#CBD5E1' }}>
-              <div className="text-[13px] font-extrabold uppercase text-sky-800">Kapsam</div>
-              <div className="text-[17px] font-black text-slate-900 mt-0.5">İlk Dinî Bilgiler</div>
-            </div>
-            <div className="p-4 rounded-xl border-2" style={{ borderColor: kuttabReached ? HIST_COLORS.emerald : '#CBD5E1', backgroundColor: kuttabReached ? '#ECFDF5' : '#FFFFFF' }}>
-              <div className="text-[13px] font-extrabold uppercase text-emerald-800">Kurum Adı</div>
-              <div className="text-[20px] font-black text-slate-900 mt-0.5">Küttâb</div>
-            </div>
+            <CueReveal show={childReached || relReached}>
+              <div className="p-4 rounded-xl border-2" style={{ borderColor: HIST_COLORS.sky }}>
+                <div className="text-[13px] font-extrabold uppercase text-sky-800">Kapsam</div>
+                <div className="text-[17px] font-black text-slate-900 mt-0.5">İlk Dinî Bilgiler</div>
+              </div>
+            </CueReveal>
+            <CueReveal show={kuttabReached}>
+              <div className="p-4 rounded-xl border-2" style={{ borderColor: HIST_COLORS.emerald, backgroundColor: '#ECFDF5' }}>
+                <div className="text-[13px] font-extrabold uppercase text-emerald-800">Kurum Adı</div>
+                <div className="text-[20px] font-black text-slate-900 mt-0.5">Küttâb</div>
+              </div>
+            </CueReveal>
           </div>
         </div>
       </div>
@@ -160,10 +166,13 @@ export function S21Kuttab(props: PreviewSceneProps) {
 /** SAHNE 22 — Medine Vesikası (macro-focus) */
 export function S22MedinaCharter(props: PreviewSceneProps) {
   const { thumbnail } = props;
-  const groupsReached = hasReachedCue(props, 'farklı toplumsal ve dinî gruplar', 0.14);
-  const linksP = easeInOutCubic(cueProgress(props, 'ilişkilerini düzenlemek', 0.3, 0.54, 0.9));
-  const charterP = easeOutCubic(cueProgress(props, 'Medine Vesikası', 0.55, 0.78, 0.9));
-  const constReached = hasReachedCue(props, 'ilk yazılı anayasası', 0.8);
+  const groupsReached = hasReachedCue(props, 'farklı toplumsal ve dinî gruplar', 0.12);
+  const linksP = easeInOutCubic(cueProgress(props, 'ilişkilerini düzenlemek', 0.24, 0.42, 0.8));
+  const charterP = easeOutCubic(cueProgress(props, 'Medine Vesikası', 0.4, 0.54, 0.8));
+  const bullet1Reached = hasReachedCue(props, 'inanç özgürlüğünü', 0.54);
+  const bullet2Reached = hasReachedCue(props, 'ortak savunma', 0.68);
+  const bullet3Reached = hasReachedCue(props, 'yazılı kurallarla', 0.8);
+  const constReached = hasReachedCue(props, 'ilk yazılı anayasası', 0.9);
 
   if (thumbnail) {
     return (
@@ -184,7 +193,7 @@ export function S22MedinaCharter(props: PreviewSceneProps) {
       rightTag="Toplumsal Barış"
       caption="Farklı toplumsal ve dinî grupların hak ve sorumlulukları yazılı kurallarla güvence altına alındı."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
         <div className="col-span-5 rounded-2xl bg-white border border-slate-300 shadow-md p-5 flex flex-col justify-between">
           <div className="text-[14px] font-extrabold uppercase text-teal-800">Birlikte Yaşama Düzeni</div>
           <svg viewBox="0 0 420 260" className="w-full flex-1 min-h-0">
@@ -198,33 +207,41 @@ export function S22MedinaCharter(props: PreviewSceneProps) {
             <rect x="240" y="42" width="140" height="50" rx="12" fill="#FEF3C7" stroke="#B45309" strokeWidth="2.5" />
             <text x="310" y="72" textAnchor="middle" fill="#0F172A" fontSize="15" fontWeight="900">Diğer Gruplar</text>
 
-            <rect x="125" y="170" width="170" height="52" rx="12" fill="#E0F2FE" stroke="#0369A1" strokeWidth="2.5" />
+            <rect x="107" y="170" width="206" height="52" rx="12" fill="#E0F2FE" stroke="#0369A1" strokeWidth="2.5" />
             <text x="210" y="201" textAnchor="middle" fill="#0F172A" fontSize="15" fontWeight="900">Ortak Savunma & Barış</text>
           </svg>
         </div>
 
-        <div className="col-span-7 rounded-2xl bg-[#FDFBF7] border-2 shadow-lg p-6 flex flex-col justify-between" style={{ borderColor: charterP > 0.2 ? HIST_COLORS.amber : '#CBD5E1' }}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5 text-amber-900">
-              <ScrollText className="w-6 h-6" />
-              <span className="text-[22px] font-black">Medine Vesikası (622)</span>
+        <CueReveal show={charterP > 0.1 || bullet1Reached} className="col-span-7">
+          <div className="rounded-2xl bg-[#FDFBF7] border-2 shadow-lg p-6 flex flex-col justify-between h-full" style={{ borderColor: HIST_COLORS.amber }}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5 text-amber-900">
+                <ScrollText className="w-6 h-6" />
+                <span className="text-[22px] font-black">Medine Vesikası (622)</span>
+              </div>
+              <span className="px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[13px] font-extrabold">
+                {constReached ? 'İlk Yazılı Anayasa' : 'Tarihî Sözleşme'}
+              </span>
             </div>
-            <span className="px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[13px] font-extrabold">
-              {constReached ? 'İlk Yazılı Anayasa' : 'Tarihî Sözleşme'}
-            </span>
+            <div className="space-y-2.5 my-2">
+              <CueReveal show={bullet1Reached}>
+                <div className="p-3.5 rounded-xl bg-white border border-amber-200 text-[16px] font-bold text-slate-800">
+                  • Her topluluk kendi inanç ve hukuk özgürlüğünü korur.
+                </div>
+              </CueReveal>
+              <CueReveal show={bullet2Reached}>
+                <div className="p-3.5 rounded-xl bg-white border border-amber-200 text-[16px] font-bold text-slate-800">
+                  • Medine’ye yönelik dış tehditlere karşı ortak savunma yapılır.
+                </div>
+              </CueReveal>
+              <CueReveal show={bullet3Reached}>
+                <div className="p-3.5 rounded-xl bg-white border border-amber-200 text-[16px] font-bold text-slate-800">
+                  • Anlaşmazlıklar adalet ve yazılı kurallar çerçevesinde çözülür.
+                </div>
+              </CueReveal>
+            </div>
           </div>
-          <div className="space-y-2.5 my-2">
-            <div className="p-3.5 rounded-xl bg-white border border-amber-200 text-[16px] font-bold text-slate-800">
-              • Her topluluk kendi inanç ve hukuk özgürlüğünü korur.
-            </div>
-            <div className="p-3.5 rounded-xl bg-white border border-amber-200 text-[16px] font-bold text-slate-800">
-              • Medine’ye yönelik dış tehditlere karşı ortak savunma yapılır.
-            </div>
-            <div className="p-3.5 rounded-xl bg-white border border-amber-200 text-[16px] font-bold text-slate-800">
-              • Anlaşmazlıklar adalet ve yazılı kurallar çerçevesinde çözülür.
-            </div>
-          </div>
-        </div>
+        </CueReveal>
       </div>
     </VideoStageFrame>
   );
@@ -257,7 +274,7 @@ export function S23PropheticMedicine(props: PreviewSceneProps) {
       rightTag="Sağlıkta Kurumsallaşma"
       caption="Koruyucu sağlık tavsiyeleri (Tıbb-ı Nebevî) ve Hendek Savaşı'ndaki hastane çadırı."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
         <div className="col-span-6 flex flex-col min-h-0">
           <MuseumPhotoCard
             src={`${ASSET_BASE}/mescidi-nebevi.jpg`}
@@ -269,25 +286,29 @@ export function S23PropheticMedicine(props: PreviewSceneProps) {
           />
         </div>
 
-        <div className="col-span-6 flex flex-col justify-between gap-3.5">
-          <div className="p-5 rounded-2xl bg-white border-2 shadow-sm" style={{ borderColor: healthReached || tibbReached ? HIST_COLORS.teal : '#CBD5E1' }}>
-            <div className="flex items-center gap-2.5 text-teal-800">
-              <HeartPulse className="w-6 h-6" />
-              <span className="text-[14px] font-extrabold uppercase">Kavram</span>
+        <div className="col-span-6 flex flex-col justify-center gap-4">
+          <CueReveal show={healthReached || tibbReached}>
+            <div className="p-5 rounded-2xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.teal }}>
+              <div className="flex items-center gap-2.5 text-teal-800">
+                <HeartPulse className="w-6 h-6" />
+                <span className="text-[14px] font-extrabold uppercase">Kavram</span>
+              </div>
+              <div className="text-[24px] font-black text-slate-900 mt-1">Tıbb-ı Nebevî</div>
+              <p className="text-[15.5px] font-semibold text-slate-600 mt-1">
+                Hz. Muhammed’in temizlik, beslenme ve koruyucu sağlık tavsiyeleridir.
+              </p>
             </div>
-            <div className="text-[24px] font-black text-slate-900 mt-1">Tıbb-ı Nebevî</div>
-            <p className="text-[15.5px] font-semibold text-slate-600 mt-1">
-              Hz. Muhammed’in temizlik, beslenme ve koruyucu sağlık tavsiyeleridir.
-            </p>
-          </div>
+          </CueReveal>
 
-          <div className="p-5 rounded-2xl border-2 shadow-sm transition-all duration-300" style={{ borderColor: hendekReached || tentP > 0.2 ? HIST_COLORS.emerald : '#CBD5E1', backgroundColor: tentP > 0.2 ? '#ECFDF5' : '#FFFFFF' }}>
-            <div className="text-[13px] font-extrabold uppercase text-emerald-800">Hendek Savaşı (627)</div>
-            <div className="text-[22px] font-black text-slate-900 mt-1">İlk Kurumsal Hastane Çadırı</div>
-            <p className="text-[15.5px] font-semibold text-slate-700 mt-1">
-              Yaralıların sistemli biçimde tedavi edilmesi sağlık hizmetlerinin kurumsallaşmasına öncülük etti.
-            </p>
-          </div>
+          <CueReveal show={hendekReached || tentP > 0.15}>
+            <div className="p-5 rounded-2xl border-2 shadow-sm" style={{ borderColor: HIST_COLORS.emerald, backgroundColor: '#ECFDF5' }}>
+              <div className="text-[13px] font-extrabold uppercase text-emerald-800">Hendek Savaşı (627)</div>
+              <div className="text-[22px] font-black text-slate-900 mt-1">İlk Kurumsal Hastane Çadırı</div>
+              <p className="text-[15.5px] font-semibold text-slate-700 mt-1">
+                Yaralıların sistemli biçimde tedavi edilmesi sağlık hizmetlerinin kurumsallaşmasına öncülük etti.
+              </p>
+            </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -322,40 +343,53 @@ export function S24FourCaliphsInstitutions(props: PreviewSceneProps) {
       caption="Sınırlar genişledikçe adalet, maliye ve takvim alanlarında kalıcı kurumlar kuruldu."
     >
       <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] flex flex-col justify-between gap-4">
-        <div className="px-5 py-3 rounded-xl bg-white border border-slate-300 shadow-sm flex items-center justify-between">
-          <span className="text-[17px] font-black text-slate-900">
-            {instReached ? 'Genişleyen Devlet → Kurumsal Yapılanma' : 'Dört Halife Dönemi'}
+        <div className="px-5 py-3 rounded-xl bg-white border border-slate-300 shadow-sm flex items-center justify-between gap-4">
+          <span className="text-[17px] font-black text-slate-900 shrink-0">
+            {instReached ? 'Genişleyen Devlet → Kurumsallaşma' : 'Dört Halife Dönemi'}
           </span>
-          <span className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[13.5px] font-extrabold">Hz. Ömer Dönemi</span>
+          <svg viewBox="0 0 420 34" className="w-[380px] h-[30px]">
+            <line x1="20" y1="17" x2="400" y2="17" stroke="#CBD5E1" strokeWidth="3" />
+            <line x1="20" y1="17" x2={r2(lerp(120, 400, Math.max(kadiP, beytP, calP)))} y2="17" stroke="#0F766E" strokeWidth="4" />
+            <circle cx="80" cy="17" r="8" fill="#0F766E" />
+            <circle cx="210" cy="17" r="8" fill={beytP > 0.1 ? '#B45309' : '#CBD5E1'} />
+            <circle cx="340" cy="17" r="8" fill={calP > 0.1 ? '#0369A1' : '#CBD5E1'} />
+          </svg>
+          <span className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[13.5px] font-extrabold shrink-0">Hz. Ömer Dönemi</span>
         </div>
 
         <div className="grid grid-cols-3 gap-5 flex-1 min-h-0">
-          <div className="p-6 rounded-2xl bg-white border-2 shadow-md flex flex-col justify-between" style={{ borderColor: kadiP > 0.2 ? HIST_COLORS.teal : '#CBD5E1' }}>
-            <Scale className="w-10 h-10 text-teal-700" />
-            <div>
-              <div className="text-[13px] font-extrabold uppercase text-teal-800">Adalet</div>
-              <div className="text-[24px] font-black text-slate-900 mt-1">Kadılık Makamı</div>
-              <p className="text-[15.5px] font-semibold text-slate-600 mt-1.5">Hukuk işlerini düzenli yürütmek için kuruldu.</p>
+          <CueReveal show={kadiP > 0.1 || instReached} className="h-full">
+            <div className="p-6 rounded-2xl bg-white border-2 shadow-md flex flex-col justify-between h-full" style={{ borderColor: HIST_COLORS.teal }}>
+              <Scale className="w-10 h-10 text-teal-700" />
+              <div>
+                <div className="text-[13px] font-extrabold uppercase text-teal-800">Adalet</div>
+                <div className="text-[24px] font-black text-slate-900 mt-1">Kadılık Makamı</div>
+                <p className="text-[15.5px] font-semibold text-slate-600 mt-1.5">Hukuk işlerini düzenli yürütmek için kuruldu.</p>
+              </div>
             </div>
-          </div>
+          </CueReveal>
 
-          <div className="p-6 rounded-2xl bg-white border-2 shadow-md flex flex-col justify-between" style={{ borderColor: beytP > 0.2 ? HIST_COLORS.amber : '#CBD5E1' }}>
-            <Coins className="w-10 h-10 text-amber-700" />
-            <div>
-              <div className="text-[13px] font-extrabold uppercase text-amber-800">Maliye</div>
-              <div className="text-[24px] font-black text-slate-900 mt-1">Beytülmal</div>
-              <p className="text-[15.5px] font-semibold text-slate-600 mt-1.5">Devlet gelir ve giderlerini yöneten devlet hazinesi.</p>
+          <CueReveal show={beytP > 0.1} className="h-full">
+            <div className="p-6 rounded-2xl bg-white border-2 shadow-md flex flex-col justify-between h-full" style={{ borderColor: HIST_COLORS.amber }}>
+              <Coins className="w-10 h-10 text-amber-700" />
+              <div>
+                <div className="text-[13px] font-extrabold uppercase text-amber-800">Maliye</div>
+                <div className="text-[24px] font-black text-slate-900 mt-1">Beytülmal</div>
+                <p className="text-[15.5px] font-semibold text-slate-600 mt-1.5">Devlet gelir ve giderlerini yöneten devlet hazinesi.</p>
+              </div>
             </div>
-          </div>
+          </CueReveal>
 
-          <div className="p-6 rounded-2xl bg-white border-2 shadow-md flex flex-col justify-between" style={{ borderColor: calP > 0.2 ? HIST_COLORS.sky : '#CBD5E1' }}>
-            <Calendar className="w-10 h-10 text-sky-700" />
-            <div>
-              <div className="text-[13px] font-extrabold uppercase text-sky-800">Zaman Düzeni</div>
-              <div className="text-[24px] font-black text-slate-900 mt-1">Hicri Takvim (622)</div>
-              <p className="text-[15.5px] font-semibold text-slate-600 mt-1.5">Hicret yılı olan 622 başlangıç kabul edildi.</p>
+          <CueReveal show={calP > 0.1} className="h-full">
+            <div className="p-6 rounded-2xl bg-white border-2 shadow-md flex flex-col justify-between h-full" style={{ borderColor: HIST_COLORS.sky }}>
+              <Calendar className="w-10 h-10 text-sky-700" />
+              <div>
+                <div className="text-[13px] font-extrabold uppercase text-sky-800">Zaman Düzeni</div>
+                <div className="text-[24px] font-black text-slate-900 mt-1">Hicri Takvim (622)</div>
+                <p className="text-[15.5px] font-semibold text-slate-600 mt-1.5">Hicret yılı olan 622 başlangıç kabul edildi.</p>
+              </div>
             </div>
-          </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -390,7 +424,7 @@ export function S25QuranCompilation(props: PreviewSceneProps) {
       rightTag="İki Ayrı Dönem"
       caption="Hz. Ebu Bekir döneminde kitap hâline getirildi, Hz. Osman döneminde çoğaltıldı."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
         <div className="col-span-5 flex flex-col min-h-0">
           <MuseumPhotoCard
             src={`${ASSET_BASE}/kuran-erken-donem.jpg`}
@@ -398,38 +432,42 @@ export function S25QuranCompilation(props: PreviewSceneProps) {
             title="Erken Dönem Kûfî Yazma Sayfası"
             subtitle="Wikimedia Commons • Tarihî el yazması"
             zoom={lerp(1.0, 1.1, gatherP)}
-            imgHeight={330}
+            imgHeight={290}
           />
         </div>
 
-        <div className="col-span-7 flex flex-col justify-between gap-4">
-          <div className="p-5 rounded-2xl bg-white border-2 shadow-md" style={{ borderColor: ebubekirReached || mushafReached ? HIST_COLORS.teal : '#CBD5E1' }}>
-            <div className="flex items-center justify-between">
-              <span className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[13px] font-extrabold">1. Aşama</span>
-              <BookOpen className="w-6 h-6 text-teal-700" />
-            </div>
-            <div className="text-[22px] font-black text-slate-900 mt-2">Hz. Ebu Bekir Dönemi: Kitap Hâline Getirme</div>
-            <p className="text-[15.5px] font-semibold text-slate-600 mt-1">
-              Dağınık hâldeki ayetler tek bir mushafta (kitapta) bir araya getirildi.
-            </p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white border-2 shadow-md" style={{ borderColor: osmanReached || copiesP > 0.2 ? HIST_COLORS.amber : '#CBD5E1' }}>
-            <div className="flex items-center justify-between">
-              <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[13px] font-extrabold">2. Aşama</span>
-              <div className="flex items-center gap-1.5 text-[14px] font-extrabold text-amber-800">
-                <span>Nüsha 1</span>
-                <span>•</span>
-                <span>Nüsha 2</span>
-                <span>•</span>
-                <span>Nüsha 3+</span>
+        <div className="col-span-7 flex flex-col justify-center gap-4">
+          <CueReveal show={ebubekirReached || mushafReached}>
+            <div className="p-5 rounded-2xl bg-white border-2 shadow-md" style={{ borderColor: HIST_COLORS.teal }}>
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[13px] font-extrabold">1. Aşama</span>
+                <BookOpen className="w-6 h-6 text-teal-700" />
               </div>
+              <div className="text-[22px] font-black text-slate-900 mt-2">Hz. Ebu Bekir Dönemi: Kitap Hâline Getirme</div>
+              <p className="text-[15.5px] font-semibold text-slate-600 mt-1">
+                Dağınık hâldeki ayetler tek bir mushafta (kitapta) bir araya getirildi.
+              </p>
             </div>
-            <div className="text-[22px] font-black text-slate-900 mt-2">Hz. Osman Dönemi: Nüshaların Çoğaltılması</div>
-            <p className="text-[15.5px] font-semibold text-slate-600 mt-1">
-              Okuma birliğini korumak için çoğaltılan nüshalar önemli merkezlere gönderildi.
-            </p>
-          </div>
+          </CueReveal>
+
+          <CueReveal show={osmanReached || copiesP > 0.15}>
+            <div className="p-5 rounded-2xl bg-white border-2 shadow-md" style={{ borderColor: HIST_COLORS.amber }}>
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[13px] font-extrabold">2. Aşama</span>
+                <div className="flex items-center gap-1.5 text-[14px] font-extrabold text-amber-800">
+                  <span>Nüsha 1</span>
+                  <span>•</span>
+                  <span>Nüsha 2</span>
+                  <span>•</span>
+                  <span>Nüsha 3+</span>
+                </div>
+              </div>
+              <div className="text-[22px] font-black text-slate-900 mt-2">Hz. Osman Dönemi: Nüshaların Çoğaltılması</div>
+              <p className="text-[15.5px] font-semibold text-slate-600 mt-1">
+                Okuma birliğini korumak için çoğaltılan nüshalar önemli merkezlere gönderildi.
+              </p>
+            </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>

@@ -5,7 +5,7 @@ import { ArrowRight, Hammer, MapPin, Palette, Swords, Tent, Users } from 'lucide
 import { EurasiaAtlasMap, VideoStageFrame } from '../../kit';
 import { cueProgress, easeInOutCubic, easeOutCubic, hasReachedCue, lerp } from '../../timeline';
 import type { PreviewSceneProps } from '../../types';
-import { ASSET_BASE, GeoArcRoute, GeoMarker, HIST_COLORS, MuseumPhotoCard } from './shared';
+import { ASSET_BASE, CueReveal, GeoArcRoute, GeoMarker, HIST_COLORS, MuseumPhotoCard, r2 } from './shared';
 
 /** SAHNE 14 — Oguş ve Türk Toplumunun Yapısı (process-flow) */
 export function S14OgushSocialStructure(props: PreviewSceneProps) {
@@ -46,17 +46,16 @@ export function S14OgushSocialStructure(props: PreviewSceneProps) {
         <div className="flex items-center justify-between gap-3">
           {steps.map((st, idx) => (
             <React.Fragment key={st.name}>
-              <div
-                className="flex-1 p-5 rounded-2xl bg-white border-2 shadow-md text-center transition-all duration-300"
-                style={{
-                  borderColor: st.active ? st.color : '#CBD5E1',
-                  transform: `scale(${st.active ? 1.02 : 0.98})`,
-                }}
-              >
-                <Users className="w-7 h-7 mx-auto mb-2" style={{ color: st.color }} />
-                <div className="text-[24px] font-black text-slate-900">{st.name}</div>
-                <div className="text-[15px] font-bold text-slate-600 mt-0.5">{st.sub}</div>
-              </div>
+              <CueReveal show={idx === 0 || st.active} className="flex-1">
+                <div
+                  className="p-5 rounded-2xl bg-white border-2 shadow-md text-center"
+                  style={{ borderColor: st.color }}
+                >
+                  <Users className="w-7 h-7 mx-auto mb-2" style={{ color: st.color }} />
+                  <div className="text-[24px] font-black text-slate-900">{st.name}</div>
+                  <div className="text-[15px] font-bold text-slate-600 mt-0.5">{st.sub}</div>
+                </div>
+              </CueReveal>
               {idx < steps.length - 1 && (
                 <ArrowRight className="w-6 h-6 text-slate-500 shrink-0" />
               )}
@@ -64,12 +63,16 @@ export function S14OgushSocialStructure(props: PreviewSceneProps) {
           ))}
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-slate-300 shadow-sm flex items-center justify-between">
-          <div className="text-[17px] font-bold text-slate-800">
-            Toplumsal Temel: <span className="text-teal-800 font-black">Aile (Oguş)</span>
+        <div className="p-5 rounded-2xl bg-white border border-slate-300 shadow-sm flex items-center justify-between gap-4">
+          <div className="text-[17px] font-bold text-slate-800 shrink-0">
+            Temel: <span className="text-teal-800 font-black">Oguş (Aile)</span>
           </div>
-          <div className="text-[17px] font-bold text-slate-800">
-            En Üst Örgütlenme: <span className="text-emerald-800 font-black">Devlet (İl)</span>
+          <svg viewBox="0 0 520 34" className="w-[460px] h-[30px]">
+            <line x1="20" y1="17" x2="500" y2="17" stroke="#CBD5E1" strokeWidth="3" />
+            <line x1="20" y1="17" x2={r2(lerp(90, 500, ilP))} y2="17" stroke="#0F766E" strokeWidth="4" />
+          </svg>
+          <div className="text-[17px] font-bold text-slate-800 shrink-0">
+            Sonuç: <span className="text-emerald-800 font-black">İl (Devlet)</span>
           </div>
         </div>
       </div>
@@ -104,40 +107,46 @@ export function S15Balbal(props: PreviewSceneProps) {
       rightTag="Anıt Taşları"
       caption="Savaşçıların anısına dikilen balballar, eski Türk heykel sanatının öncü örnekleridir."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch">
-        <div className="col-span-7 flex flex-col min-h-0">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-6 items-center min-h-0 overflow-hidden">
+        <div className="col-span-5 flex flex-col min-h-0">
           <MuseumPhotoCard
             src={`${ASSET_BASE}/balbal.jpg`}
             alt="Türkistan bozkırlarında tarihî balbal anıt taşları"
             title="Tarihî Balbal Anıt Taşları"
-            subtitle="Wikimedia Commons • Gerçek müze / açık hava alanı"
+            subtitle="Wikimedia Commons • Gerçek tarihî anıt"
             badge="Heykel Sanatı"
-            zoom={lerp(1.0, 1.15, zoomP)}
+            zoom={lerp(1.0, 1.14, zoomP)}
             panY={lerp(0, -10, artP)}
-            imgHeight={330}
+            imgHeight={345}
           />
         </div>
 
-        <div className="col-span-5 flex flex-col justify-between gap-3.5">
-          <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: memoryReached ? HIST_COLORS.teal : '#CBD5E1' }}>
-            <div className="text-[13px] font-extrabold uppercase text-teal-800">Anma ve Hatıra Kültürü</div>
-            <div className="text-[18px] font-black text-slate-900 mt-1">Ölen Savaşçıların Anısına</div>
-            <p className="text-[14.5px] font-semibold text-slate-600 mt-1">
-              Sağlığında öldürdüğü düşman sayısıyla ilişkilendirilen dikili anıt taşlardır.
-            </p>
-          </div>
+        <div className="col-span-7 flex flex-col justify-center gap-4 min-h-0">
+          <CueReveal show={memoryReached}>
+            <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.teal }}>
+              <div className="text-[13px] font-extrabold uppercase text-teal-800">Anma ve Hatıra Kültürü</div>
+              <div className="text-[18px] font-black text-slate-900 mt-1">Ölen Savaşçıların Anısına</div>
+              <p className="text-[14.5px] font-semibold text-slate-600 mt-1">
+                Sağlığında öldürdüğü düşman sayısıyla ilişkilendirilen dikili anıt taşlardır.
+              </p>
+            </div>
+          </CueReveal>
 
-          <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: stoneReached ? HIST_COLORS.amber : '#CBD5E1' }}>
-            <div className="text-[13px] font-extrabold uppercase text-amber-800">Sanat Değeri</div>
-            <div className="text-[18px] font-black text-slate-900 mt-1">İnsan Biçimli Taş İşçiliği</div>
-            <p className="text-[14.5px] font-semibold text-slate-600 mt-1">
-              Türk heykel sanatının bilinen en eski örnekleri arasında yer alır.
-            </p>
-          </div>
+          <CueReveal show={stoneReached}>
+            <div className="p-4 rounded-xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.amber }}>
+              <div className="text-[13px] font-extrabold uppercase text-amber-800">Sanat Değeri</div>
+              <div className="text-[18px] font-black text-slate-900 mt-1">İnsan Biçimli Taş İşçiliği</div>
+              <p className="text-[14.5px] font-semibold text-slate-600 mt-1">
+                Türk heykel sanatının bilinen en eski örnekleri arasında yer alır.
+              </p>
+            </div>
+          </CueReveal>
 
-          <div className="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-emerald-950 font-extrabold text-[15px]">
-            ✓ Ölüm, hatıra ve taş yontu kültürünün birleşimi
-          </div>
+          <CueReveal show={artP > 0.15}>
+            <div className="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-emerald-950 font-extrabold text-[15px]">
+              ✓ Ölüm, hatıra ve taş yontu kültürünün birleşimi
+            </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -171,7 +180,7 @@ export function S16NomadicLife(props: PreviewSceneProps) {
       rightTag="Yaylak – Kışlak"
       caption="Bozkır iklimi hayvancılığı ve taşınabilir eşyalara dayalı konargöçer yaşamı şekillendirdi."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
         <div className="col-span-6 flex flex-col min-h-0">
           <MuseumPhotoCard
             src={`${ASSET_BASE}/otuken-vadi.jpg`}
@@ -180,38 +189,44 @@ export function S16NomadicLife(props: PreviewSceneProps) {
             subtitle="Geniş otlaklar ve mevsimsel yaşam alanı"
             badge="Bozkır İklimi"
             zoom={lerp(1.0, 1.1, routeP)}
-            imgHeight={330}
+            imgHeight={290}
           />
         </div>
 
-        <div className="col-span-6 flex flex-col justify-between gap-3.5">
-          <div className="p-4 rounded-2xl bg-white border-2 shadow-sm" style={{ borderColor: steppeReached || herdReached ? HIST_COLORS.teal : '#CBD5E1' }}>
-            <div className="text-[14px] font-extrabold uppercase text-teal-800">Mevsimsel Hareket Döngüsü</div>
-            <div className="mt-3 flex items-center justify-between gap-3 p-3 rounded-xl bg-teal-50 border border-teal-200">
-              <div className="text-center">
-                <div className="text-[13px] font-bold text-slate-600">Yaz Dönemi</div>
-                <div className="text-[20px] font-black text-teal-900">Yaylak</div>
-              </div>
-              <div className="text-[22px] font-black text-amber-700">⇄</div>
-              <div className="text-center">
-                <div className="text-[13px] font-bold text-slate-600">Kış Dönemi</div>
-                <div className="text-[20px] font-black text-sky-900">Kışlak</div>
+        <div className="col-span-6 flex flex-col justify-center gap-4">
+          <CueReveal show={steppeReached}>
+            <div className="p-4 rounded-2xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.teal }}>
+              <div className="text-[14px] font-extrabold uppercase text-teal-800">Mevsimsel Hareket Döngüsü</div>
+              <div className="mt-3 flex items-center justify-between gap-3 p-3 rounded-xl bg-teal-50 border border-teal-200">
+                <div className="text-center">
+                  <div className="text-[13px] font-bold text-slate-600">Yaz Dönemi</div>
+                  <div className="text-[20px] font-black text-teal-900">Yaylak</div>
+                </div>
+                <div className="text-[22px] font-black text-amber-700">⇄</div>
+                <div className="text-center">
+                  <div className="text-[13px] font-bold text-slate-600">Kış Dönemi</div>
+                  <div className="text-[20px] font-black text-sky-900">Kışlak</div>
+                </div>
               </div>
             </div>
-          </div>
+          </CueReveal>
 
-          <div className="p-4 rounded-2xl bg-white border-2 shadow-sm" style={{ borderColor: herdReached ? HIST_COLORS.amber : '#CBD5E1' }}>
-            <div className="text-[18px] font-black text-slate-900">Temel Geçim: At ve Koyun Yetiştiriciliği</div>
-            <p className="text-[14.5px] font-semibold text-slate-600 mt-1">Et, süt, yün ve deri üretimi ekonominin temelini oluşturdu.</p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-white border-2 shadow-sm flex items-center gap-3" style={{ borderColor: tentReached ? HIST_COLORS.sky : '#CBD5E1' }}>
-            <Tent className="w-7 h-7 text-sky-700 shrink-0" />
-            <div>
-              <div className="text-[17px] font-black text-slate-900">Çadırlar ve Taşınabilir Eşyalar</div>
-              <div className="text-[14px] font-semibold text-slate-600">Göçebe yaşama uygun pratik el sanatları</div>
+          <CueReveal show={herdReached}>
+            <div className="p-4 rounded-2xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.amber }}>
+              <div className="text-[18px] font-black text-slate-900">Temel Geçim: At ve Koyun Yetiştiriciliği</div>
+              <p className="text-[14.5px] font-semibold text-slate-600 mt-1">Et, süt, yün ve deri üretimi ekonominin temelini oluşturdu.</p>
             </div>
-          </div>
+          </CueReveal>
+
+          <CueReveal show={tentReached}>
+            <div className="p-4 rounded-2xl bg-white border-2 shadow-sm flex items-center gap-3" style={{ borderColor: HIST_COLORS.sky }}>
+              <Tent className="w-7 h-7 text-sky-700 shrink-0" />
+              <div>
+                <div className="text-[17px] font-black text-slate-900">Çadırlar ve Taşınabilir Eşyalar</div>
+                <div className="text-[14px] font-semibold text-slate-600">Göçebe yaşama uygun pratik el sanatları</div>
+              </div>
+            </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -245,40 +260,54 @@ export function S17Metalworking(props: PreviewSceneProps) {
       rightTag="Madencilik & İhracat"
       caption="Demiri ustalıkla işleyen Türkler temren üretiyor, canlı hayvan ihraç ediyordu."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] flex flex-col justify-between gap-4">
-        <div className="grid grid-cols-3 gap-5 flex-1 min-h-0">
-          <div className="p-5 rounded-2xl bg-white border-2 shadow-md flex flex-col justify-between" style={{ borderColor: oreReached ? HIST_COLORS.teal : '#CBD5E1' }}>
-            <Hammer className="w-8 h-8 text-teal-700" />
-            <div>
-              <div className="text-[13px] font-extrabold uppercase text-teal-800">1. Aşama</div>
-              <div className="text-[22px] font-black text-slate-900 mt-1">Demir İşçiliği</div>
-              <p className="text-[15px] font-semibold text-slate-600 mt-1">Maden cevheri eritilip dövülerek işlenirdi.</p>
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white border-2 shadow-md flex flex-col justify-between" style={{ borderColor: weaponsP > 0.2 ? HIST_COLORS.amber : '#CBD5E1' }}>
-            <Swords className="w-8 h-8 text-amber-700" />
-            <div>
-              <div className="text-[13px] font-extrabold uppercase text-amber-800">2. Aşama</div>
-              <div className="text-[22px] font-black text-slate-900 mt-1">Kılıç, Mızrak, Ok Ucu</div>
-              <p className="text-[15px] font-semibold text-slate-600 mt-1">Dayanıklı savaş ve av aletleri üretilirdi.</p>
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl border-2 shadow-md flex flex-col justify-between" style={{ borderColor: temrenP > 0.2 ? '#047857' : '#CBD5E1', backgroundColor: temrenP > 0.2 ? '#ECFDF5' : '#FFFFFF' }}>
-            <div className="text-[13px] font-extrabold uppercase text-emerald-800">Özel Kavram</div>
-            <div className="text-[30px] font-black text-slate-900">TEMREN</div>
-            <p className="text-[15px] font-bold text-emerald-900">Okun sivri metal ucuna verilen addır.</p>
-          </div>
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
+        <div className="col-span-6 flex flex-col min-h-0">
+          <MuseumPhotoCard
+            src={`${ASSET_BASE}/temren-ok-ucu.jpg`}
+            alt="Antik demir ok uçları (temren) ve mızrak uçları müze koleksiyonu"
+            title="Demir Ok Uçları (Temren) ve Mızrak Uçları"
+            subtitle="Wikimedia Commons • Gerçek müze koleksiyonu"
+            badge="Demir İşçiliği"
+            zoom={lerp(1.0, 1.15, temrenP)}
+            imgHeight={290}
+          />
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border-2 shadow-sm flex items-center justify-between" style={{ borderColor: tradeP > 0.2 ? HIST_COLORS.sky : '#CBD5E1' }}>
-          <div className="text-[18px] font-black text-slate-900">Dış Ticaret Dengesi:</div>
-          <div className="flex items-center gap-4 text-[17px] font-extrabold">
-            <span className="px-4 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-900">Canlı Hayvan İhracatı</span>
-            <span className="text-amber-700">⇄</span>
-            <span className="px-4 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">İpek ve Tahıl İthalatı</span>
-          </div>
+        <div className="col-span-6 flex flex-col justify-between gap-3 min-h-0">
+          <CueReveal show={oreReached || weaponsP > 0.1}>
+            <div className="p-4 rounded-2xl bg-white border-2 shadow-sm flex items-start gap-3" style={{ borderColor: HIST_COLORS.teal }}>
+              <Hammer className="w-6 h-6 text-teal-700 mt-0.5 shrink-0" />
+              <div>
+                <div className="text-[18px] font-black text-slate-900">Madencilik ve Demircilik</div>
+                <p className="text-[14.5px] font-semibold text-slate-600 mt-0.5">
+                  Demiri işleyerek kılıç, mızrak ve ok uçları üretiyorlardı.
+                </p>
+              </div>
+            </div>
+          </CueReveal>
+
+          <CueReveal show={temrenP > 0.15}>
+            <div className="p-4 rounded-2xl border-2 shadow-sm flex items-start gap-3" style={{ borderColor: '#047857', backgroundColor: '#ECFDF5' }}>
+              <Swords className="w-6 h-6 text-emerald-700 mt-0.5 shrink-0" />
+              <div>
+                <div className="text-[20px] font-black text-slate-900">TEMREN</div>
+                <p className="text-[14.5px] font-bold text-emerald-900 mt-0.5">
+                  Okun sivri metal ucuna verilen addır.
+                </p>
+              </div>
+            </div>
+          </CueReveal>
+
+          <CueReveal show={tradeP > 0.15}>
+            <div className="p-4 rounded-2xl bg-white border-2 shadow-sm" style={{ borderColor: HIST_COLORS.sky }}>
+              <div className="text-[14px] font-extrabold uppercase text-sky-800">Dış Ticaret</div>
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-[15px] font-extrabold">
+                <span className="px-3 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-900">Canlı Hayvan İhracatı</span>
+                <span className="text-amber-700">⇄</span>
+                <span className="px-3 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">İpek İthalatı</span>
+              </div>
+            </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -312,7 +341,7 @@ export function S18UyghurMiniature(props: PreviewSceneProps) {
       rightTag="Bezeklik & Turfan"
       caption="Yerleşik hayatla birlikte duvar resimleri (fresko) ve kitap minyatürleri gelişti."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
         <div className="col-span-6 flex flex-col min-h-0">
           <MuseumPhotoCard
             src={`${ASSET_BASE}/bezeklik-uygur.jpg`}
@@ -321,26 +350,30 @@ export function S18UyghurMiniature(props: PreviewSceneProps) {
             subtitle="Tapınak duvarlarında erken Türk fresko sanatı"
             badge="Duvar Resmi"
             zoom={lerp(1.0, 1.14, Math.max(frescoP, bezeklikP))}
-            imgHeight={330}
+            imgHeight={290}
           />
         </div>
 
-        <div className="col-span-6 flex flex-col justify-between gap-3.5 min-h-0">
-          <MuseumPhotoCard
-            src={`${ASSET_BASE}/uygur-minyatur.jpg`}
-            alt="Turfan Uygur el yazması minyatürü"
-            title="Uygur El Yazması Minyatürü (Turfan)"
-            subtitle="Resimlenen kitap sayfaları ve kitap süsleme geleneği"
-            badge="Minyatür"
-            zoom={lerp(1.0, 1.12, minP)}
-            imgHeight={220}
-          />
-          <div className="p-4 rounded-xl bg-white border-2 shadow-sm flex items-center gap-3" style={{ borderColor: settleReached || minP > 0.2 ? HIST_COLORS.amber : '#CBD5E1' }}>
-            <Palette className="w-6 h-6 text-amber-700 shrink-0" />
-            <div className="text-[15.5px] font-bold text-slate-800">
-              Yerleşik yaşam, kalıcı mabet mimarisi ve el yazması resim sanatını güçlendirdi.
+        <div className="col-span-6 flex flex-col justify-center gap-4 min-h-0">
+          <CueReveal show={minP > 0.15}>
+            <MuseumPhotoCard
+              src={`${ASSET_BASE}/uygur-minyatur.jpg`}
+              alt="Turfan Uygur el yazması minyatürü"
+              title="Uygur El Yazması Minyatürü (Turfan)"
+              subtitle="Resimlenen kitap sayfaları ve kitap süsleme geleneği"
+              badge="Minyatür"
+              zoom={lerp(1.0, 1.12, minP)}
+              imgHeight={185}
+            />
+          </CueReveal>
+          <CueReveal show={settleReached && bezeklikP > 0.15}>
+            <div className="p-4 rounded-xl bg-white border-2 shadow-sm flex items-center gap-3" style={{ borderColor: HIST_COLORS.amber }}>
+              <Palette className="w-6 h-6 text-amber-700 shrink-0" />
+              <div className="text-[15.5px] font-bold text-slate-800">
+                Yerleşik yaşam, kalıcı mabet mimarisi ve el yazması resim sanatını güçlendirdi.
+              </div>
             </div>
-          </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
@@ -351,8 +384,10 @@ export function S18UyghurMiniature(props: PreviewSceneProps) {
 export function S19TribalNamesToday(props: PreviewSceneProps) {
   const { thumbnail } = props;
   const mapReached = hasReachedCue(props, 'tarih kitaplarında kalmamıştır', 0.14);
-  const kinikP = easeOutCubic(cueProgress(props, 'Kınık', 0.3, 0.5, 0.8));
-  const bayatP = easeOutCubic(cueProgress(props, 'Bayat veya Çiğil', 0.52, 0.74, 0.8));
+  const kinikP = easeOutCubic(cueProgress(props, 'Kınık', 0.3, 0.46, 0.8));
+  const bayatReached = hasReachedCue(props, 'Bayat', 0.48);
+  const cigilReached = hasReachedCue(props, 'Çiğil', 0.6);
+  const bayatP = easeOutCubic(cueProgress(props, 'Bayat', 0.48, 0.72, 0.8));
   const todayP = easeInOutCubic(cueProgress(props, 'günümüze ulaşabildiğini', 0.76, 0.96, 0.9));
 
   if (thumbnail) {
@@ -374,8 +409,8 @@ export function S19TribalNamesToday(props: PreviewSceneProps) {
       rightTag="Anadolu Yer Adları"
       caption="Kınık, Bayat ve Çiğil gibi boy adları Anadolu'daki yerleşimlerde yaşamaya devam ediyor."
     >
-      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch">
-        <div className="col-span-7 rounded-2xl overflow-hidden border border-slate-300 shadow-lg bg-white">
+      <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[144px] grid grid-cols-12 gap-5 items-stretch min-h-0 overflow-hidden">
+        <div className="relative col-span-7 rounded-2xl overflow-hidden border border-slate-300 shadow-lg bg-white min-h-0">
           <EurasiaAtlasMap
             cameraScale={lerp(1.4, 2.25, Math.max(0.4, todayP))}
             cameraOriginX={425}
@@ -388,23 +423,27 @@ export function S19TribalNamesToday(props: PreviewSceneProps) {
           </EurasiaAtlasMap>
         </div>
 
-        <div className="col-span-5 flex flex-col justify-between gap-3">
+        <div className="col-span-5 flex flex-col justify-center gap-3.5">
           {[
-            { name: 'Kınık', desc: 'Oğuz boylarından; günümüzde İzmir Kınık ilçesi', active: kinikP > 0.2 },
-            { name: 'Bayat', desc: 'Tarihî Türk boyu; Anadolu’da birçok yerleşim adı', active: bayatP > 0.2 },
-            { name: 'Çiğil', desc: 'Orta Asya Türk boyu; Anadolu yer adlarında yaşar', active: bayatP > 0.45 },
+            { name: 'Kınık', desc: 'Oğuz boylarından; günümüzde İzmir Kınık ilçesi', active: kinikP > 0.15 },
+            { name: 'Bayat', desc: 'Tarihî Türk boyu; Anadolu’da birçok yerleşim adı', active: bayatReached },
+            { name: 'Çiğil', desc: 'Orta Asya Türk boyu; Anadolu yer adlarında yaşar', active: cigilReached },
           ].map((item) => (
-            <div key={item.name} className="p-4 rounded-xl bg-white border-2 shadow-sm flex items-start gap-3" style={{ borderColor: item.active ? HIST_COLORS.teal : '#CBD5E1' }}>
-              <MapPin className="w-5 h-5 text-teal-700 mt-1 shrink-0" />
-              <div>
-                <div className="text-[20px] font-black text-slate-900">{item.name}</div>
-                <div className="text-[14px] font-semibold text-slate-600 mt-0.5">{item.desc}</div>
+            <CueReveal key={item.name} show={item.active}>
+              <div className="p-4 rounded-xl bg-white border-2 shadow-sm flex items-start gap-3" style={{ borderColor: HIST_COLORS.teal }}>
+                <MapPin className="w-5 h-5 text-teal-700 mt-1 shrink-0" />
+                <div>
+                  <div className="text-[20px] font-black text-slate-900">{item.name}</div>
+                  <div className="text-[14px] font-semibold text-slate-600 mt-0.5">{item.desc}</div>
+                </div>
               </div>
-            </div>
+            </CueReveal>
           ))}
-          <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-300 text-[14.5px] font-extrabold text-teal-900">
-            {mapReached ? '✓ Kültürel miras yer adlarıyla günümüze taşınır' : 'Geçmişten bugüne köprü'}
-          </div>
+          <CueReveal show={todayP > 0.15 && mapReached}>
+            <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-300 text-[14.5px] font-extrabold text-teal-900">
+              ✓ Kültürel miras yer adlarıyla günümüze taşınır
+            </div>
+          </CueReveal>
         </div>
       </div>
     </VideoStageFrame>
