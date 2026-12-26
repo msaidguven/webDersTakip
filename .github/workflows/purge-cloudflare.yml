@@ -21,7 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      VERSION_URL: https://www.derstakip.net/api/version
+      # Cloudflare WAF/Bot koruması GitHub Actions IP'lerini engelleyebildiği için doğrudan App Hosting origin URL'si kontrol edilir.
+      VERSION_URL: https://derstakip-web--ders-takip-507306.us-east4.hosted.app/api/version
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
     steps:
