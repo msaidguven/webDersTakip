@@ -627,6 +627,28 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
       };
     },
   },
+  {
+    slug: 'bir-sure-taniyorum-maun-suresi-ve-anlami',
+    topicRoute:
+      '/8-sinif/din-kulturu-ve-ahlak-bilgisi/zekat-ve-sadaka/bir-sure-taniyorum-maun-suresi-ve-anlami',
+    title: 'Bir Sure Tanıyorum: Maun Suresi ve Anlamı',
+    durationSec: 387,
+    sceneCount: 20,
+    load: async () => {
+      const [{ maunSuresiProject }, { MAUN_SURESI_SCENE_COMPONENTS }] = await Promise.all([
+        import('./data/maunSuresiProject'),
+        import('./scenes/bir-sure-taniyorum-maun-suresi-ve-anlami'),
+      ]);
+      return {
+        project: maunSuresiProject,
+        sceneComponents: MAUN_SURESI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
 ];
 
 export function findTopicVideoPreview(topicPath: string | null | undefined): TopicVideoPreviewMeta | null {

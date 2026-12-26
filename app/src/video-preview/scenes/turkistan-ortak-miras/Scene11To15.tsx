@@ -1,4 +1,5 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React from 'react';
 import { BookOpen, Calendar, Coins, Compass, Feather, Globe, HeartPulse, Landmark, Languages, Scale, ScrollText, Sparkles } from 'lucide-react';
@@ -260,7 +261,7 @@ export function TomScene12EmevilerEndulus(props: PreviewSceneProps) {
               style={{ opacity: r2(Math.max(0.75, kurtubaT)) }}
             >
               <img
-                src="/video-assets/turkistan-ortak-miras/kurtuba-ulu-camii.jpg"
+                src={videoAssetUrl('turkistan-ortak-miras/kurtuba-ulu-camii.jpg')}
                 alt="Kurtuba Ulu Camii kemerleri"
                 className="w-full h-full object-contain p-1"
               />
@@ -479,7 +480,7 @@ export function TomScene14IbniSina(props: PreviewSceneProps) {
             <div className="grid grid-cols-12 gap-3 flex-1 min-h-0 items-stretch overflow-hidden">
               <div className="col-span-5 h-[205px] shrink-0 rounded-lg overflow-hidden border border-amber-200 bg-[#FAF6EE] flex items-center justify-center">
                 <img
-                  src="/video-assets/turkistan-ortak-miras/ibni-sina-kanun.jpg"
+                  src={videoAssetUrl('turkistan-ortak-miras/ibni-sina-kanun.jpg')}
                   alt="İbn-i Sina el-Kânûn fi't-Tıbb el yazması"
                   className="w-full h-full object-contain p-1"
                 />
@@ -588,7 +589,7 @@ export function TomScene15aKitapSanatlari(props: PreviewSceneProps) {
           </div>
           <div className="h-[260px] shrink-0 rounded-xl overflow-hidden border border-stone-200 bg-[#FAF6EE] flex items-center justify-center">
             <img
-              src="/video-assets/turkistan-ortak-miras/husnu-hat.jpg"
+              src={videoAssetUrl('turkistan-ortak-miras/husnu-hat.jpg')}
               alt="Hüsn-ü Hat sanatı örneği"
               className="w-full h-full object-contain p-1.5"
               style={{ transform: `scale(${lerp(1, 1.04, hatT).toFixed(3)})` }}
@@ -612,7 +613,7 @@ export function TomScene15aKitapSanatlari(props: PreviewSceneProps) {
           </div>
           <div className="h-[260px] shrink-0 rounded-xl overflow-hidden border border-amber-200 bg-[#FAF6EE] flex items-center justify-center">
             <img
-              src="/video-assets/turkistan-ortak-miras/tezhip.jpg"
+              src={videoAssetUrl('turkistan-ortak-miras/tezhip.jpg')}
               alt="Tezhip sanatı örneği"
               className="w-full h-full object-contain p-1.5"
               style={{ transform: `scale(${lerp(1, 1.05, tezhipT).toFixed(3)})` }}
@@ -657,7 +658,7 @@ export function TomScene15bSamerraMimari(props: PreviewSceneProps) {
         <div className="col-span-7 rounded-2xl bg-white border border-teal-200 shadow-md p-3 flex flex-col min-h-0 overflow-hidden">
           <div className="flex-1 min-h-0 rounded-xl overflow-hidden bg-[#FAF6EE] flex items-center justify-center">
             <img
-              src="/video-assets/turkistan-ortak-miras/samerra-ulu-camii.jpg"
+              src={videoAssetUrl('turkistan-ortak-miras/samerra-ulu-camii.jpg')}
               alt="Samerra Ulu Camii ve Malviya sarmal minaresi"
               className="w-full h-full object-contain p-1.5"
               style={{ transform: `scale(${lerp(1, 1.06, spiralT).toFixed(3)})` }}

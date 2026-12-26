@@ -1,4 +1,5 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React from 'react';
 import {
@@ -40,7 +41,7 @@ export function Scene13NewtonDiscRotation(props: PreviewSceneProps) {
       <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch">
         <div className="col-span-5 flex flex-col justify-center">
           <AssetPhotoFrame
-            src="/video-assets/isigin-sogurulmasi/newton-disc.jpg"
+            src={videoAssetUrl('isigin-sogurulmasi/newton-disc.jpg')}
             alt="Newton renk çarkı"
             caption="Newton Renk Çarkı"
             fit="contain"
@@ -118,7 +119,7 @@ export function Scene14FarisiRainbowHistory(props: PreviewSceneProps) {
       <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch">
         <div className="col-span-5 flex flex-col justify-center">
           <AssetPhotoFrame
-            src="/video-assets/isigin-sogurulmasi/farisi.jpg"
+            src={videoAssetUrl('isigin-sogurulmasi/farisi.jpg')}
             alt="Kemaleddin el-Farisi gökkuşağı çizimi"
             caption="Kemaleddin el-Farisi’nin Gökkuşağı Modeli"
             fit="contain"
@@ -228,7 +229,7 @@ export function Scene16RedAppleColor(props: PreviewSceneProps) {
       <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch">
         <div className="col-span-5 flex flex-col justify-center">
           <AssetPhotoFrame
-            src="/video-assets/isigin-sogurulmasi/red-apple.jpg"
+            src={videoAssetUrl('isigin-sogurulmasi/red-apple.jpg')}
             alt="Kırmızı elma"
             caption="Kırmızı Elma"
             heightClass="h-[340px]"

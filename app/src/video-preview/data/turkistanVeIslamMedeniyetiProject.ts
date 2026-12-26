@@ -1,3 +1,4 @@
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 import type {
   PedagogicalPhase,
   PreviewLessonProject,
@@ -11,7 +12,7 @@ export const SOFT_LIGHT_GRADIENT =
 const SLUG =
   'turkistan-da-kurulan-ilk-turk-devletlerinin-medeniyetimize-katkilari-vii-xiii-yuzyillar-arasinda-islam-medeniyetinin-insanligin-ortak-mirasina-katkilari';
 
-export const ASSET_BASE = `/video-assets/${SLUG}`;
+export const ASSET_BASE = videoAssetUrl(`${SLUG}`);
 
 export type SceneArchetype =
   | 'interface-simulation'

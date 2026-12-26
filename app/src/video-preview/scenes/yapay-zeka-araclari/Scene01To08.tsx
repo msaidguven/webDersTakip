@@ -1,4 +1,5 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React from 'react';
 import {
@@ -553,7 +554,7 @@ export function Scene05AlanTuring(props: PreviewSceneProps) {
       <div className="absolute left-[64px] top-[142px] w-[320px] h-[418px] rounded-2xl bg-white border-2 border-slate-200 shadow-md p-4 flex flex-col min-h-0 overflow-hidden">
         <div className="h-[290px] w-full shrink-0 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center">
           <img
-            src="/video-assets/yapay-zeka-araclari/alan-turing.jpg"
+            src={videoAssetUrl('yapay-zeka-araclari/alan-turing.jpg')}
             alt="Alan Turing (1951)"
             className="w-full h-full object-contain"
             style={{ transform: `scale(${r2(lerp(1, 1.05, year1950T))})` }}
@@ -644,7 +645,7 @@ export function Scene06JohnMcCarthy(props: PreviewSceneProps) {
       <div className="absolute left-[64px] top-[142px] w-[320px] h-[418px] rounded-2xl bg-white border-2 border-slate-200 shadow-md p-4 flex flex-col min-h-0 overflow-hidden">
         <div className="h-[290px] w-full shrink-0 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center">
           <img
-            src="/video-assets/yapay-zeka-araclari/john-mccarthy.jpg"
+            src={videoAssetUrl('yapay-zeka-araclari/john-mccarthy.jpg')}
             alt="John McCarthy"
             className="w-full h-full object-contain"
           />
@@ -660,7 +661,7 @@ export function Scene06JohnMcCarthy(props: PreviewSceneProps) {
         <div className="rounded-2xl bg-white border-2 border-slate-200 shadow-md p-4 flex items-center gap-5 h-[225px] min-h-0 overflow-hidden">
           <div className="w-[310px] h-[185px] shrink-0 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center">
             <img
-              src="/video-assets/yapay-zeka-araclari/dartmouth-college.jpg"
+              src={videoAssetUrl('yapay-zeka-araclari/dartmouth-college.jpg')}
               alt="Dartmouth College"
               className="w-full h-full object-contain"
               style={{ transform: `scale(${r2(lerp(1, 1.06, dartmouthT))})` }}
@@ -729,7 +730,7 @@ export function Scene07FeiFeiLiImageNet(props: PreviewSceneProps) {
       <div className="absolute left-[64px] top-[142px] w-[300px] h-[418px] rounded-2xl bg-white border-2 border-slate-200 shadow-md p-4 flex flex-col min-h-0 overflow-hidden">
         <div className="h-[290px] w-full shrink-0 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center">
           <img
-            src="/video-assets/yapay-zeka-araclari/fei-fei-li.jpg"
+            src={videoAssetUrl('yapay-zeka-araclari/fei-fei-li.jpg')}
             alt="Fei-Fei Li"
             className="w-full h-full object-contain"
           />
@@ -780,7 +781,7 @@ export function Scene07FeiFeiLiImageNet(props: PreviewSceneProps) {
         <div className="text-[17px] font-black text-slate-900 mb-2">Hata Oranının Düşüşü</div>
         <div className="h-[310px] w-full shrink-0 rounded-xl bg-slate-50 overflow-hidden flex items-center justify-center p-2">
           <img
-            src="/video-assets/yapay-zeka-araclari/imagenet-history.svg"
+            src={videoAssetUrl('yapay-zeka-araclari/imagenet-history.svg')}
             alt="ImageNet hata oranı tarihçesi"
             className="w-full h-full object-contain"
           />

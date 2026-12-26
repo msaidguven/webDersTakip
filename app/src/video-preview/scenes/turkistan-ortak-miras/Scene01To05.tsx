@@ -1,4 +1,5 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React from 'react';
 import { Landmark, MapPin, ScrollText, Shield, Sparkles, Users } from 'lucide-react';
@@ -371,7 +372,7 @@ export function TomScene03GokturklerOrhun(props: PreviewSceneProps) {
             <div className="my-2 flex-1 grid grid-cols-12 gap-3 items-stretch min-h-0 overflow-hidden">
               <div className="col-span-5 rounded-lg overflow-hidden border border-[#D8CBB4] bg-[#FAF6EE] flex items-center justify-center relative">
                 <img
-                  src="/video-assets/turkistan-ortak-miras/orhun-kultigin.jpg"
+                  src={videoAssetUrl('turkistan-ortak-miras/orhun-kultigin.jpg')}
                   alt="Kül Tigin Anıtı, Orhun Kitabeleri"
                   className="w-full h-full object-contain p-1"
                 />
@@ -477,7 +478,7 @@ export function TomScene04UygurlarYerlesik(props: PreviewSceneProps) {
         <div className="absolute inset-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/video-assets/turkistan-steppe.jpg"
+            src={videoAssetUrl('turkistan-steppe.jpg')}
             alt="Bozkır coğrafyası"
             className="w-full h-full object-cover"
             style={{ filter: 'brightness(0.88)' }}
@@ -521,7 +522,7 @@ export function TomScene04UygurlarYerlesik(props: PreviewSceneProps) {
             </div>
             <div className="h-[155px] shrink-0 rounded-lg overflow-hidden border border-amber-200 bg-[#FAF6EE] flex items-center justify-center">
               <img
-                src="/video-assets/turkistan-ortak-miras/bezeklik-uygur.jpg"
+                src={videoAssetUrl('turkistan-ortak-miras/bezeklik-uygur.jpg')}
                 alt="Bezeklik Uygur duvar resmi ve minyatür sanatı"
                 className="w-full h-full object-contain p-1"
               />

@@ -115,6 +115,9 @@ async function inspectCurrentScene(page) {
       const [vx, vy, vw, vh] = parts;
       if (vw < 400 || vh < 200) continue; // kucuk ikonlari atla
 
+      const svgRect = svg.getBoundingClientRect();
+      if (svgRect.width < 200 || svgRect.height < 100) continue; // thumbnail ve kucuk ikonlari atla
+
       const texts = Array.from(svg.querySelectorAll('text'));
       for (const el of texts) {
         const style = window.getComputedStyle(el);
@@ -122,20 +125,20 @@ async function inspectCurrentScene(page) {
           continue;
         }
         try {
-          const box = el.getBBox();
+          const box = el.getBoundingClientRect();
           if (box.width === 0 || box.height === 0) continue;
           const margin = 8;
           if (
-            box.x < vx - margin ||
-            box.y < vy - margin ||
-            box.x + box.width > vx + vw + margin ||
-            box.y + box.height > vy + vh + margin
+            box.left < svgRect.left - margin ||
+            box.top < svgRect.top - margin ||
+            box.right > svgRect.right + margin ||
+            box.bottom > svgRect.bottom + margin
           ) {
             svgOverflowIssues.push({
               text: (el.textContent || '').trim().slice(0, 50),
               box: {
-                x: Math.round(box.x),
-                y: Math.round(box.y),
+                x: Math.round(box.left - svgRect.left),
+                y: Math.round(box.top - svgRect.top),
                 w: Math.round(box.width),
                 h: Math.round(box.height),
               },
@@ -143,7 +146,7 @@ async function inspectCurrentScene(page) {
             });
           }
         } catch {
-          // bazi gizli SVG dugumleri getBBox hatasi verebilir
+          // bazi gizli SVG dugumleri olcum hatasi verebilir
         }
       }
     }
@@ -397,6 +400,17 @@ async function main() {
 
     for (let idx = 0; idx < args.maxScenes; idx++) {
       await new Promise((r) => setTimeout(r, args.settleMs));
+      await page
+        .waitForFunction(
+          () =>
+            Array.from(document.querySelectorAll('img')).every((img) => {
+              const s = window.getComputedStyle(img);
+              if (s.display === 'none' || s.visibility === 'hidden') return true;
+              return img.complete;
+            }),
+          { timeout: 3000 },
+        )
+        .catch(() => null);
       const report = await inspectCurrentScene(page);
       const screenshotPath = args.noScreenshots
         ? null

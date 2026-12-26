@@ -1,4 +1,5 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Landmark, ShieldCheck } from 'lucide-react';
@@ -207,7 +208,7 @@ export function IkdScene31TarihselSentez(props: PreviewSceneProps) {
             <div className="flex-1 rounded-2xl bg-white border border-[#D6CCB8] shadow-sm p-3 flex items-center gap-3 min-h-0 overflow-hidden">
               <div className="w-[96px] h-[96px] shrink-0 rounded-xl bg-[#FAF6EE] border border-[#E6DEC8] overflow-hidden flex items-center justify-center">
                 <img
-                  src={`/video-assets/islamiyetin-kabuluyle-turklerin-sosyal-ve-kulturel-hayatlarinda-meydana-gelen-degisimler/${n.file}`}
+                  src={videoAssetUrl(`islamiyetin-kabuluyle-turklerin-sosyal-ve-kulturel-hayatlarinda-meydana-gelen-degisimler/${n.file}`)}
                   alt={n.title}
                   className="w-full h-full object-contain p-1"
                 />

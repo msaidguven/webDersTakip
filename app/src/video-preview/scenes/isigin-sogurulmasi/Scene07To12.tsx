@@ -1,4 +1,5 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React from 'react';
 import {
@@ -72,7 +73,7 @@ export function Scene07WhiteLightComposition(props: PreviewSceneProps) {
 
         <div className="col-span-5 flex flex-col justify-center">
           <AssetPhotoFrame
-            src="/video-assets/isigin-sogurulmasi/glass-prism.jpg"
+            src={videoAssetUrl('isigin-sogurulmasi/glass-prism.jpg')}
             alt="Cam optik prizma"
             caption="Gerçek Cam Optik Prizma"
             heightClass="h-[340px]"
@@ -228,7 +229,7 @@ export function Scene09RainbowFormation(props: PreviewSceneProps) {
 
         <div className="col-span-6 flex flex-col justify-center">
           <AssetPhotoFrame
-            src="/video-assets/isigin-sogurulmasi/rainbow.jpg"
+            src={videoAssetUrl('isigin-sogurulmasi/rainbow.jpg')}
             alt="Doğal gökkuşağı"
             caption="Gökyüzünde Gökkuşağı"
             heightClass="h-[340px]"
@@ -259,14 +260,14 @@ export function Scene10DispersionDailyExamples(props: PreviewSceneProps) {
     >
       <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-3 gap-6 items-stretch">
         <AssetPhotoFrame
-          src="/video-assets/isigin-sogurulmasi/cd-reflection.jpg"
+          src={videoAssetUrl('isigin-sogurulmasi/cd-reflection.jpg')}
           alt="CD yüzeyinde renk ayrışması"
           caption="CD Yüzeyinde Renk Geçişi"
           highlight={stage === 1}
           heightClass="h-[320px]"
         />
         <AssetPhotoFrame
-          src="/video-assets/isigin-sogurulmasi/soap-bubble.jpg"
+          src={videoAssetUrl('isigin-sogurulmasi/soap-bubble.jpg')}
           alt="Sabun köpüğünde renkler"
           caption="Sabun Köpüğünde Renkler"
           highlight={stage === 2}

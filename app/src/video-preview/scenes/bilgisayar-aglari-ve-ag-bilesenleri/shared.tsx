@@ -1,11 +1,12 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React, { useEffect, useRef } from 'react';
 import { Clock } from 'lucide-react';
 import { VideoStageFrame } from '../../kit';
 import { playSceneTransitionSfx, playShortEventSfx, type ShortEventSfxKind } from '../../sfx';
 
-export const ASSET_BASE = '/video-assets/bilgisayar-aglari-ve-ag-bilesenleri';
+export const ASSET_BASE = videoAssetUrl('bilgisayar-aglari-ve-ag-bilesenleri');
 
 export const NET_COLORS = {
   text: '#0F172A',

@@ -1,4 +1,5 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React from 'react';
 import {
@@ -23,7 +24,7 @@ import {
   V5StageBg,
 } from './shared';
 
-const ECO_PHOTO_SRC = '/video-assets/eco-forest-river.jpg';
+const ECO_PHOTO_SRC = videoAssetUrl('eco-forest-river.jpg');
 
 /** SCENE 01 — Açılış & Merak Kancası (before-after · live HTML/CSS editor simulation) */
 export function Scene01MerakKancasi(props: PreviewSceneProps) {

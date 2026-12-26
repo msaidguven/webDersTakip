@@ -1,4 +1,5 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React, { useEffect, useRef, useState } from 'react';
 import { projectLonLat } from '../../../studio/data/eurasiaGeoData';
@@ -281,7 +282,7 @@ export function CenteredAtlasMap({
       <rect x="0" y="0" width="1280" height="720" fill="#D3E5F2" />
       <g transform={`translate(640, 360) scale(${r2(zoom)}) translate(${r2(-cx)}, ${r2(-cy)})`}>
         <image
-          href="/video-assets/maps/eurasia-physical.jpg"
+          href={videoAssetUrl('maps/eurasia-physical.jpg')}
           x="0"
           y="0"
           width="1280"
@@ -322,7 +323,7 @@ export function EurasiaAtlasMap({
         transform={`translate(${r2(cameraOriginX)}, ${r2(cameraOriginY)}) scale(${r2(cameraScale)}) translate(${r2(-cameraOriginX)}, ${r2(-cameraOriginY)})`}
       >
         <image
-          href="/video-assets/maps/eurasia-physical.jpg"
+          href={videoAssetUrl('maps/eurasia-physical.jpg')}
           x="0"
           y="0"
           width="1280"

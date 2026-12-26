@@ -1,4 +1,5 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React, { useEffect, useRef } from 'react';
 import { Check, FileText, FolderCheck, Presentation, ShieldCheck, Sparkles, MonitorPlay } from 'lucide-react';
@@ -66,7 +67,7 @@ export function V4Scene01Kanca(props: PreviewSceneProps) {
       >
         {/* Real AI-generated illustrated classroom backdrop */}
         <img
-          src="/video-assets/sunum-v4/scene01-classroom.webp"
+          src={videoAssetUrl('sunum-v4/scene01-classroom.webp')}
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover"
@@ -161,7 +162,7 @@ export function V4Scene02SunumVsDosya(props: PreviewSceneProps) {
   return (
     <div className="relative h-full w-full overflow-hidden bg-slate-900 select-none">
       <img
-        src="/video-assets/sunum-v4/scene02-split-studio.webp"
+        src={videoAssetUrl('sunum-v4/scene02-split-studio.webp')}
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover will-change-transform"
@@ -299,7 +300,7 @@ export function V4Scene03CanliAtolye(props: PreviewSceneProps) {
     <div className="relative h-full w-full overflow-hidden bg-slate-100 select-none">
       {/* Illustrated workspace backdrop with friendly student on bottom-left */}
       <img
-        src="/video-assets/sunum-v4/scene03-workshop-bg.webp"
+        src={videoAssetUrl('sunum-v4/scene03-workshop-bg.webp')}
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover will-change-transform"

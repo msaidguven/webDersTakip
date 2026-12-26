@@ -1,4 +1,5 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React, { useEffect, useRef } from 'react';
 import { playSceneTransitionSfx, playShortEventSfx, type ShortEventSfxKind } from '../../sfx';
@@ -6,7 +7,7 @@ import { clamp01, easeOutCubic, lerp } from '../../timeline';
 import { geoToStage1280 } from '../../kit';
 
 export const ASSET_BASE =
-  '/video-assets/islamiyetin-kabuluyle-turklerin-sosyal-ve-kulturel-hayatlarinda-meydana-gelen-degisimler';
+  videoAssetUrl('islamiyetin-kabuluyle-turklerin-sosyal-ve-kulturel-hayatlarinda-meydana-gelen-degisimler');
 
 export const IKD_COLORS = {
   bg: '#F8F5EE',
@@ -83,20 +84,23 @@ export function PhotoFrame({
     <div
       className={`rounded-2xl bg-white border border-[#D6CCB8] shadow-sm p-3 flex flex-col min-h-0 overflow-hidden ${className}`}
     >
+      {badge && (
+        <div className="mb-2 flex items-center shrink-0">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FAF6EE] border border-[#D6CCB8] text-[12px] font-extrabold text-slate-900">
+            {badge}
+          </span>
+        </div>
+      )}
       <div
         className={`relative w-full ${imgHeightClass} shrink-0 rounded-xl bg-[#FAF6EE] border border-[#E6DEC8] overflow-hidden flex items-center justify-center`}
       >
         <img
           src={`${ASSET_BASE}/${file}`}
           alt={alt}
+          loading="eager"
           className="w-full h-full object-contain p-1 transition-transform duration-300"
           style={{ transform: `scale(${r2(scale)})` }}
         />
-        {badge && (
-          <div className="absolute top-2.5 left-2.5 px-3 py-1 rounded-full bg-white/95 border border-[#D6CCB8] text-[13px] font-extrabold text-slate-900 shadow-sm">
-            {badge}
-          </div>
-        )}
       </div>
       {caption && (
         <div className="mt-2 px-1 text-[15px] font-bold text-slate-800 leading-snug text-center">
@@ -332,7 +336,7 @@ export function CenteredAtlasMap({
       <rect x="0" y="0" width="1280" height="720" fill="#D3E5F2" />
       <g transform={`translate(640, 360) scale(${r2(zoom)}) translate(${r2(-cx)}, ${r2(-cy)})`}>
         <image
-          href="/video-assets/maps/eurasia-physical.jpg"
+          href={videoAssetUrl('maps/eurasia-physical.jpg')}
           x="0"
           y="0"
           width="1280"

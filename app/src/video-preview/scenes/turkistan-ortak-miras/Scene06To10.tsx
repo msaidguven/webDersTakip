@@ -1,4 +1,5 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React from 'react';
 import { BookOpen, CheckCircle2, Hammer, Landmark, Sparkles } from 'lucide-react';
@@ -341,7 +342,7 @@ export function TomScene07bBalbalVeSanat(props: PreviewSceneProps) {
           </div>
           <div className="h-[260px] shrink-0 rounded-xl overflow-hidden border border-stone-300 bg-[#FAF6EE] flex items-center justify-center">
             <img
-              src="/video-assets/turkistan-ortak-miras/balbal.jpg"
+              src={videoAssetUrl('turkistan-ortak-miras/balbal.jpg')}
               alt="Tarihî Türk balbal taş anıtı"
               className="w-full h-full object-contain p-1.5"
             />
@@ -364,7 +365,7 @@ export function TomScene07bBalbalVeSanat(props: PreviewSceneProps) {
           </div>
           <div className="h-[260px] shrink-0 rounded-xl overflow-hidden border border-amber-300 bg-[#FAF6EE] flex items-center justify-center">
             <img
-              src="/video-assets/turkistan-ortak-miras/bezeklik-uygur.jpg"
+              src={videoAssetUrl('turkistan-ortak-miras/bezeklik-uygur.jpg')}
               alt="Bezeklik Uygur duvar resmi örneği"
               className="w-full h-full object-contain p-1.5"
             />
@@ -507,7 +508,7 @@ export function TomScene09aSuffe(props: PreviewSceneProps) {
           </div>
           <div className="h-[270px] shrink-0 rounded-xl overflow-hidden border border-stone-200 bg-[#FAF6EE] flex items-center justify-center">
             <img
-              src="/video-assets/turkistan-ortak-miras/mescidi-nebevi.jpg"
+              src={videoAssetUrl('turkistan-ortak-miras/mescidi-nebevi.jpg')}
               alt="Mescid-i Nebevî içindeki Suffe bölümü"
               className="w-full h-full object-contain p-1"
             />
@@ -580,7 +581,7 @@ export function TomScene09bKuttab(props: PreviewSceneProps) {
           <div className="text-[17px] font-black text-amber-950 shrink-0">Tarihî Küttâb Yapısı</div>
           <div className="h-[270px] shrink-0 rounded-xl overflow-hidden border border-amber-200 bg-[#FAF6EE] flex items-center justify-center">
             <img
-              src="/video-assets/turkistan-ortak-miras/kuttab.jpg"
+              src={videoAssetUrl('turkistan-ortak-miras/kuttab.jpg')}
               alt="Tarihî Küttâb okulu"
               className="w-full h-full object-contain p-1"
             />

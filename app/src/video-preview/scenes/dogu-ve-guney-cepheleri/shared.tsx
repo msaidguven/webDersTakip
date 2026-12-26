@@ -1,11 +1,12 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React, { useEffect, useRef } from 'react';
 import { projectCenteredMap, CenteredAtlasMap as KitCenteredAtlasMap } from '../../kit';
 import { playSceneTransitionSfx, playShortEventSfx, type ShortEventSfxKind } from '../../sfx';
 import { clamp01, easeOutCubic, lerp } from '../../timeline';
 
-export const ASSET_BASE = '/video-assets/dogu-ve-guney-cepheleri';
+export const ASSET_BASE = videoAssetUrl('dogu-ve-guney-cepheleri');
 
 export const DGC_COLORS = {
   bg: '#F8F5EE',

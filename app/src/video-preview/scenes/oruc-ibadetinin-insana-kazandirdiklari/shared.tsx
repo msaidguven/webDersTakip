@@ -1,10 +1,11 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React, { useEffect, useRef } from 'react';
 import { playSceneTransitionSfx, playShortEventSfx, type ShortEventSfxKind } from '../../sfx';
 import { clamp01 } from '../../timeline';
 
-export const ASSET_BASE = '/video-assets/oruc-ibadetinin-insana-kazandirdiklari';
+export const ASSET_BASE = videoAssetUrl('oruc-ibadetinin-insana-kazandirdiklari');
 
 export const ORUC_COLORS = {
   bgStart: '#F8F5EE',

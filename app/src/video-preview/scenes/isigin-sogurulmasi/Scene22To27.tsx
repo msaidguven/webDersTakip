@@ -1,4 +1,5 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React from 'react';
 import {
@@ -93,7 +94,7 @@ export function Scene23SolarPanelEnergyConversion(props: PreviewSceneProps) {
       <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch">
         <div className="col-span-5 flex flex-col justify-center">
           <AssetPhotoFrame
-            src="/video-assets/isigin-sogurulmasi/solar-panels.jpg"
+            src={videoAssetUrl('isigin-sogurulmasi/solar-panels.jpg')}
             alt="Güneş paneli dizisi"
             caption="Koyu Renkli Güneş Panelleri"
             heightClass="h-[340px]"
@@ -169,28 +170,28 @@ export function Scene24SolarDailyApplications(props: PreviewSceneProps) {
     >
       <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-4 gap-5 items-stretch">
         <AssetPhotoFrame
-          src="/video-assets/isigin-sogurulmasi/solar-farm.jpg"
+          src={videoAssetUrl('isigin-sogurulmasi/solar-farm.jpg')}
           alt="Güneş enerjisi santrali"
           caption="Güneş Santralleri"
           highlight={stage === 1}
           heightClass="h-[310px]"
         />
         <AssetPhotoFrame
-          src="/video-assets/isigin-sogurulmasi/solar-panels.jpg"
+          src={videoAssetUrl('isigin-sogurulmasi/solar-panels.jpg')}
           alt="Çatı güneş panelleri"
           caption="Ev Çatıları"
           highlight={stage === 2}
           heightClass="h-[310px]"
         />
         <AssetPhotoFrame
-          src="/video-assets/isigin-sogurulmasi/solar-streetlight.jpg"
+          src={videoAssetUrl('isigin-sogurulmasi/solar-streetlight.jpg')}
           alt="Güneş enerjili sokak lambası"
           caption="Sokak & Park Lambaları"
           highlight={stage >= 3}
           heightClass="h-[310px]"
         />
         <AssetPhotoFrame
-          src="/video-assets/isigin-sogurulmasi/solar-collector.jpg"
+          src={videoAssetUrl('isigin-sogurulmasi/solar-collector.jpg')}
           alt="Güneş enerjili su kolektörü"
           caption="Su Isıtma Kolektörleri"
           highlight={stage === 4}
@@ -219,7 +220,7 @@ export function Scene25SolarAgriculture(props: PreviewSceneProps) {
       <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-2 gap-6 items-stretch">
         <div className="rounded-2xl bg-white/95 border-2 border-slate-300 p-4 flex flex-col justify-between shadow-sm">
           <AssetPhotoFrame
-            src="/video-assets/isigin-sogurulmasi/solar-irrigation.jpg"
+            src={videoAssetUrl('isigin-sogurulmasi/solar-irrigation.jpg')}
             alt="Güneş enerjili tarımsal sulama"
             heightClass="h-[250px]"
             highlight={irrigateT > 0.2}
@@ -234,7 +235,7 @@ export function Scene25SolarAgriculture(props: PreviewSceneProps) {
 
         <div className="rounded-2xl bg-white/95 border-2 border-slate-300 p-4 flex flex-col justify-between shadow-sm">
           <AssetPhotoFrame
-            src="/video-assets/isigin-sogurulmasi/solar-greenhouse.jpg"
+            src={videoAssetUrl('isigin-sogurulmasi/solar-greenhouse.jpg')}
             alt="Güneş enerjili sera"
             heightClass="h-[250px]"
             highlight={greenhouseT > 0.2}
@@ -274,21 +275,21 @@ export function Scene26SolarTechnologyApplications(props: PreviewSceneProps) {
     >
       <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-3 gap-6 items-stretch">
         <AssetPhotoFrame
-          src="/video-assets/isigin-sogurulmasi/solar-calculator.jpg"
+          src={videoAssetUrl('isigin-sogurulmasi/solar-calculator.jpg')}
           alt="Güneş enerjili hesap makinesi"
           caption="Güneş Enerjili Hesap Makinesi"
           highlight={stage === 1}
           heightClass="h-[320px]"
         />
         <AssetPhotoFrame
-          src="/video-assets/isigin-sogurulmasi/solar-watch.jpg"
+          src={videoAssetUrl('isigin-sogurulmasi/solar-watch.jpg')}
           alt="Güneş enerjili kol saati"
           caption="Güneş Enerjili Kol Saati"
           highlight={stage === 2}
           heightClass="h-[320px]"
         />
         <AssetPhotoFrame
-          src="/video-assets/isigin-sogurulmasi/solar-spacecraft.jpg"
+          src={videoAssetUrl('isigin-sogurulmasi/solar-spacecraft.jpg')}
           alt="Güneş panelli uzay aracı"
           caption="Uzay Araçları ve Uydular"
           highlight={stage >= 3}
@@ -318,7 +319,7 @@ export function Scene27SolarWaterPurification(props: PreviewSceneProps) {
       <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch">
         <div className="col-span-5 flex flex-col justify-center">
           <AssetPhotoFrame
-            src="/video-assets/isigin-sogurulmasi/solar-water-purification.jpg"
+            src={videoAssetUrl('isigin-sogurulmasi/solar-water-purification.jpg')}
             alt="Güneş enerjili su arıtma sistemi"
             caption="Güneş Enerjili Su Arıtma"
             heightClass="h-[340px]"

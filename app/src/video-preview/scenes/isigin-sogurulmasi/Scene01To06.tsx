@@ -1,4 +1,5 @@
 'use client';
+import { videoAssetUrl } from '@/app/src/video-preview/videoAssetUrl';
 
 import React from 'react';
 import {
@@ -447,7 +448,7 @@ export function Scene06RadiometerOperation(props: PreviewSceneProps) {
       <div className="absolute left-[56px] right-[56px] top-[134px] bottom-[144px] grid grid-cols-12 gap-6 items-stretch">
         <div className="col-span-5 flex flex-col justify-center">
           <AssetPhotoFrame
-            src="/video-assets/isigin-sogurulmasi/radiometer.jpg"
+            src={videoAssetUrl('isigin-sogurulmasi/radiometer.jpg')}
             alt="Crookes Radyometresi"
             caption="Gerçek Crookes Radyometresi"
             fit="contain"

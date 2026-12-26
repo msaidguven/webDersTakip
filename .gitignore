@@ -49,6 +49,7 @@ next-env.d.ts
 /public/studio/audio/cache/
 /public/studio/audio/projects/
 /public/studio/assets/
+/public/video-assets/
 
 .cache/
 

@@ -61,7 +61,7 @@ Otomatik scriptlerin tek başına yakalayamadığı **görsel tasarım ve içeri
 
 ### 3.1. Resim Eklenmesi Gerekirken SVG ile Geçiştirme Kontrolü (KRİTİK)
 - **Tarih, Coğrafya, Din Kültürü, Sosyal Bilgiler ve Kültür/Mimari sahneleri:** Balbal, kitabe, cami, medrese, kervansaray, tarihi eser, şahsiyet, coğrafi yapı vb. gerçek dünya varlıkları **elle `<path>` / `<polygon>` SVG clipart olarak çizilmiş mi?**
-  - **Kural:** Hayır! Bu öğeler için internetten telifsiz / kamu malı (Wikimedia Commons vb. CC0 / Public Domain / CC-BY-SA) gerçek fotoğraf indirilip `public/video-assets/<slug>/` klasörüne konmalı ve `<img src="/video-assets/<slug>/..." />` ile gösterilmelidir.
+  - **Kural:** Hayır! Bu öğeler için internetten telifsiz / kamu malı (Wikimedia Commons vb. CC0 / Public Domain / CC-BY-SA) gerçek fotoğraf indirilip `public/video-assets/<slug>/` klasörüne konmalı, `npm run upload:video-assets -- <slug>` ile Cloudflare R2'ye yüklenmeli ve kodda `videoAssetUrl('<slug>/...')` (`@/app/src/video-preview/videoAssetUrl`) ile gösterilmelidir.
 - **Haritalar:** Yamuk elle çizilmiş `<path>` harita yerine projedeki `EurasiaAtlasMap` (`eurasiaGeoData.ts`) kullanılmış mı?
 - **İkonlar:** Sıfırdan SVG ikonu çizmek yerine `lucide-react` kullanılmış mı?
 - **Doğa / İnsan / Bina Clipart'ı:** Çadır, yurt, dağ, ağaç, hayvan, bulut gibi ilkel `<path>/<polygon>` SVG çizimleri varsa kaldırılmalı, gerçek görsel veya şematik/arayüz anlatımına geçilmelidir *(bilimsel deney, optik ışın yolu, hücre modeli, geometrik dönüşüm ve grafikler hariç)*.
@@ -84,6 +84,7 @@ Otomatik scriptlerin tek başına yakalayamadığı **görsel tasarım ve içeri
   - **En-Boy Oranı (Aspect Ratio) Uyumu & Bütüncül Hizalama:** Yatay bir kart/çerçeve alanına dar dikey bir fotoğraf sıkıştırılmaz (veya tam tersi). Dikey eser fotoğrafı kullanılacaksa çerçeve dikey orana göre (`col-span-4`/`5` + yanında bilgi/alıntı sütunu) tasarlanır; yan sütundaki kartlar `justify-between` ile birbirinden kopuk bırakılmayıp **`justify-center gap-4`** ile dengeli gruplanır. Yatay alan gerekiyorsa **webden telifsiz / serbest lisanslı (Wikimedia Commons, Unsplash, Pexels vb. CC0 / Public Domain / CC-BY) uygun en-boy oranında yeni bir görsel** bulunup `public/video-assets/<slug>/` altına yüklenerek değiştirilir.
 - `<img>` kullanılan kartlarda taşmayı önlemek için `min-h-0 overflow-hidden` ve görsel çerçevesinde sabit yükseklik (`h-[260px]–h-[290px] shrink-0` veya `aspect-*`) var mı?
 - Tarihi eser, anıt, yazıt, tablo ve mimari fotoğraflarında eserin üstünü/yanını kesen `object-cover` yerine **`object-contain`** kullanılmış mı? (Ancak `object-contain` kullanıldığında da çerçeve oranı görselin oranıyla uyumlu tutulur; etrafında devasa boş çerçeve bırakılmaz.)
+- **Fotoğraf Üstü Etiket / Rozet Yasağı:** Fotoğraf kartlarında kategori/kimlik etiketleri (`badge`) `absolute` ile fotoğrafın üzerine bindirilmiş mi? **Yasaktır** (portre/eser detayını kapatır); etiket fotoğraf çerçevesinin üstüne (kart başlık alanına) veya alt bilgi bandına alınmalıdır.
 - Tam alan harita ve arka plan SVG'lerinde boş şerit/yarım görünüm oluşmaması için **`preserveAspectRatio="xMidYMid slice"`** kullanılmış mı?
 
 ### 3.5. Güvenli Yerleşim Bölgesi (`1280×720`), Kart Taşması ve Çakışma
