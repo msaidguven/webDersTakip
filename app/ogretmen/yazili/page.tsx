@@ -3,7 +3,9 @@
 // Masaüstünde sol sidebar (dersler/yazılılar) + sağda kurucu; mobilde önce ders seçimi → sonra ünite/konu → sorular.
 import type { Metadata } from 'next';
 import Link from "@/app/src/components/AppLink";
+import { redirect } from 'next/navigation';
 import { getTeacherAccess } from '@/app/src/lib/teacherAuth';
+import { getYaziliIndex, YAZILI_INDEX_PATH } from '@/app/src/lib/yazili/publicData';
 import { listTeacherExams, loadPaperDraft, loadTeacherExam, loadTeacherPaperDefaults } from '@/app/src/lib/yazili/teacher';
 import { pageShellCls } from '@/app/src/components/SoruBankasiHeader';
 import r from '@/app/src/components/robotic/robotic.module.css';
@@ -45,19 +47,17 @@ export default async function OgretmenYaziliPage({ searchParams }: { searchParam
     </div>
   );
 
-  if (!access.ok) {
-    if (access.reason === 'login') {
-      const back = encodeURIComponent(`/ogretmen/yazili${Number.isInteger(requested) && requested > 0 ? `?yazili=${requested}` : ''}`);
-      return shell(
-        <Notice
-          title="Yazılı hazırlamak için giriş yap"
-          text="Soru havuzundan kendi yazılı kağıdını kur; seçtiğin sorular hesabında saklanır, kağıdı ve cevap anahtarını PDF ya da Word olarak indir. Öğretmen hesapları içindir."
-          action={{ href: `/login?redirectTo=${back}`, label: 'Giriş yap' }}
-          secondary={{ href: `/register?rol=ogretmen&redirectTo=${back}`, label: 'Öğretmen olarak ücretsiz kayıt ol' }}
-        />
-      );
+  if (!access.ok || access.role !== 'admin') {
+    if (Number.isInteger(requested) && requested > 0) {
+      const grades = await getYaziliIndex();
+      for (const g of grades) {
+        for (const l of g.lessons) {
+          const match = l.exams.find((e) => e.id === requested);
+          if (match) redirect(match.path);
+        }
+      }
     }
-    return shell(<Notice title="Bu alan öğretmenler içindir" text="Öğretmen hesabıyla giriş yaptığında yazılı kağıdı hazırlayabilirsin." />);
+    redirect(YAZILI_INDEX_PATH);
   }
 
   const exams = (await listTeacherExams(access)).sort(

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 import { refreshAllPages } from '@/app/src/lib/scheduledCacheRefresh';
 import { snapshotMissingClosedWeeks } from '@/app/src/lib/weeklyPodiumSnapshot';
+import { purgeCloudflareEverything } from '@/app/src/lib/cloudflarePurge';
 
 // Haftalık tüm sayfa yenilemesi — pg_cron pazartesi 00:01 TR (pazar 21:01 UTC) çağırır
 // (bkz. supabase/migrations/weekly_cache_refresh_cron.sql, scheduledCacheRefresh.ts).
@@ -26,5 +27,14 @@ export async function POST(request: NextRequest) {
     console.error('weekly-cache-refresh: kayıt yazılamadı', error.message);
     return NextResponse.json({ error: 'Kayıt yazılamadı' }, { status: 500 });
   }
-  return NextResponse.json({ refreshed: true, podiumSnapshot });
+
+  try {
+    await purgeCloudflareEverything();
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error('weekly-cache-refresh: Cloudflare purge hatası:', message);
+    return NextResponse.json({ error: 'Cloudflare purge başarısız', detail: message }, { status: 502 });
+  }
+
+  return NextResponse.json({ refreshed: true, cloudflarePurged: true, podiumSnapshot });
 }

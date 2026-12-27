@@ -207,7 +207,7 @@ export function S22MedinaCharter(props: PreviewSceneProps) {
             <rect x="240" y="42" width="140" height="50" rx="12" fill="#FEF3C7" stroke="#B45309" strokeWidth="2.5" />
             <text x="310" y="72" textAnchor="middle" fill="#0F172A" fontSize="15" fontWeight="900">Diğer Gruplar</text>
 
-            <rect x="107" y="170" width="206" height="52" rx="12" fill="#E0F2FE" stroke="#0369A1" strokeWidth="2.5" />
+            <rect x="86" y="170" width="248" height="52" rx="12" fill="#E0F2FE" stroke="#0369A1" strokeWidth="2.5" />
             <text x="210" y="201" textAnchor="middle" fill="#0F172A" fontSize="15" fontWeight="900">Ortak Savunma & Barış</text>
           </svg>
         </div>

@@ -4,8 +4,7 @@
 // (telefonda seç → PC'de aç), seçilenleri tek listede görme ve doğrudan Word (.docx) indirme.
 // Öğrenci ve misafirlerde hiçbir ek UI çizmez; sunucu HTML'i (SEO/ISR) etkilenmez.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import Link from "@/app/src/components/AppLink";
-import { Check, CloudCheck, Eye, FileText, Loader2, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { Check, CloudCheck, Eye, FileDown, FileText, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { useIsTeacherOrAdmin } from '@/app/src/components/yazili/YaziliTeacherSection';
 import MathText from '@/app/src/components/MathText';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
@@ -16,15 +15,21 @@ function YaziliPickerDrawerBackGuard({ open, onClose }: { open: boolean; onClose
   return null;
 }
 
-export type QuestionSummary = { id: number; text: string; topicTitle: string };
+export type QuestionSummary = { id: number; text: string; topicTitle: string; loCode?: string | null };
+export type DraftPaperItem = { id: number; points: number };
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 interface PickerContextValue {
   enabled: boolean;
   loadingDraft: boolean;
+  items: DraftPaperItem[];
   selectedIds: number[];
   selectedSet: Set<number>;
+  orderAndPointsById: Map<number, { order: number; points: number }>;
+  totalPoints: number;
+  draftTitle: string;
+  setDraftTitle: (title: string) => void;
   saveState: SaveState;
   downloading: boolean;
   error: string | null;
@@ -32,8 +37,12 @@ interface PickerContextValue {
   setDrawerOpen: (open: boolean) => void;
   toggleQuestion: (id: number) => void;
   removeQuestion: (id: number) => void;
+  moveQuestion: (index: number, delta: -1 | 1) => void;
+  setItemPoints: (id: number, points: number) => void;
+  distributePoints: () => void;
   clearAll: () => void;
   downloadWord: () => Promise<void>;
+  downloadPdf: (answerKey?: boolean) => Promise<void>;
   examId: number;
   questionById: Map<number, QuestionSummary>;
 }
@@ -63,7 +72,8 @@ export function YaziliPaperPickerProvider({
   children: ReactNode;
 }) {
   const enabled = useIsTeacherOrAdmin();
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [items, setItems] = useState<DraftPaperItem[]>([]);
+  const [autoPoints, setAutoPoints] = useState(true);
   const [draftTitle, setDraftTitle] = useState<string>(examTitle);
   const [loadingDraft, setLoadingDraft] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>('idle');
@@ -73,9 +83,21 @@ export function YaziliPaperPickerProvider({
 
   const validIds = useMemo(() => new Set(questions.map((q) => q.id)), [questions]);
   const questionById = useMemo(() => new Map(questions.map((q) => [q.id, q])), [questions]);
+  const selectedIds = useMemo(() => items.map((i) => i.id), [items]);
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const orderAndPointsById = useMemo(
+    () => new Map(items.map((it, idx) => [it.id, { order: idx + 1, points: it.points }])),
+    [items]
+  );
+  const totalPoints = useMemo(() => items.reduce((s, it) => s + it.points, 0), [items]);
   const hydratedRef = useRef(false);
   const dirtyRef = useRef(false);
+
+  const applyPoints = useCallback((nextItems: DraftPaperItem[], auto: boolean): DraftPaperItem[] => {
+    if (!auto) return nextItems;
+    const pts = equalPoints(nextItems.length);
+    return nextItems.map((it, i) => ({ ...it, points: pts[i] ?? 0 }));
+  }, []);
 
   // Öğretmen/admin oturumu açıldığında daha önce (telefondan veya PC'den) kaydedilen taslağı çek.
   useEffect(() => {
@@ -90,14 +112,18 @@ export function YaziliPaperPickerProvider({
     });
     fetch(`/api/ogretmen/yazili/taslak?examId=${examId}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { draft?: { items?: { id: number }[]; title?: string } | null } | null) => {
+      .then((data: { draft?: { items?: { id: number; points?: number }[]; autoPoints?: boolean; title?: string } | null } | null) => {
         if (cancelled) return;
-        const ids = Array.isArray(data?.draft?.items)
-          ? data!.draft!.items!.map((i) => Number(i.id)).filter((id) => validIds.has(id))
+        const auto = data?.draft?.autoPoints !== false;
+        const loadedItems = Array.isArray(data?.draft?.items)
+          ? data!.draft!.items!
+              .map((i) => ({ id: Number(i.id), points: Number.isFinite(Number(i.points)) ? Math.max(0, Math.round(Number(i.points))) : 0 }))
+              .filter((i) => validIds.has(i.id))
           : [];
-        setSelectedIds(ids);
+        setAutoPoints(auto);
+        setItems(applyPoints(loadedItems, auto));
         if (data?.draft?.title) setDraftTitle(data.draft.title);
-        if (ids.length > 0) setSaveState('saved');
+        if (loadedItems.length > 0) setSaveState('saved');
       })
       .catch(() => {})
       .finally(() => {
@@ -109,86 +135,147 @@ export function YaziliPaperPickerProvider({
     return () => {
       cancelled = true;
     };
-  }, [enabled, examId, validIds]);
+  }, [enabled, examId, validIds, applyPoints]);
 
   // Her seçim değişikliğinde otomatik olarak hesaba kaydet (500ms bekletmeli).
   useEffect(() => {
     if (!enabled || !hydratedRef.current || !dirtyRef.current) return;
     setSaveState('saving');
     const timer = setTimeout(() => {
-      const pts = equalPoints(selectedIds.length);
-      const items = selectedIds.map((id, i) => ({ id, points: pts[i] ?? 0 }));
       fetch('/api/ogretmen/yazili/taslak', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ examId, items, autoPoints: true, title: draftTitle }),
+        body: JSON.stringify({ examId, items, autoPoints, title: draftTitle }),
         keepalive: true,
       })
         .then((res) => setSaveState(res.ok ? 'saved' : 'error'))
         .catch(() => setSaveState('error'));
     }, 500);
     return () => clearTimeout(timer);
-  }, [enabled, examId, selectedIds, draftTitle]);
+  }, [enabled, examId, items, autoPoints, draftTitle]);
 
-  const toggleQuestion = useCallback((id: number) => {
+  const toggleQuestion = useCallback(
+    (id: number) => {
+      dirtyRef.current = true;
+      setError(null);
+      setItems((prev) => {
+        const exists = prev.some((x) => x.id === id);
+        const next = exists ? prev.filter((x) => x.id !== id) : [...prev, { id, points: 0 }];
+        return applyPoints(next, autoPoints);
+      });
+    },
+    [autoPoints, applyPoints]
+  );
+
+  const removeQuestion = useCallback(
+    (id: number) => {
+      dirtyRef.current = true;
+      setError(null);
+      setItems((prev) => applyPoints(prev.filter((x) => x.id !== id), autoPoints));
+    },
+    [autoPoints, applyPoints]
+  );
+
+  const moveQuestion = useCallback((index: number, delta: -1 | 1) => {
     dirtyRef.current = true;
     setError(null);
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setItems((prev) => {
+      const target = index + delta;
+      if (index < 0 || index >= prev.length || target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      const [item] = next.splice(index, 1);
+      next.splice(target, 0, item);
+      return next;
+    });
   }, []);
 
-  const removeQuestion = useCallback((id: number) => {
+  const setItemPoints = useCallback((id: number, points: number) => {
     dirtyRef.current = true;
-    setError(null);
-    setSelectedIds((prev) => prev.filter((x) => x !== id));
+    setAutoPoints(false);
+    const safePts = Number.isFinite(points) ? Math.max(0, Math.min(100, Math.round(points))) : 0;
+    setItems((prev) => prev.map((it) => (it.id === id ? { ...it, points: safePts } : it)));
   }, []);
+
+  const distributePoints = useCallback(() => {
+    dirtyRef.current = true;
+    setAutoPoints(true);
+    setItems((prev) => applyPoints(prev, true));
+  }, [applyPoints]);
 
   const clearAll = useCallback(() => {
     dirtyRef.current = true;
     setError(null);
-    setSelectedIds([]);
+    setItems([]);
   }, []);
 
-  const downloadWord = useCallback(async () => {
-    if (!selectedIds.length || downloading) return;
-    setDownloading(true);
-    setError(null);
-    try {
-      const pts = equalPoints(selectedIds.length);
-      const items = selectedIds.map((id, i) => ({ id, points: pts[i] ?? 0 }));
-      const res = await fetch('/api/ogretmen/yazili/word', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ examId, items, title: draftTitle, columns: 1 }),
-      });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error || 'Word dosyası indirilemedi');
+  const downloadPaper = useCallback(
+    async (endpoint: string, extraBody: Record<string, unknown>, fallbackName: string, errLabel: string) => {
+      if (!items.length || downloading) return;
+      setDownloading(true);
+      setError(null);
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ examId, items, title: draftTitle, ...extraBody }),
+        });
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(body?.error || errLabel);
+        }
+        const blob = await res.blob();
+        const cd = res.headers.get('Content-Disposition') || '';
+        const match = cd.match(/filename="([^"]+)"/);
+        const fileName = match?.[1] || fallbackName;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : errLabel);
+      } finally {
+        setDownloading(false);
       }
-      const blob = await res.blob();
-      const cd = res.headers.get('Content-Disposition') || '';
-      const match = cd.match(/filename="([^"]+)"/);
-      const fileName = match?.[1] || 'yazili-kagidi.docx';
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Word dosyası indirilemedi');
-    } finally {
-      setDownloading(false);
-    }
-  }, [selectedIds, downloading, examId, draftTitle]);
+    },
+    [items, downloading, examId, draftTitle]
+  );
+
+  const downloadWord = useCallback(
+    () => downloadPaper('/api/ogretmen/yazili/word', { columns: 1 }, 'yazili-kagidi.docx', 'Word dosyası indirilemedi'),
+    [downloadPaper]
+  );
+
+  const downloadPdf = useCallback(
+    (answerKey = false) =>
+      downloadPaper(
+        '/api/ogretmen/yazili/pdf',
+        { answerKey },
+        answerKey ? 'cevap-anahtari.pdf' : 'yazili-kagidi.pdf',
+        'PDF dosyası indirilemedi'
+      ),
+    [downloadPaper]
+  );
+
+  const updateDraftTitle = useCallback((nextTitle: string) => {
+    dirtyRef.current = true;
+    setDraftTitle(nextTitle);
+  }, []);
 
   const value = useMemo<PickerContextValue>(
     () => ({
       enabled,
       loadingDraft,
+      items,
       selectedIds,
       selectedSet,
+      orderAndPointsById,
+      totalPoints,
+      draftTitle,
+      setDraftTitle: updateDraftTitle,
       saveState,
       downloading,
       error,
@@ -196,12 +283,16 @@ export function YaziliPaperPickerProvider({
       setDrawerOpen,
       toggleQuestion,
       removeQuestion,
+      moveQuestion,
+      setItemPoints,
+      distributePoints,
       clearAll,
       downloadWord,
+      downloadPdf,
       examId,
       questionById,
     }),
-    [enabled, loadingDraft, selectedIds, selectedSet, saveState, downloading, error, drawerOpen, toggleQuestion, removeQuestion, clearAll, downloadWord, examId, questionById]
+    [enabled, loadingDraft, items, selectedIds, selectedSet, orderAndPointsById, totalPoints, draftTitle, updateDraftTitle, saveState, downloading, error, drawerOpen, toggleQuestion, removeQuestion, moveQuestion, setItemPoints, distributePoints, clearAll, downloadWord, downloadPdf, examId, questionById]
   );
 
   return (
@@ -298,6 +389,19 @@ export function YaziliPaperPickerProvider({
             </header>
 
             <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+              <div className="mb-3">
+                <label htmlFor="yazili-baslik-input" className="mb-1 block text-xs font-bold text-muted-foreground">
+                  Yazılı başlığı
+                </label>
+                <input
+                  id="yazili-baslik-input"
+                  type="text"
+                  value={draftTitle}
+                  onChange={(e) => updateDraftTitle(e.target.value)}
+                  maxLength={120}
+                  className="min-h-10 w-full rounded-xl border border-[var(--edge)] bg-[var(--panel-solid)] px-3 text-sm text-default outline-none focus:border-[var(--neon)]"
+                />
+              </div>
               {selectedIds.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">Henüz soru seçmedin.</p>
               ) : (
@@ -342,12 +446,22 @@ export function YaziliPaperPickerProvider({
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href={`/ogretmen/yazili?yazili=${examId}`}
+                <button
+                  type="button"
+                  onClick={() => void downloadPdf(true)}
+                  disabled={!selectedIds.length || downloading}
                   className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold sm:text-sm ${r.btnGhost}`}
                 >
-                  <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Ayrıntılı düzenle / PDF
-                </Link>
+                  <FileDown className="h-4 w-4" aria-hidden="true" /> Cevap Anahtarı (PDF)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void downloadPdf(false)}
+                  disabled={!selectedIds.length || downloading}
+                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold sm:text-sm ${r.btnGhost}`}
+                >
+                  <FileDown className="h-4 w-4" aria-hidden="true" /> PDF indir
+                </button>
                 <button
                   type="button"
                   onClick={() => void downloadWord()}
@@ -376,20 +490,36 @@ export function YaziliPickButton({ questionId }: { questionId: number }) {
       type="button"
       onClick={() => ctx.toggleQuestion(questionId)}
       aria-pressed={picked}
-      className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors ${
+      aria-label={picked ? 'Kağıttan çıkar' : 'Kağıda ekle'}
+      className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors ${
         picked ? `${r.btnNeon} ${r.btnText} text-white` : r.btnGhost
       }`}
     >
-      {picked ? (
-        <>
-          <Check className="h-3.5 w-3.5" aria-hidden="true" /> Seçildi
-        </>
-      ) : (
-        <>
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Seç
-        </>
-      )}
+      {picked ? <Check className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
     </button>
+  );
+}
+
+// Soru kartı kabuğu: öğretmen soruyu seçtiğinde kartı camgöbeği vurgular ve "Kağıtta · N. soru · P puan" rozetini gösterir.
+export function YaziliQuestionCardShell({ questionId, children }: { questionId: number; children: ReactNode }) {
+  const ctx = useYaziliPaperPicker();
+  const info = ctx?.enabled ? ctx.orderAndPointsById.get(questionId) : undefined;
+  return (
+    <div
+      className={`rounded-2xl p-4 sm:p-5 transition-colors ${
+        info ? `${r.item} ${r.neonBorder} ${r.tint}` : r.item
+      }`}
+    >
+      {info && (
+        <div className="mb-2.5 flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-600 px-2.5 py-0.5 text-[11px] font-bold text-white dark:bg-cyan-500 dark:text-slate-950">
+            <Check className="h-3 w-3" aria-hidden="true" />
+            Kağıtta · {info.order}. soru · {info.points} puan
+          </span>
+        </div>
+      )}
+      {children}
+    </div>
   );
 }
 
@@ -398,7 +528,7 @@ export function YaziliSidebarSelectedCard() {
   const ctx = useYaziliPaperPicker();
   if (!ctx?.enabled || ctx.selectedIds.length === 0) return null;
 
-  const { selectedIds, questionById, saveState, downloading, error, examId, removeQuestion, clearAll, downloadWord } = ctx;
+  const { selectedIds, questionById, saveState, downloading, error, removeQuestion, clearAll, downloadWord, downloadPdf, setDrawerOpen } = ctx;
 
   return (
     <section
@@ -477,12 +607,23 @@ export function YaziliSidebarSelectedCard() {
           {downloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <FileText className="h-3.5 w-3.5" aria-hidden="true" />}
           Word indir (.docx)
         </button>
-        <Link
-          href={`/ogretmen/yazili?yazili=${examId}`}
-          className={`inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold ${r.btnGhost}`}
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" /> Ayrıntılı düzenle / PDF
-        </Link>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => void downloadPdf(false)}
+            disabled={downloading}
+            className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-bold ${r.btnGhost}`}
+          >
+            <FileDown className="h-3.5 w-3.5" aria-hidden="true" /> PDF indir
+          </button>
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-bold ${r.btnGhost}`}
+          >
+            <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Düzenle
+          </button>
+        </div>
       </div>
     </section>
   );

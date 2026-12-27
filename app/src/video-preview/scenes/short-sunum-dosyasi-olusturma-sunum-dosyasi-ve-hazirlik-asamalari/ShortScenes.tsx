@@ -457,10 +457,10 @@ export function ShortScene03BesBolum(props: PreviewSceneProps) {
   // Parabolic jump arc during the first 38% of each stage (instant when thumbnail)
   const jumpT = thumbnail || stage <= 1 ? 1 : Math.min(1, stageProgress / 0.36);
   const easeJump = 1 - Math.pow(1 - jumpT, 2.2);
-  const fromX = prevStep.x + prevStep.w / 2;
-  const fromY = prevStep.y - 98;
-  const toX = currentStep.x + currentStep.w / 2;
-  const toY = currentStep.y - 98;
+  const fromX = prevStep.x + 62;
+  const fromY = prevStep.y - 102;
+  const toX = currentStep.x + 62;
+  const toY = currentStep.y - 102;
   const arcLift = Number((Math.sin(jumpT * Math.PI) * 115).toFixed(2));
 
   const mascotX = fromX + (toX - fromX) * easeJump;

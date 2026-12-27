@@ -249,7 +249,7 @@ export function StylizedEuroMedMap({
       )}
 
       {/* Labels */}
-      <text x="292" y="156" fill="#475569" fontSize="13" fontWeight="800" letterSpacing="1.2" fontFamily={FONT}>
+      <text x="415" y="106" fill="#475569" fontSize="13" fontWeight="800" letterSpacing="1.2" fontFamily={FONT}>
         AVRUPA
       </text>
       <text x="366" y="264" fill="#0369a1" fontSize="12" fontWeight="800" letterSpacing="1.5" fontFamily={FONT}>
@@ -261,10 +261,10 @@ export function StylizedEuroMedMap({
       <text x="58" y="234" fill="#0369a1" fontSize="12" fontWeight="700" letterSpacing="0.8" fontFamily={FONT}>
         OKYANUSU
       </text>
-      <text x="520" y="236" textAnchor="middle" fill="#451a03" fontSize="12" fontWeight="900" letterSpacing="1" fontFamily={FONT}>
+      <text x="645" y="254" textAnchor="middle" fill="#451a03" fontSize="12" fontWeight="900" letterSpacing="1" fontFamily={FONT}>
         OSMANLI
       </text>
-      <text x="520" y="252" textAnchor="middle" fill="#78350f" fontSize="10" fontWeight="700" fontFamily={FONT}>
+      <text x="645" y="270" textAnchor="middle" fill="#78350f" fontSize="10" fontWeight="700" fontFamily={FONT}>
         (Temsilî Bölge)
       </text>
       <text x="280" y="346" fill="#64748b" fontSize="13" fontWeight="800" letterSpacing="1.2" fontFamily={FONT}>

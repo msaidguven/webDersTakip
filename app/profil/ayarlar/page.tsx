@@ -1,13 +1,19 @@
-import type { Metadata } from 'next';
-import { Suspense } from 'react';
-import AyarlarClient from './AyarlarClient';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Ayarlar', robots: { index: false } };
+const SECTION_MAP: Record<string, string> = {
+  hesap: 'bilgiler',
+  okul: 'okul',
+  tercihler: 'tercihler',
+  bildirimler: 'tercihler',
+  guvenlik: 'guvenlik',
+};
 
-export default function AyarlarPage() {
-  return (
-    <Suspense fallback={null}>
-      <AyarlarClient />
-    </Suspense>
-  );
+export default async function AyarlarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ bolum?: string }>;
+}) {
+  const { bolum } = await searchParams;
+  const target = (bolum && SECTION_MAP[bolum]) || 'bilgiler';
+  redirect(`/profil?sekme=${target}`);
 }

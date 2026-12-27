@@ -160,7 +160,6 @@ async function fetchLessonClassicalTopics(pairs: { gradeId: number; lessonId: nu
 }
 
 function isTopicInExamWeekScope(t: LessonClassicalTopic, exam: Pick<ExamRow, 'term' | 'week_from' | 'week_to'>): boolean {
-  if (exam.term === 1) return t.firstWeek <= exam.week_to;
   return t.lastWeek >= exam.week_from && t.firstWeek <= exam.week_to;
 }
 
@@ -268,8 +267,10 @@ export const getYaziliExam = cache(async function getYaziliExam(gradeSlug: strin
     ? [...exam.exam_topics].sort((a, b) => a.order_no - b.order_no).map((t) => t.topic_id)
     : allLessonTopics.filter((t) => isTopicInExamWeekScope(t, exam)).map((t) => t.topicId);
   const inScopeSet = new Set(inScopeTopicIds);
-  const extraTopicIds = allLessonTopics.filter((t) => !inScopeSet.has(t.topicId)).map((t) => t.topicId);
-  const topicIds = [...inScopeTopicIds, ...extraTopicIds];
+  // Gerçek müfredat sırasını koru (kapsamdaki konular öne alınmasın).
+  const orderedIds = allLessonTopics.map((t) => t.topicId);
+  const orderedSet = new Set(orderedIds);
+  const topicIds = [...orderedIds, ...inScopeTopicIds.filter((id) => !orderedSet.has(id))];
 
   if (!topicIds.length) {
     return {

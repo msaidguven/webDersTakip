@@ -75,11 +75,11 @@ export const MAUN_SURESI_PLANS: SceneVisualPlan[] = [
     learningObjective: 'Günlük hayatta yapılan küçük yardımların önemini fark etmek.',
     archetype: 'interface-simulation',
     narrationScript:
-      'Bir an düşün. Komşunun küçük bir ihtiyacı var. Senden yalnızca matkabını ödünç vermeni istiyor. Bu yardım sana çok küçük görünebilir. Peki böyle küçük iyiliklerin toplum hayatında ne kadar büyük bir anlamı olabilir? İşte Maun Suresi, yalnızca büyük yardımları değil, günlük hayattaki küçük iyilikleri de önemsememiz gerektiğini hatırlatır.',
+      'Bir an düşün. Sınıfta sıra arkadaşının küçük bir ihtiyacı var. Senden yalnızca kalemini veya silgini paylaşmanı istiyor. Bu yardım sana çok küçük görünebilir. Peki böyle küçük iyiliklerin toplum hayatında ne kadar büyük bir anlamı olabilir? İşte Maun Suresi, yalnızca büyük yardımları değil, günlük hayattaki küçük iyilikleri de önemsememiz gerektiğini hatırlatır.',
     narrationSegments: [
       {
         id: 's01-1',
-        text: 'Bir an düşün. Komşunun küçük bir ihtiyacı var. Senden yalnızca matkabını ödünç vermeni istiyor.',
+        text: 'Bir an düşün. Sınıfta sıra arkadaşının küçük bir ihtiyacı var. Senden yalnızca kalemini veya silgini paylaşmanı istiyor.',
       },
       {
         id: 's01-2',
@@ -93,53 +93,53 @@ export const MAUN_SURESI_PLANS: SceneVisualPlan[] = [
     ],
     visualTransformation: {
       initialState:
-        'Modern bir apartman koridoru sahnesi: iki daire kapısı, merdiven ve matkap; üstte "Küçük bir yardım neden önemlidir?" sorusu görünür.',
+        'Sınıf içi paylaşım sahnesi: sıra arkadaşı ve kalem-silgi fotoğrafı; üstte "Küçük bir yardım neden önemlidir?" sorusu görünür.',
       action:
-        'Kamera koridora yumuşakça yaklaşır; komşu matkabı işaret eder, diğer komşu matkabı uzatır ve matkap fiziksel olarak iki kişi arasında taşınır.',
+        'Kalem ve silgi paylaşımı vurgulanır, ardından paylaşım hattı öğrenciden arkadaşına ilerler.',
       finalState:
-        'İki komşu dayanışma içinde birlikte kadrajlanır ve Maun Suresi konu bandı belirir.',
-      physicalMovement: 'Matkabın bir daire kapısından diğerine fiziksel olarak aktarılması ve kamera yaklaşması.',
+        'İki arkadaş dayanışma içinde birlikte kadrajlanır ve Maun Suresi konu bandı belirir.',
+      physicalMovement: 'Paylaşım hattının sıradan arkadaşa ilerlemesi ve kalem-silgi görselinin öne çıkması.',
       educationalMeaning: 'Günlük hayattaki küçük yardımların toplumsal bağları güçlendirdiğini somutlaştırır.',
     },
     cueBeats: [
       {
         id: 'c01-1',
-        phrase: 'Komşunun küçük bir ihtiyacı var.',
-        visualAction: 'Komşu kapının önünde belirir ve matkabı işaret eder.',
+        phrase: 'sıra arkadaşının küçük bir ihtiyacı var.',
+        visualAction: 'Sıra arkadaşı kartı vurgulanır ve kalem-silgi görseli öne çıkar.',
         animationId: 'a01-1',
         learningPurpose: 'Günlük ihtiyaç durumunu somutlaştırmak.',
       },
       {
         id: 'c01-2',
-        phrase: 'matkabını ödünç vermeni istiyor.',
-        visualAction: 'Matkap bir komşudan diğerine fiziksel olarak uzatılır.',
+        phrase: 'kalemini veya silgini paylaşmanı istiyor.',
+        visualAction: 'Paylaşım hattı sıradan arkadaşına doğru ilerler.',
         animationId: 'a01-2',
-        learningPurpose: 'Ödünç verme eylemini hareketle göstermek.',
+        learningPurpose: 'Paylaşım eylemini hareketle göstermek.',
       },
       {
         id: 'c01-3',
         phrase: 'küçük iyiliklerin toplum hayatında',
-        visualAction: 'Düşünme sayacı görünür ve iki komşu birlikte kadraja alınır.',
+        visualAction: 'Düşünme sayacı görünür ve iki arkadaş birlikte vurgulanır.',
         animationId: 'a01-3',
         learningPurpose: 'Bireysel iyiliğin toplumsal etkisini düşündürmek.',
       },
       {
         id: 'c01-4',
         phrase: 'günlük hayattaki küçük iyilikleri',
-        visualAction: 'Matkap paylaşımı tamamlanır ve Maun Suresi başlık bandı yerleşir.',
+        visualAction: 'Paylaşım tamamlanır ve Maun Suresi başlık bandı yerleşir.',
         animationId: 'a01-4',
         learningPurpose: 'Açılış olayını Maun Suresi ile ilişkilendirmek.',
       },
     ],
     visualLayers: {
-      background: 'VideoStageFrame sosyal tema açık krem zemin ve apartman koridoru mimarisi.',
-      primaryVisual: 'İki daire kapısı, merdiven ve fiziksel olarak el değiştiren matkap.',
+      background: 'VideoStageFrame sosyal tema açık krem zemin ve sınıf içi paylaşım düzeni.',
+      primaryVisual: 'Sıra arkadaşları ve pencil-eraser.jpg.',
       secondaryVisual: 'Soru bandı ve Maun Suresi başlık etiketi.',
-      cameraBehavior: 'Yumuşak push-in ardından iki komşuyu kapsayan dengeli kadraj.',
+      cameraBehavior: 'Dengeli ve kesintisiz sabit kadraj.',
     },
     typography: {
       headline: 'Küçük bir yardım neden önemlidir?',
-      labels: ['Komşuluk', 'Paylaşım', 'Maun Suresi'],
+      labels: ['Arkadaşlık', 'Paylaşım', 'Maun Suresi'],
       estimatedWordCount: 11,
     },
     motionDesign: {
@@ -378,17 +378,17 @@ export const MAUN_SURESI_PLANS: SceneVisualPlan[] = [
     learningObjective: 'Maun kelimesinin yardım, zekât ve günlük ihtiyaç maddelerini kapsadığını öğrenmek.',
     archetype: 'before-after',
     narrationScript:
-      'Maun kelimesi, yardım ve zekât anlamlarına gelir. Ayrıca komşuların günlük hayatta birbirleriyle paylaştığı ihtiyaç maddelerini de ifade eder.',
+      'Maun kelimesi, yardım ve zekât anlamlarına gelir. Ayrıca insanların günlük hayatta birbirleriyle paylaştığı küçük ihtiyaç maddelerini de ifade eder.',
     narrationSegments: [
       { id: 's05-1', text: 'Maun kelimesi, yardım ve zekât anlamlarına gelir.' },
       {
         id: 's05-2',
-        text: 'Ayrıca komşuların günlük hayatta birbirleriyle paylaştığı ihtiyaç maddelerini de ifade eder.',
+        text: 'Ayrıca insanların günlük hayatta birbirleriyle paylaştığı küçük ihtiyaç maddelerini de ifade eder.',
       },
     ],
     visualTransformation: {
-      initialState: 'Solda "Yardım ve Zekât" kartı tam net görünür; sağda dönüşüm oku ve günlük ev eşyaları önizlemesi bulunur.',
-      action: 'Dönüşüm oku ilerler; sağdaki günlük ev eşyaları fotoğrafı ve komşuluk paylaşımı netleşir.',
+      initialState: 'Solda "Yardım ve Zekât" kartı tam net görünür; sağda dönüşüm oku ve günlük ihtiyaç maddeleri önizlemesi bulunur.',
+      action: 'Dönüşüm oku ilerler; sağdaki kalem-silgi görseli ve günlük ihtiyaçlar etiketi netleşir.',
       finalState: 'Maun kavramının hem büyük yardımları hem günlük ihtiyaçları kapsadığı görülür.',
       physicalMovement: 'Dönüşüm okunun ilerlemesi ve sağdaki görselin netleşip kartların sıralı açılması.',
       educationalMeaning: 'Maun kavramının geniş anlam çerçevesini gösterir.',
@@ -404,13 +404,13 @@ export const MAUN_SURESI_PLANS: SceneVisualPlan[] = [
       {
         id: 'c05-2',
         phrase: 'günlük hayatta birbirleriyle paylaştığı',
-        visualAction: 'Ortadaki ok ilerler ve sağdaki ev eşyaları fotoğrafı tam netleşir.',
+        visualAction: 'Ortadaki ok ilerler ve sağdaki günlük ihtiyaç maddeleri fotoğrafı tam netleşir.',
         animationId: 'a05-2',
         learningPurpose: 'Günlük paylaşım boyutunu açmak.',
       },
       {
         id: 'c05-3',
-        phrase: 'ihtiyaç maddelerini de ifade eder.',
+        phrase: 'küçük ihtiyaç maddelerini de ifade eder.',
         visualAction: 'Günlük ihtiyaçlar etiketi yerleşir.',
         animationId: 'a05-3',
         learningPurpose: 'Kavram kapsamını tamamlamak.',
@@ -418,7 +418,7 @@ export const MAUN_SURESI_PLANS: SceneVisualPlan[] = [
     ],
     visualLayers: {
       background: 'VideoStageFrame sosyal tema.',
-      primaryVisual: 'Sol kavram paneli ve sağda household-items.jpg + neighbor-helping.jpg.',
+      primaryVisual: 'Sol kavram paneli (helping-needy.jpg) ve sağda pencil-eraser.jpg.',
       secondaryVisual: 'Dönüşüm oku ve 3 anahtar etiket.',
       cameraBehavior: 'Dengeli yatay karşılaştırma kadrajı.',
     },
@@ -446,61 +446,61 @@ export const MAUN_SURESI_PLANS: SceneVisualPlan[] = [
     learningObjective: 'Maun kavramını günlük yaşam örnekleriyle açıklamak.',
     archetype: 'process-flow',
     narrationScript:
-      'Bir komşunun yemek yaparken eksik malzemesini paylaşmak, günlük yardımlaşmaya güzel bir örnektir. Bir matkabı ihtiyacı olan komşuya ödünç vermek de Maun kapsamındadır. Benzer şekilde, merdiven gibi ev araç gereçlerini paylaşmak da küçük ama değerli bir iyiliktir.',
+      'Sınıfta kalemi veya silgisi eksik olan arkadaşıyla eşyasını paylaşmak, günlük yardımlaşmaya en güzel örnektir. Hasta olduğu için okula gelemeyen arkadaşına ders notlarını veya kitabını vermek de Maun kapsamındadır. Beslenmesini unutan ya da zor durumda kalan bir arkadaşına yardım eli uzatmak da küçük ama çok değerli bir iyiliktir.',
     narrationSegments: [
       {
         id: 's06-1',
-        text: 'Bir komşunun yemek yaparken eksik malzemesini paylaşmak, günlük yardımlaşmaya güzel bir örnektir.',
+        text: 'Sınıfta kalemi veya silgisi eksik olan arkadaşıyla eşyasını paylaşmak, günlük yardımlaşmaya en güzel örnektir.',
       },
       {
         id: 's06-2',
-        text: 'Bir matkabı ihtiyacı olan komşuya ödünç vermek de Maun kapsamındadır.',
+        text: 'Hasta olduğu için okula gelemeyen arkadaşına ders notlarını veya kitabını vermek de Maun kapsamındadır.',
       },
       {
         id: 's06-3',
-        text: 'Benzer şekilde, merdiven gibi ev araç gereçlerini paylaşmak da küçük ama değerli bir iyiliktir.',
+        text: 'Beslenmesini unutan ya da zor durumda kalan bir arkadaşına yardım eli uzatmak da küçük ama çok değerli bir iyiliktir.',
       },
     ],
     visualTransformation: {
-      initialState: 'İlk adım olarak mutfak malzemesi paylaşım sahnesi aktif ve görünürdür.',
+      initialState: 'İlk adım olarak sınıfta kalem ve silgi paylaşımı sahnesi aktif ve görünürdür.',
       action:
-        'Akış hattı ilerledikçe birinci örnekten ikinciye (matkap el değiştirmesi), ardından üçüncüye (merdiven taşınması) geçiş yapılır.',
-      finalState: 'Üç günlük yardımlaşma örneği akış çizgisi üzerinde tamamlanır.',
-      physicalMovement: 'Her örnekte nesnenin (tuz/un kabı, matkap, merdiven) fiziksel olarak el değiştirmesi.',
-      educationalMeaning: 'Soyut kavramı öğrencinin ev hayatından somut örneklerle pekiştirir.',
+        'Akış hattı ilerledikçe birinci örnekten ikinciye (ders notu ve kitap paylaşımı), ardından üçüncüye (zorda kalan arkadaşa destek) geçiş yapılır.',
+      finalState: 'Öğrencinin okul hayatından üç günlük yardımlaşma örneği akış çizgisi üzerinde tamamlanır.',
+      physicalMovement: 'Her örnekte paylaşım bandının ilerlemesi ve görsel kartların sırayla açılması.',
+      educationalMeaning: 'Soyut kavramı öğrencinin kendi okul ve arkadaşlık hayatından somut örneklerle pekiştirir.',
     },
     cueBeats: [
       {
         id: 'c06-1',
-        phrase: 'eksik malzemesini paylaşmak',
-        visualAction: 'Birinci istasyonda mutfak malzemesi komşuya uzatılır.',
+        phrase: 'kalemi veya silgisi eksik',
+        visualAction: 'Birinci istasyonda kalem ve silgi paylaşımı vurgulanır.',
         animationId: 'a06-1',
-        learningPurpose: 'İlk günlük örneği göstermek.',
+        learningPurpose: 'İlk öğrenci örneğini göstermek.',
       },
       {
         id: 'c06-2',
-        phrase: 'matkabı ihtiyacı olan komşuya',
-        visualAction: 'Akış çizgisi 2. adıma ilerler ve matkap el değiştirir.',
+        phrase: 'ders notlarını veya kitabını',
+        visualAction: 'Akış çizgisi 2. adıma ilerler ve ders notu/kitap paylaşımı açılır.',
         animationId: 'a06-2',
-        learningPurpose: 'İkinci günlük örneği göstermek.',
+        learningPurpose: 'İkinci öğrenci örneğini göstermek.',
       },
       {
         id: 'c06-3',
-        phrase: 'merdiven gibi ev araç gereçlerini',
-        visualAction: 'Akış çizgisi 3. adıma ilerler ve merdiven taşınır.',
+        phrase: 'zor durumda kalan bir arkadaşına',
+        visualAction: 'Akış çizgisi 3. adıma ilerler ve arkadaşa destek kartı açılır.',
         animationId: 'a06-3',
-        learningPurpose: 'Üçüncü günlük örneği göstermek.',
+        learningPurpose: 'Üçüncü öğrenci örneğini göstermek.',
       },
     ],
     visualLayers: {
       background: 'VideoStageFrame sosyal tema.',
-      primaryVisual: 'Üç adımlı yatay süreç akışı ve household-items.jpg / neighbor-helping.jpg görselleri.',
-      secondaryVisual: 'Fiziksel hareket eden paylaşım nesneleri.',
+      primaryVisual: 'Üç adımlı yatay süreç akışı ve pencil-eraser.jpg / notebook-pen.jpg / students-helping.jpg görselleri.',
+      secondaryVisual: 'Sırayla açılan öğrenci yardımlaşma kartları ve paylaşım göstergesi.',
       cameraBehavior: 'Aktif adıma hafif odak kayması.',
     },
     typography: {
       headline: 'Günlük Hayatta Maun',
-      labels: ['Mutfak Malzemesi', 'Matkap Ödünç Verme', 'Merdiven Paylaşımı'],
+      labels: ['Kalem ve Silgi', 'Ders Notu ve Kitap', 'Arkadaşa Destek'],
       estimatedWordCount: 10,
     },
     motionDesign: {
@@ -849,14 +849,14 @@ export const MAUN_SURESI_PLANS: SceneVisualPlan[] = [
       {
         id: 'c11-3',
         phrase: 'küçük iyiliklerle güçlenir.',
-        visualAction: 'neighbor-helping.jpg eşliğinde dayanışma bağı tamamlanır.',
+        visualAction: 'students-helping.jpg eşliğinde dayanışma bağı tamamlanır.',
         animationId: 'a11-3',
         learningPurpose: 'Dayanışma sonucunu pekiştirmek.',
       },
     ],
     visualLayers: {
       background: 'VideoStageFrame sosyal tema.',
-      primaryVisual: 'Paylaşım hattı, geçici engel bariyeri ve neighbor-helping.jpg.',
+      primaryVisual: 'Paylaşım hattı, geçici engel bariyeri ve students-helping.jpg.',
       secondaryVisual: 'Dayanışma göstergesi.',
       cameraBehavior: 'Paylaşım merkezine sabit dengeli kadraj.',
     },
@@ -1542,7 +1542,7 @@ export const MAUN_SURESI_PLANS: SceneVisualPlan[] = [
       },
     ],
     visualTransformation: {
-      initialState: 'Düşünme sorusu ve komşular arası yardım sahnesi (neighbor-helping.jpg) görünür.',
+      initialState: 'Düşünme sorusu ve günlük yardımlaşma sahnesi (students-helping.jpg) görünür.',
       action:
         '3 sn düşünme süresinin ardından ihtiyaç sahibine destek (helping-needy.jpg) ve toplumsal dayanışma ağı açılır; kamera yavaşça uzaklaşırken son mesaj bandı yerleşir.',
       finalState: '"Maun Suresi\'nin mesajı: İyiliği önemse, samimiyeti koru." final ekranı yerleşir.',
@@ -1574,7 +1574,7 @@ export const MAUN_SURESI_PLANS: SceneVisualPlan[] = [
     ],
     visualLayers: {
       background: 'VideoStageFrame sosyal tema.',
-      primaryVisual: 'neighbor-helping.jpg, helping-needy.jpg ve toplumsal dayanışma ağı.',
+      primaryVisual: 'students-helping.jpg, helping-needy.jpg ve toplumsal dayanışma ağı.',
       secondaryVisual: 'Son mesaj bandı.',
       cameraBehavior: 'Yavaş pull-back ile geniş kapanış.',
     },

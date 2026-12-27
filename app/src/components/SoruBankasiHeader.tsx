@@ -4,6 +4,7 @@
 import Link from "@/app/src/components/AppLink";
 import { ArrowLeft } from 'lucide-react';
 import { NeonSubjectIcon } from './robotic/NeonSubjectIcon';
+import { HideForAuthenticated } from '@/app/src/components/yazili/YaziliTeacherSection';
 import { roboticFontVars } from './robotic/fonts';
 import r from './robotic/robotic.module.css';
 
@@ -120,11 +121,13 @@ export function SoruBankasiHeader({
 export function SoruBankasiAbout({ text, children }: { text?: string; children?: React.ReactNode }) {
   if (!text && !children) return null;
   return (
-    <section aria-labelledby="sayfa-hakkinda" className={`mt-12 p-5 sm:p-6 ${r.panel}`}>
-      <h2 id="sayfa-hakkinda" className={r.label}>Bu sayfa hakkında</h2>
-      {text && <p className="mt-2 max-w-[72ch] leading-relaxed text-muted-foreground">{text}</p>}
-      {children}
-    </section>
+    <HideForAuthenticated>
+      <section aria-labelledby="sayfa-hakkinda" className={`mt-12 p-5 sm:p-6 ${r.panel}`}>
+        <h2 id="sayfa-hakkinda" className={r.label}>Bu sayfa hakkında</h2>
+        {text && <p className="mt-2 max-w-[72ch] leading-relaxed text-muted-foreground">{text}</p>}
+        {children}
+      </section>
+    </HideForAuthenticated>
   );
 }
 

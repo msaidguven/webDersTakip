@@ -1,0 +1,102 @@
+import type React from 'react';
+import type { PreviewSceneProps } from '../../types';
+import {
+  Scene01ProbabilityHook,
+  Scene02ExperimentDefinition,
+  Scene03EventDefinition,
+  Scene04OutcomeDefinition,
+  Scene05PossibleOutcomes,
+  Scene06CoinDiceComparison,
+  Scene07EventOutcomeDistinction,
+} from './Scene01To07';
+import {
+  Scene08MarbleTotalCount,
+  Scene09MarbleNotYellow,
+  Scene10EventWarning,
+  Scene11ProbabilityComparison,
+  Scene12EqualProbability,
+  Scene13ComparisonSummary,
+} from './Scene08To13';
+import {
+  Scene14CandyProblem,
+  Scene15CandyInequality,
+  Scene16CandySolution,
+  Scene17ClassPresident,
+  Scene18EqualChance,
+  Scene19UnitProbabilityFormula,
+  Scene20FourChoiceExample,
+} from './Scene14To20';
+import {
+  Scene21DiceUnitProbability,
+  Scene22SmallestThreeDigit,
+  Scene23DigitSelection,
+  Scene24StudentLottery,
+  Scene25ProbabilityRange,
+  Scene26ImpossibleEvent,
+  Scene27CertainEvent,
+} from './Scene21To27';
+import {
+  Scene28ComplementProbability,
+  Scene29YellowComplementProblem,
+  Scene30YellowComplementSolution,
+  Scene31ProbabilityFractionWarning,
+  Scene32SimpleProbabilityFormula,
+  Scene33ProbabilityCalculationSteps,
+} from './Scene28To33';
+import {
+  Scene34PrimeDiceProbability,
+  Scene35PrimeDiceSolution,
+  Scene36NumberCardsProblem,
+  Scene37NumberCardsSolution,
+  Scene38BusSeatProblem,
+  Scene39BusSeatSolution,
+  Scene40ProbabilityFinalSummary,
+  Scene41ProbabilityClosingChallenge,
+} from './Scene34To41';
+
+export const BASIT_OLAYLARIN_OLMA_OLASILIGI_SCENE_COMPONENTS: Record<
+  string,
+  React.ComponentType<PreviewSceneProps>
+> = {
+  'probability-hook': Scene01ProbabilityHook,
+  'experiment-definition': Scene02ExperimentDefinition,
+  'event-definition': Scene03EventDefinition,
+  'outcome-definition': Scene04OutcomeDefinition,
+  'possible-outcomes': Scene05PossibleOutcomes,
+  'coin-dice-comparison': Scene06CoinDiceComparison,
+  'event-outcome-distinction': Scene07EventOutcomeDistinction,
+  'marble-total-count': Scene08MarbleTotalCount,
+  'marble-not-yellow': Scene09MarbleNotYellow,
+  'event-warning': Scene10EventWarning,
+  'probability-comparison': Scene11ProbabilityComparison,
+  'equal-probability': Scene12EqualProbability,
+  'comparison-summary': Scene13ComparisonSummary,
+  'candy-problem': Scene14CandyProblem,
+  'candy-inequality': Scene15CandyInequality,
+  'candy-solution': Scene16CandySolution,
+  'class-president': Scene17ClassPresident,
+  'equal-chance': Scene18EqualChance,
+  'unit-probability-formula': Scene19UnitProbabilityFormula,
+  'four-choice-example': Scene20FourChoiceExample,
+  'dice-unit-probability': Scene21DiceUnitProbability,
+  'smallest-three-digit': Scene22SmallestThreeDigit,
+  'digit-selection': Scene23DigitSelection,
+  'student-lottery': Scene24StudentLottery,
+  'probability-range': Scene25ProbabilityRange,
+  'impossible-event': Scene26ImpossibleEvent,
+  'certain-event': Scene27CertainEvent,
+  'complement-probability': Scene28ComplementProbability,
+  'yellow-complement-problem': Scene29YellowComplementProblem,
+  'yellow-complement-solution': Scene30YellowComplementSolution,
+  'probability-fraction-warning': Scene31ProbabilityFractionWarning,
+  'simple-probability-formula': Scene32SimpleProbabilityFormula,
+  'probability-calculation-steps': Scene33ProbabilityCalculationSteps,
+  'prime-dice-probability': Scene34PrimeDiceProbability,
+  'prime-dice-solution': Scene35PrimeDiceSolution,
+  'number-cards-problem': Scene36NumberCardsProblem,
+  'number-cards-solution': Scene37NumberCardsSolution,
+  'bus-seat-problem': Scene38BusSeatProblem,
+  'bus-seat-solution': Scene39BusSeatSolution,
+  'probability-final-summary': Scene40ProbabilityFinalSummary,
+  'probability-closing-challenge': Scene41ProbabilityClosingChallenge,
+};

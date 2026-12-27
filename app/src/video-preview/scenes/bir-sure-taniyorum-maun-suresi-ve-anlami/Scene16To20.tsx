@@ -55,17 +55,17 @@ export function MaunScene16Ogrettikleri(props: PreviewSceneProps) {
       <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[96px] grid grid-cols-3 grid-rows-[minmax(0,1fr)] gap-5 items-stretch min-h-0 overflow-hidden">
         {/* 1. Ahiret Bilinci (t=0) */}
         <div className="min-h-0 rounded-2xl bg-white border-2 border-teal-700/80 shadow-lg p-5 flex flex-col justify-between overflow-hidden">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between shrink-0">
             <span className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[14px] font-bold">
               1. Mesaj
             </span>
             <Clock className="w-6 h-6 text-teal-700" />
           </div>
-          <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 my-auto">
-            <div className="text-[14px] font-bold text-slate-600 mb-2">Zaman Çizgisi</div>
-            <div className="h-3 rounded-full bg-stone-200 overflow-hidden">
-              <div className="h-full bg-teal-700" style={{ width: `${Math.round(lineT * 100)}%` }} />
-            </div>
+          <div className="h-[190px] shrink-0 rounded-xl overflow-hidden border border-stone-200 bg-stone-50 my-2">
+            <img src={`${ASSET_BASE}/quran-open-mushaf.jpg`} alt="Ahiret bilinci ve sorumluluk" className="w-full h-full object-contain" />
+          </div>
+          <div className="h-2 rounded-full bg-stone-200 overflow-hidden shrink-0">
+            <div className="h-full bg-teal-700" style={{ width: `${Math.round(lineT * 100)}%` }} />
           </div>
           <div>
             <div className="text-[22px] font-black text-slate-900">Ahiret Bilinci</div>
@@ -84,8 +84,8 @@ export function MaunScene16Ogrettikleri(props: PreviewSceneProps) {
               </span>
               <HeartHandshake className="w-6 h-6 text-amber-700" />
             </div>
-            <div className="h-[190px] shrink-0 rounded-xl overflow-hidden border border-stone-200 my-2">
-              <img src={`${ASSET_BASE}/orphan-support.jpg`} alt="Yetim ve yoksulu gözetmek" className="w-full h-full object-cover" />
+            <div className="h-[190px] shrink-0 rounded-xl overflow-hidden border border-stone-200 bg-stone-50 my-2">
+              <img src={`${ASSET_BASE}/orphan-support.jpg`} alt="Yetim ve yoksulu gözetmek" className="w-full h-full object-contain" />
             </div>
             <div>
               <div className="text-[22px] font-black text-slate-900">Yetim ve Yoksulu Gözetmek</div>
@@ -99,16 +99,14 @@ export function MaunScene16Ogrettikleri(props: PreviewSceneProps) {
         {/* 3. İbadetlerde Samimiyet */}
         <CueReveal visible={show3} className="min-h-0 flex">
           <div className="w-full min-h-0 rounded-2xl bg-white border-2 border-teal-700/80 shadow-lg p-5 flex flex-col justify-between overflow-hidden">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between shrink-0">
               <span className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[14px] font-bold">
                 3. Mesaj
               </span>
               <Sparkles className="w-6 h-6 text-teal-700" />
             </div>
-            <div className="my-auto flex items-center justify-center">
-              <div className="w-24 h-24 rounded-full bg-teal-700 text-white flex items-center justify-center shadow-lg">
-                <Heart className="w-11 h-11" />
-              </div>
+            <div className="h-[190px] shrink-0 rounded-xl overflow-hidden border border-stone-200 bg-stone-50 my-2">
+              <img src={`${ASSET_BASE}/helping-needy.jpg`} alt="Samimiyet ve küçük iyilikler" className="w-full h-full object-contain" />
             </div>
             <div>
               <div className="text-[22px] font-black text-slate-900">Samimiyet ve İyilik</div>
@@ -477,7 +475,7 @@ export function MaunScene20Kapanis(props: PreviewSceneProps) {
     return (
       <VideoStageFrame theme="sosyal" ariaLabel="Kapanış: İyiliği Önemse, Samimiyeti Koru" thumbnail>
         <div className="absolute inset-[28px] rounded-2xl overflow-hidden bg-white border border-stone-300">
-          <img src={`${ASSET_BASE}/neighbor-helping.jpg`} alt="Toplumsal dayanışma" className="w-full h-full object-cover" />
+          <img src={`${ASSET_BASE}/students-helping.jpg`} alt="Toplumsal dayanışma" className="w-full h-full object-contain bg-stone-50" />
         </div>
       </VideoStageFrame>
     );
@@ -499,19 +497,19 @@ export function MaunScene20Kapanis(props: PreviewSceneProps) {
         <div className="rounded-2xl bg-white border-2 border-teal-700/80 shadow-md px-6 py-3.5 flex items-center gap-4 shrink-0">
           <Sparkles className="w-7 h-7 text-teal-700 shrink-0" />
           <div className="text-[19px] font-black text-slate-900">
-            Yetimlerin korunması ve komşuluk yardımlaşmasının yaygınlaşması, insanlar arasındaki güveni nasıl etkiler?
+            Yetimlerin korunması ve günlük yardımlaşmanın yaygınlaşması, insanlar arasındaki güveni nasıl etkiler?
           </div>
         </div>
 
         {/* Visual Solidarity Network */}
         <div className="grid grid-cols-2 grid-rows-[minmax(0,1fr)] gap-5 flex-1 min-h-0">
           <div className="min-h-0 rounded-2xl bg-white border border-stone-300 shadow-md p-4 flex flex-col overflow-hidden">
-            <div className="flex-1 min-h-0 rounded-xl overflow-hidden border border-stone-200">
-              <img src={`${ASSET_BASE}/neighbor-helping.jpg`} alt="Komşuluk yardımlaşması" className="w-full h-full object-cover" />
+            <div className="flex-1 min-h-0 rounded-xl overflow-hidden border border-stone-200 bg-stone-50">
+              <img src={`${ASSET_BASE}/students-helping.jpg`} alt="Arkadaşlık ve yardımlaşma" className="w-full h-full object-contain" />
             </div>
             <div className="mt-2.5 text-[18px] font-black text-slate-900 flex items-center gap-2 shrink-0">
               <HeartHandshake className="w-5 h-5 text-teal-700" />
-              <span>Komşular Arası Destek</span>
+              <span>Günlük Hayatta Destek</span>
             </div>
           </div>
 

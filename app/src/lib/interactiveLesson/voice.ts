@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { hydrateLesson } from './hydrate';
 import { lessonLines, ttsText, voiceAudioPath, voiceKey, voiceManifestPath, VOICE_BUCKET } from './guide';
 import { isHydratedV3 } from './typesV3';
+import { isHydratedV4Video } from './typesV4Video';
 import { getR2PublicUrl, isR2Configured, uploadToR2 } from '@/app/src/lib/r2Storage';
 
 // Atom'un seslerini üretir (Azure): dersin bütün cümleleri içerik adresli olarak yüklenir (aynı cümle bütün
@@ -70,6 +71,9 @@ export async function voiceLesson(
   // high pitch / faster profile, so do not carry that setting into V4 synthesis.
   const isV4 = isHydratedV3(result.lesson) && result.lesson.schemaVersion === '4.0';
   const resolvedProfile = !isV4 && activeProfile === PITCH_VOICE_PROFILE ? PITCH_VOICE_PROFILE : LESSON_VOICE_PROFILE;
+  if (isHydratedV4Video(result.lesson)) {
+    return { lines: 0, made: 0, done: true, profile: LESSON_VOICE_PROFILE };
+  }
   const lines = lessonLines(result.lesson);
   if (!isR2Configured()) {
     throw new Error('Cloudflare R2 yapılandırması eksik; Supabase Storage fallback devre dışı.');

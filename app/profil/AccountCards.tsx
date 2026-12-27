@@ -36,7 +36,6 @@ export function PersonalInfoCard({
   initialUseNickname: boolean;
   onSaved: (name: string, username: string | null, nickname: string | null, useNickname: boolean) => void;
 }) {
-  const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState(initialFullName);
   const [uname, setUname] = useState(initialUsername ?? '');
@@ -87,21 +86,13 @@ export function PersonalInfoCard({
     }
     onSaved(trimmedName, trimmedUsername || null, trimmedNick || null, useNick && !!trimmedNick);
     showNotice('success', 'Bilgiler kaydedildi');
-    setEditing(false);
   }
 
   return (
-    <div className={`p-6 ${r.panel}`}>
-      <div className="flex items-center justify-between mb-4">
+    <div className={`p-5 sm:p-6 ${r.panel}`}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 className={`text-lg font-bold uppercase text-default ${r.display}`}>Kişisel Bilgiler</h2>
-        {!editing && (
-          <button
-            onClick={() => setEditing(true)}
-            className="text-sm font-medium text-indigo-500 hover:text-indigo-400 px-3 py-1.5 rounded-lg hover:bg-indigo-500/10 transition-colors"
-          >
-            Düzenle
-          </button>
-        )}
+        {email && <span className="text-xs text-muted-foreground">{email}</span>}
       </div>
 
       {notice && (
@@ -111,27 +102,7 @@ export function PersonalInfoCard({
         </div>
       )}
 
-      {!editing ? (
-        <div className="flex flex-wrap gap-2">
-          <span className="px-3 py-1.5 rounded-full text-sm border bg-indigo-500/10 text-indigo-400 border-indigo-500/20 flex items-center gap-1.5">
-            🙋 {initialFullName || 'Ad belirtilmemiş'}
-          </span>
-          <span className="px-3 py-1.5 rounded-full text-sm border bg-surface text-muted-foreground border-default flex items-center gap-1.5">
-            @ {initialUsername || 'Kullanıcı adı belirtilmemiş'}
-          </span>
-          {email && (
-            <span className="px-3 py-1.5 rounded-full text-sm border bg-surface text-muted-foreground border-default flex items-center gap-1.5">
-              ✉️ {email}
-            </span>
-          )}
-          {!isTeacher && (
-            <span className="px-3 py-1.5 rounded-full text-sm border bg-surface text-muted-foreground border-default flex items-center gap-1.5">
-              🏆 Sıralamada: {initialUseNickname && initialNickname ? initialNickname : initialFullName || 'Öğrenci'}
-            </span>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-4">
+      <div className="space-y-4">
           <div>
             <label className="block text-muted-foreground text-xs font-medium mb-1.5">Ad Soyad</label>
             <input
@@ -156,7 +127,9 @@ export function PersonalInfoCard({
               />
             </div>
             <p className="text-xs text-muted-foreground mt-1.5">
-              Yorumlarında gerçek adın yerine bu görünür. Boş bırakırsan &quot;Öğrenci&quot; yazar.
+              {isTeacher
+                ? 'Yorumlarında gerçek adın yerine bu görünür.'
+                : 'Yorumlarında gerçek adın yerine bu görünür. Boş bırakırsan "Öğrenci" yazar.'}
             </p>
           </div>
           {!isTeacher && (
@@ -186,20 +159,11 @@ export function PersonalInfoCard({
             </div>
           )}
           <div className="flex flex-wrap gap-3 pt-1">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => { setEditing(false); setName(initialFullName); setUname(initialUsername ?? ''); setNick(initialNickname ?? ''); setUseNick(initialUseNickname); }}
-              className="min-h-11 px-4 py-2 rounded-xl bg-surface border border-default text-muted-foreground hover:bg-surface-elevated disabled:opacity-50 text-sm font-medium transition-colors"
-            >
-              İptal
-            </button>
             <button type="button" onClick={handleSave} disabled={saving} className="min-h-11 px-5 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 text-sm font-medium transition-colors">
               {saving ? 'Kaydediliyor...' : 'Kaydet'}
             </button>
           </div>
         </div>
-      )}
     </div>
   );
 }
@@ -229,9 +193,8 @@ export function SchoolInfoCard({
 }: {
   initialProfile: ProfileRow | null;
   isTeacher?: boolean;
-  onSaved?: (patch: Partial<ProfileRow>) => void;
+  onSaved?: (patch: Partial<ProfileRow>, gradeName?: string | null) => void;
 }) {
-  const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
@@ -373,37 +336,28 @@ export function SchoolInfoCard({
       showNotice('error', data.error || 'Kaydedilemedi');
       return;
     }
-    onSaved?.(patch);
+    onSaved?.(patch, currentGradeName ?? null);
     showNotice('success', 'Bilgiler kaydedildi');
-    setEditing(false);
-  }
-
-  function handleCancel() {
-    setEditing(false);
-    setGradeId(initialProfile?.grade_id ? String(initialProfile.grade_id) : '');
-    const origCityId = initialProfile?.city_id ? String(initialProfile.city_id) : '';
-    setCityId(origCityId);
-    setCityQuery(origCityId ? cities.find((c) => String(c.id) === origCityId)?.label || '' : '');
-    const origDistrictId = initialProfile?.district_id ? String(initialProfile.district_id) : '';
-    setDistrictId(origDistrictId);
-    setDistrictQuery(origDistrictId ? districts.find((d) => String(d.id) === origDistrictId)?.label || '' : '');
-    setSchoolId(initialProfile?.school_id ?? null);
-    setSchoolQuery(initialProfile?.school_name || '');
-    setHighSchoolType(initialProfile?.high_school_type || '');
   }
 
   return (
-    <div className={`p-6 ${r.panel}`}>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className={`text-lg font-bold uppercase text-default ${r.display}`}>Okul Bilgileri</h2>
-        {!editing && (
-          <button
-            onClick={() => setEditing(true)}
-            className="text-sm font-medium text-indigo-500 hover:text-indigo-400 px-3 py-1.5 rounded-lg hover:bg-indigo-500/10 transition-colors"
-          >
-            Düzenle
-          </button>
+    <div className={`p-5 sm:p-6 ${r.panel}`}>
+      <h2 className={`mb-3 text-lg font-bold uppercase text-default ${r.display}`}>
+        {isTeacher ? 'Okul Bilgileri' : 'Okul ve Sınıf Bilgileri'}
+      </h2>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        {!isTeacher && (
+          <span className="flex items-center gap-1.5 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-400">
+            🎓 {currentGradeName || 'Sınıf seçilmedi'}
+          </span>
         )}
+        <span className="flex items-center gap-1.5 rounded-full border border-default bg-surface px-3 py-1 text-xs text-muted-foreground">
+          📍 {currentCityName ? `${currentCityName}${currentDistrictName ? ' / ' + currentDistrictName : ''}` : 'İl / ilçe seçilmedi'}
+        </span>
+        <span className="flex items-center gap-1.5 rounded-full border border-default bg-surface px-3 py-1 text-xs text-muted-foreground">
+          🏫 {schoolQuery || 'Okul belirtilmemiş'}
+        </span>
       </div>
 
       {notice && (
@@ -413,27 +367,7 @@ export function SchoolInfoCard({
         </div>
       )}
 
-      {!editing ? (
-        <div className="flex flex-wrap gap-2">
-          {!isTeacher && (
-            <span className="px-3 py-1.5 rounded-full text-sm border bg-indigo-500/10 text-indigo-400 border-indigo-500/20 flex items-center gap-1.5">
-              🎓 {currentGradeName || 'Sınıf belirtilmemiş'}
-            </span>
-          )}
-          <span className="px-3 py-1.5 rounded-full text-sm border bg-surface text-muted-foreground border-default flex items-center gap-1.5">
-            📍 {currentCityName ? `${currentCityName}${currentDistrictName ? ' / ' + currentDistrictName : ''}` : 'Şehir belirtilmemiş'}
-          </span>
-          <span className="px-3 py-1.5 rounded-full text-sm border bg-surface text-muted-foreground border-default flex items-center gap-1.5">
-            🏫 {schoolQuery || 'Okul belirtilmemiş'}
-          </span>
-          {(isHighSchoolSelected || highSchoolType) && (
-            <span className="px-3 py-1.5 rounded-full text-sm border bg-surface text-muted-foreground border-default flex items-center gap-1.5">
-              🏛️ {highSchoolType ? HIGH_SCHOOL_TYPE_LABELS[highSchoolType] : 'Anadolu Lisesi (Varsayılan)'}
-            </span>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-4">
+      <div className="space-y-4">
           <div className={`grid grid-cols-1 gap-3 ${isTeacher ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
             {!isTeacher && (
               <div>
@@ -508,15 +442,11 @@ export function SchoolInfoCard({
           )}
 
           <div className="flex flex-wrap gap-3 pt-1">
-            <button type="button" disabled={saving} onClick={handleCancel} className="min-h-11 px-4 py-2 rounded-xl bg-surface border border-default text-muted-foreground hover:bg-surface-elevated disabled:opacity-50 text-sm font-medium transition-colors">
-              İptal
-            </button>
             <button type="button" onClick={handleSave} disabled={saving} className="min-h-11 px-5 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 text-sm font-medium transition-colors">
               {saving ? 'Kaydediliyor...' : 'Kaydet'}
             </button>
           </div>
         </div>
-      )}
     </div>
   );
 }

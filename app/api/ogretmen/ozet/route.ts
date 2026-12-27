@@ -9,6 +9,7 @@ export type TeacherDraftSummary = {
   lessonName: string;
   label: string;
   title: string;
+  href: string;
   itemCount: number;
   updatedAt: string;
 };
@@ -130,6 +131,7 @@ export async function GET() {
       lessonName: exam.lessonName,
       label: exam.label,
       title: row.title?.trim() || `${exam.gradeName} ${exam.lessonName} · ${exam.label}`,
+      href: exam.path,
       itemCount,
       updatedAt: row.updated_at,
     }];

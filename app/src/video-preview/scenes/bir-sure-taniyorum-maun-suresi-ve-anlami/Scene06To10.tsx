@@ -4,16 +4,16 @@ import React from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   Clock,
   Heart,
   HeartHandshake,
   Package,
+  Pencil,
   ShieldCheck,
   Sparkles,
   Users,
-  Utensils,
-  Wrench,
 } from 'lucide-react';
 import { VideoStageFrame } from '../../kit';
 import {
@@ -32,14 +32,14 @@ export function MaunScene06GunlukOrnekler(props: PreviewSceneProps) {
   const { thumbnail } = props;
 
   const { stage } = cueStage(props, [
-    { phrase: 'eksik malzemesini paylaşmak', fallbackProgress: 0.1 },
-    { phrase: 'matkabı ihtiyacı olan komşuya', fallbackProgress: 0.42 },
-    { phrase: 'merdiven gibi ev araç gereçlerini', fallbackProgress: 0.72 },
+    { phrase: 'kalemi veya silgisi eksik', fallbackProgress: 0.1 },
+    { phrase: 'ders notlarını veya kitabını', fallbackProgress: 0.42 },
+    { phrase: 'zor durumda kalan bir arkadaşına', fallbackProgress: 0.72 },
   ]);
 
-  const step1T = easeInOutCubic(cueProgress(props, 'eksik malzemesini paylaşmak', 0.05, 0.36, 1.4));
-  const step2T = easeInOutCubic(cueProgress(props, 'matkabı ihtiyacı olan komşuya', 0.38, 0.68, 1.4));
-  const step3T = easeInOutCubic(cueProgress(props, 'merdiven gibi ev araç gereçlerini', 0.7, 0.96, 1.4));
+  const step1T = easeInOutCubic(cueProgress(props, 'kalemi veya silgisi eksik', 0.05, 0.36, 1.4));
+  const step2T = easeInOutCubic(cueProgress(props, 'ders notlarını veya kitabını', 0.38, 0.68, 1.4));
+  const step3T = easeInOutCubic(cueProgress(props, 'zor durumda kalan bir arkadaşına', 0.7, 0.96, 1.4));
 
   useSceneSfx(stage >= 1, props.isPlaying, 'pop', 0.16);
 
@@ -47,7 +47,7 @@ export function MaunScene06GunlukOrnekler(props: PreviewSceneProps) {
     return (
       <VideoStageFrame theme="sosyal" ariaLabel="Günlük Hayatta Maun Örnekleri" thumbnail>
         <div className="absolute inset-[28px] rounded-2xl overflow-hidden bg-white border border-stone-300">
-          <img src={`${ASSET_BASE}/household-items.jpg`} alt="Günlük ev eşyaları" className="w-full h-full object-cover" />
+          <img src={`${ASSET_BASE}/pencil-eraser.jpg`} alt="Kalem ve silgi paylaşımı" className="w-full h-full object-contain bg-white" />
         </div>
       </VideoStageFrame>
     );
@@ -57,7 +57,7 @@ export function MaunScene06GunlukOrnekler(props: PreviewSceneProps) {
     <VideoStageFrame
       theme="sosyal"
       ariaLabel="Günlük Hayatta Maun Örnekleri"
-      eyebrow="06 • Günlük Yaşam"
+      eyebrow="06 • Okul ve Günlük Yaşam"
       title="Günlük Hayatta Maun Örnekleri"
       rightTag="3 Somut Paylaşım"
     >
@@ -72,53 +72,49 @@ export function MaunScene06GunlukOrnekler(props: PreviewSceneProps) {
 
         {/* 3 Sequential Stations */}
         <div className="grid grid-cols-3 grid-rows-[minmax(0,1fr)] gap-5 flex-1 min-h-0">
-          {/* Station 1: Mutfak Malzemesi (visible at t=0) */}
+          {/* Station 1: Kalem ve Silgi Paylaşımı (visible at t=0) */}
           <div className="min-h-0 rounded-2xl bg-white border-2 border-teal-700/80 shadow-lg p-5 flex flex-col justify-between overflow-hidden">
             <div className="flex items-center justify-between shrink-0">
               <span className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[14px] font-bold">
                 1. Örnek
               </span>
-              <Utensils className="w-6 h-6 text-teal-700" />
+              <Pencil className="w-6 h-6 text-teal-700" />
             </div>
-            <div className="h-[170px] shrink-0 rounded-xl overflow-hidden border border-stone-200 my-2">
-              <img src={`${ASSET_BASE}/household-items.jpg`} alt="Mutfak malzemesi" className="w-full h-full object-cover" />
+            <div className="h-[180px] shrink-0 rounded-xl overflow-hidden border border-stone-200 bg-white my-2">
+              <img
+                src={`${ASSET_BASE}/pencil-eraser.jpg`}
+                alt="Kalem ve silgi paylaşımı"
+                className="w-full h-full object-contain"
+                style={{ transform: `scale(${r2(lerp(1.04, 1.0, step1T))})` }}
+              />
             </div>
-            <div className="relative h-12 rounded-xl bg-teal-50 border border-teal-200 flex items-center px-3 overflow-hidden shrink-0">
-              <div
-                className="flex items-center gap-2 px-3 py-1 rounded-lg bg-teal-700 text-white text-[14px] font-bold"
-                style={{ transform: `translateX(${r2(lerp(0, 110, step1T))}px)` }}
-              >
-                <Utensils className="w-4 h-4" />
-                <span>Malzeme</span>
-              </div>
-            </div>
-            <div className="text-[20px] font-black text-slate-900 mt-1">Mutfak Malzemesi Paylaşımı</div>
+            <div className="text-[15px] font-semibold text-slate-600">Sınıfta eksiği olan arkadaşına</div>
+            <div className="text-[20px] font-black text-slate-900 mt-1">Kalem ve Silgi Paylaşımı</div>
           </div>
 
-          {/* Station 2: Matkap Ödünç Verme */}
+          {/* Station 2: Ders Notu ve Kitap Paylaşımı */}
           <CueReveal visible={stage >= 1} className="min-h-0 flex">
             <div className="w-full min-h-0 rounded-2xl bg-white border-2 border-amber-600/80 shadow-lg p-5 flex flex-col justify-between overflow-hidden">
               <div className="flex items-center justify-between shrink-0">
                 <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-950 text-[14px] font-bold">
                   2. Örnek
                 </span>
-                <Wrench className="w-6 h-6 text-amber-700" />
+                <BookOpen className="w-6 h-6 text-amber-700" />
               </div>
-              <div className="h-[170px] shrink-0 rounded-xl bg-amber-50/70 border border-amber-200 my-2 relative flex items-center justify-center overflow-hidden">
-                <div
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border-2 border-amber-600 shadow-md"
-                  style={{ transform: `translateX(${r2(lerp(-65, 65, step2T))}px)` }}
-                >
-                  <Wrench className="w-6 h-6 text-amber-700" />
-                  <span className="text-[16px] font-extrabold text-slate-900">Matkap</span>
-                </div>
+              <div className="h-[180px] shrink-0 rounded-xl overflow-hidden border border-stone-200 bg-stone-50 my-2">
+                <img
+                  src={`${ASSET_BASE}/notebook-pen.jpg`}
+                  alt="Ders notu ve kitap paylaşımı"
+                  className="w-full h-full object-contain"
+                  style={{ transform: `scale(${r2(lerp(1.05, 1.0, step2T))})` }}
+                />
               </div>
-              <div className="text-[15px] font-semibold text-slate-600">Komşudan komşuya el değiştirir</div>
-              <div className="text-[20px] font-black text-slate-900 mt-1">Matkap Ödünç Verme</div>
+              <div className="text-[15px] font-semibold text-slate-600">Okula gelemeyen arkadaşına</div>
+              <div className="text-[20px] font-black text-slate-900 mt-1">Ders Notu ve Kitap Verme</div>
             </div>
           </CueReveal>
 
-          {/* Station 3: Merdiven Paylaşımı */}
+          {/* Station 3: Zorda Kalan Arkadaşa Destek */}
           <CueReveal visible={stage >= 2} className="min-h-0 flex">
             <div className="w-full min-h-0 rounded-2xl bg-white border-2 border-teal-700/80 shadow-lg p-5 flex flex-col justify-between overflow-hidden">
               <div className="flex items-center justify-between shrink-0">
@@ -127,16 +123,16 @@ export function MaunScene06GunlukOrnekler(props: PreviewSceneProps) {
                 </span>
                 <HeartHandshake className="w-6 h-6 text-teal-700" />
               </div>
-              <div className="h-[170px] shrink-0 rounded-xl overflow-hidden border border-stone-200 my-2 relative">
+              <div className="h-[180px] shrink-0 rounded-xl overflow-hidden border border-stone-200 bg-stone-50 my-2 relative">
                 <img
-                  src={`${ASSET_BASE}/neighbor-helping.jpg`}
-                  alt="Komşular arası yardımlaşma"
-                  className="w-full h-full object-cover"
-                  style={{ transform: `scale(${r2(lerp(1.06, 1.0, step3T))})` }}
+                  src={`${ASSET_BASE}/students-helping.jpg`}
+                  alt="Zorda kalan arkadaşa destek"
+                  className="w-full h-full object-contain"
+                  style={{ transform: `scale(${r2(lerp(1.05, 1.0, step3T))})` }}
                 />
               </div>
-              <div className="text-[15px] font-semibold text-slate-600">Ev araç gereçlerini paylaşmak</div>
-              <div className="text-[20px] font-black text-slate-900 mt-1">Merdiven Paylaşımı</div>
+              <div className="text-[15px] font-semibold text-slate-600">Zorda kalan arkadaşına uzanan el</div>
+              <div className="text-[20px] font-black text-slate-900 mt-1">Arkadaşına Yardım Etmek</div>
             </div>
           </CueReveal>
         </div>

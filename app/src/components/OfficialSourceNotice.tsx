@@ -1,6 +1,7 @@
 // Resmi kaynak ve sorumluluk reddi bildirimi (Google Play Yanıltıcı İddialar Politikası uyumu).
 // Resmi MEB kaynaklarını referans alan sayfalarda, kullanıcıya ve inceleyicilere doğrudan görünür.
 import { ExternalLink, Info } from 'lucide-react';
+import { HideForAuthenticated } from '@/app/src/components/yazili/YaziliTeacherSection';
 
 export const OFFICIAL_SOURCES = {
   tymm: {
@@ -37,10 +38,11 @@ export function OfficialSourceNotice({
   className?: string;
 }) {
   return (
-    <aside
-      aria-label="Resmi kaynaklar ve sorumluluk reddi"
-      className={`rounded-2xl border border-default bg-surface/80 px-4 py-3 text-xs leading-relaxed text-muted-foreground ${className}`}
-    >
+    <HideForAuthenticated>
+      <aside
+        aria-label="Resmi kaynaklar ve sorumluluk reddi"
+        className={`rounded-2xl border border-default bg-surface/80 px-4 py-3 text-xs leading-relaxed text-muted-foreground ${className}`}
+      >
       <div className="flex items-start gap-2.5">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="flex flex-col gap-1.5">
@@ -71,6 +73,7 @@ export function OfficialSourceNotice({
           </p>
         </div>
       </div>
-    </aside>
+      </aside>
+    </HideForAuthenticated>
   );
 }

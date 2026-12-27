@@ -12,6 +12,7 @@ import { retryDynamicImport } from '@/app/src/lib/dynamicRetry';
 import type { HydratedLesson } from '@/app/src/lib/interactiveLesson/types';
 import { isHydratedV2, type HydratedLessonV2 } from '@/app/src/lib/interactiveLesson/typesV2';
 import { isHydratedV3, type HydratedLessonV3 } from '@/app/src/lib/interactiveLesson/typesV3';
+import { isHydratedV4Video, type HydratedLessonV4Video } from '@/app/src/lib/interactiveLesson/typesV4Video';
 import { resolveTopicSimulation } from '@/app/src/lib/topicSimulations';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
 import { InteractiveLessonErrorBoundary } from './InteractiveLessonErrorBoundary';
@@ -46,9 +47,13 @@ const PlayerV3 = dynamic(() => retryDynamicImport(() => import('./v3/PlayerV3'))
   ssr: false,
   loading: PlayerChunkLoading,
 });
+const VideoInteractiveLessonPlayer = dynamic(
+  () => retryDynamicImport(() => import('./v2-video/VideoInteractiveLessonPlayer')),
+  { ssr: false, loading: PlayerChunkLoading },
+);
 
 type Props = { topicId: number; topicTitle?: string; eyebrowText?: string; adminPreview?: boolean; onClose: () => void };
-type LoadedLesson = (HydratedLesson & { version?: 1 }) | HydratedLessonV2 | HydratedLessonV3;
+type LoadedLesson = (HydratedLesson & { version?: 1 }) | HydratedLessonV2 | HydratedLessonV3 | HydratedLessonV4Video;
 
 export default function InteractiveLessonPlayer({ topicId, topicTitle, eyebrowText, adminPreview = false, onClose }: Props) {
   useDismissOnBack(true, onClose);
@@ -85,7 +90,18 @@ export default function InteractiveLessonPlayer({ topicId, topicTitle, eyebrowTe
     return (
       <>
         <InteractiveLessonErrorBoundary onClose={onClose} resetKey={`${topicId}-${reloadTick}`}>
-          {isHydratedV3(lesson) ? (
+          {isHydratedV4Video(lesson) ? (
+            <VideoInteractiveLessonPlayer
+              topicId={topicId}
+              topicTitle={lesson.topicTitle || topicTitle || 'Etkileşimli Ders'}
+              topicPath={lesson.topicRoute}
+              eyebrowText={eyebrowText}
+              introSummary={lesson.introSummary}
+              introOutcomes={lesson.introOutcomes}
+              steps={lesson.steps}
+              onClose={onClose}
+            />
+          ) : isHydratedV3(lesson) ? (
             <PlayerV3
               lesson={lesson}
               onClose={onClose}

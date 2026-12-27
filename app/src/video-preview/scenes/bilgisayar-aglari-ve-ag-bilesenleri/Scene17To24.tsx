@@ -181,7 +181,7 @@ export function NetScene18PacketRouting(props: PreviewSceneProps) {
 
             {/* Moving Packet 1 along Top Path */}
             <rect
-              x={r2(lerp(80, 580, routeT) - 14)}
+              x={r2(lerp(122, 558, routeT) - 14)}
               y={r2(150 - Math.round(Math.sin(routeT * Math.PI) * 85) - 14)}
               width="28"
               height="28"
@@ -190,7 +190,7 @@ export function NetScene18PacketRouting(props: PreviewSceneProps) {
             />
             {/* Moving Packet 2 along Bottom Path */}
             <rect
-              x={r2(lerp(80, 580, clamp01(routeT * 1.15 - 0.1)) - 14)}
+              x={r2(lerp(122, 558, clamp01(routeT * 1.15 - 0.1)) - 14)}
               y={r2(150 + Math.round(Math.sin(clamp01(routeT * 1.15 - 0.1) * Math.PI) * 85) - 14)}
               width="28"
               height="28"

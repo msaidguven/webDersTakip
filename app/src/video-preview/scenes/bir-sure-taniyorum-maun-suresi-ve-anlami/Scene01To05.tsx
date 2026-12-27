@@ -5,13 +5,12 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
-  DoorOpen,
-  Hammer,
   Heart,
   HeartHandshake,
   MapPin,
+  Pencil,
   Sparkles,
-  Wrench,
+  Users,
 } from 'lucide-react';
 import { VideoStageFrame } from '../../kit';
 import {
@@ -32,14 +31,14 @@ export function MaunScene01Acilis(props: PreviewSceneProps) {
   const { thumbnail } = props;
 
   const { stage } = cueStage(props, [
-    { phrase: 'Komşunun küçük bir ihtiyacı var.', fallbackProgress: 0.14 },
-    { phrase: 'matkabını ödünç vermeni istiyor.', fallbackProgress: 0.34 },
+    { phrase: 'sıra arkadaşının küçük bir ihtiyacı var.', fallbackProgress: 0.14 },
+    { phrase: 'kalemini veya silgini paylaşmanı istiyor.', fallbackProgress: 0.34 },
     { phrase: 'küçük iyiliklerin toplum hayatında', fallbackProgress: 0.56 },
     { phrase: 'günlük hayattaki küçük iyilikleri', fallbackProgress: 0.78 },
   ]);
 
-  const zoomT = easeInOutCubic(cueProgress(props, 'Komşunun küçük bir ihtiyacı var.', 0.08, 0.35, 1.2));
-  const drillMoveT = easeInOutCubic(cueProgress(props, 'matkabını ödünç vermeni istiyor.', 0.3, 0.58, 1.4));
+  const zoomT = easeInOutCubic(cueProgress(props, 'sıra arkadaşının küçük bir ihtiyacı var.', 0.08, 0.35, 1.2));
+  const shareMoveT = easeInOutCubic(cueProgress(props, 'kalemini veya silgini paylaşmanı istiyor.', 0.3, 0.58, 1.4));
   const showThink = hasReachedCue(props, 'küçük iyiliklerin toplum hayatında', 0.54) && stage < 3;
   const thinkRem = cueRemainingSec(props, 'günlük hayattaki küçük iyilikleri', 0.78);
   const thinkProg = clamp01(1 - thinkRem / 2.2);
@@ -48,14 +47,12 @@ export function MaunScene01Acilis(props: PreviewSceneProps) {
   useSceneSfx(stage >= 1, props.isPlaying, 'pop', 0.18);
   useSceneSfx(showBanner, props.isPlaying, 'whoosh', 0.2);
 
-  const camScale = lerp(1.0, 1.07, zoomT) - (showBanner ? 0.04 : 0);
-
   if (thumbnail) {
     return (
       <VideoStageFrame theme="sosyal" ariaLabel="Küçük Bir Yardımın Önemi" thumbnail>
         <div className="absolute inset-[28px] rounded-2xl bg-white border border-amber-200 flex items-center justify-center p-6">
           <div className="text-center">
-            <Wrench className="w-16 h-16 text-teal-700 mx-auto mb-3" />
+            <Pencil className="w-16 h-16 text-teal-700 mx-auto mb-3" />
             <div className="text-[28px] font-black text-slate-900">Küçük Bir Yardım Neden Önemlidir?</div>
           </div>
         </div>
@@ -72,28 +69,22 @@ export function MaunScene01Acilis(props: PreviewSceneProps) {
       rightTag="Maun Suresi • Giriş"
     >
       <div className="absolute left-[56px] right-[56px] top-[128px] bottom-[96px] rounded-2xl overflow-hidden border border-stone-300 bg-white shadow-lg">
-        {/* Apartment corridor interactive scene */}
+        {/* Classroom sharing interactive scene */}
         <div
           className="relative w-full h-full flex flex-col justify-between p-5 gap-3"
           style={{
             background: 'linear-gradient(180deg, #F8FAFC 0%, #F1EFEA 62%, #E5DFD3 100%)',
           }}
         >
-          {/* Corridor floor perspective */}
-          <div
-            className="flex items-center justify-between gap-6 flex-1 min-h-0"
-            style={{
-              transform: `scale(${r2(camScale)})`,
-              transformOrigin: '50% 48%',
-            }}
-          >
-            {/* Left Apartment Door (Neighbor asking) */}
-            <div className="w-[270px] h-[270px] rounded-2xl bg-white border-2 border-teal-700/80 shadow-md p-4 flex flex-col justify-between shrink-0">
+          {/* Desk sharing row (no overflow-clipping outer scale) */}
+          <div className="flex items-center justify-between gap-5 flex-1 min-h-0">
+            {/* Left Desk (Classmate asking) */}
+            <div className="w-[260px] h-[270px] rounded-2xl bg-white border-2 border-teal-700/80 shadow-md p-4 flex flex-col justify-between shrink-0">
               <div className="flex items-center justify-between">
                 <span className="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[15px] font-bold">
-                  Daire 4 • Komşu
+                  Sıra Arkadaşın
                 </span>
-                <DoorOpen className="w-6 h-6 text-teal-700" />
+                <Users className="w-6 h-6 text-teal-700" />
               </div>
               <div className="flex flex-col items-center text-center gap-2">
                 <div className="w-16 h-16 rounded-full bg-teal-100 border-2 border-teal-600 flex items-center justify-center">
@@ -101,66 +92,58 @@ export function MaunScene01Acilis(props: PreviewSceneProps) {
                 </div>
                 <div className="text-[20px] font-extrabold text-slate-900">Küçük Bir İhtiyaç</div>
                 <div className="text-[16px] font-medium text-slate-600">
-                  {stage >= 1 ? 'Matkabı ödünç istiyor' : 'Kapıda karşılaşma'}
+                  {stage >= 1 ? 'Kalem veya silgi istiyor' : 'Derste eksiği fark etti'}
                 </div>
               </div>
               <div className="h-2 rounded-full bg-teal-100 overflow-hidden">
                 <div
                   className="h-full bg-teal-600 transition-all duration-500"
-                  style={{ width: `${Math.round((stage >= 3 ? 1 : 0.35 + drillMoveT * 0.65) * 100)}%` }}
+                  style={{ width: `${Math.round((stage >= 3 ? 1 : 0.35 + shareMoveT * 0.65) * 100)}%` }}
                 />
               </div>
             </div>
 
-            {/* Center Corridor Path + Physically Moving Drill & Ladder */}
-            <div className="flex-1 h-[270px] relative flex flex-col items-center justify-center">
-              <div className="w-full h-1.5 rounded-full bg-stone-300 relative">
+            {/* Center Photo + Progress Track */}
+            <div className="flex-1 h-[270px] flex flex-col justify-between gap-3 min-w-0">
+              <div
+                className="flex-1 min-h-0 rounded-2xl overflow-hidden border-2 border-amber-500/80 bg-white shadow-md"
+                style={{ transform: `scale(${r2(lerp(0.98, 1.0, zoomT))})` }}
+              >
+                <img
+                  src={`${ASSET_BASE}/pencil-eraser.jpg`}
+                  alt="Kalem ve silgi paylaşımı"
+                  className="w-full h-full object-contain bg-white"
+                />
+              </div>
+              <div className="w-full h-2 rounded-full bg-stone-300 overflow-hidden shrink-0">
                 <div
                   className="h-full rounded-full bg-teal-600"
-                  style={{ width: `${Math.round(drillMoveT * 100)}%` }}
+                  style={{ width: `${Math.round(shareMoveT * 100)}%` }}
                 />
-              </div>
-
-              {/* Moving Drill */}
-              <div
-                className="absolute top-[92px] flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-50 border-2 border-amber-500 shadow-lg"
-                style={{
-                  left: `${r2(lerp(72, 18, drillMoveT))}%`,
-                  transform: 'translateX(-50%)',
-                }}
-              >
-                <Wrench className="w-7 h-7 text-amber-800" />
-                <span className="text-[18px] font-black text-amber-950 whitespace-nowrap">Matkap</span>
-              </div>
-
-              {/* Static Ladder prop in corridor */}
-              <div className="mt-16 flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/90 border border-stone-300 text-slate-700 text-[15px] font-bold shadow-sm">
-                <Hammer className="w-4 h-4 text-amber-700" />
-                <span>Günlük Ev Araç Gereçleri</span>
               </div>
             </div>
 
-            {/* Right Apartment Door (Neighbor sharing) */}
-            <div className="w-[270px] h-[270px] rounded-2xl bg-white border-2 border-amber-600/80 shadow-md p-4 flex flex-col justify-between shrink-0">
+            {/* Right Desk (Student sharing) */}
+            <div className="w-[260px] h-[270px] rounded-2xl bg-white border-2 border-amber-600/80 shadow-md p-4 flex flex-col justify-between shrink-0">
               <div className="flex items-center justify-between">
                 <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-950 text-[15px] font-bold">
-                  Daire 5 • Komşu
+                  Senin Sıran
                 </span>
-                <DoorOpen className="w-6 h-6 text-amber-700" />
+                <Pencil className="w-6 h-6 text-amber-700" />
               </div>
               <div className="flex flex-col items-center text-center gap-2">
                 <div className="w-16 h-16 rounded-full bg-amber-100 border-2 border-amber-600 flex items-center justify-center">
                   <CheckCircle2 className="w-8 h-8 text-amber-800" />
                 </div>
                 <div className="text-[20px] font-extrabold text-slate-900">
-                  {drillMoveT > 0.6 ? 'Paylaşım Gerçekleşti' : 'Yardım Kararı'}
+                  {shareMoveT > 0.6 ? 'Paylaşım Gerçekleşti' : 'Yardım Kararı'}
                 </div>
                 <div className="text-[16px] font-medium text-slate-600">
-                  {drillMoveT > 0.6 ? 'Komşuluk bağı güçlendi' : 'Ödünç verecek mi?'}
+                  {shareMoveT > 0.6 ? 'Arkadaşlık bağı güçlendi' : 'Paylaşacak mısın?'}
                 </div>
               </div>
               <div className="text-center text-[15px] font-bold text-teal-800">
-                {showBanner ? 'Küçük İyilik • Büyük Anlam' : 'Günlük Yaşam'}
+                {showBanner ? 'Küçük İyilik • Büyük Anlam' : 'Okul ve Günlük Yaşam'}
               </div>
             </div>
           </div>
@@ -508,9 +491,9 @@ export function MaunScene05MaunAnlami(props: PreviewSceneProps) {
       <VideoStageFrame theme="sosyal" ariaLabel="Maun Kelimesinin Anlamı" thumbnail>
         <div className="absolute inset-[28px] rounded-2xl overflow-hidden bg-white border border-stone-300">
           <img
-            src={`${ASSET_BASE}/household-items.jpg`}
-            alt="Günlük ev eşyaları"
-            className="w-full h-full object-cover"
+            src={`${ASSET_BASE}/pencil-eraser.jpg`}
+            alt="Günlük ihtiyaç maddeleri"
+            className="w-full h-full object-contain bg-white"
           />
         </div>
       </VideoStageFrame>
@@ -538,11 +521,11 @@ export function MaunScene05MaunAnlami(props: PreviewSceneProps) {
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 my-4 rounded-xl overflow-hidden border border-stone-200">
+          <div className="flex-1 min-h-0 my-4 rounded-xl overflow-hidden border border-stone-200 bg-stone-50">
             <img
-              src={`${ASSET_BASE}/neighbor-helping.jpg`}
-              alt="Yardımlaşma ve dayanışma"
-              className="w-full h-full object-cover"
+              src={`${ASSET_BASE}/helping-needy.jpg`}
+              alt="Yardımlaşma ve zekât"
+              className="w-full h-full object-contain"
             />
           </div>
 
@@ -577,19 +560,19 @@ export function MaunScene05MaunAnlami(props: PreviewSceneProps) {
         >
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
-              <Wrench className="w-6 h-6 text-amber-700" />
+              <Pencil className="w-6 h-6 text-amber-700" />
             </div>
             <div>
               <div className="text-[14px] font-extrabold uppercase tracking-wider text-amber-800">2. Anlam Katmanı</div>
-              <div className="text-[26px] font-black text-slate-900">Ev Eşyaları ve Araçlar</div>
+              <div className="text-[26px] font-black text-slate-900">Günlük İhtiyaç Maddeleri</div>
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 my-4 rounded-xl overflow-hidden border border-stone-200">
+          <div className="flex-1 min-h-0 my-4 rounded-xl overflow-hidden border border-stone-200 bg-white">
             <img
-              src={`${ASSET_BASE}/household-items.jpg`}
-              alt="Günlük hayatta paylaşılan ev eşyaları"
-              className="w-full h-full object-cover"
+              src={`${ASSET_BASE}/pencil-eraser.jpg`}
+              alt="Günlük hayatta paylaşılan ihtiyaç maddeleri"
+              className="w-full h-full object-contain"
             />
           </div>
 

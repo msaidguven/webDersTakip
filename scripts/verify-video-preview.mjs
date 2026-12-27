@@ -106,6 +106,7 @@ async function inspectCurrentScene(page) {
       document.querySelector('h1, h2')?.textContent?.trim() || '';
 
     const svgOverflowIssues = [];
+    const svgTextOverlapIssues = [];
     const svgs = Array.from(document.querySelectorAll('svg'));
     for (const svg of svgs) {
       const vb = svg.getAttribute('viewBox');
@@ -117,16 +118,20 @@ async function inspectCurrentScene(page) {
 
       const svgRect = svg.getBoundingClientRect();
       if (svgRect.width < 200 || svgRect.height < 100) continue; // thumbnail ve kucuk ikonlari atla
+      const svgArea = svgRect.width * svgRect.height;
 
       const texts = Array.from(svg.querySelectorAll('text'));
+      const visibleTextEntries = [];
       for (const el of texts) {
         const style = window.getComputedStyle(el);
-        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) {
+        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) <= 0.05) {
           continue;
         }
         try {
           const box = el.getBoundingClientRect();
           if (box.width === 0 || box.height === 0) continue;
+          const label = (el.textContent || '').trim().slice(0, 50);
+          visibleTextEntries.push({ el, box, label });
           const margin = 8;
           if (
             box.left < svgRect.left - margin ||
@@ -135,7 +140,7 @@ async function inspectCurrentScene(page) {
             box.bottom > svgRect.bottom + margin
           ) {
             svgOverflowIssues.push({
-              text: (el.textContent || '').trim().slice(0, 50),
+              text: label,
               box: {
                 x: Math.round(box.left - svgRect.left),
                 y: Math.round(box.top - svgRect.top),
@@ -147,6 +152,87 @@ async function inspectCurrentScene(page) {
           }
         } catch {
           // bazi gizli SVG dugumleri olcum hatasi verebilir
+        }
+      }
+
+      // 1) SVG ici metin-metin cakismasi (alt alta iki satir basliktaki 3-5px font line-box dokunmalarini haric tut)
+      for (let i = 0; i < visibleTextEntries.length; i++) {
+        for (let j = i + 1; j < visibleTextEntries.length; j++) {
+          const a = visibleTextEntries[i];
+          const b = visibleTextEntries[j];
+          const overlapW = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+          const overlapH = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+          const minH = Math.min(a.box.height, b.box.height);
+          if (overlapW > 5 && overlapH > 6 && overlapH > minH * 0.3) {
+            svgTextOverlapIssues.push({
+              kind: 'TEXT_TEXT_OVERLAP',
+              textA: a.label,
+              textB: b.label,
+              overlapPx: [Math.round(overlapW), Math.round(overlapH)],
+            });
+          }
+        }
+      }
+
+      // 2) SVG ici yabanci opak sekil-metin cakismasi ve metnin kendi pill/rect kutusundan tasmasi
+      const shapes = Array.from(svg.querySelectorAll('rect, circle, ellipse, polygon'));
+      for (const shape of shapes) {
+        const sStyle = window.getComputedStyle(shape);
+        if (sStyle.display === 'none' || sStyle.visibility === 'hidden' || Number(sStyle.opacity) <= 0.05) {
+          continue;
+        }
+        const fill = sStyle.fill;
+        if (!fill || fill === 'none' || fill === 'transparent') continue;
+        const fillOpacity = Number(sStyle.fillOpacity ?? '1');
+        if (fillOpacity < 0.35) continue;
+
+        let sBox;
+        try {
+          sBox = shape.getBoundingClientRect();
+        } catch {
+          continue;
+        }
+        if (sBox.width < 12 || sBox.height < 12) continue;
+        // Buyuk arka plan panellerini ve harita/hucre zeminlerini haric tut
+        if (sBox.width > svgRect.width * 0.65 && sBox.height > svgRect.height * 0.65) continue;
+        if (sBox.width * sBox.height > svgArea * 0.45) continue;
+
+        for (const t of visibleTextEntries) {
+          const sameGroup = shape.parentElement && shape.parentElement === t.el.parentElement;
+          const overlapW = Math.min(sBox.right, t.box.right) - Math.max(sBox.left, t.box.left);
+          const overlapH = Math.min(sBox.bottom, t.box.bottom) - Math.max(sBox.top, t.box.top);
+          if (overlapW <= 4 || overlapH <= 4) continue;
+
+          if (sameGroup) {
+            // Ayni gruptaki rect hapinin metinden dar kalmasini yakala
+            if (shape.tagName.toLowerCase() === 'rect' && sBox.width < t.box.width - 2) {
+              const sCx = (sBox.left + sBox.right) / 2;
+              const sCy = (sBox.top + sBox.bottom) / 2;
+              const tCx = (t.box.left + t.box.right) / 2;
+              const tCy = (t.box.top + t.box.bottom) / 2;
+              if (Math.abs(sCx - tCx) < 12 && Math.abs(sCy - tCy) < 12) {
+                svgTextOverlapIssues.push({
+                  kind: 'TEXT_EXCEEDS_PILL',
+                  text: t.label,
+                  textWidth: Math.round(t.box.width),
+                  pillWidth: Math.round(sBox.width),
+                });
+              }
+            }
+          } else {
+            // Baska bir gruptaki opak sekil (or. H2O hapi) baska bir metnin ustune biniyorsa yakala
+            // Ancak sekil metinden sonra cizilmisse (DOM sirasi: shape, text'i kapatir)
+            const relPos = t.el.compareDocumentPosition(shape);
+            const shapeDrawnAfterText = Boolean(relPos & Node.DOCUMENT_POSITION_FOLLOWING);
+            if (shapeDrawnAfterText) {
+              svgTextOverlapIssues.push({
+                kind: 'SHAPE_TEXT_OVERLAP',
+                text: t.label,
+                shapeTag: shape.tagName.toLowerCase(),
+                overlapPx: [Math.round(overlapW), Math.round(overlapH)],
+              });
+            }
+          }
         }
       }
     }
@@ -253,6 +339,7 @@ async function inspectCurrentScene(page) {
       timeText: timeMatch ? timeMatch[0] : null,
       activeHeading,
       svgOverflowIssues: svgOverflowIssues.slice(0, 10),
+      svgTextOverlapIssues: svgTextOverlapIssues.slice(0, 10),
       captionOverlapIssues: captionOverlapIssues.slice(0, 5),
       brokenImages: brokenImages.slice(0, 5),
       clippedOverflowIssues: clippedOverflowIssues.slice(0, 8),
@@ -438,6 +525,7 @@ async function main() {
   const appErrorScenes = sceneReports.filter((s) => s.hasAppError).length;
   const horizontalOverflowScenes = sceneReports.filter((s) => s.horizontalOverflow).length;
   const svgOverflowScenes = sceneReports.filter((s) => s.svgOverflowIssues.length > 0).length;
+  const svgTextOverlapScenes = sceneReports.filter((s) => s.svgTextOverlapIssues?.length > 0).length;
   const captionOverlapScenes = sceneReports.filter((s) => s.captionOverlapIssues?.length > 0).length;
   const brokenImageScenes = sceneReports.filter((s) => s.brokenImages?.length > 0).length;
   const clippedOverflowScenes = sceneReports.filter((s) => s.clippedOverflowIssues?.length > 0).length;
@@ -458,6 +546,7 @@ async function main() {
       appErrorScenes,
       horizontalOverflowScenes,
       svgOverflowScenes,
+      svgTextOverlapScenes,
       captionOverlapScenes,
       brokenImageScenes,
       clippedOverflowScenes,
@@ -469,6 +558,9 @@ async function main() {
     svgOverflowSamples: sceneReports
       .filter((s) => s.svgOverflowIssues.length > 0)
       .map((s) => ({ index: s.index, issues: s.svgOverflowIssues })),
+    svgTextOverlapSamples: sceneReports
+      .filter((s) => s.svgTextOverlapIssues?.length > 0)
+      .map((s) => ({ index: s.index, issues: s.svgTextOverlapIssues })),
     captionOverlapSamples: sceneReports
       .filter((s) => s.captionOverlapIssues?.length > 0)
       .map((s) => ({ index: s.index, issues: s.captionOverlapIssues })),
@@ -488,6 +580,7 @@ async function main() {
     pageErrors.length > 0 ||
     httpErrors.length > 0 ||
     appErrorScenes > 0 ||
+    svgTextOverlapScenes > 0 ||
     captionOverlapScenes > 0 ||
     brokenImageScenes > 0 ||
     clippedOverflowScenes > 0;

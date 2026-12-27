@@ -71,7 +71,9 @@ export function buildNavItems({
   if (isAuthenticated && !isTeacher) {
     items.push({ id: 'progress', label: 'İlerlemem', href: '/ilerlemem', icon: ChartNoAxesColumn, active: first === 'ilerlemem' });
   }
-  return isTeacher ? items.filter((item) => item.id !== 'questions') : items;
+  // Öğretmen ve girişli öğrenci (2026-12-27): girişli öğrenci konuya da teste de Dersler
+  // üzerinden tek kapıdan girer; mobilde/menüde Dersler + Soru Bankası ikilemi kaldırıldı.
+  return isTeacher || isAuthenticated ? items.filter((item) => item.id !== 'questions') : items;
 }
 
 export function DesktopNav({ items }: { items: NavItem[] }) {

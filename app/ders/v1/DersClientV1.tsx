@@ -108,6 +108,8 @@ export interface DersClientProps {
 
 const NarrationPlayer = dynamic(() => import('@/app/src/components/narration/NarrationPlayer'), { ssr: false });
 const InteractiveLessonPlayer = dynamic(() => import('@/app/src/components/interactive/InteractiveLessonPlayer'), { ssr: false });
+const VideoInteractiveLessonPlayer = dynamic(() => import('@/app/src/components/interactive/v2-video/VideoInteractiveLessonPlayer'), { ssr: false });
+import { BASIT_OLAYLAR_V2_STEPS } from '@/app/src/components/interactive/v2-video/basitOlaylarV2Data';
 const GuestTopicTest = dynamic(() => import('@/app/src/components/questionPlayer/GuestTopicTest'), { ssr: false });
 const SimulationModal = dynamic(() => import('@/app/src/components/SimulationModal'), { ssr: false });
 const TopicYaziliModal = dynamic(() => import('./TopicYaziliModal'), { ssr: false });
@@ -201,7 +203,13 @@ function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStar
     () => currentWeek,
   );
 
+  const userSelectedRef = useRef(false);
   const [index, setIndex] = useState(() => nearestWeekIndex(weeks, currentWeek ?? initialWeek));
+  useEffect(() => {
+    if (userSelectedRef.current || !weeks.length) return;
+    const nextIdx = nearestWeekIndex(weeks, liveCurrentWeek ?? initialWeek);
+    setIndex((prev) => (prev === nextIdx ? prev : nextIdx));
+  }, [weeks, liveCurrentWeek, initialWeek]);
   const week = weeks.length ? weeks[index] : null;
   const dateLabel = week != null && termStartDate ? formatWeekDateRangeLabel(week, week, totalWeeks, termStartDate, breaks) : null;
 
@@ -244,7 +252,7 @@ function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStar
           <h2 id="kazanimlar-baslik" className={s.hoTitle}>Kazanımlar</h2>
           {week != null && (
             <div className={s.weekNav}>
-              <button type="button" className={s.roundBtn} onClick={() => setIndex((i) => i - 1)} disabled={index === 0} aria-label="Önceki hafta">
+              <button type="button" className={s.roundBtn} onClick={() => { userSelectedRef.current = true; setIndex((i) => i - 1); }} disabled={index === 0} aria-label="Önceki hafta">
                 <ChevronLeft size={18} aria-hidden="true" />
               </button>
               <span className={s.weekLabel} aria-live="polite">
@@ -254,7 +262,7 @@ function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStar
                 </span>
                 {dateLabel && <span className={s.weekDate}>{dateLabel}</span>}
               </span>
-              <button type="button" className={s.roundBtn} onClick={() => setIndex((i) => i + 1)} disabled={index === weeks.length - 1} aria-label="Sonraki hafta">
+              <button type="button" className={s.roundBtn} onClick={() => { userSelectedRef.current = true; setIndex((i) => i + 1); }} disabled={index === weeks.length - 1} aria-label="Sonraki hafta">
                 <ChevronRight size={18} aria-hidden="true" />
               </button>
             </div>
@@ -400,6 +408,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
   const [videoPlaySignal, setVideoPlaySignal] = useState(0);
   const [activeShortVideo, setActiveShortVideo] = useState<TopicVideoPreviewMeta | null>(null);
   const [interactiveOpen, setInteractiveOpen] = useState(false);
+  const [interactiveV2Open, setInteractiveV2Open] = useState(false);
   const [simOpen, setSimOpen] = useState(false);
   const [yaziliOpen, setYaziliOpen] = useState(false);
   const hasNarration = !!topic?.hasNarration;
@@ -509,6 +518,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
   // ---- Okuma takibi ----
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const [activeStep, setActiveStep] = useState<StepId>('kavramlar');
+  const [showAllMobileTools, setShowAllMobileTools] = useState(false);
   useEffect(() => {
     if (!('IntersectionObserver' in window)) return;
     const partObserver = new IntersectionObserver((entries) => {
@@ -686,6 +696,9 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
   // Yayına alınmış ve sesi tamamlanmış etkileşimli dersler herkese açık; yalnızca
   // henüz yayına alınmamış admin önizlemeleri admin görür.
   const canOpenInteractive = Boolean(topic.hasInteractiveLesson || isAdminInteractivePreview);
+  const canOpenInteractiveV2 = Boolean(
+    isAdmin && topicVideoPreview?.slug === 'basit-olaylarin-olma-olasiligi' && currentTopicPath,
+  );
 
   // Tüm araçlar tek listede: masaüstünde Çalışma Paneli'nde, mobilde Araçlar çekmecesinde pedagojik 2 grupta.
   const tools: Tool[] = [
@@ -725,6 +738,17 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
         setInteractiveOpen(true);
       },
     },
+    canOpenInteractiveV2 && {
+      key: 'interactive-v2',
+      group: 'practice',
+      label: 'Etkileşimli ders v2',
+      hint: 'Video sahneli · Admin',
+      icon: <Sparkles size={18} aria-hidden="true" />,
+      onClick: () => {
+        lessonSound().unlock();
+        setInteractiveV2Open(true);
+      },
+    },
     topicSimulation && {
       key: 'simulation',
       group: 'practice',
@@ -745,6 +769,9 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
   const practiceTools = tools.filter((t) => t.group === 'practice');
   const learnAndPracticeTools = [...learnTools, ...practiceTools];
   const utilityTools = tools.filter((t) => t.group === 'utility');
+  const primaryMobileTools = tools.filter((t) => t.featured || t.key === 'test' || t.key === 'listen').slice(0, 4);
+  const primaryKeys = new Set(primaryMobileTools.map((t) => t.key));
+  const secondaryMobileTools = tools.filter((t) => !primaryKeys.has(t.key));
 
   const renderTool = (t: Tool) => {
     const cls = cx(s.tool, t.featured && s.toolFeatured);
@@ -999,9 +1026,21 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
           <p className={s.toolDockHead}>
             <i className={s.dockLed} aria-hidden="true" />
             Konu araçları
-            <span>{tools.length} araç</span>
+            <span>{primaryMobileTools.length + (showAllMobileTools ? secondaryMobileTools.length : 0)} araç</span>
           </p>
-          <div className={s.toolbar} role="toolbar" aria-label="Konu araçları">{tools.map(renderTool)}</div>
+          <div className={s.toolbar} role="toolbar" aria-label="Konu araçları">
+            {(showAllMobileTools ? tools : primaryMobileTools).map(renderTool)}
+          </div>
+          {secondaryMobileTools.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowAllMobileTools((v) => !v)}
+              className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--edge)] py-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-default"
+            >
+              <span>{showAllMobileTools ? 'Daha az araç göster' : `Diğer araçlar (${secondaryMobileTools.length})`}</span>
+              <ChevronDown size={14} className={showAllMobileTools ? 'rotate-180 transition-transform' : 'transition-transform'} aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         <div className={s.layout}>
@@ -1359,7 +1398,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
               </div>
             )}
 
-            {(sections.length > 0 || Boolean(topic.content)) && (
+            {(sections.length > 0 || Boolean(topic.content)) && !user && (
               <aside className={s.editorialBox} aria-label="İçerik künyesi ve müfredat kaynağı">
                 <div className={s.editorialRow}>
                   <span>
@@ -1777,6 +1816,17 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
           eyebrowText={`${gradeName} · ${lessonName}`}
           adminPreview={isAdminInteractivePreview}
           onClose={() => setInteractiveOpen(false)}
+        />,
+        document.body
+      )}
+      {interactiveV2Open && canOpenInteractiveV2 && currentTopicPath && createPortal(
+        <VideoInteractiveLessonPlayer
+          topicId={Number(topic.id)}
+          topicTitle={topic.title}
+          topicPath={currentTopicPath}
+          eyebrowText={`${gradeName} · ${lessonName}`}
+          steps={BASIT_OLAYLAR_V2_STEPS}
+          onClose={() => setInteractiveV2Open(false)}
         />,
         document.body
       )}

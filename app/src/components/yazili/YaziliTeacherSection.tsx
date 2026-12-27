@@ -5,6 +5,7 @@
 // öğretmen için kendiliğinden açılır. İçerik sunucuda çizilir (ISR), açık/kapalı yalnız istemcide.
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { useAuth } from '@/app/src/context/AuthContext';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
@@ -15,7 +16,8 @@ export function useIsTeacherOrAdmin(): boolean {
 }
 
 export function YaziliTeacherSection({ children }: { children: ReactNode }) {
-  const isTeacher = useIsTeacherOrAdmin();
+  const role = useProfileRole();
+  const isTeacher = role === 'admin' || role === 'teacher';
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (isTeacher && ref.current) ref.current.open = true;
@@ -29,6 +31,8 @@ export function YaziliTeacherSection({ children }: { children: ReactNode }) {
     window.addEventListener('hashchange', openFromHash);
     return () => window.removeEventListener('hashchange', openFromHash);
   }, []);
+
+  if (role === 'student') return null;
 
   return (
     <details ref={ref} id="ogretmenler-icin" className={`group p-5 sm:p-6 ${r.panel}`}>
@@ -44,9 +48,23 @@ export function YaziliTeacherSection({ children }: { children: ReactNode }) {
   );
 }
 
-// Giriş yapmış öğretmen/admin'e "Öğretmen misiniz?" promosyon kutusunu gizler.
+// Giriş yapmış öğretmen/admin'e ve giriş yapmış öğrenciye "Öğretmen misiniz?" promosyon kutusunu gizler.
 export function HideForTeacher({ children }: { children: ReactNode }) {
-  const isTeacher = useIsTeacherOrAdmin();
-  if (isTeacher) return null;
+  const role = useProfileRole();
+  if (role === 'admin' || role === 'teacher' || role === 'student') return null;
+  return <>{children}</>;
+}
+
+// Giriş yapmış öğrenciye öğretmen yönlendirme kartlarını gizler.
+export function HideForStudent({ children }: { children: ReactNode }) {
+  const role = useProfileRole();
+  if (role === 'student') return null;
+  return <>{children}</>;
+}
+
+// Giriş yapmış tüm kullanıcılara (öğrenci, öğretmen, admin) SEO/tanıtım bloklarını gizler; misafir ve arama motorları görür.
+export function HideForAuthenticated({ children }: { children: ReactNode }) {
+  const { isAuthenticated } = useAuth();
+  if (isAuthenticated) return null;
   return <>{children}</>;
 }

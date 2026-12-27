@@ -121,7 +121,6 @@ export function StudentToday({
   thisWeekData,
   lessons = [],
   selectedGradeSlug = null,
-  upcomingExams,
 }: {
   // Bölüm kartları (masaüstü görünümde; verilmeyen bölüm gösterilmez).
   dailyQuestion?: ReactNode;
@@ -357,8 +356,7 @@ export function StudentToday({
           </Link>
         </nav>
 
-        {/* 3. Yaklaşan yazılılar (varsa) */}
-        {upcomingExams}
+        {/* 2. 2x2 canlı aksiyon ızgarası */}
       </div>
 
       {/* MASAÜSTÜ GÖRÜNÜM (lg ve üstü): mevcut ferah 2 sütunlu kontrol paneli */}
@@ -464,9 +462,8 @@ export function StudentToday({
             {dailyQuestion}
           </div>
 
-          <aside className="sticky top-24 flex flex-col gap-6" aria-label="Bugünkü görevin ve yaklaşan yazılılar">
+          <aside className="sticky top-24 flex flex-col gap-6" aria-label="Bugünkü görevin">
             {taskCard(false)}
-            {upcomingExams}
           </aside>
         </div>
       </div>

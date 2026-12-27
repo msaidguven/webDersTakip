@@ -429,6 +429,31 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
     },
   },
   {
+    slug: 'kategorik-ve-nicel-kesikli-veri-dagilimlari',
+    topicRoute:
+      '/6-sinif/matematik/istatistiksel-arastirma-sureci/kategorik-ve-nicel-kesikli-veri-dagilimlari',
+    title: 'Kategorik ve Nicel (Kesikli) Veri Dağılımları',
+    durationSec: 767,
+    sceneCount: 38,
+    load: async () => {
+      const [
+        { kategorikVeNicelKesikliVeriDagilimlariProject },
+        { KATEGORIK_VE_NICEL_KESIKLI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/kategorikVeNicelKesikliVeriDagilimlariProject'),
+        import('./scenes/kategorik-ve-nicel-kesikli-veri-dagilimlari'),
+      ]);
+      return {
+        project: kategorikVeNicelKesikliVeriDagilimlariProject,
+        sceneComponents: KATEGORIK_VE_NICEL_KESIKLI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
     slug: 'kategorik-ve-nicel-surekli-veri-dagilimlari',
     topicRoute:
       '/7-sinif/matematik/istatistiksel-arastirma-sureci/kategorik-ve-nicel-surekli-veri-dagilimlari',
@@ -642,6 +667,364 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
       return {
         project: maunSuresiProject,
         sceneComponents: MAUN_SURESI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'basit-olaylarin-olma-olasiligi',
+    topicRoute: '/8-sinif/matematik/olasilik/basit-olaylarin-olma-olasiligi',
+    title: 'Basit Olayların Olma Olasılığı',
+    durationSec: 748,
+    sceneCount: 41,
+    load: async () => {
+      const [
+        { basitOlaylarinOlmaOlasiligiProject },
+        { BASIT_OLAYLARIN_OLMA_OLASILIGI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/basitOlaylarinOlmaOlasiligiProject'),
+        import('./scenes/basit-olaylarin-olma-olasiligi'),
+      ]);
+      return {
+        project: basitOlaylarinOlmaOlasiligiProject,
+        sceneComponents: BASIT_OLAYLARIN_OLMA_OLASILIGI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'bir-dua-ogreniyorum-iftar-duasi',
+    topicRoute:
+      '/6-sinif/din-kulturu-ve-ahlak-bilgisi/ramazan-ve-oruc/bir-dua-ogreniyorum-iftar-duasi',
+    title: 'Bir Dua Öğreniyorum: İftar Duası',
+    durationSec: 378,
+    sceneCount: 16,
+    load: async () => {
+      const [
+        { birDuaOgreniyorumIftarDuasiProject },
+        { IFTAR_DUASI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/birDuaOgreniyorumIftarDuasiProject'),
+        import('./scenes/bir-dua-ogreniyorum-iftar-duasi'),
+      ]);
+      return {
+        project: birDuaOgreniyorumIftarDuasiProject,
+        sceneComponents: IFTAR_DUASI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+      };
+    },
+  },
+  {
+    slug: 'organik-molekuller',
+    topicRoute: '/9-sinif/biyoloji/yasam/organik-molekuller',
+    title: 'Organik Moleküller',
+    durationSec: 1947,
+    sceneCount: 120,
+    load: async () => {
+      const [
+        { organikMolekullerProject },
+        { ORGANIK_MOLEKULLER_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/organikMolekullerProject'),
+        import('./scenes/organik-molekuller'),
+      ]);
+      return {
+        project: organikMolekullerProject,
+        sceneComponents: ORGANIK_MOLEKULLER_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'hareket-ve-hareket-turleri',
+    topicRoute: '/9-sinif/fizik/kuvvet-ve-hareket/hareket-ve-hareket-turleri',
+    title: 'Hareket ve Hareket Türleri',
+    durationSec: 660,
+    sceneCount: 30,
+    load: async () => {
+      const [
+        { hareketVeHareketTurleriProject },
+        { HAREKET_VE_HAREKET_TURLERI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/hareketVeHareketTurleriProject'),
+        import('./scenes/hareket-ve-hareket-turleri'),
+      ]);
+      return {
+        project: hareketVeHareketTurleriProject,
+        sceneComponents: HAREKET_VE_HAREKET_TURLERI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'metalik-iyonik-ve-kovalent-baglar',
+    topicRoute: '/9-sinif/kimya/cesitlilik/metalik-iyonik-ve-kovalent-baglar',
+    title: 'Metalik, İyonik ve Kovalent Bağlar',
+    durationSec: 880,
+    sceneCount: 31,
+    load: async () => {
+      const [
+        { metalikIyonikVeKovalentBaglarProject },
+        { METALIK_IYONIK_VE_KOVALENT_BAGLAR_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/metalikIyonikVeKovalentBaglarProject'),
+        import('./scenes/metalik-iyonik-ve-kovalent-baglar'),
+      ]);
+      return {
+        project: metalikIyonikVeKovalentBaglarProject,
+        sceneComponents: METALIK_IYONIK_VE_KOVALENT_BAGLAR_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'iklim-sisteminin-bilesen-ve-degiskenleri',
+    topicRoute: '/9-sinif/cografya/dogal-sistemler-ve-surecler/iklim-sisteminin-bilesen-ve-degiskenleri',
+    title: 'İklim Sisteminin Bileşen ve Değişkenleri',
+    durationSec: 1323,
+    sceneCount: 67,
+    load: async () => {
+      const [
+        { iklimSistemininBilesenVeDegiskenleriProject },
+        { IKLIM_SISTEMININ_BILESEN_VE_DEGISKENLERI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/iklimSistemininBilesenVeDegiskenleriProject'),
+        import('./scenes/iklim-sisteminin-bilesen-ve-degiskenleri'),
+      ]);
+      return {
+        project: iklimSistemininBilesenVeDegiskenleriProject,
+        sceneComponents: IKLIM_SISTEMININ_BILESEN_VE_DEGISKENLERI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'hucresel-solunum',
+    topicRoute: '/10-sinif/biyoloji/enerji/hucresel-solunum',
+    title: 'Hücresel Solunum',
+    durationSec: 818,
+    sceneCount: 35,
+    load: async () => {
+      const [
+        { hucreselSolunumProject },
+        { HUCRESEL_SOLUNUM_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/hucreselSolunumProject'),
+        import('./scenes/hucresel-solunum'),
+      ]);
+      return {
+        project: hucreselSolunumProject,
+        sceneComponents: HUCRESEL_SOLUNUM_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'yeryuzu-sekilleri-ile-beseri-faaliyetler-arasindaki-etkilesim',
+    topicRoute:
+      '/10-sinif/cografya/dogal-sistemler-ve-surecler/yeryuzu-sekilleri-ile-beseri-faaliyetler-arasindaki-etkilesim',
+    title: 'Yeryüzü Şekilleri ile Beşerî Faaliyetler Arasındaki Etkileşim',
+    durationSec: 557,
+    sceneCount: 26,
+    load: async () => {
+      const [
+        { yeryuzuSekilleriVeBeseriFaaliyetlerProject },
+        { YERYUZU_SEKILLERI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/yeryuzuSekilleriVeBeseriFaaliyetlerProject'),
+        import('./scenes/yeryuzu-sekilleri-ile-beseri-faaliyetler-arasindaki-etkilesim'),
+      ]);
+      return {
+        project: yeryuzuSekilleriVeBeseriFaaliyetlerProject,
+        sceneComponents: YERYUZU_SEKILLERI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'mekanik-enerji',
+    topicRoute: '/10-sinif/fizik/enerji/mekanik-enerji',
+    title: 'Mekanik Enerji',
+    durationSec: 585,
+    sceneCount: 25,
+    load: async () => {
+      const [{ mekanikEnerjiProject }, { MEKANIK_ENERJI_SCENE_COMPONENTS }] = await Promise.all([
+        import('./data/mekanikEnerjiProject'),
+        import('./scenes/mekanik-enerji'),
+      ]);
+      return {
+        project: mekanikEnerjiProject,
+        sceneComponents: MEKANIK_ENERJI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'gaz-yasalari-ideal-gaz-yasasi-ve-difuzyon',
+    topicRoute: '/10-sinif/kimya/etkilesim/gaz-yasalari-ideal-gaz-yasasi-ve-difuzyon',
+    title: 'Gaz Yasaları, İdeal Gaz Yasası ve Difüzyon',
+    durationSec: 684,
+    sceneCount: 29,
+    load: async () => {
+      const [
+        { gazYasalariIdealGazYasasiVeDifuzyonProject },
+        { GAZ_YASALARI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/gazYasalariIdealGazYasasiVeDifuzyonProject'),
+        import('./scenes/gaz-yasalari-ideal-gaz-yasasi-ve-difuzyon'),
+      ]);
+      return {
+        project: gazYasalariIdealGazYasasiVeDifuzyonProject,
+        sceneComponents: GAZ_YASALARI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'tarimsal-faaliyetler-ve-gida-guvencesi',
+    topicRoute:
+      '/11-sinif/cografya/ekonomik-faaliyetler-ve-etkileri/tarimsal-faaliyetler-ve-gida-guvencesi',
+    title: 'Tarımsal Faaliyetler ve Gıda Güvencesi',
+    durationSec: 402,
+    sceneCount: 14,
+    load: async () => {
+      const [
+        { tarimsalFaaliyetlerProject },
+        { TARIMSAL_FAALIYETLER_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/tarimsalFaaliyetlerProject'),
+        import('./scenes/tarimsal-faaliyetler-ve-gida-guvencesi'),
+      ]);
+      return {
+        project: tarimsalFaaliyetlerProject,
+        sceneComponents: TARIMSAL_FAALIYETLER_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'destek-ve-hareket-sistemi',
+    topicRoute: '/11-sinif/biyoloji/tepki/destek-ve-hareket-sistemi',
+    title: 'Destek ve Hareket Sistemi',
+    durationSec: 530,
+    sceneCount: 21,
+    load: async () => {
+      const [
+        { destekVeHareketSistemiProject },
+        { DESTEK_VE_HAREKET_SISTEMI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/destekVeHareketSistemiProject'),
+        import('./scenes/destek-ve-hareket-sistemi'),
+      ]);
+      return {
+        project: destekVeHareketSistemiProject,
+        sceneComponents: DESTEK_VE_HAREKET_SISTEMI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'cembersel-hareket',
+    topicRoute: '/11-sinif/fizik/kuvvet-ve-hareket/cembersel-hareket',
+    title: 'Çembersel Hareket',
+    durationSec: 760,
+    sceneCount: 30,
+    load: async () => {
+      const [
+        { cemberselHareketProject },
+        { CEMBERSEL_HAREKET_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/cemberselHareketProject'),
+        import('./scenes/cembersel-hareket'),
+      ]);
+      return {
+        project: cemberselHareketProject,
+        sceneComponents: CEMBERSEL_HAREKET_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'kimyasal-denge-ve-dengeyi-etkileyen-faktorler',
+    topicRoute: '/11-sinif/kimya/cesitlilik/kimyasal-denge-ve-dengeyi-etkileyen-faktorler',
+    title: 'Kimyasal Denge ve Dengeyi Etkileyen Faktörler',
+    durationSec: 710,
+    sceneCount: 28,
+    load: async () => {
+      const [
+        { kimyasalDengeVeDengeyiEtkileyenFaktorlerProject },
+        { KIMYASAL_DENGE_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/kimyasalDengeVeDengeyiEtkileyenFaktorlerProject'),
+        import('./scenes/kimyasal-denge-ve-dengeyi-etkileyen-faktorler'),
+      ]);
+      return {
+        project: kimyasalDengeVeDengeyiEtkileyenFaktorlerProject,
+        sceneComponents: KIMYASAL_DENGE_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'bir-peygamber-taniyorum-hz-suayb-a-s',
+    topicRoute:
+      '/8-sinif/din-kulturu-ve-ahlak-bilgisi/zekat-ve-sadaka/bir-peygamber-taniyorum-hz-suayb-a-s',
+    title: 'Bir Peygamber Tanıyorum: Hz. Şuayb (a.s.)',
+    durationSec: 400,
+    sceneCount: 19,
+    load: async () => {
+      const [
+        { birPeygamberTaniyorumHzSuaybProject },
+        { HZ_SUAYB_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/birPeygamberTaniyorumHzSuaybProject'),
+        import('./scenes/bir-peygamber-taniyorum-hz-suayb-a-s'),
+      ]);
+      return {
+        project: birPeygamberTaniyorumHzSuaybProject,
+        sceneComponents: HZ_SUAYB_SCENE_COMPONENTS,
         hideStageCounter: true,
         hideSyncBadge: true,
         defaultShowSubtitles: true,

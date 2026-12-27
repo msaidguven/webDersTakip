@@ -379,9 +379,9 @@ export function Scene04ProtectionFromWrong(props: PreviewSceneProps) {
         <PersonFigure x={165} y={202} scale={0.98} shirtColor={DKAB_COLORS.emerald} expression="happy" headTilt={Number((Math.sin(sceneTime * 1.5) * 2).toFixed(2))} />
         <PersonFigure x={350} y={202} scale={0.98} shirtColor={DKAB_COLORS.navy} expression="happy" />
         {/* Speech bubble */}
-        <g transform="translate(184, 102)">
-          <rect width="166" height="48" rx="16" fill="#FFFFFF" stroke={DKAB_COLORS.emeraldBright} strokeWidth="2.5" />
-          <text x="83" y="30" textAnchor="middle" fill={DKAB_COLORS.ink} fontSize="17" fontWeight="800">
+        <g transform="translate(169, 102)">
+          <rect width="196" height="48" rx="16" fill="#FFFFFF" stroke={DKAB_COLORS.emeraldBright} strokeWidth="2.5" />
+          <text x="98" y="30" textAnchor="middle" fill={DKAB_COLORS.ink} fontSize="16" fontWeight="800">
             Ödünç alabilir miyim?
           </text>
         </g>

@@ -13,14 +13,12 @@ import { renderPlainTextMath } from '@/app/src/lib/topicContentV11';
 import { buildSoruBankasiBreadcrumbJsonLd } from '@/app/src/lib/soruBankasiPageData';
 import { getYaziliExam, getYaziliLesson, YAZILI_INDEX_PATH } from '@/app/src/lib/yazili/publicData';
 import { difficultyBand } from '@/app/src/lib/yazili/papers';
-import { SoruBankasiHeader, joinTr, pageInnerCls, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
-import { SoruBankasiNavList } from '@/app/src/components/SoruBankasiNavList';
-import { ExamCountdown } from '@/app/src/components/yazili/ExamCountdown';
+import { joinTr, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
 import { YaziliSvg } from '@/app/src/components/yazili/YaziliSvg';
 import { YaziliStudy, YAZILI_LIST_CLASS, type StudyQuestionItem } from '@/app/src/components/yazili/YaziliStudy';
-import { HideForTeacher, YaziliTeacherSection } from '@/app/src/components/yazili/YaziliTeacherSection';
+import { HideForAuthenticated } from '@/app/src/components/yazili/YaziliTeacherSection';
 import { YaziliAdminEditProvider, YaziliEditButton } from '@/app/src/components/yazili/YaziliAdminEdit';
-import { YaziliPaperPickerProvider, YaziliPickButton, YaziliSidebarSelectedCard } from '@/app/src/components/yazili/YaziliPaperPickerContext';
+import { YaziliPaperPickerProvider, YaziliPickButton, YaziliQuestionCardShell } from '@/app/src/components/yazili/YaziliPaperPickerContext';
 import { OfficialSourceNotice } from '@/app/src/components/OfficialSourceNotice';
 import { usesNewCurriculum } from '@/app/src/lib/curriculumModel';
 import r from '@/app/src/components/robotic/robotic.module.css';
@@ -76,7 +74,7 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
     },
   }));
   const questionSummaries = shownTopics.flatMap((t) =>
-    t.questions.map((q) => ({ id: q.id, text: q.text, topicTitle: t.title }))
+    t.questions.map((q) => ({ id: q.id, text: q.text, topicTitle: t.title, loCode: q.loCode }))
   );
   const defaultPaperTitle = `${data.gradeName} ${data.lessonName} Dersi ${exam.label} Sınavı`;
   const questionItems: StudyQuestionItem[] = shownTopics.flatMap((t) =>
@@ -88,12 +86,18 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
         id: q.id,
         topicId: t.id,
         band,
+        loCode: q.loCode,
         node: (
-          <div className={`rounded-2xl p-4 sm:p-5 ${r.item}`}>
+          <YaziliQuestionCardShell questionId={q.id}>
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                 {t.unitTitle ? `${t.unitTitle} · ${t.title}` : t.title}
               </span>
+              {q.loCode && (
+                <span className="shrink-0 rounded-md border border-[var(--edge)] px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                  {q.loCode}
+                </span>
+              )}
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
               <div className="flex items-start gap-3 sm:min-w-0 sm:flex-1">
@@ -116,7 +120,7 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
                 <YaziliEditButton questionId={q.id} />
               </div>
             </div>
-          </div>
+          </YaziliQuestionCardShell>
         ),
       };
     })
@@ -141,7 +145,7 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
         </span>
       </div>
 
-      <div className={pageInnerCls}>
+      <div className="mx-auto max-w-7xl px-4 pb-6 pt-2 sm:px-6 lg:pt-3">
         <noscript>
           <style>{`.${YAZILI_LIST_CLASS}{display:block!important}`}</style>
         </noscript>
@@ -182,152 +186,58 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
           }}
         />
 
-        <SoruBankasiHeader
-          crumbs={[
-            { name: 'Yazılı Soruları', href: YAZILI_INDEX_PATH },
-            { name: lessonHubName, href: lessonHubPath },
-          ]}
-          lessonName={data.lessonName}
-          eyebrow="2026-2027 · MEB ortak yazılıya uygun"
-          title={title}
-          pills={[
-            `${exam.questionCount} soru`,
-            'Cevap anahtarlı',
-            ...(exam.national ? ['Ülke geneli sınav'] : scenarioCount > 0 ? [`${scenarioCount} MEB senaryosu`] : []),
-          ]}
-        >
-          {exam.examDate && (
-            <p className={`mt-4 text-sm ${r.accent}`}>
-              <ExamCountdown examDate={exam.examDate} />
-            </p>
-          )}
-        </SoruBankasiHeader>
-
         <YaziliPaperPickerProvider examId={exam.id} examTitle={defaultPaperTitle} questions={questionSummaries}>
-          <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-x-8">
-            <div className="flex min-w-0 flex-col gap-8">
-              <YaziliAdminEditProvider>
-                <YaziliStudy
-                  topics={studyTopics}
-                  items={questionItems}
-                  exam={{ sinif, ders, yazili, loOptions: data.loOptions, scenarios, scenarioCount: exam.national ? 0 : scenarioCount }}
-                />
-              </YaziliAdminEditProvider>
-
-            <YaziliTeacherSection>
-              <section aria-labelledby="kapsam">
-                <h3 id="kapsam" className="text-base font-bold text-default">Hangi konudan kaç soru çıkar?</h3>
-                {exam.national ? (
-                  <p className="mt-2 leading-relaxed text-muted-foreground">
-                    Bu yazılı <b className="text-default">ülke geneli ortak sınav</b> olarak yapılıyor: soru kitapçığını Millî Eğitim Bakanlığı
-                    hazırlayıp okullara gönderiyor, sorular açık uçlu. Kapsamdaki konular: {joinTr(topics.map((t) => t.title))}.
-                  </p>
-                ) : (
-                  <>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      MEB her öğrenme çıktısından kaç soru sorulacağını {scenarioCount} senaryo olarak yayımladı; okulunuzdaki zümre bunlardan birini seçer.
-                    </p>
-                    <div className="mt-3 overflow-x-auto">
-                      <table className="w-full min-w-[30rem] text-sm">
-                        <caption className="sr-only">MEB konu-soru dağılımı, senaryo başına soru sayısı</caption>
-                        <thead>
-                          <tr className="text-left text-xs text-muted-foreground">
-                            <th scope="col" className="py-1.5 pr-3 font-semibold">Konu</th>
-                            {Array.from({ length: scenarioCount }, (_, i) => (
-                              <th key={i} scope="col" className="px-1 text-center font-semibold">{i + 1}. senaryo</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {scenarios.map((s) => (
-                            <tr key={s.loCode} className="border-t border-[var(--edge)]">
-                              <th scope="row" className="py-2 pr-3 text-left font-medium text-default">
-                                {s.topicTitles.join(', ') || s.loCode}
-                                <span className="ml-1.5 text-xs font-normal text-muted-foreground">{s.loCode}</span>
-                              </th>
-                              {Array.from({ length: scenarioCount }, (_, i) => (
-                                <td key={i} className="px-1 text-center">{s.counts[i + 1] ?? '–'}</td>
-                              ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </>
-                )}
-              </section>
-
-              {/* Öğretmen kazanımı (2026-10-22): bu havuzdan kendi kağıdını kurma → öğretmen paneli. */}
-              <section aria-labelledby="ogretmen-cta">
-                <h3 id="ogretmen-cta" className="text-base font-bold text-default">Kendi yazılınızı hazırlayın</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Bu sorulardan seçin, puanlayın, MEB dağılımına göre kontrol edin; PDF ya da Word indirin.
-                </p>
-                <Link href={`/ogretmen/yazili?yazili=${exam.id}`} className={`mt-3 inline-flex min-h-9 items-center rounded-xl px-3 text-sm font-bold ${r.btnGhost}`}>
-                  Yazılı hazırla →
-                </Link>
-              </section>
-            </YaziliTeacherSection>
+          <div className="flex min-w-0 flex-col gap-6">
+            <YaziliAdminEditProvider>
+              <YaziliStudy
+                topics={studyTopics}
+                items={questionItems}
+                exam={{ sinif, ders, yazili, loOptions: data.loOptions, scenarios, scenarioCount: exam.national ? 0 : scenarioCount }}
+                header={{
+                  title,
+                  backHref: lessonHubPath,
+                  backLabel: lessonHubName,
+                  questionCount: exam.questionCount,
+                }}
+              />
+            </YaziliAdminEditProvider>
 
             {/* Tanıtım metni (SEO) en altta: kullanıcı akışını bölmez, arama motoru okur. */}
-            <section aria-labelledby="yazili-hakkinda" className={`p-5 sm:p-6 ${r.panel}`}>
-              <h2 id="yazili-hakkinda" className="text-base font-bold text-default">Bu yazılı hakkında</h2>
-              <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">{intro}</p>
-              <p className="mt-2.5 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-                Açık uçlu yazılı sorularını çözmeden önce eksik kaldığınız başlıkları dersin konu anlatımlarından
-                tekrar edebilir, ardından cevap anahtarıyla kendi yanıtlarınızı karşılaştırabilirsiniz. Soru veya
-                çözümde hata fark ederseniz{' '}
-                <Link href="/iletisim" className={`font-semibold underline underline-offset-2 ${r.accent}`}>
-                  iletişim sayfamızdan
-                </Link>{' '}
-                bildirebilirsiniz.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Link
-                  href={`/${sinif}/${ders}`}
-                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
-                >
-                  {data.gradeName} {data.lessonName} Konu Anlatımları
-                </Link>
-                <Link
-                  href={`/soru-bankasi/${sinif}/${ders}`}
-                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
-                >
-                  {data.lessonName} Soru Bankası
-                </Link>
-              </div>
-            </section>
+            <HideForAuthenticated>
+              <section aria-labelledby="yazili-hakkinda" className={`p-5 sm:p-6 ${r.panel}`}>
+                <h2 id="yazili-hakkinda" className="text-base font-bold text-default">Bu yazılı hakkında</h2>
+                <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">{intro}</p>
+                <p className="mt-2.5 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+                  Açık uçlu yazılı sorularını çözmeden önce eksik kaldığınız başlıkları dersin konu anlatımlarından
+                  tekrar edebilir, ardından cevap anahtarıyla kendi yanıtlarınızı karşılaştırabilirsiniz. Soru veya
+                  çözümde hata fark ederseniz{' '}
+                  <Link href="/iletisim" className={`font-semibold underline underline-offset-2 ${r.accent}`}>
+                    iletişim sayfamızdan
+                  </Link>{' '}
+                  bildirebilirsiniz.
+                </p>
+                <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+                  <Link
+                    href={`/${sinif}/${ders}`}
+                    className={`font-semibold hover:underline underline-offset-4 ${r.accent}`}
+                  >
+                    {data.gradeName} {data.lessonName} Konu Anlatımları →
+                  </Link>
+                  <Link
+                    href={`/soru-bankasi/${sinif}/${ders}`}
+                    className={`font-semibold hover:underline underline-offset-4 ${r.accent}`}
+                  >
+                    {data.lessonName} Soru Bankası →
+                  </Link>
+                </div>
+              </section>
+            </HideForAuthenticated>
 
             <OfficialSourceNotice
               sources={['odsgm', usesNewCurriculum(sinif) ? 'tymm' : 'mufredat']}
               description="Bu sayfadaki yazılı soruları, MEB tarafından yayımlanan ortak yazılı konu-soru dağılım tabloları referans alınarak hazırlanmıştır."
             />
           </div>
-
-          <aside className="hidden lg:sticky lg:top-24 lg:flex lg:flex-col lg:gap-4" aria-label="Yazılı gezinmesi">
-            <YaziliSidebarSelectedCard />
-            <SoruBankasiNavList
-              id="ders-yazililari"
-              title={`${lessonHubName} yazılıları`}
-              items={(lessonData?.exams ?? []).map((e) => ({
-                key: e.id,
-                href: e.path,
-                label: e.label,
-                meta: `${e.questionCount} soru`,
-                badge: `${e.term}·${e.examNo}`,
-                lessonName: '',
-                current: e.id === exam.id,
-                isPage: true,
-              }))}
-            />
-            <HideForTeacher>
-              <a href="#ogretmenler-icin" className={`p-4 text-sm ${r.panel}`}>
-                <span className="font-bold text-default">Öğretmen misiniz?</span>{' '}
-                <span className={r.accent}>Kendi yazılınızı hazırlayın →</span>
-              </a>
-            </HideForTeacher>
-          </aside>
-        </div>
         </YaziliPaperPickerProvider>
       </div>
     </div>

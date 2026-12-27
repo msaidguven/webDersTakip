@@ -133,7 +133,7 @@ export function Scene10VerilmeyenEksilen(props: PreviewSceneProps) {
       <g transform="translate(300, 290)">
         <rect x="65" y="0" width="170" height="28" rx="10" fill={PALETTE.navySoft} />
         <rect x="20" y="28" width="260" height="175" rx="36" fill={PALETTE.givenBg} stroke={PALETTE.given} strokeWidth="4" />
-        <text x="150" y="102" textAnchor="middle" fill={PALETTE.givenText} fontSize="22" fontWeight="800">
+        <text x="150" y="84" textAnchor="middle" fill={PALETTE.givenText} fontSize="22" fontWeight="800">
           {showAnswer ? 'Başta' : 'Kalan'}
         </text>
         <text x="150" y="156" textAnchor="middle" fill={PALETTE.navy} fontSize="54" fontWeight="900">
@@ -198,8 +198,8 @@ export function Scene11VerilmeyenCikan(props: PreviewSceneProps) {
 
       {/* Remaining 320 */}
       <MathCard x={880} y={300} w={280} h={160} tone="paper">
-        <text x="140" y="52" textAnchor="middle" fill={PALETTE.muted} fontSize="22" fontWeight="800">Kalan</text>
-        <text x="140" y="114" textAnchor="middle" fill={PALETTE.navy} fontSize="48" fontWeight="900">320 TL</text>
+        <text x="140" y="44" textAnchor="middle" fill={PALETTE.muted} fontSize="22" fontWeight="800">Kalan</text>
+        <text x="140" y="118" textAnchor="middle" fill={PALETTE.navy} fontSize="48" fontWeight="900">320 TL</text>
       </MathCard>
 
       {showAnswer && (

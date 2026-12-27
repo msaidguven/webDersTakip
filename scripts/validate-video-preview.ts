@@ -383,6 +383,24 @@ function detectVisualQualityIssues(body: string): Array<{
     }
   }
 
+  // 9b. Çoklu kart (grid-cols-2..5) + fotoğraf kullanan sahnede bazı kartlarda görsel/medya eksikliği
+  if (/VideoStageFrame\b/.test(body) && !/\.map\s*\(/.test(body)) {
+    // if (thumbnail) bloğunu çıkararak yalnızca ana sahne gövdesindeki kart/görsel sayısını ölç
+    const mainBody = body.replace(/if\s*\(\s*thumbnail\s*\)\s*\{[\s\S]*?return\s*\([\s\S]*?\);\s*\}/, '');
+    const gridColsMatch = mainBody.match(/\bgrid-cols-([2-5])\b/);
+    const mainImgCount = (mainBody.match(/<(?:img|MuseumPhotoCard)\b/gi) || []).length;
+    const mainMapCount = (mainBody.match(/<(?:EurasiaAtlasMap|CenteredAtlasMap)\b/g) || []).length;
+    const mainSvgDiagramCount = (mainBody.match(/<svg\b[^>]*viewBox/gi) || []).length;
+    const totalMediaCount = mainImgCount + mainMapCount + mainSvgDiagramCount;
+    if (gridColsMatch && mainImgCount > 0 && totalMediaCount < Number(gridColsMatch[1])) {
+      findings.push({
+        severity: 'ERROR',
+        code: 'CARD_MEDIA_MISSING',
+        message: `Sahnede ${gridColsMatch[1]} sütunlu kart düzeni ve fotoğraf var ancak yalnızca ${totalMediaCount} adet görsel medya (<img>/harita/diyagram) bulunuyor. Tüm somut kartlarda kendi konusunu gösteren gerçek fotoğraf olmalıdır; boş kutu/ikon-hap ile geçiştirilemez.`,
+      });
+    }
+  }
+
   // 10. PhotoCard / MuseumPhotoCard / <img> içeren dış/gerilmiş grid sütunlarında min-h-0 veya overflow-hidden eksikliği (kartın aşağı taşması)
   if (/<(?:PhotoCard|MuseumPhotoCard|img|ThinkTimerPill)\b/i.test(body)) {
     const gridImgContainerRe = /<div\b[^>]*className\s*=\s*(?:"([^"]*\bgrid-cols-\d+[^"]*)"|'([^']*\bgrid-cols-\d+[^']*)')[^>]*>/g;

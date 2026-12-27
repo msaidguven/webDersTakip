@@ -6,11 +6,11 @@ import { ChevronRight } from 'lucide-react';
 import { SITE_URL } from '@/app/src/lib/site';
 import { buildSoruBankasiBreadcrumbJsonLd } from '@/app/src/lib/soruBankasiPageData';
 import { getYaziliLesson, YAZILI_INDEX_PATH } from '@/app/src/lib/yazili/publicData';
-import { examLabel, type ExamNo, type ExamTerm } from '@/app/src/lib/yazili/common';
+import { type ExamNo, type ExamTerm } from '@/app/src/lib/yazili/common';
 import { SoruBankasiHeader, joinTr, pageInnerCls, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
 import { SoruBankasiNavList } from '@/app/src/components/SoruBankasiNavList';
-import { ExamCountdown } from '@/app/src/components/yazili/ExamCountdown';
 import { OfficialSourceNotice } from '@/app/src/components/OfficialSourceNotice';
+import { HideForAuthenticated } from '@/app/src/components/yazili/YaziliTeacherSection';
 import { usesNewCurriculum } from '@/app/src/lib/curriculumModel';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
@@ -68,73 +68,57 @@ export default async function YaziliLessonPage({ params }: { params: Promise<Par
                   [2, 2],
                 ] as [ExamTerm, ExamNo][]).map(([term, examNo]) => {
                   const e = data.exams.find((item) => item.term === term && item.examNo === examNo);
-                  if (e) {
-                    return (
-                      <li key={`${term}-${examNo}`}>
-                        <Link href={e.path} className={`group flex h-full items-center gap-3 p-4 ${r.item} ${r.itemHover}`}>
-                          <span className={`h-10 w-10 shrink-0 text-xs ${r.chipBox}`} aria-hidden="true">
-                            {term}·{examNo}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className={`block font-semibold text-default ${r.groupHoverAccent}`}>{e.label}</span>
-                            <span className="block text-sm text-muted-foreground">
-                              {e.questionCount} soru{e.national ? ' · Ülke geneli sınav' : ''}
-                            </span>
-                            {e.examDate && <ExamCountdown examDate={e.examDate} className={`block text-xs ${r.accent}`} />}
-                          </span>
-                          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                        </Link>
-                      </li>
-                    );
-                  }
+                  if (!e) return null;
                   return (
                     <li key={`${term}-${examNo}`}>
-                      <div
-                        aria-disabled="true"
-                        className="flex h-full cursor-default select-none items-center gap-3 rounded-2xl border border-dashed border-[var(--edge)] p-4 opacity-55"
-                      >
+                      <Link href={e.path} className={`group flex h-full items-center gap-3 p-4 ${r.item} ${r.itemHover}`}>
                         <span className={`h-10 w-10 shrink-0 text-xs ${r.chipBox}`} aria-hidden="true">
                           {term}·{examNo}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block font-semibold text-muted-foreground">{examLabel(term, examNo)}</span>
-                          <span className="block text-sm text-muted-foreground">Yakında</span>
+                          <span className={`block font-semibold text-default ${r.groupHoverAccent}`}>{e.label}</span>
+                          <span className="block text-sm text-muted-foreground">
+                            {e.questionCount} soru{e.national ? ' · Ülke geneli sınav' : ''}
+                          </span>
                         </span>
-                      </div>
+                        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      </Link>
                     </li>
                   );
                 })}
               </ul>
             </section>
 
-            <section aria-labelledby="yazili-hakkinda" className={`p-5 sm:p-6 ${r.panel}`}>
-              <h2 id="yazili-hakkinda" className="text-base font-bold text-default">Bu dersin yazılıları hakkında</h2>
-              <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-                {name} için {joinTr(data.exams.map((e) => e.label.toLocaleLowerCase('tr')))} dönemlerinde toplam {total} açık uçlu soru.
-                Her sorunun cevabı var; sorular 2026-2027 MEB ortak yazılı konu-soru dağılım tablolarındaki konulara göre hazırlandı.
-                Yazılı seç, soruları konu ve zorluğa göre süz ya da yapay zekâ puanlı yazılı provası çöz.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Link
-                  href={`/${sinif}/${ders}`}
-                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
-                >
-                  {name} Konu Anlatımları
-                </Link>
-                <Link
-                  href={`/soru-bankasi/${sinif}/${ders}`}
-                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
-                >
-                  {name} Soru Bankası
-                </Link>
-                <Link
-                  href="/yillik-plan"
-                  className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
-                >
-                  Yıllık Plan
-                </Link>
-              </div>
-            </section>
+            <HideForAuthenticated>
+              <section aria-labelledby="yazili-hakkinda" className={`p-5 sm:p-6 ${r.panel}`}>
+                <h2 id="yazili-hakkinda" className="text-base font-bold text-default">Bu dersin yazılıları hakkında</h2>
+                <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+                  {name} için {joinTr(data.exams.map((e) => e.label.toLocaleLowerCase('tr')))} dönemlerinde toplam {total} açık uçlu soru.
+                  Her sorunun cevabı var; sorular 2026-2027 MEB ortak yazılı konu-soru dağılım tablolarındaki konulara göre hazırlandı.
+                  Yazılı seç, soruları konu ve zorluğa göre süz ya da yapay zekâ puanlı yazılı provası çöz.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Link
+                    href={`/${sinif}/${ders}`}
+                    className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                  >
+                    {name} Konu Anlatımları
+                  </Link>
+                  <Link
+                    href={`/soru-bankasi/${sinif}/${ders}`}
+                    className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                  >
+                    {name} Soru Bankası
+                  </Link>
+                  <Link
+                    href="/yillik-plan"
+                    className={`inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                  >
+                    Yıllık Plan
+                  </Link>
+                </div>
+              </section>
+            </HideForAuthenticated>
 
             <OfficialSourceNotice
               sources={['odsgm', usesNewCurriculum(sinif) ? 'tymm' : 'mufredat']}

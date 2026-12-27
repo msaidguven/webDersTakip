@@ -1,6 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { getR2PublicUrl, isR2Configured, uploadToR2 } from '../app/src/lib/r2Storage';
+import {
+  deleteFromR2,
+  getR2PublicUrl,
+  isR2Configured,
+  listR2Prefix,
+  uploadToR2,
+} from '../app/src/lib/r2Storage';
 
 const ASSETS_ROOT = path.resolve(process.cwd(), 'public', 'video-assets');
 
@@ -42,10 +48,17 @@ function loadEnvLocal(): void {
   }
 }
 
-function parseArgs(argv: string[]): { slug: string; force: boolean; dryRun: boolean } {
+function parseArgs(argv: string[]): {
+  slug: string;
+  force: boolean;
+  dryRun: boolean;
+  sync: boolean;
+} {
   let slug = '';
   let force = false;
   let dryRun = false;
+  let noSync = false;
+  let explicitSync = false;
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i];
     if (tok === '--slug' && argv[i + 1]) {
@@ -54,11 +67,17 @@ function parseArgs(argv: string[]): { slug: string; force: boolean; dryRun: bool
       force = true;
     } else if (tok === '--dry-run') {
       dryRun = true;
+    } else if (tok === '--sync') {
+      explicitSync = true;
+    } else if (tok === '--no-sync') {
+      noSync = true;
     } else if (!tok.startsWith('--') && !slug) {
       slug = tok.trim();
     }
   }
-  return { slug, force, dryRun };
+  // Slug verildiğinde varsayılan olarak R2'deki eski/silinen görselleri de temizle.
+  const sync = !noSync && (explicitSync || Boolean(slug));
+  return { slug, force, dryRun, sync };
 }
 
 function collectFiles(dir: string): string[] {
@@ -78,12 +97,17 @@ function collectFiles(dir: string): string[] {
   return results;
 }
 
-async function existsOnR2(publicUrl: string): Promise<boolean> {
+async function needsUpload(publicUrl: string, localByteSize: number): Promise<boolean> {
   try {
     const res = await fetch(publicUrl, { method: 'HEAD' });
-    return res.ok;
-  } catch {
+    if (!res.ok) return true;
+    const remoteLen = Number(res.headers.get('content-length'));
+    if (Number.isFinite(remoteLen) && remoteLen > 0 && remoteLen !== localByteSize) {
+      return true;
+    }
     return false;
+  } catch {
+    return true;
   }
 }
 
@@ -94,7 +118,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const { slug, force, dryRun } = parseArgs(process.argv.slice(2));
+  const { slug, force, dryRun, sync } = parseArgs(process.argv.slice(2));
   const targetDir = slug ? path.join(ASSETS_ROOT, slug) : ASSETS_ROOT;
   if (!fs.existsSync(targetDir)) {
     console.error(`Klasör bulunamadı: ${targetDir}`);
@@ -102,35 +126,34 @@ async function main(): Promise<void> {
   }
 
   const files = collectFiles(targetDir);
-  if (files.length === 0) {
-    console.log('Yüklenecek medya dosyası bulunamadı.');
-    return;
-  }
+  const localKeys = new Set<string>();
 
   let uploaded = 0;
   let skipped = 0;
+  let deleted = 0;
   let failed = 0;
 
   for (const fullPath of files) {
     const rel = path.relative(ASSETS_ROOT, fullPath).replace(/\\/g, '/');
     const r2Key = `video-assets/${rel}`;
+    localKeys.add(r2Key);
     const ext = path.extname(fullPath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
     const publicUrl = getR2PublicUrl(r2Key);
+    const bytes = fs.readFileSync(fullPath);
 
-    if (!force && (await existsOnR2(publicUrl))) {
+    if (!force && !(await needsUpload(publicUrl, bytes.length))) {
       skipped++;
       continue;
     }
 
     if (dryRun) {
-      console.log(`[DRY-RUN] ${r2Key} (${contentType})`);
+      console.log(`[DRY-RUN UPLOAD] ${r2Key} (${contentType})`);
       uploaded++;
       continue;
     }
 
     try {
-      const bytes = fs.readFileSync(fullPath);
       await uploadToR2(r2Key, bytes, contentType);
       uploaded++;
       console.log(`[OK] ${r2Key} (${(bytes.length / 1024).toFixed(1)} KB)`);
@@ -140,7 +163,26 @@ async function main(): Promise<void> {
     }
   }
 
-  console.log(`\nÖzet: ${uploaded} yüklendi, ${skipped} zaten R2'de (atlandı), ${failed} hata.`);
+  if (sync) {
+    const prefix = slug ? `video-assets/${slug}/` : 'video-assets/';
+    const remoteKeys = await listR2Prefix(prefix);
+    const orphaned = remoteKeys.filter((k) => !localKeys.has(k));
+
+    if (orphaned.length > 0) {
+      if (dryRun) {
+        for (const k of orphaned) console.log(`[DRY-RUN DELETE] ${k}`);
+        deleted = orphaned.length;
+      } else {
+        await deleteFromR2(orphaned);
+        deleted = orphaned.length;
+        for (const k of orphaned) console.log(`[SILINDI] ${k}`);
+      }
+    }
+  }
+
+  console.log(
+    `\nÖzet: ${uploaded} yüklendi, ${skipped} güncel (atlandı), ${deleted} eski dosya R2'den silindi, ${failed} hata.`
+  );
   if (failed > 0) process.exit(1);
 }
 

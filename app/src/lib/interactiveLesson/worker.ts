@@ -4,6 +4,7 @@ import type { QuestionWorkerProfile } from '@/app/src/lib/questionWorkerProfiles
 import type { BatchStepResult } from '@/app/src/lib/topicQuestionBatch';
 import { loadLessonSource } from './generate';
 import { produceLessonV3 } from './generateV3';
+import { runVideoV2LessonGeneration } from './generateVideoV2';
 import type { LessonDefinitionV3 } from './typesV3';
 import { voiceLesson } from './voice';
 import { expireTag } from '@/app/src/lib/cacheInvalidation';
@@ -36,10 +37,9 @@ async function update(supabase: Supabase, topicId: number, fields: Record<string
 }
 
 export async function runInteractiveLessonStep(supabase: Supabase, baseProfile: QuestionWorkerProfile): Promise<BatchStepResult | null> {
-  const deadlineAt = Date.now() + STEP_BUDGET_MS;
-  const voiceStep = await runInteractiveVoiceStep(supabase, deadlineAt);
-  if (voiceStep) return voiceStep;
-  return runLessonGeneration(supabase, baseProfile, deadlineAt);
+  // 2026-12-26: Eski v3 üretimi yerine yalnızca videolu (v2) konular için video-etkileşimli ders üretilir.
+  // Sıra boşsa null döner ve workerRuns.ts otomatik olarak soru üretimine devam eder.
+  return runVideoV2LessonGeneration(supabase, baseProfile);
 }
 
 // 1) Ses borcu: hazır ders, sesleri eksik. Gemini kullanmaz — Gemini kotası doluyken de çalışır.
@@ -97,8 +97,8 @@ export async function runInteractiveVoiceStep(
   return null;
 }
 
-// Sıradaki konunun v4 dersi (ya da yarım v4 dersin kalan bölümleri).
-async function runLessonGeneration(
+// Eski v3/v4 dersi (geriye dönük referans için korunuyor; aktif worker artık runVideoV2LessonGeneration kullanır).
+export async function runLessonGeneration(
   supabase: Supabase,
   baseProfile: QuestionWorkerProfile,
   deadlineAt: number,

@@ -180,7 +180,7 @@ export function Scene20BilgiDedektifi(props: PreviewSceneProps) {
             <text x="172" y="72" textAnchor="middle" fill={c.fg} fontSize="25" fontWeight="800">
               {c.step}
             </text>
-            <text x="172" y="148" textAnchor="middle" fill={DS_COLORS.ink} fontSize="19" fontWeight="700">
+            <text x="172" y="148" textAnchor="middle" fill={DS_COLORS.ink} fontSize="15" fontWeight="700">
               {c.text}
             </text>
           </g>

@@ -49,9 +49,10 @@ npx tsc --noEmit
 - `MISSING_SEQUENTIAL_REVEAL`: Yeni videolarda çoklu kart/grid sahnelerinde `CueReveal` veya koşullu `opacity` olmadan tüm kartların `t = 0`'da aynı anda gösterilmesi.
 - `CUE_FLICKER_PATTERN`: `|| props.progress < 0.05` gibi geçici açılış koşuluyla ikincil kartın sahne başında 1 saniye görünüp kaybolması ve cue gelince tekrar görünmesi (yasaktır; öğe ya baştan kalıcı olur ya da yalnızca kendi cue'su geldiğinde monotonik açılır).
 - `MEDIA_OR_DIAGRAM_MISSING`: Sahnede `<img>` / `MuseumPhotoCard`, `EurasiaAtlasMap` veya `<svg viewBox>` diyagramı olmadan yalnızca ikon + metin kutusu kullanılması (tarihî nesne/eser varsa Wikimedia'dan fotoğraf indirilir, soyut kavramlarda şematik diyagram eklenir).
+- `CARD_MEDIA_MISSING`: Çoklu kart (`grid-cols-2..5`) içeren ve fotoğraf (`<img>` / `MuseumPhotoCard`) kullanan bir sahnede kart sayısından daha az `<img>` bulunması (ör. 3 kartlı sahnede 2 kartta fotoğraf varken 1 kartın görsel alanının boş kutu + ikon/hap ile geçiştirilmesi).
 - `UNROUNDED_TRIG`: `Math.sin/cos/tan` sonucunun `.toFixed()` / `Math.round()` olmadan kullanılması (SSR hydration hatası riski).
 - `IMAGE_DOUBLE_EXPOSURE_RISK`: Aynı kapsayıcıda farklı iki `<img>` fotoğrafının `clipPath` olmadan `absolute` + dinamik `opacity` ile üst üste bindirilerek yarı saydam hayalet görüntü (double-exposure) oluşturması.
-- Canlı `verify:video` kontrolünde `captionOverlapScenes > 0`, `clippedOverflowScenes > 0` (aktif sahnede görünür içeriğin `overflow-hidden` ile dikey kesilmesi) veya `brokenImageScenes > 0` çıkması; ayrıca `verify:video` sonrası oluşan ekran görüntülerinden (`out/video-preview-qc/<slug>/`) harita/fotoğraf içeren sahnelerin ajan tarafından görsel olarak incelenmesi.
+- Canlı `verify:video` kontrolünde `svgTextOverlapScenes > 0` (SVG içi metin–metin çakışması `TEXT_TEXT_OVERLAP`, yabancı şekil–metin çakışması `SHAPE_TEXT_OVERLAP` veya metnin kendi hap kutusundan taşması `TEXT_EXCEEDS_PILL`), `captionOverlapScenes > 0`, `clippedOverflowScenes > 0` (aktif sahnede görünür içeriğin `overflow-hidden` ile dikey kesilmesi) veya `brokenImageScenes > 0` çıkması; ayrıca `verify:video` sonrası oluşan ekran görüntülerinden (`out/video-preview-qc/<slug>/`) harita/fotoğraf içeren sahnelerin ajan tarafından görsel olarak incelenmesi.
 
 ---
 
@@ -59,9 +60,12 @@ npx tsc --noEmit
 
 Otomatik scriptlerin tek başına yakalayamadığı **görsel tasarım ve içerik kalitesi** kuralları sahne dosyaları okunarak tek tek kontrol edilir:
 
-### 3.1. Resim Eklenmesi Gerekirken SVG ile Geçiştirme Kontrolü (KRİTİK)
-- **Tarih, Coğrafya, Din Kültürü, Sosyal Bilgiler ve Kültür/Mimari sahneleri:** Balbal, kitabe, cami, medrese, kervansaray, tarihi eser, şahsiyet, coğrafi yapı vb. gerçek dünya varlıkları **elle `<path>` / `<polygon>` SVG clipart olarak çizilmiş mi?**
-  - **Kural:** Hayır! Bu öğeler için internetten telifsiz / kamu malı (Wikimedia Commons vb. CC0 / Public Domain / CC-BY-SA) gerçek fotoğraf indirilip `public/video-assets/<slug>/` klasörüne konmalı, `npm run upload:video-assets -- <slug>` ile Cloudflare R2'ye yüklenmeli ve kodda `videoAssetUrl('<slug>/...')` (`@/app/src/video-preview/videoAssetUrl`) ile gösterilmelidir.
+### 3.1. Resim Eklenmesi Gerekirken SVG / İkon Hapı ile Geçiştirme & Anlamsal Uyum Kontrolü (KRİTİK)
+- **Tarih, Coğrafya, Din Kültürü, Sosyal Bilgiler ve Kültür/Mimari sahneleri:** Balbal, kitabe, cami, medrese, kervansaray, tarihi eser, şahsiyet, coğrafi yapı veya somut günlük nesneler (matkap, merdiven, mutfak gereci vb.) **elle `<path>` / `<polygon>` SVG clipart olarak veya boş kutu + ikon/hap (`lucide-react` + etiket) olarak mı geçiştirilmiş?**
+  - **Kural:** Hayır! Bu öğeler için internetten telifsiz / kamu malı (Wikimedia Commons vb. CC0 / Public Domain / CC-BY-SA) gerçek fotoğraf indirilip `public/video-assets/<slug>/` klasörüne konmalı ve kodda `videoAssetUrl('<slug>/...')` (`@/app/src/video-preview/videoAssetUrl`) ile gösterilmelidir. Taslak aşamasında R2'ye çöp yüklememek için görseller önce yerelde (`localhost:3000`) QA'dan geçirilir; **ancak kalite kontrolü 0 hata ile tamamlandıktan sonra** `npm run upload:video-assets -- <slug>` çalıştırılarak onaylı görseller R2'ye yüklenir (varsa yerelde silinen/değiştirilen eski görseller de R2'den otomatik temizlenir).
+- **Çoklu Kartlarda Eşit Görsel & Başlık–Görsel Anlamsal Uyumu (KRİTİK):**
+  - Çoklu kart (`grid-cols-2..5`) bulunan sahnelerde bir kartta fotoğraf varken diğer kartta fotoğraf eksik bırakılamaz (`CARD_MEDIA_MISSING` = **ERROR**).
+  - Her karttaki fotoğrafın konusu, kartın başlığı ve alt metniyle **birebir uyuşmalıdır** (ör. *"Matkap Ödünç Verme"* kartında gerçekten matkap fotoğrafı, *"Merdiven Paylaşımı"* kartında gerçekten merdiven fotoğrafı bulunmalıdır; başlıkla ilgisiz genel "yardımlaşma/tarla" fotoğrafı konmuşsa **hata** sayılır ve uygun telifsiz görsel indirilerek değiştirilir).
 - **Haritalar:** Yamuk elle çizilmiş `<path>` harita yerine projedeki `EurasiaAtlasMap` (`eurasiaGeoData.ts`) kullanılmış mı?
 - **İkonlar:** Sıfırdan SVG ikonu çizmek yerine `lucide-react` kullanılmış mı?
 - **Doğa / İnsan / Bina Clipart'ı:** Çadır, yurt, dağ, ağaç, hayvan, bulut gibi ilkel `<path>/<polygon>` SVG çizimleri varsa kaldırılmalı, gerçek görsel veya şematik/arayüz anlatımına geçilmelidir *(bilimsel deney, optik ışın yolu, hücre modeli, geometrik dönüşüm ve grafikler hariç)*.
@@ -91,7 +95,7 @@ Otomatik scriptlerin tek başına yakalayamadığı **görsel tasarım ve içeri
 - **`bottom-[144px]` Sınırı:** `VideoStageFrame` `caption` (`top-[590px]`) kullanılan sahnelerde ana içerik alanı `top-[134px]` – `bottom-[144px]` (`y <= 576`) aralığında tutulur; `bottom-[106px]` / `bottom-[112px]` ile `caption` hapının altına girmek yasaktır.
 - **Sabit Yükseklikli Kart Taşması:** `h-[400px]` vb. sabit yükseklikli HTML kartlarında iç satırlar/rozetler kart dışına taşmamalı; kartta `overflow-hidden` ve iç boşluklarda (`space-y`, `py`) taşma payı bulunmalıdır.
 - `y >= 635` alt altyazı güvenlik bölgesine kart, sayaç veya ana metin giriyor mu?
-- SVG diyagramlarda metin etiketleri kenar çizgilerinin (`stroke`) üzerine biniyor mu?
+- SVG diyagramlarda metin etiketleri kenar çizgilerinin (`stroke`), başka metinlerin veya hareketli/yabancı şekillerin üzerine biniyor mu; hap/rozet kutuları içindeki metinden dar kalarak taşma yapıyor mu (`svgTextOverlapScenes = 0`)?
 
 ---
 
@@ -101,7 +105,7 @@ Otomatik scriptlerin tek başına yakalayamadığı **görsel tasarım ve içeri
 2. **Gerçek Görsel Dönüşüm & Hareket:** Sahne yalnızca `opacity` ile açılan statik PowerPoint kutularından mı ibaret? *"Bu sahnede fiziksel olarak ne hareket ediyor/dönüşüyor?"* sorusunun somut bir cevabı olmalı.
 3. **Sabit `progress` Bölme Yasağı:** `progress < 0.30`, `Math.floor(progress * 6)` gibi tahminî zamanlama kalmış mı? Hepsi `cueStage`, `hasReachedCue`, `cueProgress` ile seslendirmeye bağlı olmalı.
 4. **Açılış (İlk 5 Saniye):** *"Merhaba arkadaşlar / Bugün ... öğreneceğiz"* gibi yasak açılışlar var mı? İlk 3 saniye şık ve yüksek kontrastlı olmalı (kötü/bozuk örnek ile başlamamalı).
-5. **Bilimsel / Akademik Doğruluk:** MEB kazanımıyla çelişen, eksik veya yanlış bilgi var mı? Sahneler arası seslendirme (`narrationSegments`) ile ekrandaki veriler tutarlı mı?
+5. **Bilimsel / Akademik Doğruluk & Yaş Düzeyine Uygun Örnekler:** MEB kazanımıyla çelişen, eksik veya yanlış bilgi var mı? Sahneler arası seslendirme (`narrationSegments`) ile ekrandaki veriler tutarlı mı? Günlük yaşam örnekleri yetişkin dünyasından (matkap, merdiven, ev tamiri vb.) değil, **öğrencinin kendi okul/sınıf/arkadaşlık dünyasından** (kalem/silgi, ders notu, zorda kalan arkadaşa destek vb.) mı seçilmiş?
 6. **Açıklanmayan Görsel / Madde Denetimi (Mayer İlkeleri):** Videodaki tüm sahnelerde ekrana konan her resim, tarihî eser, harita noktası, şema ve her madde seslendirmede tek tek açıklanıyor mu? Sesin değinmediği öğe ekranda bırakılmamış olmalı; ekranda kısa/özlü ifade (3–7 kelime), seste ise kelime kelime tekrar etmeyen detaylı öğretmen açıklaması bulunmalıdır.
 7. **İlk Cümle–Görsel Eşzamanlılığı & Erken Etiket Kontrolü:** Seslendirme aynı cümlede birden fazla öğeyi sayıyorsa (ör. *"katı, sıvı ve gaz"*), her öğe **kendi kelimesi söylendiği anda** açılıyor mu? Ekranın 2/3'ü boş kalacak şekilde diğer kartlar sonraki cümlelere ertelenmiş mi? Kart başlıklarında henüz seslendirilmemiş bir dönüşüm/sonuç etiketi erkenden gösteriliyor mu?
 

@@ -109,8 +109,8 @@ export function HvScene07ZarVeDuvar(props: PreviewSceneProps) {
         <circle cx={lerp(130, 214, particleT)} cy="292" r="24" fill={BIO_COLORS.redSoft} stroke={BIO_COLORS.red} strokeWidth="3" />
         <text x={lerp(130, 214, particleT)} y="298" textAnchor="middle" fill={BIO_COLORS.red} fontSize="18" fontWeight="900">✕</text>
 
-        <rect x="36" y="368" width="463" height="58" rx="14" fill={BIO_COLORS.purpleSoft} />
-        <text x="267" y="403" textAnchor="middle" fill="#4C1D95" fontSize="18" fontWeight="800">
+        <rect x="20" y="368" width="495" height="58" rx="14" fill={BIO_COLORS.purpleSoft} />
+        <text x="267" y="403" textAnchor="middle" fill="#4C1D95" fontSize="16" fontWeight="800">
           Bütün hücrelerde bulunur • Madde giriş-çıkışını denetler
         </text>
       </g>

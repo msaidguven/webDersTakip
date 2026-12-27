@@ -296,7 +296,7 @@ export function Scene18CalismaKactaBiter(props: PreviewSceneProps) {
 
       {/* Digital readout */}
       <MathCard x={610} y={245} w={540} h={148} tone={showAnswer ? 'verified' : 'given'}>
-        <text x="270" y="60" textAnchor="middle" fill={showAnswer ? PALETTE.verifiedText : PALETTE.givenText} fontSize="22" fontWeight="800">
+        <text x="270" y="48" textAnchor="middle" fill={showAnswer ? PALETTE.verifiedText : PALETTE.givenText} fontSize="22" fontWeight="800">
           18.00 + 2 saat 50 dakika
         </text>
         <text x="270" y="118" textAnchor="middle" fill={PALETTE.navy} fontSize="56" fontWeight="900">

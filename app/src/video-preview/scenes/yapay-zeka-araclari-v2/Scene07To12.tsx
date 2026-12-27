@@ -188,16 +188,6 @@ export function V2Scene10IterativePrompt({ progress, thumbnail }: PreviewScenePr
       <GridBg color="#2563eb" />
       <SceneHeader title="Komutu Geliştirerek Daha İyi Sonuç Almak" subtitle="İlk çıktı yetersizse yeni yönlendirmelerle iyileştir" accent="#1d4ed8" thumbnail={thumbnail} />
 
-      {[325, 620, 915].map((ax, idx) => (
-        <g key={ax}>
-          <line x1={ax} y1="300" x2={ax + 40} y2="300" stroke="#2563eb" strokeWidth="5" />
-          <polygon points={`${ax + 36},292 ${ax + 48},300 ${ax + 36},308`} fill="#2563eb" />
-          <text x={ax + 20} y="276" textAnchor="middle" fill="#1e40af" fontSize="12" fontWeight="800">
-            {idx === 0 ? 'Üretim' : idx === 1 ? 'İnceleme' : 'Yeniden'}
-          </text>
-        </g>
-      ))}
-
       {steps.map((s) => {
         const active = focusWeight(progress, s.start, s.end);
         return (
@@ -213,6 +203,16 @@ export function V2Scene10IterativePrompt({ progress, thumbnail }: PreviewScenePr
           </FocusCard>
         );
       })}
+
+      {[325, 620, 915].map((ax, idx) => (
+        <g key={ax}>
+          <line x1={ax} y1="300" x2={ax + 40} y2="300" stroke="#2563eb" strokeWidth="5" />
+          <polygon points={`${ax + 36},292 ${ax + 48},300 ${ax + 36},308`} fill="#2563eb" />
+          <text x={ax + 20} y="276" textAnchor="middle" fill="#1e40af" fontSize="11" fontWeight="800">
+            {idx === 0 ? 'Üretim' : idx === 1 ? 'İnceleme' : 'Yeniden'}
+          </text>
+        </g>
+      ))}
 
       {/* Bottom Human Ownership Banner */}
       <rect x="130" y="482" width="1020" height="148" rx="24" fill="#f8fafc" fillOpacity="0.96" stroke="#0369a1" strokeWidth="3" />

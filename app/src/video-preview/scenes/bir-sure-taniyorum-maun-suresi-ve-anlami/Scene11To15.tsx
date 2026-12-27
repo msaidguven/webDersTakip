@@ -69,7 +69,7 @@ export function MaunScene11KucukYardimlar(props: PreviewSceneProps) {
 
           <div className="relative h-[180px] rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between px-8 overflow-hidden">
             <div className="px-4 py-2 rounded-xl bg-white border border-stone-300 font-bold text-slate-800 shadow-sm z-10">
-              1. Komşu
+              1. Arkadaş
             </div>
 
             {/* Track */}
@@ -84,7 +84,7 @@ export function MaunScene11KucukYardimlar(props: PreviewSceneProps) {
               }}
             >
               <Wrench className="w-5 h-5 text-amber-800" />
-              <span className="text-[15px] font-black text-amber-950">Ev Eşyası</span>
+              <span className="text-[15px] font-black text-amber-950">Ders Eşyası</span>
             </div>
 
             {/* Barrier */}
@@ -97,7 +97,7 @@ export function MaunScene11KucukYardimlar(props: PreviewSceneProps) {
             />
 
             <div className="px-4 py-2 rounded-xl bg-white border border-stone-300 font-bold text-slate-800 shadow-sm z-10">
-              2. Komşu
+              2. Arkadaş
             </div>
           </div>
 
@@ -109,8 +109,8 @@ export function MaunScene11KucukYardimlar(props: PreviewSceneProps) {
         {/* Right: Solidarity photo */}
         <CueReveal visible={showFinal} className="col-span-5 min-h-0 flex">
           <div className="w-full min-h-0 rounded-2xl bg-white border-2 border-teal-700/80 shadow-lg p-5 flex flex-col justify-between overflow-hidden">
-            <div className="flex-1 min-h-0 rounded-xl overflow-hidden border border-stone-200">
-              <img src={`${ASSET_BASE}/neighbor-helping.jpg`} alt="Güçlenen dayanışma" className="w-full h-full object-cover" />
+            <div className="flex-1 min-h-0 rounded-xl overflow-hidden border border-stone-200 bg-stone-50">
+              <img src={`${ASSET_BASE}/students-helping.jpg`} alt="Güçlenen dayanışma" className="w-full h-full object-contain" />
             </div>
             <div className="mt-3 px-4 py-2.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-950 text-[18px] font-black flex items-center gap-2">
               <HeartHandshake className="w-5 h-5 text-teal-700 shrink-0" />

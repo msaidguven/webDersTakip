@@ -76,6 +76,7 @@ Görevin, aşağıda verilen **tek bir alt konu başlığı** için Ders Takip'i
    - Teslim öncesi \`npm run validate:video\`, \`eslint\` ve \`npx tsc --noEmit\` çalıştır.
 8. **Seslendirme Dili (Doğal ve Enerjik):**
    - Robotik veya ansiklopedik yazma; 5–9. sınıf öğrencisine hitap eden samimi, net, akıcı ve enerjik bir öğretmen tonu kullan.
+   - Günlük yaşam örneklerini yetişkin dünyasından (matkap, merdiven, ev tamiri vb.) değil; **öğrencinin kendi okul, sınıf ve arkadaşlık dünyasından** (kalem/silgi paylaşımı, ders notu/kitap paylaşımı, zorda kalan arkadaşına destek olma vb.) seç.
    - Ekrandaki kısa metni birebir okuma; seslendirme açıklar ve örneklendirir.
    - Ekrana konan her görsel, adım ve madde mutlaka seslendirmede tek tek açıklanır; sesin değinmediği hiçbir öğe ekranda bırakılmaz.
    - Ses dosyasını sen üretme; sadece \`narrationScript\` yaz (sesi kullanıcı önizleme sayfasında seçer).

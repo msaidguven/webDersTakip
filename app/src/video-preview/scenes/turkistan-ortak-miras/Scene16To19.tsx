@@ -218,11 +218,11 @@ export function TomScene17BilgileriHatirlayalim(props: PreviewSceneProps) {
               strokeWidth="3.5"
             />
             <g transform={`translate(${br.x}, ${br.y})`}>
-              <rect x="-155" y="-58" width="310" height="116" rx="18" fill="#FFFFFF" stroke={br.color} strokeWidth="2.5" />
+              <rect x="-175" y="-58" width="350" height="116" rx="18" fill="#FFFFFF" stroke={br.color} strokeWidth="2.5" />
               <text x="0" y="-26" textAnchor="middle" fill={br.color} fontSize="16" fontWeight="900">
                 {br.title}
               </text>
-              <text x="0" y="8" textAnchor="middle" fill={TOM_COLORS.text} fontSize="14" fontWeight="700">
+              <text x="0" y="8" textAnchor="middle" fill={TOM_COLORS.text} fontSize="13" fontWeight="700">
                 {br.nodes.join(' • ')}
               </text>
             </g>

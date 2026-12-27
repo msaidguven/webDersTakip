@@ -6,9 +6,10 @@ import { getLessonDefinition, type AnyLessonDefinition } from './registry';
 import { termSlug, type HydratedLesson, type HydratedStep, type LessonTerm } from './types';
 import { isLessonV2, type HydratedLessonV2, type HydratedV2Step, type LessonDefinitionV2 } from './typesV2';
 import { isLessonV3, type HydratedLessonV3, type LessonDefinitionV3 } from './typesV3';
+import { isLessonV4Video, type HydratedLessonV4Video } from './typesV4Video';
 import type { ClassicalQuestion, QuizQuestion, SvgPosition } from '@/app/src/lib/quizQuestionTypes';
 
-export type AnyHydratedLesson = (HydratedLesson & { version: 1 }) | HydratedLessonV2 | HydratedLessonV3;
+export type AnyHydratedLesson = (HydratedLesson & { version: 1 }) | HydratedLessonV2 | HydratedLessonV3 | HydratedLessonV4Video;
 
 // Öğrenciye yalnız sesleri tamamlanmış ders gösterilir (kullanıcı kararı 2026-11-03); ses üretimi (voice.ts)
 // sesi eksik dersi de okuyabilmeli → includeUnvoiced.
@@ -183,6 +184,11 @@ export async function hydrateLesson(topicId: number, opts: { includeUnvoiced?: b
   // Önce elle yazılmış ders (kodda), yoksa worker'ın ürettiği ve denetimden geçmiş ders (interactive_lessons).
   const lesson = getLessonDefinition(topicId) ?? (await loadGeneratedLesson(supabase, topicId, !!opts.includeUnvoiced));
   if (!lesson) return { error: 'Bu konu için etkileşimli ders henüz hazırlanmadı', status: 404 };
+  if (isLessonV4Video(lesson)) {
+    const { data: topicRow } = await supabase.from('topics').select('title').eq('id', topicId).maybeSingle();
+    const topicTitle = (topicRow as { title?: string } | null)?.title ?? 'Etkileşimli Ders';
+    return { lesson: { ...lesson, topicTitle } };
+  }
   if (isLessonV3(lesson)) return hydrateLessonV3(supabase, lesson);
   if (isLessonV2(lesson)) return hydrateLessonV2(supabase, lesson);
 

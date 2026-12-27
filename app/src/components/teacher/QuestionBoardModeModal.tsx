@@ -22,8 +22,8 @@ import { QuestionAnswerKeyItem, TYPE_LABELS } from '@/app/src/components/QuizCli
 import { SLIDE_ACCENTS, useFullscreen } from '@/app/src/components/questionPlayer/QuestionPlayerParts';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
 
-const MIN_BOARD_SCALE = 1;
-const MAX_BOARD_SCALE = 2;
+const MIN_BOARD_SCALE = 1.15;
+const MAX_BOARD_SCALE = 2.4;
 const BOARD_SCALE_STEP = 0.15;
 
 export interface QuestionBoardModeModalProps {
@@ -46,7 +46,7 @@ export function QuestionBoardModeModal({
   const containerRef = useRef<HTMLDivElement>(null);
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen(containerRef);
   const [index, setIndex] = useState(initialIndex);
-  const [scale, setScale] = useState(1.3);
+  const [scale, setScale] = useState(1.55);
   const [revealedIds, setRevealedIds] = useState<Set<number>>(() => new Set());
   const [selectedByQ, setSelectedByQ] = useState<Record<number, number>>({});
   const [explanationOpenIds, setExplanationOpenIds] = useState<Set<number>>(() => new Set());
@@ -204,9 +204,9 @@ export function QuestionBoardModeModal({
         </div>
       </header>
 
-      {/* Orta ferah soru sahnesi — tek odak */}
-      <main className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8">
-        <div className="mx-auto w-full max-w-4xl rounded-3xl border border-default bg-surface p-5 shadow-sm sm:p-8">
+      {/* Orta ferah soru sahnesi — geniş alan, minimum kenar boşluğu */}
+      <main className="min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-5 sm:py-4">
+        <div className="mx-auto w-full max-w-[1440px] rounded-2xl border border-default bg-surface p-4 shadow-sm sm:rounded-3xl sm:p-6">
           <QuestionAnswerKeyItem
             question={current}
             index={safeIndex}

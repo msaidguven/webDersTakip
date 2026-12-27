@@ -202,7 +202,7 @@ export function OrucScene07SabirVeErteleme(props: PreviewSceneProps) {
           <text x="136" y="64" fill={ORUC_COLORS.navy} fontSize="19" fontWeight="800">
             İrade Gücü ve Zihinsel Disiplin
           </text>
-          <text x="980" y="346" textAnchor="end" fill={ORUC_COLORS.muted} fontSize="18" fontWeight="700">
+          <text x="1040" y="284" textAnchor="end" fill={ORUC_COLORS.muted} fontSize="18" fontWeight="700">
             Zaman Çizelgesi
           </text>
 

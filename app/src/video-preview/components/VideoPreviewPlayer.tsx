@@ -63,6 +63,20 @@ interface VideoPreviewPlayerProps {
   defaultTtsStyle?: string;
   enableTransitionSfx?: boolean;
   aspectRatio?: '16:9' | '9:16';
+  /** Yalnızca belirtilen sahne ID'lerini sırayla oynatır (etkileşimli ders entegrasyonu için). */
+  sceneIds?: string[];
+  /** Etkileşimli ders içi sade oynatıcı modu (video player görünümünü gizler, yalnızca temel kontrolleri tutar). */
+  lessonMode?: boolean;
+  /** Etkileşimli ders modunda alt kontrol çubuğuna Geri/İleri butonlarını tek çubukta birleştirmek için eklenir. */
+  lessonNav?: {
+    canPrev: boolean;
+    onPrev: () => void;
+    onNext: () => void;
+    nextLabel: string;
+    completed?: boolean;
+  };
+  /** Oynatma son sahnenin sonuna ulaştığında bir kez çağrılır. */
+  onComplete?: () => void;
   onClose?: () => void;
 }
 
@@ -191,8 +205,17 @@ export function VideoPreviewPlayer({
   defaultTtsStyle,
   enableTransitionSfx,
   aspectRatio = '16:9',
+  sceneIds,
+  lessonMode = false,
+  lessonNav,
+  onComplete,
   onClose,
 }: VideoPreviewPlayerProps) {
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+  const completedEmittedRef = useRef(false);
   const isVertical = aspectRatio === '9:16';
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(enableTransitionSfx ?? isVertical);
   const [audioMap, setAudioMap] = useState<Record<string, SceneAudioEntry>>({});
@@ -251,10 +274,16 @@ export function VideoPreviewPlayer({
     [resolvedChapters, selectedChapterId]
   );
 
-  const effectiveScenes = useMemo(
-    () => (activeChapter ? activeChapter.scenes : effectiveAllScenes),
-    [activeChapter, effectiveAllScenes]
-  );
+  const effectiveScenes = useMemo(() => {
+    if (sceneIds && sceneIds.length > 0) {
+      const byId = new Map(effectiveAllScenes.map((sc) => [sc.id, sc]));
+      const filtered = sceneIds
+        .map((id) => byId.get(id))
+        .filter((sc): sc is NonNullable<typeof sc> => Boolean(sc));
+      if (filtered.length > 0) return filtered;
+    }
+    return activeChapter ? activeChapter.scenes : effectiveAllScenes;
+  }, [sceneIds, activeChapter, effectiveAllScenes]);
 
   const allDurationSec = useMemo(
     () => effectiveAllScenes.reduce((sum, sc) => sum + sc.durationSec, 0),
@@ -700,6 +729,10 @@ export function VideoPreviewPlayer({
         setCurrentTime((prev) => {
           if (syncedTime >= totalDurationSec) {
             setIsPlaying(false);
+            if (!completedEmittedRef.current) {
+              completedEmittedRef.current = true;
+              setTimeout(() => onCompleteRef.current?.(), 0);
+            }
             return totalDurationSec;
           }
           return Math.abs(syncedTime - prev) > 0.004 ? syncedTime : prev;
@@ -709,6 +742,10 @@ export function VideoPreviewPlayer({
           const next = prev + deltaSec;
           if (next >= totalDurationSec) {
             setIsPlaying(false);
+            if (!completedEmittedRef.current) {
+              completedEmittedRef.current = true;
+              setTimeout(() => onCompleteRef.current?.(), 0);
+            }
             return totalDurationSec;
           }
           return next;
@@ -727,9 +764,19 @@ export function VideoPreviewPlayer({
     };
   }, [isPlaying, waitingForAudio, playbackRate, totalDurationSec]);
 
+  const sceneIdsKey = sceneIds?.join('|') ?? '';
+  useEffect(() => {
+    completedEmittedRef.current = false;
+    activeSceneTimeRef.current = 0;
+    lastFrameTsRef.current = null;
+  }, [sceneIdsKey]);
+
   const seekTo = useCallback(
     (sec: number) => {
       const clamped = Math.max(0, Math.min(totalDurationSec, sec));
+      if (clamped < totalDurationSec) {
+        completedEmittedRef.current = false;
+      }
       setCurrentTime(clamped);
       lastFrameTsRef.current = null;
       const target = findActiveSpan(spans, clamped);
@@ -749,6 +796,7 @@ export function VideoPreviewPlayer({
 
   const togglePlay = useCallback(() => {
     if (currentTime >= totalDurationSec) {
+      completedEmittedRef.current = false;
       activeSceneTimeRef.current = 0;
       if (audioRef.current) {
         try {
@@ -1506,7 +1554,7 @@ export function VideoPreviewPlayer({
       >
         {/* Left: Player Stage + Controls */}
         <section className="flex flex-col gap-3">
-          {resolvedChapters.length > 0 && (
+          {resolvedChapters.length > 0 && (!sceneIds || sceneIds.length === 0) && (
             <div
               role="tablist"
               aria-label="Video bölümleri"
@@ -1597,14 +1645,16 @@ export function VideoPreviewPlayer({
 
           <div
             ref={stageContainerRef}
-            className={`relative flex flex-col overflow-hidden shadow-2xl ${
+            className={`relative flex flex-col overflow-hidden ${
               isFullscreen
                 ? isLandscapeRotated
-                  ? 'fixed left-1/2 top-1/2 z-[9999] rounded-none border-0 bg-black'
+                  ? 'fixed left-1/2 top-1/2 z-[9999] rounded-none border-0 bg-black shadow-2xl'
                   : isPseudoFullscreen
-                    ? 'fixed inset-0 z-[9999] h-full w-full rounded-none border-0 bg-black'
-                    : 'h-full w-full rounded-none border-0 bg-black'
-                : 'w-full rounded-2xl border border-slate-800 bg-slate-950'
+                    ? 'fixed inset-0 z-[9999] h-full w-full rounded-none border-0 bg-black shadow-2xl'
+                    : 'h-full w-full rounded-none border-0 bg-black shadow-2xl'
+                : lessonMode
+                  ? 'w-full bg-transparent'
+                  : 'w-full rounded-2xl border border-slate-800 bg-slate-950 shadow-2xl'
             }`}
             style={
               isFullscreen && isLandscapeRotated
@@ -1625,7 +1675,9 @@ export function VideoPreviewPlayer({
                   ? 'flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden bg-black'
                   : isVertical
                     ? 'flex w-full items-center justify-center bg-slate-950/90 py-4'
-                    : 'w-full'
+                    : lessonMode
+                      ? 'mx-auto w-full max-w-[min(94vw,calc((100dvh-118px)*16/9))]'
+                      : 'w-full'
               }
               style={isFullscreen ? { containerType: 'size' } : undefined}
             >
@@ -1661,7 +1713,7 @@ export function VideoPreviewPlayer({
                   inlineMode || isVertical ? 'justify-end' : 'justify-between'
                 }`}
               >
-                {!inlineMode && !isVertical && (
+                {!inlineMode && !isVertical && !lessonMode && (
                   <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/75 px-2 py-0.5 text-[9px] font-semibold text-white backdrop-blur-md sm:gap-2 sm:px-3 sm:py-1 sm:text-[11px]">
                     <span
                       className="h-1.5 w-1.5 rounded-full sm:h-2 sm:w-2"
@@ -1767,6 +1819,88 @@ export function VideoPreviewPlayer({
             </div>
 
             {/* Player Controls — hem normal hem tam ekranda sahnenin altında ayrı bölüm, videoyu kapatmaz */}
+            {lessonMode ? (
+              <div className="shrink-0 border-t border-slate-300/70 bg-[#F4F7FB]">
+                <div className="mx-auto h-[3px] w-full max-w-[min(94vw,calc((100dvh-118px)*16/9))] overflow-hidden bg-slate-300/60">
+                  <div
+                    className="h-full transition-all duration-150"
+                    style={{
+                      width: `${progressPercent}%`,
+                      backgroundColor: active.span.scene.accentColor,
+                    }}
+                  />
+                </div>
+                <div className="mx-auto flex w-full max-w-[min(94vw,calc((100dvh-118px)*16/9))] items-center justify-between gap-2 py-2">
+                  {lessonNav ? (
+                    <button
+                      type="button"
+                      onClick={lessonNav.onPrev}
+                      disabled={!lessonNav.canPrev}
+                      className="inline-flex h-8 items-center gap-1 rounded-xl border border-slate-300 bg-[#F8FAFC] px-3 text-xs font-bold text-slate-800 transition hover:bg-slate-200 disabled:opacity-40 sm:h-9 sm:px-3.5 sm:text-sm"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      <span>Geri</span>
+                    </button>
+                  ) : (
+                    <div />
+                  )}
+
+                  <div className="flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-[#E9EEF5]/80 px-2 py-1">
+                    <button
+                      type="button"
+                      onClick={togglePlay}
+                      className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 text-xs font-bold text-white transition hover:bg-blue-700"
+                      title={isPlaying ? 'Duraklat' : 'Oynat'}
+                    >
+                      {isPlaying ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />}
+                      <span>{isPlaying ? 'Duraklat' : 'Oynat'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsMuted((m) => !m)}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-300 bg-[#F8FAFC] text-slate-700 transition hover:bg-slate-200"
+                      title={isMuted ? 'Sesi aç' : 'Sesi kapat'}
+                    >
+                      {isMuted || volume === 0 ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowSubtitles((s) => !s)}
+                      className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border transition ${
+                        showSubtitles
+                          ? 'border-blue-500/50 bg-blue-50 text-blue-700'
+                          : 'border-slate-300 bg-[#F8FAFC] text-slate-600 hover:bg-slate-200'
+                      }`}
+                      title="Altyazıyı göster/gizle"
+                    >
+                      <Captions className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="hidden pl-1 font-mono text-[11px] font-semibold tabular-nums text-slate-600 sm:inline">
+                      {formatTime(currentTime)} / {formatTime(totalDurationSec)}
+                    </span>
+                  </div>
+
+                  {lessonNav ? (
+                    <button
+                      type="button"
+                      onClick={lessonNav.onNext}
+                      className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold text-white transition sm:h-9 sm:px-4 sm:text-sm ${
+                        lessonNav.completed
+                          ? 'bg-emerald-600 shadow-md shadow-emerald-600/20 hover:bg-emerald-700'
+                          : 'bg-blue-600 hover:bg-blue-700'
+                      }`}
+                    >
+                      <span>{lessonNav.nextLabel}</span>
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  ) : (
+                    <span className="font-mono text-[11px] font-semibold tabular-nums text-slate-600 sm:hidden">
+                      {formatTime(currentTime)} / {formatTime(totalDurationSec)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
             <div
               className={`shrink-0 border-t border-slate-800/90 bg-slate-950 ${
                 isFullscreen
@@ -1990,8 +2124,10 @@ export function VideoPreviewPlayer({
                 </div>
               </div>
             </div>
+            )}
           </div>
 
+          {!lessonMode && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-900/95 px-3 py-2 text-xs">
             <button
               type="button"
@@ -2029,6 +2165,7 @@ export function VideoPreviewPlayer({
               </button>
             </div>
           </div>
+          )}
 
           {inlineMode && showInlineScenes && (
             <div className="rounded-2xl border border-slate-800 bg-slate-950/95 p-3">

@@ -6,12 +6,14 @@
 //                     her soruda tek dokunuşla Seç (otomatik hesaba kaydolur).
 // Tüm sorular sunucu HTML'inde durur (SEO); aktif sayfada olmayanlar display:none ile gizlenir.
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, ListChecks, SlidersHorizontal } from 'lucide-react';
+import Link from '@/app/src/components/AppLink';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, FileDown, FileText, GripVertical, ListChecks, Loader2, Plus, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import { YaziliLiveExam, type LiveExamProps } from '@/app/src/components/yazili/YaziliLiveExam';
 import { useYaziliPaperPicker } from '@/app/src/components/yazili/YaziliPaperPickerContext';
-import { DIFFICULTY_BAND_LABEL, type DifficultyBand } from '@/app/src/lib/yazili/papers';
+import MathText from '@/app/src/components/MathText';
+import { DIFFICULTY_BAND_LABEL, type DifficultyBand, type LoOption } from '@/app/src/lib/yazili/papers';
 import { useDismiss } from '@/app/src/lib/useDismiss';
 import { BottomSheet } from '@/app/src/components/ui/BottomSheet';
 import r from '@/app/src/components/robotic/robotic.module.css';
@@ -31,12 +33,14 @@ export type StudyQuestionItem = {
   id: number;
   topicId: number;
   band: DifficultyBand;
+  loCode: string | null;
   node: ReactNode;
 };
 
 export const YAZILI_LIST_CLASS = 'yazili-question-list';
 const BANDS = Object.keys(DIFFICULTY_BAND_LABEL) as DifficultyBand[];
-const PAGE_SIZE = 10;
+const TEACHER_PAGE_SIZE = 10;
+const STUDENT_PAGE_SIZE = 1;
 
 const toggleIn = <T,>(set: Set<T>, v: T) => {
   const next = new Set(set);
@@ -78,10 +82,12 @@ export function YaziliStudy({
   topics,
   items,
   exam,
+  header,
 }: {
   topics: StudyTopic[];
   items: StudyQuestionItem[];
   exam: LiveExamProps;
+  header?: { title: string; backHref: string; backLabel: string; questionCount: number };
 }) {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const role = useProfileRole();
@@ -91,40 +97,86 @@ export function YaziliStudy({
   const waitingForRole = authLoading || (isAuthenticated && role === null);
 
   const inScopeTopics = useMemo(() => topics.filter((t) => t.inScope !== false), [topics]);
-  const extraTopics = useMemo(() => topics.filter((t) => t.inScope === false), [topics]);
 
-  const [selected, setSelected] = useState<Set<number>>(() => new Set(inScopeTopics.map((t) => t.id)));
-  const [bands, setBands] = useState<Set<DifficultyBand>>(() => new Set(BANDS));
+  const [selected, setSelected] = useState<Set<number>>(
+    () => new Set(inScopeTopics.map((t) => t.id))
+  );
+  const [bands, setBands] = useState<Set<DifficultyBand>>(() => new Set<DifficultyBand>(['kolay']));
+  const [selectedLoCodes, setSelectedLoCodes] = useState<Set<string> | null>(null);
+  const [teacherTab, setTeacherTab] = useState<'pick' | 'edit' | 'download'>('pick');
   const [showList, setShowList] = useState(false);
   const [page, setPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
+  const scrollBoxRef = useRef<HTMLOListElement>(null);
 
-  const unitGroups = useMemo(() => groupByUnit(inScopeTopics), [inScopeTopics]);
-  const extraUnitGroups = useMemo(() => groupByUnit(extraTopics), [extraTopics]);
-  const allUnitGroups = useMemo(() => [...unitGroups, ...extraUnitGroups], [unitGroups, extraUnitGroups]);
-  const hasMultipleUnits = unitGroups.length > 1 || (unitGroups.length === 1 && unitGroups[0].unitTitle !== 'Konular');
+  const loOptions = useMemo(() => (exam.loOptions ?? []).filter((o) => o.pool > 0), [exam.loOptions]);
+
+  const allUnitGroups = useMemo(() => groupByUnit(topics), [topics]);
+  const hasMultipleUnits = allUnitGroups.length > 1 || (allUnitGroups.length === 1 && allUnitGroups[0].unitTitle !== 'Konular');
+  const sidebarUnits = useMemo(
+    () =>
+      allUnitGroups.map((group, idx) => ({
+        key: `unit-${idx}`,
+        isExtra: group.topics.every((t) => t.inScope === false),
+        group,
+      })),
+    [allUnitGroups]
+  );
+  const [activeUnitKey, setActiveUnitKey] = useState<string | null>(() => sidebarUnits[0]?.key ?? null);
+  const activeUnitKeyResolved = activeUnitKey ? (sidebarUnits.find((u) => u.key === activeUnitKey)?.key ?? null) : null;
 
   const loCodes = useMemo(() => [...new Set(topics.filter((t) => selected.has(t.id)).flatMap((t) => t.loCodes))], [topics, selected]);
   const filteredItems = useMemo(
-    () => items.filter((it) => selected.has(it.topicId) && bands.has(it.band)),
-    [items, selected, bands]
+    () =>
+      items.filter(
+        (it) =>
+          selected.has(it.topicId) &&
+          bands.has(it.band) &&
+          (!selectedLoCodes || (it.loCode !== null && selectedLoCodes.has(it.loCode)))
+      ),
+    [items, selected, bands, selectedLoCodes]
   );
+  const pageSize = isTeacher ? TEACHER_PAGE_SIZE : STUDENT_PAGE_SIZE;
   const visibleTotal = filteredItems.length;
-  const totalPages = Math.max(1, Math.ceil(visibleTotal / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(visibleTotal / pageSize));
   const safePage = Math.min(page, totalPages);
-  const startIdx = (safePage - 1) * PAGE_SIZE;
-  const endIdx = Math.min(visibleTotal, startIdx + PAGE_SIZE);
+  const startIdx = (safePage - 1) * pageSize;
+  const endIdx = Math.min(visibleTotal, startIdx + pageSize);
   const activeIds = useMemo(
     () => new Set(filteredItems.slice(startIdx, endIdx).map((it) => it.id)),
     [filteredItems, startIdx, endIdx]
   );
 
-  const allSelected = selected.size === topics.length;
-  const allInScopeSelected = inScopeTopics.every((t) => selected.has(t.id));
+  const allSelected = topics.length > 0 && selected.size === topics.length;
+  const allInScopeSelected = inScopeTopics.length > 0 && inScopeTopics.every((t) => selected.has(t.id));
   const summary = [
-    allSelected ? 'Tüm konular' : allInScopeSelected && selected.size === inScopeTopics.length ? 'Dönem kapsamı' : `${selected.size} konu`,
-    bands.size < BANDS.length ? BANDS.filter((b) => bands.has(b)).map((b) => DIFFICULTY_BAND_LABEL[b]).join(', ') || 'zorluk seçilmedi' : null,
+    selected.size === 0
+      ? 'Konu seçilmedi'
+      : allSelected
+        ? 'Tüm konular'
+        : allInScopeSelected && selected.size === inScopeTopics.length
+          ? 'Dönem kapsamı'
+          : `${selected.size} konu`,
+    selectedLoCodes ? `${selectedLoCodes.size} kazanım` : null,
+    bands.size < BANDS.length
+      ? BANDS.filter((b) => bands.has(b)).map((b) => DIFFICULTY_BAND_LABEL[b]).join(', ') || 'Zorluk seçilmedi'
+      : null,
   ].filter(Boolean).join(' · ');
+
+  const toggleLoCode = (code: string) => {
+    setSelectedLoCodes((prev) => {
+      if (!prev) return new Set([code]);
+      const next = new Set(prev);
+      if (next.has(code)) next.delete(code);
+      else next.add(code);
+      return next.size === 0 ? null : next;
+    });
+    setPage(1);
+  };
+  const clearLoCodes = () => {
+    setSelectedLoCodes(null);
+    setPage(1);
+  };
 
   const toggleTopic = (id: number) => {
     setSelected((s) => toggleIn(s, id));
@@ -157,114 +209,147 @@ export function YaziliStudy({
   const goToPage = (next: number) => {
     const clamped = Math.max(1, Math.min(totalPages, next));
     setPage(clamped);
-    requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() => {
+      if (scrollBoxRef.current) scrollBoxRef.current.scrollTop = 0;
+      if (window.innerWidth < 1024) {
+        listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
   };
 
-  const listVisible = !waitingForRole && (isTeacher || showList);
+  const studentListOpen = !waitingForRole && !isTeacher && showList;
 
-  return (
-    <>
-      {waitingForRole ? (
-        <div aria-busy="true" aria-label="Sayfa hazırlanıyor" className={`h-44 animate-pulse rounded-2xl ${r.panel}`} />
-      ) : !isTeacher ? (
-        <section aria-labelledby="calis-baslik" className={`p-5 sm:p-6 ${r.panel}`}>
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="calis-baslik" className="flex items-center gap-2 text-base font-bold text-default">
-              <span className={`h-7 w-7 shrink-0 text-xs ${r.chipBox}`} aria-hidden="true">1</span>
-              Hangi konulara çalışacaksın?
-            </h2>
-            <button
-              type="button"
-              onClick={toggleAllTopics}
-              className={`shrink-0 text-sm font-semibold ${r.accent} hover:underline`}
-            >
-              {allSelected ? 'Temizle' : 'Tümünü seç'}
-            </button>
-          </div>
+  const topicSelectorCard = (
+    <div aria-labelledby="calis-baslik" className="flex flex-col p-4 sm:p-5 lg:h-full">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="calis-baslik" className="flex items-center gap-2 text-sm font-bold text-default sm:text-base">
+          {!isTeacher && <span className={`h-6 w-6 shrink-0 text-xs sm:h-7 sm:w-7 ${r.chipBox}`} aria-hidden="true">1</span>}
+          {isTeacher ? 'Ünite ve Konular' : 'Hangi konulara çalışacaksın?'}
+        </h2>
+        <button
+          type="button"
+          onClick={toggleAllTopics}
+          className={`shrink-0 text-xs font-semibold sm:text-sm ${r.accent} hover:underline`}
+        >
+          {allSelected ? 'Temizle' : 'Tümünü seç'}
+        </button>
+      </div>
 
-          <div className="mt-3 flex flex-col gap-3">
-            {unitGroups.map((group) => {
-              const checkedCount = group.topics.filter((t) => selected.has(t.id)).length;
-              const unitAll = checkedCount === group.topics.length;
-              const unitSome = checkedCount > 0 && !unitAll;
-              return (
-                <div key={group.unitTitle} className={hasMultipleUnits ? `rounded-2xl border p-2.5 sm:p-3 ${r.divider}` : ''}>
-                  {hasMultipleUnits && (
-                    <label className="mb-1.5 flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1 hover:bg-[color-mix(in_srgb,var(--neon)_6%,transparent)]">
-                      <input
-                        type="checkbox"
-                        checked={unitAll}
-                        ref={(el) => {
-                          if (el) el.indeterminate = unitSome;
-                        }}
-                        onChange={() => toggleUnit(group)}
-                        className="h-4 w-4 shrink-0 accent-[var(--neon)]"
-                      />
-                      <span className={`min-w-0 flex-1 text-xs font-bold uppercase tracking-wide ${r.accent}`}>
+      {sidebarUnits.length > 0 && hasMultipleUnits ? (
+        <div className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-2xl border border-[var(--edge)] bg-[var(--panel-solid)] divide-y divide-[var(--edge)]">
+          {sidebarUnits.map(({ key, isExtra, group }) => {
+            const checkedCount = group.topics.filter((t) => selected.has(t.id)).length;
+            const unitAll = checkedCount === group.topics.length;
+            const unitSome = checkedCount > 0 && !unitAll;
+            const open = key === activeUnitKeyResolved;
+
+            return (
+              <div key={key} className="transition-colors">
+                <div className={`flex items-center gap-2.5 px-3 py-2.5 ${open ? 'bg-[color-mix(in_srgb,var(--neon)_6%,transparent)]' : 'hover:bg-[color-mix(in_srgb,var(--neon)_4%,transparent)]'}`}>
+                  <input
+                    type="checkbox"
+                    checked={unitAll}
+                    aria-label={`${group.unitTitle} ünitesinin tümünü seç`}
+                    ref={(el) => {
+                      if (el) el.indeterminate = unitSome;
+                    }}
+                    onChange={() => toggleUnit(group)}
+                    className="h-4 w-4 shrink-0 accent-[var(--neon)]"
+                  />
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setActiveUnitKey((cur) => (cur === key ? null : key))}
+                    className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
+                  >
+                    <span className="min-w-0 flex-1">
+                      {isExtra && (
+                        <span className="mr-1.5 rounded bg-[var(--track)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-muted-foreground">
+                          Ek
+                        </span>
+                      )}
+                      <span className={`text-xs font-bold leading-snug sm:text-[13px] ${open ? r.accent : 'text-default'}`}>
                         {group.unitTitle}
                       </span>
-                      <span className="shrink-0 text-xs text-muted-foreground">{group.totalQuestions} soru</span>
-                    </label>
-                  )}
-                  <ul className="flex flex-col gap-1.5">
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                          checkedCount > 0 ? 'bg-[var(--neon)]/15 text-[var(--neon)]' : 'bg-[var(--track)] text-muted-foreground'
+                        }`}
+                      >
+                        {checkedCount}/{group.topics.length}
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </button>
+                </div>
+
+                {open && (
+                  <ul className="border-t border-[var(--edge)] bg-[var(--bg)]/40 py-1 pl-7 pr-2">
                     {group.topics.map((t) => (
                       <li key={t.id}>
-                        <label className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 ${r.item} ${r.itemHover}`}>
+                        <label className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors hover:bg-[color-mix(in_srgb,var(--neon)_7%,transparent)]">
                           <input
                             type="checkbox"
                             checked={selected.has(t.id)}
                             onChange={() => toggleTopic(t.id)}
                             className="h-4 w-4 shrink-0 accent-[var(--neon)]"
                           />
-                          <span className="min-w-0 flex-1 text-sm font-medium text-default">{t.title}</span>
-                          <span className="shrink-0 text-xs text-muted-foreground">{t.count} soru</span>
+                          <span className="min-w-0 flex-1 text-xs font-medium leading-snug text-default sm:text-[13px]">
+                            {t.title}
+                          </span>
+                          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                            {t.count} soru
+                          </span>
                         </label>
                       </li>
                     ))}
                   </ul>
-                </div>
-              );
-            })}
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <ul className="mt-2.5 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1">
+          {inScopeTopics.map((t) => (
+            <li key={t.id}>
+              <label className={`flex min-h-9 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-1.5 ${r.item} ${r.itemHover}`}>
+                <input
+                  type="checkbox"
+                  checked={selected.has(t.id)}
+                  onChange={() => toggleTopic(t.id)}
+                  className="h-4 w-4 shrink-0 accent-[var(--neon)]"
+                />
+                <span className="min-w-0 flex-1 text-xs font-medium text-default sm:text-sm">{t.title}</span>
+                <span className="shrink-0 text-[11px] text-muted-foreground">{t.count}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
 
-            {extraUnitGroups.length > 0 && (
-              <details className={`rounded-2xl border p-2.5 sm:p-3 ${r.divider}`}>
-                <summary className="cursor-pointer select-none px-1 py-1 text-xs font-bold text-muted-foreground hover:text-default">
-                  Diğer haftalardan konu ekle ({extraTopics.length} konu)
-                </summary>
-                <div className="mt-2.5 flex flex-col gap-2.5">
-                  {extraUnitGroups.map((group) => (
-                    <div key={`extra-${group.unitTitle}`}>
-                      <p className="mb-1 px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                        {group.unitTitle}
-                      </p>
-                      <ul className="flex flex-col gap-1.5">
-                        {group.topics.map((t) => (
-                          <li key={t.id}>
-                            <label className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 ${r.item} ${r.itemHover}`}>
-                              <input
-                                type="checkbox"
-                                checked={selected.has(t.id)}
-                                onChange={() => toggleTopic(t.id)}
-                                className="h-4 w-4 shrink-0 accent-[var(--neon)]"
-                              />
-                              <span className="min-w-0 flex-1 text-sm font-medium text-default">{t.title}</span>
-                              <span className="shrink-0 text-xs text-muted-foreground">{t.count} soru</span>
-                            </label>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              </details>
-            )}
-          </div>
-
-          <h2 className="mt-6 flex items-center gap-2 text-base font-bold text-default">
-            <span className={`h-7 w-7 shrink-0 text-xs ${r.chipBox}`} aria-hidden="true">2</span>
+      {isTeacher ? (
+        <div className="mt-3 lg:hidden">
+          <button
+            type="button"
+            onClick={openList}
+            className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold ${r.btnGhost}`}
+          >
+            <ListChecks className="h-4 w-4" aria-hidden="true" /> Soruları gör ({visibleTotal})
+          </button>
+        </div>
+      ) : (
+        <>
+          <h2 className="mt-5 flex items-center gap-2 text-sm font-bold text-default sm:text-base">
+            <span className={`h-6 w-6 shrink-0 text-xs sm:h-7 sm:w-7 ${r.chipBox}`} aria-hidden="true">2</span>
             Nasıl çalışmak istersin?
           </h2>
-          <div className="mt-3">
+          <div className="mt-2.5">
             {selected.size === 0 ? (
               <p className="text-sm text-muted-foreground">Başlamak için en az bir konu seç.</p>
             ) : (
@@ -272,24 +357,67 @@ export function YaziliStudy({
                 {...exam}
                 loCodes={loCodes}
                 secondary={
-                  <button type="button" onClick={openList} className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold ${r.btnGhost}`}>
-                    <ListChecks className="h-4 w-4" aria-hidden="true" /> Soruları gör
+                  <button type="button" onClick={openList} className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold lg:hidden ${r.btnGhost}`}>
+                    <ListChecks className="h-4 w-4" aria-hidden="true" /> Soruları gör ({visibleTotal})
                   </button>
                 }
               />
             )}
           </div>
-        </section>
-      ) : null}
+        </>
+      )}
+    </div>
+  );
 
-      <div ref={listRef} className={`${YAZILI_LIST_CLASS} scroll-mt-[120px] lg:scroll-mt-[80px]`} style={listVisible ? undefined : { display: 'none' }}>
-        <div className="flex flex-wrap items-center justify-between gap-3 py-2">
-          <p className="min-w-0 text-sm">
-            <b className="text-default">
-              {visibleTotal > 0 ? `${startIdx + 1}–${endIdx} / ${visibleTotal} soru` : '0 soru'}
-            </b>
-            <span className="text-muted-foreground"> · {summary}</span>
-          </p>
+  const questionsListNode = (
+    <div
+      ref={listRef}
+      className={`${YAZILI_LIST_CLASS} min-w-0 scroll-mt-[120px] border-t border-[var(--edge)] p-4 sm:p-5 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:scroll-mt-[80px] lg:border-t-0 ${
+        isTeacher || studentListOpen ? 'block' : 'hidden lg:flex'
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--edge)] pb-3">
+        <p className="min-w-0 text-sm">
+          <b className="text-default">
+            {visibleTotal === 0
+              ? '0 soru'
+              : isTeacher
+                ? `${startIdx + 1}–${endIdx} / ${visibleTotal} soru`
+                : `Soru ${safePage} / ${visibleTotal}`}
+          </b>
+          <span className="text-muted-foreground"> · {summary}</span>
+        </p>
+        <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
+          <div role="group" aria-label="Zorluk filtresi" className="flex items-center gap-1">
+            {BANDS.map((b) => {
+              const active = bands.has(b);
+              return (
+                <button
+                  key={b}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleBand(b)}
+                  className={`inline-flex min-h-8 items-center rounded-xl border px-2.5 text-xs font-bold transition-colors ${
+                    active
+                      ? `${r.neonBorder} ${r.tint} ${r.accent}`
+                      : 'border-[var(--edge)] bg-transparent text-muted-foreground hover:text-default'
+                  }`}
+                >
+                  {DIFFICULTY_BAND_LABEL[b]}
+                </button>
+              );
+            })}
+          </div>
+          {isTeacher && loOptions.length > 0 && (
+            <LoFilterMenu
+              loOptions={loOptions}
+              selectedLoCodes={selectedLoCodes}
+              onToggleLoCode={toggleLoCode}
+              onClearLoCodes={clearLoCodes}
+            />
+          )}
+        </div>
+        <div className="lg:hidden">
           <FilterMenu
             unitGroups={allUnitGroups}
             hasMultipleUnits={allUnitGroups.length > 1 || hasMultipleUnits}
@@ -300,41 +428,52 @@ export function YaziliStudy({
             onToggleTopic={toggleTopic}
             bands={bands}
             onToggleBand={toggleBand}
+            loOptions={isTeacher ? loOptions : []}
+            selectedLoCodes={selectedLoCodes}
+            onToggleLoCode={toggleLoCode}
+            onClearLoCodes={clearLoCodes}
           />
         </div>
+      </div>
 
-        <ol
-          className={`mt-2 flex flex-col gap-3 ${y.poolList}`}
-          style={{ counterReset: `soru ${startIdx}` }}
-        >
-          {items.map((it) => (
-            <li
-              key={it.id}
-              data-zorluk={it.band}
-              style={activeIds.has(it.id) ? undefined : { display: 'none' }}
-            >
-              {it.node}
-            </li>
-          ))}
-        </ol>
+      <ol
+        ref={scrollBoxRef}
+        className={`mt-3 flex flex-col gap-2.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1.5 ${y.poolList}`}
+        style={{ counterReset: `soru ${startIdx}` }}
+      >
+        {items.map((it) => (
+          <li
+            key={it.id}
+            data-zorluk={it.band}
+            style={activeIds.has(it.id) ? undefined : { display: 'none' }}
+          >
+            {it.node}
+          </li>
+        ))}
+      </ol>
 
-        {visibleTotal === 0 && (
-          <p className={`mt-3 rounded-xl p-4 text-sm text-muted-foreground ${r.item}`}>
-            Bu seçimde soru yok. Ünite / Konu filtresinden konu ya da zorluk ekle.
-          </p>
-        )}
+      {visibleTotal === 0 && (
+        <p className={`mt-3 rounded-xl p-4 text-sm text-muted-foreground ${r.item}`}>
+          {selected.size === 0
+            ? 'Soruları görmek için en az bir ünite veya konu seç.'
+            : bands.size === 0
+              ? 'Soruları görmek için en az bir zorluk seç.'
+              : 'Bu seçimde soru yok. Farklı bir konu ya da zorluk seç.'}
+        </p>
+      )}
 
-        {totalPages > 1 && (
-          <nav aria-label="Soru sayfaları" className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => goToPage(safePage - 1)}
-              disabled={safePage <= 1}
-              className={`inline-flex min-h-10 items-center gap-1 rounded-xl px-3 text-sm font-bold disabled:pointer-events-none disabled:opacity-40 ${r.btnGhost}`}
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Önceki
-            </button>
+      {totalPages > 1 && (
+        <nav aria-label="Soru sayfaları" className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--edge)] pt-3">
+          <button
+            type="button"
+            onClick={() => goToPage(safePage - 1)}
+            disabled={safePage <= 1}
+            className={`inline-flex min-h-10 items-center gap-1 rounded-xl px-3 text-sm font-bold disabled:pointer-events-none disabled:opacity-40 ${r.btnGhost}`}
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Önceki
+          </button>
 
+          {isTeacher ? (
             <div className="flex flex-wrap items-center justify-center gap-1">
               {pageButtons(safePage, totalPages).map((entry, idx) =>
                 entry === 'ellipsis' ? (
@@ -354,23 +493,343 @@ export function YaziliStudy({
                 )
               )}
             </div>
+          ) : (
+            <span className="text-sm font-bold tabular-nums text-muted-foreground">
+              {safePage} / {totalPages}
+            </span>
+          )}
 
+          <button
+            type="button"
+            onClick={() => goToPage(safePage + 1)}
+            disabled={safePage >= totalPages}
+            className={`inline-flex min-h-10 items-center gap-1 rounded-xl px-3 text-sm font-bold disabled:pointer-events-none disabled:opacity-40 ${r.btnGhost}`}
+          >
+            Sonraki <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </nav>
+      )}
+    </div>
+  );
+
+  if (waitingForRole) {
+    return <div aria-busy="true" aria-label="Sayfa hazırlanıyor" className={`h-44 animate-pulse rounded-2xl ${r.panel}`} />;
+  }
+
+  const renderTeacherSteps = (extraCls: string) =>
+    picker && isTeacher ? (
+      <nav
+        aria-label="Yazılı hazırlama adımları"
+        className={`grid grid-cols-3 gap-1 border-b border-[var(--edge)] bg-[var(--bg)]/40 p-1.5 ${extraCls}`}
+      >
+        {[
+          { id: 'pick' as const, no: 1, title: 'Soru seç', sub: `${picker.items.length} soru`, done: picker.items.length > 0 && teacherTab !== 'pick' },
+          { id: 'edit' as const, no: 2, title: 'Düzenle', sub: `${picker.totalPoints} puan`, done: false },
+          { id: 'download' as const, no: 3, title: 'İndir', sub: 'PDF · Word', done: false },
+        ].map((step) => {
+          const active = teacherTab === step.id;
+          return (
+            <button
+              key={step.id}
+              type="button"
+              onClick={() => setTeacherTab(step.id)}
+              aria-current={active ? 'step' : undefined}
+              className={`flex items-center justify-center gap-2 rounded-xl border px-2 py-1.5 text-left transition-colors ${
+                active
+                  ? `${r.neonBorder} ${r.tint}`
+                  : 'border-transparent hover:bg-[color-mix(in_srgb,var(--neon)_5%,transparent)]'
+              }`}
+            >
+              <span
+                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                  step.done
+                    ? 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
+                    : active
+                      ? 'border border-[var(--neon)]/50 bg-[var(--neon)]/10 text-[var(--neon)]'
+                      : 'border border-[var(--edge)] text-muted-foreground'
+                }`}
+                aria-hidden="true"
+              >
+                {step.done ? <Check className="h-3.5 w-3.5" /> : step.no}
+              </span>
+              <span className="min-w-0">
+                <span className={`block truncate text-xs font-bold sm:text-[13px] ${active ? r.accent : 'text-default'}`}>
+                  {step.title}
+                </span>
+                <span className="block truncate text-[11px] text-muted-foreground">{step.sub}</span>
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+    ) : null;
+
+  const ptsOk = picker ? picker.totalPoints === 100 : false;
+
+  const teacherEditNode = picker ? (
+    <div className="flex min-w-0 flex-col p-4 sm:p-5 lg:h-full lg:min-h-0">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--edge)] pb-3">
+        <div>
+          <h2 className={`text-base font-extrabold uppercase text-default ${r.display}`}>KAĞIDIM</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Oklarla sırayı değiştir, puanı kutudan güncelle.
+          </p>
+        </div>
+        <span className="text-xs font-bold tabular-nums text-amber-600 dark:text-amber-400">
+          {picker.items.length} soru · {picker.totalPoints} puan
+        </span>
+      </div>
+
+      <div className="mt-3">
+        <label htmlFor="yazili-tab-baslik" className="mb-1 block text-xs font-bold text-muted-foreground">
+          Yazılı başlığı
+        </label>
+        <input
+          id="yazili-tab-baslik"
+          type="text"
+          value={picker.draftTitle}
+          onChange={(e) => picker.setDraftTitle(e.target.value)}
+          maxLength={120}
+          className="min-h-9 w-full rounded-xl border border-[var(--edge)] bg-[var(--panel-solid)] px-3 text-sm text-default outline-none focus:border-[var(--neon)]"
+        />
+      </div>
+
+      <div className="mt-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+        {picker.items.length === 0 ? (
+          <div className="py-10 text-center">
+            <p className="text-sm text-muted-foreground">Henüz soru seçmedin.</p>
             <button
               type="button"
-              onClick={() => goToPage(safePage + 1)}
-              disabled={safePage >= totalPages}
-              className={`inline-flex min-h-10 items-center gap-1 rounded-xl px-3 text-sm font-bold disabled:pointer-events-none disabled:opacity-40 ${r.btnGhost}`}
+              onClick={() => setTeacherTab('pick')}
+              className={`mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold ${r.btnGhost}`}
             >
-              Sonraki <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <Plus className="h-4 w-4" aria-hidden="true" /> Soru ekle
             </button>
-          </nav>
+          </div>
+        ) : (
+          <ol className="flex flex-col gap-2">
+            {picker.items.map((item, idx) => {
+              const q = picker.questionById.get(item.id);
+              if (!q) return null;
+              return (
+                <li key={item.id} className={`flex items-center gap-2 rounded-2xl px-3 py-2.5 ${r.item}`}>
+                  <GripVertical className="hidden h-4 w-4 shrink-0 text-muted-foreground/60 sm:block" aria-hidden="true" />
+                  <span className="w-5 shrink-0 text-center text-sm font-extrabold tabular-nums text-default">
+                    {idx + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 text-sm font-medium leading-snug text-default">
+                      <MathText text={q.text} />
+                    </p>
+                    <span className="mt-0.5 block text-[11px] font-medium text-muted-foreground">
+                      {q.loCode ? `${q.loCode} · ` : ''}{q.topicTitle}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={item.points}
+                      onChange={(e) => picker.setItemPoints(item.id, Number(e.target.value))}
+                      aria-label={`${idx + 1}. soru puanı`}
+                      className="h-8 w-12 rounded-lg border border-[var(--edge)] bg-[var(--panel-solid)] px-1.5 text-center text-xs font-bold tabular-nums text-default outline-none focus:border-[var(--neon)]"
+                    />
+                    <span className="text-xs font-semibold text-muted-foreground">p</span>
+                  </div>
+                  <div className="flex shrink-0 flex-col gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => picker.moveQuestion(idx, -1)}
+                      disabled={idx === 0}
+                      aria-label={`${idx + 1}. soruyu yukarı taşı`}
+                      className="grid h-5 w-5 place-items-center rounded text-muted-foreground transition-colors hover:bg-[var(--track)] hover:text-default disabled:opacity-30"
+                    >
+                      <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => picker.moveQuestion(idx, 1)}
+                      disabled={idx === picker.items.length - 1}
+                      aria-label={`${idx + 1}. soruyu aşağı taşı`}
+                      className="grid h-5 w-5 place-items-center rounded text-muted-foreground transition-colors hover:bg-[var(--track)] hover:text-default disabled:opacity-30"
+                    >
+                      <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => picker.removeQuestion(item.id)}
+                    aria-label={`${idx + 1}. soruyu çıkar`}
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-500"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
         )}
       </div>
-    </>
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--edge)] pt-3">
+        <p className={`text-xs font-bold ${ptsOk ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+          {ptsOk ? 'Toplam 100 puan ✓' : `Toplam ${picker.totalPoints} puan — 100 olmalı`}
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          {picker.items.length > 0 && (
+            <button
+              type="button"
+              onClick={picker.distributePoints}
+              className={`text-xs font-bold hover:underline ${r.accent}`}
+            >
+              Puanları eşit dağıt
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setTeacherTab('pick')}
+            className="inline-flex items-center gap-1 text-xs font-bold text-default hover:underline"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Soru ekle
+          </button>
+          {picker.items.length > 0 && (
+            <button
+              type="button"
+              onClick={picker.clearAll}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-rose-500"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Temizle
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setTeacherTab('download')}
+            disabled={picker.items.length === 0}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-white disabled:opacity-50 ${r.btnNeon} ${r.btnText}`}
+          >
+            İndir <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  const teacherDownloadNode = picker ? (
+    <div className="flex min-w-0 flex-col justify-between p-4 sm:p-6 lg:h-full lg:min-h-0">
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--edge)] pb-3">
+          <div>
+            <h2 className={`text-base font-extrabold uppercase text-default ${r.display}`}>Yazılıyı indir</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {picker.draftTitle} · {picker.items.length} soru · {picker.totalPoints} puan
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setTeacherTab('edit')}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold ${r.btnGhost}`}
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Düzenlemeye dön
+          </button>
+        </div>
+
+        {picker.error && (
+          <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-3.5 py-2.5 text-xs font-semibold text-rose-500">
+            {picker.error}
+          </p>
+        )}
+
+        {picker.items.length === 0 ? (
+          <div className="py-12 text-center">
+            <p className="text-sm text-muted-foreground">İndirmek için önce en az 1 soru seçmelisin.</p>
+            <button
+              type="button"
+              onClick={() => setTeacherTab('pick')}
+              className={`mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold ${r.btnGhost}`}
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Soru seç
+            </button>
+          </div>
+        ) : (
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <button
+              type="button"
+              onClick={() => void picker.downloadWord()}
+              disabled={picker.downloading}
+              className={`flex min-h-14 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold text-white disabled:opacity-50 ${r.btnNeon} ${r.btnText}`}
+            >
+              {picker.downloading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FileText className="h-4 w-4" aria-hidden="true" />}
+              Word indir (.docx)
+            </button>
+            <button
+              type="button"
+              onClick={() => void picker.downloadPdf(false)}
+              disabled={picker.downloading}
+              className={`flex min-h-14 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold disabled:opacity-50 ${r.btnGhost}`}
+            >
+              <FileDown className="h-4 w-4" aria-hidden="true" /> Sınav Kâğıdı (PDF)
+            </button>
+            <button
+              type="button"
+              onClick={() => void picker.downloadPdf(true)}
+              disabled={picker.downloading}
+              className={`flex min-h-14 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold disabled:opacity-50 ${r.btnGhost}`}
+            >
+              <FileDown className="h-4 w-4" aria-hidden="true" /> Cevap Anahtarı (PDF)
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  ) : null;
+
+  const rightColumnNode =
+    isTeacher && teacherTab === 'edit'
+      ? teacherEditNode
+      : isTeacher && teacherTab === 'download'
+        ? teacherDownloadNode
+        : questionsListNode;
+
+  return (
+    <section className={`overflow-hidden ${r.panel}`}>
+      {header && (
+        <div className="hidden items-center justify-between gap-3 border-b border-[var(--edge)] px-4 py-2 lg:flex">
+          <div className="flex min-w-0 items-center gap-2">
+            <Link
+              href={header.backHref}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-[var(--track)] hover:text-default"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="max-w-[14rem] truncate">{header.backLabel}</span>
+            </Link>
+            <span className="text-muted-foreground/40" aria-hidden="true">/</span>
+            <h1 className={`truncate text-sm font-extrabold uppercase tracking-tight text-default ${r.display}`}>
+              {header.title}
+            </h1>
+          </div>
+          <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
+            {header.questionCount} soru · Cevap anahtarlı
+          </span>
+        </div>
+      )}
+      {renderTeacherSteps('lg:hidden')}
+      <div className="grid grid-cols-1 items-stretch lg:h-[calc(100vh-9.25rem)] lg:min-h-[420px] lg:grid-cols-[26rem_minmax(0,1fr)] xl:grid-cols-[28rem_minmax(0,1fr)]">
+        <div className="lg:h-full lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-[var(--edge)]">
+          {topicSelectorCard}
+        </div>
+        <div className="flex min-w-0 flex-col lg:h-full lg:min-h-0">
+          {renderTeacherSteps('hidden lg:grid shrink-0')}
+          <div className="min-w-0 lg:min-h-0 lg:flex-1">
+            {rightColumnNode}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
-// Filtre düğmesi: zorluk + ünite/konu çoklu seçimi.
+// Filtre düğmesi: zorluk + ünite/konu + (öğretmen için) kazanım çoklu seçimi.
 function FilterMenu({
   unitGroups,
   hasMultipleUnits,
@@ -381,6 +840,10 @@ function FilterMenu({
   onToggleTopic,
   bands,
   onToggleBand,
+  loOptions,
+  selectedLoCodes,
+  onToggleLoCode,
+  onClearLoCodes,
 }: {
   unitGroups: UnitGroup[];
   hasMultipleUnits: boolean;
@@ -391,6 +854,10 @@ function FilterMenu({
   onToggleTopic: (id: number) => void;
   bands: Set<DifficultyBand>;
   onToggleBand: (b: DifficultyBand) => void;
+  loOptions: LoOption[];
+  selectedLoCodes: Set<string> | null;
+  onToggleLoCode: (code: string) => void;
+  onClearLoCodes: () => void;
 }) {
   const [openMode, setOpenMode] = useState<'sheet' | 'popover' | null>(null);
   const open = openMode !== null;
@@ -463,13 +930,24 @@ function FilterMenu({
           })}
         </div>
       </div>
+      {loOptions.length > 0 && (
+        <div role="group" aria-labelledby="filtre-kazanim" className="mt-3 border-t border-[var(--edge)] pt-3">
+          <LoChecklist
+            labelId="filtre-kazanim"
+            loOptions={loOptions}
+            selectedLoCodes={selectedLoCodes}
+            onToggleLoCode={onToggleLoCode}
+            onClearLoCodes={onClearLoCodes}
+          />
+        </div>
+      )}
     </>
   );
 
   return (
     <div ref={ref} className="relative shrink-0">
       <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={toggleMenu} className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-bold ${r.btnGhost}`}>
-        <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Ünite / Konu
+        <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> {loOptions.length > 0 ? 'Konu / Kazanım' : 'Ünite / Konu'}
       </button>
       {openMode === 'popover' && (
         <div role="dialog" aria-label="Soruları süz" className={`absolute right-0 z-30 mt-2 w-[22rem] p-3 ${r.menu}`}>
@@ -494,6 +972,99 @@ function FilterMenu({
       >
         {filterBody}
       </BottomSheet>
+    </div>
+  );
+}
+
+// Masaüstü için yalnızca kazanım seçici (konu/ünite tekrarı olmadan).
+function LoFilterMenu({
+  loOptions,
+  selectedLoCodes,
+  onToggleLoCode,
+  onClearLoCodes,
+}: {
+  loOptions: LoOption[];
+  selectedLoCodes: Set<string> | null;
+  onToggleLoCode: (code: string) => void;
+  onClearLoCodes: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(ref, open, close);
+
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={`inline-flex min-h-8 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors ${
+          selectedLoCodes ? `${r.neonBorder} ${r.tint} ${r.accent}` : `${r.btnGhost} border-[var(--edge)]`
+        }`}
+      >
+        <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+        {selectedLoCodes ? `Kazanım (${selectedLoCodes.size})` : 'Kazanım'}
+      </button>
+      {open && (
+        <div role="dialog" aria-label="Kazanımları süz" className={`absolute right-0 z-30 mt-2 w-[22rem] p-3 ${r.menu}`}>
+          <LoChecklist
+            labelId="web-filtre-kazanim"
+            loOptions={loOptions}
+            selectedLoCodes={selectedLoCodes}
+            onToggleLoCode={onToggleLoCode}
+            onClearLoCodes={onClearLoCodes}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LoChecklist({
+  labelId,
+  loOptions,
+  selectedLoCodes,
+  onToggleLoCode,
+  onClearLoCodes,
+}: {
+  labelId: string;
+  loOptions: LoOption[];
+  selectedLoCodes: Set<string> | null;
+  onToggleLoCode: (code: string) => void;
+  onClearLoCodes: () => void;
+}) {
+  const box = 'h-4 w-4 shrink-0 accent-[var(--neon)]';
+  const row = 'flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-sm text-default hover:bg-[color-mix(in_srgb,var(--neon)_8%,transparent)]';
+
+  return (
+    <div role="group" aria-labelledby={labelId}>
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <p id={labelId} className={r.label}>Kazanımlar</p>
+        {selectedLoCodes && (
+          <button type="button" onClick={onClearLoCodes} className={`text-xs font-semibold ${r.accent} hover:underline`}>
+            Tümü
+          </button>
+        )}
+      </div>
+      <div className="flex max-h-48 flex-col gap-1 overflow-y-auto">
+        {loOptions.map((lo) => (
+          <label key={lo.code} className={`${row} items-start py-1.5`}>
+            <input
+              type="checkbox"
+              className={`${box} mt-0.5`}
+              checked={selectedLoCodes ? selectedLoCodes.has(lo.code) : false}
+              onChange={() => onToggleLoCode(lo.code)}
+            />
+            <span className="min-w-0 flex-1 text-xs leading-snug">
+              <b className="text-default">{lo.code}</b>
+              {lo.title ? <span className="text-muted-foreground"> · {lo.title}</span> : null}
+              <span className="ml-1 text-[11px] text-muted-foreground">({lo.pool})</span>
+            </span>
+          </label>
+        ))}
+      </div>
     </div>
   );
 }

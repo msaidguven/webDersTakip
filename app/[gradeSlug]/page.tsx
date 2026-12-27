@@ -9,6 +9,7 @@ import { getGradeColor, getGradeDescription, getGradeIcon } from '../src/lib/hom
 import { Grade, Lesson } from '../src/models/homeTypes';
 import type { GradeLink } from '../src/components/home/LessonSelector';
 import r from '../src/components/robotic/robotic.module.css';
+import { HideForAuthenticated } from '@/app/src/components/yazili/YaziliTeacherSection';
 import GradePageClient from './GradePageClient';
 
 // Bu sayfa taslak/admin önizlemesi göstermiyor (o iş /ders?... + admin paneli üzerinden
@@ -176,7 +177,8 @@ export default async function GradePage({ params }: { params: Promise<Params> })
   return (
     <GradePageClient gradeSlug={gradeSlug} initialGrade={grade} initialLessons={lessons} gradeLinks={gradeLinks}>
       {lessons.length > 0 && (
-        <div className="mx-auto mt-8 max-w-6xl px-4 sm:mt-10 sm:px-6 2xl:max-w-[1440px]">
+        <HideForAuthenticated>
+          <div className="mx-auto mt-8 max-w-6xl px-4 sm:mt-10 sm:px-6 2xl:max-w-[1440px]">
           <section aria-labelledby="sinif-rehberi" className={`rounded-[22px] p-5 sm:p-7 ${r.panel}`}>
             <p className={r.label}>{grade.name} müfredat ve çalışma rehberi</p>
             <h2 id="sinif-rehberi" className={`mt-1 text-lg font-bold text-default sm:text-xl ${r.display}`}>
@@ -228,7 +230,8 @@ export default async function GradePage({ params }: { params: Promise<Params> })
               </div>
             </div>
           </section>
-        </div>
+          </div>
+        </HideForAuthenticated>
       )}
     </GradePageClient>
   );

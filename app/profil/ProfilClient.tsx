@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from "@/app/src/components/AppLink";
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useSWRConfig } from 'swr';
 import { createClient, createStorageClient } from '@/utils/supabase/client';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
@@ -17,12 +18,15 @@ import {
 import { StudyNotesCard } from '@/app/src/components/StudyNotesCard';
 import { AuthPrompt } from '@/app/src/components/AuthPrompt';
 import { safeRedirectPath } from '@/app/src/lib/safeRedirect';
-import { Settings, LogOut, Camera, Flag, BarChart3, Bookmark, MessageSquare, BookMarked, AlertTriangle } from 'lucide-react';
+import { LogOut, Camera, Flag, BarChart3, Bookmark, MessageSquare, BookMarked, AlertTriangle, UserRound, School, Bell, Shield, ChevronRight, type LucideIcon } from 'lucide-react';
 import { roboticFontVars } from '@/app/src/components/robotic/fonts';
 import r from '@/app/src/components/robotic/robotic.module.css';
 import { clearMyProfileCache } from '@/app/src/lib/myProfileClient';
 import { PublicProfileToggle } from './PublicProfileToggle';
 import { TeacherProfile } from './TeacherProfile';
+import { PersonalInfoCard, SchoolInfoCard } from './AccountCards';
+import { SettingsCard } from './SettingsCard';
+import { SecurityCard } from './SecurityCard';
 import { SchoolPicker, type SchoolValue } from '@/app/src/components/SchoolPicker';
 import { useTopicMastery } from '@/app/src/hooks/useTopicMastery';
 import type { HighSchoolType } from '@/app/src/lib/highSchoolType';
@@ -141,6 +145,7 @@ async function fileToWebp(file: File, maxSize = 512, quality = 0.85): Promise<Bl
 export default function ProfilClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { mutate: swrMutate } = useSWRConfig();
   const { user: authUser, loading: authLoading, supabase } = useAuth();
 
   // Google/OAuth ile İLK giriş yapan kullanıcı buraya, asıl gideceği yere gitmeden ÖNCE
@@ -160,13 +165,12 @@ export default function ProfilClient() {
   const [signingOut, setSigningOut] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  type ProfileTab = 'genel' | 'notlar' | 'yorumlar';
+  type ProfileTab = 'genel' | 'bilgiler' | 'okul' | 'notlar' | 'yorumlar' | 'tercihler' | 'guvenlik';
+  const VALID_TABS: readonly ProfileTab[] = ['genel', 'bilgiler', 'okul', 'notlar', 'yorumlar', 'tercihler', 'guvenlik'];
   const rawTab = searchParams?.get('sekme');
-  const initialTab: ProfileTab = rawTab === 'notlar' || rawTab === 'yorumlar' ? rawTab : 'genel';
-  const [activeTab, setActiveTab] = useState<ProfileTab>(initialTab);
+  const activeTab: ProfileTab = VALID_TABS.includes(rawTab as ProfileTab) ? (rawTab as ProfileTab) : 'genel';
 
   const selectTab = (tab: ProfileTab) => {
-    setActiveTab(tab);
     const url = tab === 'genel' ? '/profil' : `/profil?sekme=${tab}`;
     router.replace(url, { scroll: false });
   };
@@ -264,9 +268,9 @@ export default function ProfilClient() {
     }
   };
 
-  // Eski /profil#ayarlar bağlantıları (ör. kaydedilmiş yer imleri) yeni Ayarlar sayfasına.
+  // Eski /profil#ayarlar bağlantıları doğrudan Tercihler sekmesine.
   useEffect(() => {
-    if (window.location.hash === '#ayarlar') router.replace('/profil/ayarlar?bolum=bildirimler');
+    if (window.location.hash === '#ayarlar') router.replace('/profil?sekme=tercihler', { scroll: false });
   }, [router]);
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -357,7 +361,7 @@ export default function ProfilClient() {
 
   const shell = (body: React.ReactNode) => (
     <div className={`${roboticFontVars} ${r.root}`}>
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 pb-20 pt-8 sm:gap-8 sm:px-6 sm:pt-12">{body}</main>
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-20 pt-8 sm:px-6 sm:pt-10">{body}</main>
     </div>
   );
 
@@ -379,18 +383,77 @@ export default function ProfilClient() {
 
   const wrongAnswers = stats ? Math.max(0, stats.totalQuestions - stats.correctAnswers) : 0;
 
+  const effectiveTab: ProfileTab = isTeacher && activeTab === 'notlar' ? 'genel' : activeTab;
+
+  const sidebarItems: {
+    id: ProfileTab;
+    label: string;
+    hint: string;
+    Icon: LucideIcon;
+    count?: number | null;
+  }[] = [
+    {
+      id: 'genel',
+      label: 'Genel Bakış',
+      hint: isTeacher ? 'Branşlar, hesap ve araçlar' : 'Performans ve defterim',
+      Icon: BarChart3,
+    },
+    {
+      id: 'bilgiler',
+      label: 'Bilgilerim',
+      hint: isTeacher ? 'Ad, soyad ve kullanıcı adı' : 'Ad, kullanıcı adı, kart',
+      Icon: UserRound,
+    },
+    {
+      id: 'okul',
+      label: isTeacher ? 'Okulum' : 'Okul ve Sınıf',
+      hint: isTeacher ? 'Görev yapılan okul' : 'Sınıf, il, ilçe, okul',
+      Icon: School,
+    },
+    ...(!isTeacher
+      ? [
+          {
+            id: 'notlar' as const,
+            label: 'Notlarım',
+            hint: 'Kaydedilen ders notları',
+            Icon: Bookmark,
+            count: savedItems?.length ?? null,
+          },
+        ]
+      : []),
+    {
+      id: 'yorumlar',
+      label: 'Yorumlarım',
+      hint: 'Yorumlar ve AI soruları',
+      Icon: MessageSquare,
+      count: comments?.length ?? null,
+    },
+    {
+      id: 'tercihler',
+      label: 'Tercihler',
+      hint: isTeacher ? 'Tema ve bildirim' : 'Tema, hedef, bildirim',
+      Icon: Bell,
+    },
+    {
+      id: 'guvenlik',
+      label: 'Güvenlik',
+      hint: 'Şifre ve hesap silme',
+      Icon: Shield,
+    },
+  ];
+
   return shell(
     <>
-      {/* KİMLİK KARTI */}
-      <section aria-labelledby="profil-ad" className={`flex flex-col gap-4 p-5 sm:p-7 ${r.panel}`}>
-        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
+      {/* SADE KİMLİK BAŞLIĞI */}
+      <section aria-labelledby="profil-ad" className={`flex flex-col gap-4 p-4 sm:p-6 ${r.panel}`}>
+        <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
           <div className="relative shrink-0">
-            <div className={`grid h-20 w-20 place-items-center overflow-hidden rounded-full p-[3px] sm:h-24 sm:w-24 ${r.brandChip} !rounded-full`}>
+            <div className={`grid h-16 w-16 place-items-center overflow-hidden rounded-full p-[3px] sm:h-20 sm:w-20 ${r.brandChip} !rounded-full`}>
               {displayAvatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={displayAvatarUrl} alt="Profil fotoğrafı" className="h-full w-full rounded-full object-cover" />
               ) : (
-                <span className={`text-2xl sm:text-3xl ${r.statValue} ${r.accent}`}>{initial}</span>
+                <span className={`text-xl sm:text-2xl ${r.statValue} ${r.accent}`}>{initial}</span>
               )}
             </div>
             <button
@@ -398,28 +461,46 @@ export default function ProfilClient() {
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
               aria-label="Fotoğraf değiştir"
-              className={`absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full disabled:opacity-50 ${r.iconBtn} !rounded-full`}
+              className={`absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full disabled:opacity-50 ${r.iconBtn} !rounded-full`}
             >
               {uploading ? (
                 <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
               ) : (
-                <Camera className="h-4 w-4" aria-hidden="true" />
+                <Camera className="h-3.5 w-3.5" aria-hidden="true" />
               )}
             </button>
             <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
           </div>
 
           <div className="min-w-0 flex-1 text-center sm:text-left">
-            <h1 id="profil-ad" className={`truncate text-2xl font-bold text-default sm:text-3xl ${r.display}`}>{displayTitle}</h1>
-            {username && <p className={`truncate text-sm font-semibold ${r.accent}`}>@{username}</p>}
-            <p className="truncate text-sm text-muted-foreground">{email}</p>
+            <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 sm:justify-start">
+              <h1 id="profil-ad" className={`truncate text-xl font-bold text-default sm:text-2xl ${r.display}`}>{displayTitle}</h1>
+              {username && <span className={`truncate text-sm font-semibold ${r.accent}`}>@{username}</span>}
+            </div>
+            <p className="truncate text-xs text-muted-foreground sm:text-sm">{email}</p>
             {profile && (
-              <ul className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start" aria-label="Özet">
+              <ul className="mt-2.5 flex flex-wrap justify-center gap-2 sm:justify-start" aria-label="Özet">
                 {isTeacher ? (
-                  <li className={r.badge}>{teacherVerified ? 'Öğretmen · Onaylı' : 'Öğretmen'}</li>
+                  <>
+                    <li className={r.badge}>{teacherVerified ? 'Öğretmen · Onaylı' : 'Öğretmen'}</li>
+                    <li>
+                      <button type="button" onClick={() => selectTab('okul')} className={`${r.badge} hover:border-[var(--neon)]`}>
+                        🏫 {profile.school_name || 'Okul ekle'}
+                      </button>
+                    </li>
+                  </>
                 ) : (
                   <>
-                    <li className={r.badge}>{gradeName ?? 'Sınıf belirtilmemiş'}</li>
+                    <li>
+                      <button type="button" onClick={() => selectTab('okul')} className={`${r.badge} hover:border-[var(--neon)]`}>
+                        🎓 {gradeName ?? 'Sınıf seçilmedi'}
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" onClick={() => selectTab('okul')} className={`${r.badge} hover:border-[var(--neon)]`}>
+                        🏫 {profile.school_name || 'Okul ekle'}
+                      </button>
+                    </li>
                     {stats && <li className={r.badge}>🔥 {stats.streakDays} gün seri</li>}
                   </>
                 )}
@@ -427,22 +508,14 @@ export default function ProfilClient() {
             )}
           </div>
 
-          <div className="flex w-full flex-wrap justify-center gap-2 sm:w-auto sm:justify-end">
-            <Link href="/profil/ayarlar" className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold ${r.btnGhost}`}>
-              <Settings className="h-4 w-4" aria-hidden="true" /> Ayarlar
-            </Link>
-            <Link href="/profil/bildirdigim-sorular" className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold ${r.item}`}>
-              <Flag className="h-4 w-4" aria-hidden="true" /> Bildirdiklerim
-            </Link>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={signingOut}
-              className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-red-500 disabled:opacity-50 ${r.item}`}
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" /> {signingOut ? 'Çıkılıyor…' : 'Çıkış'}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            className={`inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-red-500 disabled:opacity-50 ${r.item}`}
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" /> {signingOut ? 'Çıkılıyor…' : 'Çıkış'}
+          </button>
         </div>
 
         {avatarNotice && (
@@ -469,168 +542,283 @@ export default function ProfilClient() {
             </Link>
           </div>
         )}
-
-        {profile && !isTeacher && (
-          <PublicProfileToggle
-            variant="inline"
-            slug={profile.public_slug ?? null}
-            initialOn={profile.public_profile === true}
-            onChange={(on) => setProfile((p) => (p ? { ...p, public_profile: on } : p))}
-          />
-        )}
       </section>
 
       {profile && profile.onboarding_completed === false && (
         <OnboardingCard onCompleted={() => router.push(nextAfterOnboarding)} />
       )}
 
+      {profile && profile.onboarding_completed !== false && !isTeacher && !profile.grade_id && (
+        <QuickGradePickerCard
+          onPicked={(pickedId, pickedName) => {
+            setProfile((p) => (p ? { ...p, grade_id: pickedId } : p));
+            setGradeName(pickedName);
+            if (authUser) void swrMutate(['my-profile-basics', authUser.id]);
+          }}
+        />
+      )}
+
       {!roleResolved ? (
         <div aria-busy="true" aria-label="Profil içeriği yükleniyor" className={`h-56 animate-pulse rounded-[18px] ${r.panel}`} />
       ) : (
-        <>
-          {/* BÖLÜM SEKMELERİ */}
-          <nav aria-label="Profil bölümleri" className={`flex gap-1.5 overflow-x-auto p-1.5 [scrollbar-width:none] ${r.panel}`}>
-            <button
-              type="button"
-              onClick={() => selectTab('genel')}
-              aria-current={activeTab === 'genel' ? 'page' : undefined}
-              className={`flex min-h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
-                activeTab === 'genel'
-                  ? `${r.neonBorder} ${r.tint}`
-                  : 'border-transparent text-muted-foreground hover:text-default'
-              }`}
-            >
-              <BarChart3 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {isTeacher ? 'Öğretmen Paneli' : 'Genel Bakış'}
-            </button>
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+          {/* SOL SIDEBAR */}
+          <nav aria-label="Profil bölümleri" className={`p-2 lg:!sticky lg:top-24 ${r.panel}`}>
+            <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:flex lg:flex-col lg:gap-1">
+              {sidebarItems.map(({ id, label, hint, Icon, count }) => {
+                const on = id === effectiveTab;
+                return (
+                  <li key={id} className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => selectTab(id)}
+                      aria-current={on ? 'page' : undefined}
+                      className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${
+                        on
+                          ? `${r.neonBorder} ${r.tint}`
+                          : 'border-transparent hover:bg-[color-mix(in_srgb,var(--neon)_8%,transparent)]'
+                      }`}
+                    >
+                      <Icon className={`h-[18px] w-[18px] shrink-0 ${on ? r.accent : 'text-muted-foreground'}`} aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className={`block truncate text-sm font-semibold ${on ? r.accent : 'text-default'}`}>{label}</span>
+                        <span className="hidden truncate text-xs text-muted-foreground lg:block">{hint}</span>
+                      </span>
+                      {count !== undefined && count !== null && (
+                        <span className="shrink-0 rounded-full bg-[var(--track)] px-2 py-0.5 text-[11px] font-bold text-default">
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
 
-            {!isTeacher && (
-              <button
-                type="button"
-                onClick={() => selectTab('notlar')}
-                aria-current={activeTab === 'notlar' ? 'page' : undefined}
-                className={`flex min-h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
-                  activeTab === 'notlar'
-                    ? `${r.neonBorder} ${r.tint}`
-                    : 'border-transparent text-muted-foreground hover:text-default'
-                }`}
+            <div className="mt-1.5 border-t border-[var(--edge)] pt-1.5">
+              <Link
+                href="/profil/bildirdigim-sorular"
+                className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-muted-foreground transition-colors hover:bg-[color-mix(in_srgb,var(--neon)_8%,transparent)] hover:text-default"
               >
-                <Bookmark className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Notlarım
-                {savedItems !== null && (
-                  <span className="rounded-full bg-[var(--track)] px-2 py-0.5 text-[11px] font-bold text-default">
-                    {savedItems.length}
-                  </span>
-                )}
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => selectTab('yorumlar')}
-              aria-current={activeTab === 'yorumlar' ? 'page' : undefined}
-              className={`flex min-h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
-                activeTab === 'yorumlar'
-                  ? `${r.neonBorder} ${r.tint}`
-                  : 'border-transparent text-muted-foreground hover:text-default'
-              }`}
-            >
-              <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Yorumlarım
-              {comments !== null && (
-                <span className="rounded-full bg-[var(--track)] px-2 py-0.5 text-[11px] font-bold text-default">
-                  {comments.length}
-                </span>
-              )}
-            </button>
+                <Flag className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">Bildirdiğim Sorular</span>
+                <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
           </nav>
 
-          {/* SEKME İÇERİĞİ */}
-          {activeTab === 'yorumlar' ? (
-            <MyCommentsCard comments={comments} />
-          ) : activeTab === 'notlar' && !isTeacher ? (
-            <StudyNotesCard
-              items={savedItems}
-              isOwner
-              author={{
-                displayName: displayTitle,
-                avatarUrl: displayAvatarUrl,
-                initials: initial,
-              }}
-              title="Ders Notlarım ve Kaydettiklerim"
-              headingId="profil-ders-notlari"
-              onDelete={handleDeleteSavedItem}
-              onTogglePublic={handleToggleSavedPublic}
-            />
-          ) : isTeacher ? (
-            <TeacherProfile
-              isVerified={teacherVerified}
-              emailVerified={isAdmin || !!profile?.email_verified_at}
-              emailResult={searchParams?.get('eposta') ?? null}
-            />
-          ) : (
-            <div className="flex flex-col gap-5">
-              {/* PERFORMANS */}
-              <section aria-labelledby="performans" className="flex flex-col gap-3">
-                <h2 id="performans" className={r.label}>Genel performans</h2>
-                {stats ? (
-                  <>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                      {STAT_RINGS.map((ring) => (
-                        <StatRing
-                          key={ring.key}
-                          value={ring.key === 'coverage' ? coverage : stats[ring.key]}
-                          title={ring.title}
-                          description={ring.description}
-                          sublabel={ring.key === 'accuracy' && stats.totalQuestions > 0 ? `(${stats.totalQuestions} soruda)` : undefined}
-                          note={
-                            ring.key === 'accuracy'
-                              ? stats.totalQuestions === 0
-                                ? 'Henüz soru çözülmedi'
-                                : stats.totalQuestions < 10
-                                  ? 'Henüz az soru çözüldü'
-                                  : undefined
-                              : undefined
-                          }
-                        />
-                      ))}
-                    </div>
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                      <MiniStat value={stats.totalTests} label="Toplam test" />
-                      <MiniStat value={stats.totalQuestions} label="Çözülen soru" />
-                      <MiniStat value={stats.correctAnswers} label="Doğru cevap" />
-                      <MiniStat value={wrongAnswers} label="Yanlış cevap" />
-                      <MiniStat value={`%${stats.averageScore}`} label="Ortalama puan" className="col-span-2 sm:col-span-1" />
-                    </div>
-                  </>
-                ) : (
-                  <div aria-busy="true" aria-label="Performans yükleniyor" className={`h-56 animate-pulse rounded-[18px] ${r.panel}`} />
+          {/* SAĞ İÇERİK ALANI */}
+          <section aria-label={sidebarItems.find((x) => x.id === effectiveTab)?.label} className="min-w-0">
+            {effectiveTab === 'bilgiler' ? (
+              <div className="flex flex-col gap-5">
+                {profile && !isTeacher && (
+                  <PublicProfileToggle
+                    slug={profile.public_slug ?? null}
+                    initialOn={profile.public_profile === true}
+                    onChange={(on) => setProfile((p) => (p ? { ...p, public_profile: on } : p))}
+                  />
                 )}
-              </section>
+                <PersonalInfoCard
+                  isTeacher={isTeacher}
+                  email={email}
+                  initialFullName={displayFullName}
+                  initialUsername={username}
+                  initialNickname={profile?.nickname ?? null}
+                  initialUseNickname={profile?.use_nickname ?? false}
+                  onSaved={(name, uname, nickname, useNickname) => {
+                    setFullName(name);
+                    setUsername(uname);
+                    setProfile((p) => (p ? { ...p, full_name: name, username: uname, nickname, use_nickname: useNickname } : p));
+                    void swrMutate(['my-profile-basics', authUser.id]);
+                  }}
+                />
+              </div>
+            ) : effectiveTab === 'okul' ? (
+              <SchoolInfoCard
+                initialProfile={profile}
+                isTeacher={isTeacher}
+                onSaved={(patch, nextGradeName) => {
+                  setProfile((p) => (p ? { ...p, ...patch } : p));
+                  if (nextGradeName !== undefined) setGradeName(nextGradeName);
+                  void swrMutate(['my-profile-basics', authUser.id]);
+                }}
+              />
+            ) : effectiveTab === 'tercihler' ? (
+              <SettingsCard isStudent={!isTeacher} />
+            ) : effectiveTab === 'guvenlik' ? (
+              <SecurityCard email={email} deletionRequestedAt={profile?.deletion_requested_at} />
+            ) : effectiveTab === 'yorumlar' ? (
+              <MyCommentsCard comments={comments} />
+            ) : effectiveTab === 'notlar' && !isTeacher ? (
+              <StudyNotesCard
+                items={savedItems}
+                isOwner
+                author={{
+                  displayName: displayTitle,
+                  avatarUrl: displayAvatarUrl,
+                  initials: initial,
+                }}
+                title="Ders Notlarım ve Kaydettiklerim"
+                headingId="profil-ders-notlari"
+                onDelete={handleDeleteSavedItem}
+                onTogglePublic={handleToggleSavedPublic}
+              />
+            ) : isTeacher ? (
+              <div className="flex flex-col gap-5">
+                <TeacherProfile
+                  isVerified={teacherVerified}
+                  emailVerified={isAdmin || !!profile?.email_verified_at}
+                  emailResult={searchParams?.get('eposta') ?? null}
+                />
+              </div>
+            ) : (
+              <div className="flex flex-col gap-5">
+                {/* PERFORMANS */}
+                <section aria-labelledby="performans" className="flex flex-col gap-3">
+                  <h2 id="performans" className={r.label}>Genel performans</h2>
+                  {stats ? (
+                    <>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        {STAT_RINGS.map((ring) => (
+                          <StatRing
+                            key={ring.key}
+                            value={ring.key === 'coverage' ? coverage : stats[ring.key]}
+                            title={ring.title}
+                            description={ring.description}
+                            sublabel={ring.key === 'accuracy' && stats.totalQuestions > 0 ? `(${stats.totalQuestions} soruda)` : undefined}
+                            note={
+                              ring.key === 'accuracy'
+                                ? stats.totalQuestions === 0
+                                  ? 'Henüz soru çözülmedi'
+                                  : stats.totalQuestions < 10
+                                    ? 'Henüz az soru çözüldü'
+                                    : undefined
+                                : undefined
+                            }
+                          />
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                        <MiniStat value={stats.totalTests} label="Toplam test" />
+                        <MiniStat value={stats.totalQuestions} label="Çözülen soru" />
+                        <MiniStat value={stats.correctAnswers} label="Doğru cevap" />
+                        <MiniStat value={wrongAnswers} label="Yanlış cevap" />
+                        <MiniStat value={`%${stats.averageScore}`} label="Ortalama puan" className="col-span-2 sm:col-span-1" />
+                      </div>
+                    </>
+                  ) : (
+                    <div aria-busy="true" aria-label="Performans yükleniyor" className={`h-56 animate-pulse rounded-[18px] ${r.panel}`} />
+                  )}
+                </section>
 
-              {/* SORU DEFTERİM KISAYOLU */}
-              <section className={`flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5 ${r.panel}`}>
-                <div className="flex items-center gap-3.5">
-                  <span className={`h-11 w-11 shrink-0 ${r.chipBox}`} aria-hidden="true">
-                    <BookMarked className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-bold text-default">Sınav Öncesi Soru Defterim</p>
-                    <p className="text-xs text-muted-foreground">Yanlış yaptığın ve yıldızladığın sorulardan tek tıkla tekrar testi başlat.</p>
+                {/* SORU DEFTERİM KISAYOLU */}
+                <section className={`flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5 ${r.panel}`}>
+                  <div className="flex items-center gap-3.5">
+                    <span className={`h-11 w-11 shrink-0 ${r.chipBox}`} aria-hidden="true">
+                      <BookMarked className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-default">Sınav Öncesi Soru Defterim</p>
+                      <p className="text-xs text-muted-foreground">Yanlış yaptığın ve yıldızladığın sorulardan tek tıkla tekrar testi başlat.</p>
+                    </div>
                   </div>
-                </div>
-                <Link
-                  href="/ilerlemem/defterim"
-                  className={`inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white sm:w-auto ${r.btnNeon} ${r.btnText}`}
-                >
-                  Defterime git →
-                </Link>
-              </section>
-            </div>
-          )}
-        </>
+                  <Link
+                    href="/ilerlemem/defterim"
+                    className={`inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white sm:w-auto ${r.btnNeon} ${r.btnText}`}
+                  >
+                    Defterime git →
+                  </Link>
+                </section>
+              </div>
+            )}
+          </section>
+        </div>
       )}
     </>
+  );
+}
+
+// ==================== HIZLI SINIF SEÇİMİ (sınıfı olmayan öğrenci için tek dokunuş) ====================
+
+function QuickGradePickerCard({ onPicked }: { onPicked: (gradeId: number, gradeName: string) => void }) {
+  const [grades, setGrades] = useState<{ id: number; name: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [savingId, setSavingId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const supabase = createClient();
+    supabase
+      .from('grades')
+      .select('id, name')
+      .order('order_no')
+      .then(({ data }) => {
+        if (!cancelled) {
+          setGrades((data as { id: number; name: string }[] | null) ?? []);
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function pick(g: { id: number; name: string }) {
+    if (savingId !== null) return;
+    setError(null);
+    setSavingId(g.id);
+    try {
+      clearMyProfileCache();
+      const res = await fetch('/api/profile/update', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ patch: { grade_id: g.id } }),
+      });
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) throw new Error(data?.error || 'Sınıf kaydedilemedi.');
+      onPicked(g.id, g.name);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sınıf kaydedilemedi.');
+      setSavingId(null);
+    }
+  }
+
+  return (
+    <section aria-labelledby="hizli-sinif-sec" className={`flex flex-col gap-3 p-5 ${r.panel} ${r.hero}`}>
+      <div>
+        <h2 id="hizli-sinif-sec" className="text-base font-extrabold text-default">
+          Kaçıncı sınıfa gidiyorsun?
+        </h2>
+        <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+          Sınıfını seçtiğinde derslerin, soruların ve yazılıların doğrudan karşına gelir.
+        </p>
+      </div>
+
+      {loading ? (
+        <div className="h-10 animate-pulse rounded-xl bg-[var(--track)]" />
+      ) : (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {grades.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              disabled={savingId !== null}
+              onClick={() => void pick(g)}
+              className={`min-h-11 rounded-xl px-3 py-2 text-sm font-bold transition-all active:scale-[0.98] disabled:opacity-50 ${r.item} ${r.itemHover}`}
+            >
+              {savingId === g.id ? 'Kaydediliyor…' : g.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <p role="alert" className="text-xs font-semibold text-rose-500">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }
 

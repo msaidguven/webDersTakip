@@ -182,9 +182,10 @@ export default function QuestionBankBoard({
 }) {
   const isAdmin = useIsAdmin();
   const profileRole = useProfileRole();
+  const { user, loading: authLoading, supabase } = useAuth();
   const isTeacherOrAdmin = profileRole === 'teacher' || profileRole === 'admin';
+  const canUseBoardMode = isTeacherOrAdmin || (!authLoading && !user);
   const [boardModeOpen, setBoardModeOpen] = useState(false);
-  const { user, supabase } = useAuth();
   const [questions, setQuestions] = useState(initialQuestions);
   const [loFilter, setLoFilter] = useState<number | null>(null);
   const loQuestionIdSet = useMemo(() => {
@@ -455,25 +456,25 @@ export default function QuestionBankBoard({
               <p className="text-muted-foreground">Bir şık seç, cevabın anında kontrol edilsin.</p>
             )}
             <div className="flex flex-wrap items-center gap-2">
+              {canUseBoardMode && (
+                <button
+                  type="button"
+                  onClick={() => setBoardModeOpen(true)}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-500/18 dark:text-indigo-300"
+                  title="Soruları sınıfta tek tek, cevaplar gizli sun"
+                >
+                  <Monitor className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Akıllı Tahta Modu</span>
+                </button>
+              )}
               {isTeacherOrAdmin && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setBoardModeOpen(true)}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-500/18 dark:text-indigo-300"
-                    title="Soruları sınıfta tek tek, cevaplar gizli sun"
-                  >
-                    <Monitor className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Akıllı Tahta Modu</span>
-                  </button>
-                  <TeacherWhatsAppShare
-                    kind="test"
-                    topicTitle={topicTitle ?? 'Konu Testi'}
-                    gradeName={gradeName}
-                    lessonName={lessonName}
-                    path={basePath}
-                  />
-                </>
+                <TeacherWhatsAppShare
+                  kind="test"
+                  topicTitle={topicTitle ?? 'Konu Testi'}
+                  gradeName={gradeName}
+                  lessonName={lessonName}
+                  path={basePath}
+                />
               )}
               <div className="hidden sm:flex items-center gap-0.5 rounded-lg border border-default bg-background" role="group" aria-label="Yazı boyutu">
                 <button type="button" onClick={() => setScale((v) => Math.max(MIN_SCALE, Math.round((v - SCALE_STEP) * 100) / 100))} disabled={scale <= MIN_SCALE} aria-label="Yazıyı küçült" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-default disabled:opacity-40">
@@ -647,7 +648,7 @@ export default function QuestionBankBoard({
           </CommentsModal>
         );
       })()}
-      {isTeacherOrAdmin && (
+      {canUseBoardMode && (
         <QuestionBoardModeModal
           open={boardModeOpen}
           onClose={() => setBoardModeOpen(false)}

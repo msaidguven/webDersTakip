@@ -16,6 +16,7 @@ Hazırlayacağın nihai çıktı, doğrudan projedeki kodlama ajanına verilebil
 - **Konu Anlatımına Sadakat:** Verilen konu anlatımındaki tüm kazanımları, kavramları, örnekleri, Not/Dikkat kutularını ve kapanış etkinliğini eksiksiz kapsa; kaynakta olmayan bilgi uydurma.
 - **Hibrit Açılış (İlk 5 Saniye):** Video selamlama veya kazanım listesiyle değil; doğrudan merak uyandıran görsel bir soru, problem veya sürpriz olayla başlasın, ardından kısa bir başlık bandı gelsin.
 - **Doğal Öğretmen Anlatımı:** Öğrencinin yaş grubuna uygun, akıcı, robotik olmayan Türkçe seslendirme yaz (\`narrationScript\` ve \`narrationSegments\`). Düşünme sorularında \`pauseAfterSec\` bırak; cevabı düşünme süresi bitmeden verme.
+- **Öğrenci Yaş Grubuna Uygun Somut Örnekler (Pedagojik Uyum):** Günlük yaşam örnekleri seçerken yetişkin dünyasına ait uzak örnekler (matkap, merdiven, ev tamiri vb.) yerine **öğrencinin kendi okul, sınıf ve arkadaşlık dünyasından** somut örnekler seç (ör. kalem/silgi paylaşımı, hasta arkadaşına ders notu/kitap verme, beslenmesini unutan veya zorda kalan arkadaşına destek olma).
 - **Sonda Özet & Kontrol:** Kısa bir sentez/özet sahnesi ve adım adım çözümlü kontrol soruları ekle.
 
 ## 2. ANİMASYON VE GÖRSEL DÖNÜŞÜM TASARIMI
@@ -39,7 +40,7 @@ Sahneler statik slayt veya kutu/kart dizisi olmamalıdır. Harici bir animasyon 
 Konuda geçen tarihî eser, mimari yapı, yazıt, el yazması, şahsiyet, harita veya gerçek fotoğraf gerektiren somut kavramları belirle.
 
 - Nihai promptun başında **"İndirilecek Telifsiz Gerçek Görseller (Wikimedia Commons)"** başlığı altında bu kavramları tek tek listele (ör. *Orhun Kitabeleri, Balbal, Bezeklik Duvar Resmi, Kurtuba Ulu Camii, Samerra Ulu Camii, Hüsn-ü Hat levhası, Tezhip, el-Kânûn fi't-Tıbb el yazması* vb.).
-- Kodlama ajanından, bu kavramlar için ilkel SVG çizmek veya boş kutu bırakmak yerine Wikimedia Commons üzerinden telifsiz (CC0 / Public Domain / CC-BY-SA) gerçek fotoğraf bulup \`public/video-assets/<konu-slug>/\` klasörüne indirerek sahnelerde kullanmasını iste.
+- Kodlama ajanından, bu kavramlar için ilkel SVG çizmek, boş kutu + ikon/hap koymak veya ilgisiz stok görsel kullanmak yerine Wikimedia Commons üzerinden telifsiz (CC0 / Public Domain / CC-BY-SA) gerçek fotoğraf bulup \`public/video-assets/<konu-slug>/\` klasörüne indirerek **çoklu kartlarda istisnasız her kartta** kendi başlığıyla birebir uyumlu biçimde kullanmasını iste.
 
 ## 4. ÇIKTI FORMATI (KODLAMA AJANINA VERİLECEK NİHAİ PROMPT)
 
