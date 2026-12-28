@@ -119,26 +119,29 @@ Bunlar seslendirmeden bağımsız tahminlerdir ve senkron kaymasına neden olur.
 
 kullanılmalıdır. Her önemli görsel olayın seslendirmede karşılık geldiği belirli bir kelime veya ifade bulunmalıdır.
 
-## 2.5. Sıfır-Kota, Sıfır-Clipart ve Gerçek Görsel Kaynağı Kuralı
+## 2.5. Görsel Seçim Kuralları, Sıfır-Kota ve Sıfır-Clipart Standardı
 
 Yüzlerce videoyu kotaya takılmadan tutarlı kalitede üretebilmek için **AI görsel kotasına bağımlı sahne tasarımı yapılmaz** ve **elle yazılmış ham SVG clipart çizimleri kesinlikle yasaktır**.
 
-**Kesin Yasak (Ham SVG Clipart & Sahte Metin Çubuğu) ve Kontrollü İstisna:**
-- LLM'in koordinat tahminiyle dekoratif amaçlı `<path>` / `<polygon>` kullanarak çadır/yurt, dağ, ağaç, cami, medrese, şehir silueti, ev, hayvan veya doğa manzarası çizmesi yasaktır. Bu tür çizimler her zaman ilkel ve uyumsuz görünür.
-- **Kontrollü SVG İstisnası (Zorunlu Hâller):** Gerçek fotoğraf, `CenteredAtlasMap` veya `lucide-react` ikonlarıyla yeterince somutlaştırılamayan ve **öğretim hedefi açısından zorunlu/yüksek değerli olan** durumlarda (ör. mimari plan/kesit, yurt→ev dönüşüm şeması, mahalle yerleşim dokusu, bilimsel/optik düzenek) sade geometrik primitifler (`rect`, `circle`, `line`, `rx`), sahne paletine tam uyum ve tutarlı `strokeWidth` kullanılarak **kontrollü özel SVG çizimi** yapılabilir; sonuç canlı önizlemede görsel olarak doğrulanır.
+**Temel İlke (Sıfır Süs):** Her görsel, sahnede anlatılan bir bilgiyi taşımalıdır. Taşımıyorsa koyma; süs amaçlı görsel veya gereksiz stok fotoğraf kullanma.
+
+**Tür Seçimi (4 Katmanlı Kural):**
+- **Gerçek fotoğraf (telifsiz, doğrulanmış):** Öğrenci nesnenin **gerçek görünümünü** tanıyacaksa (tarihî/kültürel eser, mimari yapı, coğrafi oluşum, gerçek donanım/sensör, mikroskobik görüntü) Wikimedia Commons vb. CC0 / Public Domain / CC-BY-SA kaynaklı gerçek fotoğrafı `public/video-assets/<konu-slug>/` klasörüne indirip `videoAssetUrl('<konu-slug>/...')` ile kullan. Kaynağını, lisansını ve gerçekten doğru nesneyi gösterdiğini `SOURCES.md` içinde doğrula; kontrol edemiyorsan bunu belirt.
+- **Gerçek harita:** Konum veya coğrafya anlatılıyorsa yamuk SVG yerine projede yerleşik **Natural Earth 50m gerçek vektör haritası** (`EurasiaAtlasMap` / `eurasiaGeoData.ts`) kullan. Tarihî sınırlar için döneme ait doğrulanmış harita kullan.
+- **Sade ve tutarlı SVG:** Öğrenci **işleyişi veya ilişkiyi** anlayacaksa (süreç, sistem, akış, grafik, diyagram, optik/bilimsel düzenek veya öğrencinin zaten bildiği basit günlük nesne — ör. kaktüs, bitki, top, kalem vb.) gerçek fotoğraf arama; sade geometrik primitifler (`rect`, `circle`, `line`, `rx`), palet uyumu ve tutarlı `strokeWidth` ile temiz SVG kullan *(aynalar konusunda kişinin yansımasını göstermek veya kısa diyalog canlandırmak gibi doğrudan konuya hizmet eden sade figürler kontrollü olarak kullanılabilir)*.
+- **Marka ve uygulama ikonları:** Genel arayüz ikonları için **`lucide-react`**; Chrome, WhatsApp gibi bilinen marka/uygulama ikonları için hazır ikon kütüphanesi veya resmî SVG dosyası kullan. **Elle veya hafızadan çizme.**
+
+**Sınırlar ve Yasaklar:**
+- **Tek kavram = tek fotoğraf:** Bir kavram için tek fotoğraf kullan. Birden fazla fotoğrafı yalnızca kazanım **karşılaştırma veya ayırt etme** gerektiriyorsa (ör. farklı açı/çeşit öğretiliyorsa) kullan.
+- **Ham SVG Clipart Yasağı:** LLM'in koordinat tahminiyle tarihî/mimari/doğa sahnelerini (çadır/yurt, dağ, cami, medrese, şehir silueti, hayvan, kalabalık vb.) `<path>` / `<polygon>` ile clipart gibi çizmesi kesinlikle yasaktır.
+- **Fotoğraf bulunamazsa:** Clipart çizme; etiketli sade şema veya metin kartı kullan ve eksiği kullanıcıya bildir.
+- **Temsilî içerik dürüstlüğü:** Gerçek görüntüsü olmayan kişi veya eseri gerçekmiş gibi üretme; temsilî görseli açıkça **"temsilî"** diye etiketle.
 - **Sahte metin çubuğu (bar-placeholder) yasağı:** Kitabe, mektup, ferman, belge veya yazılı metin öğeleri gösterilirken yatay siyah/gri çubuklarla (`h-2.5 rounded-full` vb.) grafik/iskelet benzeri sahte satırlar çizilmez; parşömen/belge yüzeyinde gerçek okunabilir metin veya kısa tarihî alıntı satırları (`clip-path`/belirme animasyonuyla) gösterilir.
-
-**Zorunlu 4 Katmanlı Sıfır-Kota Görsel Kaynağı:**
-1. **Ortak Ders Temalı Sahne Çerçevesi (`app/src/video-preview/kit/VideoStageFrame.tsx`):** Yeni videolarda 4 ders temalı standart arka plan ve zarif kenarlık sistemi kullanılır (`fen`, `sosyal`, `bilisim`, `matematik`). Ekranın içi tıka basa kutuyla doldurulmaz; **ferah ve boş nefes alanları** bırakılır, odak tek bir ana görsel dönüşümde tutulur.
-2. **İkonlar:** Sıfırdan SVG ikonu çizmek yerine **`lucide-react`** vektör ikonları kullanılır.
-3. **Haritalar:** Coğrafya ve Tarih haritalarında yamuk SVG şekilleri yerine projede yerleşik **Natural Earth 50m gerçek vektör haritası** (`EurasiaAtlasMap` / `eurasiaGeoData.ts`) kullanılır.
-4. **Bilim, Matematik ve Bilişim Sahneleri:** Gerçek HTML/CSS canlı arayüz simülasyonları (`StagePointerCursor` vb.) ve bilimsel/geometrik şematik modeller (ör. `PlantCellModel`, ışın yolları, canlı grafikler) kullanılır.
-
-- **Zorunlu Öğrenci-Odaklı Örnek Seçimi (Pedagojik Uyum):** Günlük yaşam örnekleri seçerken yetişkin/ev tamiri dünyasına ait uzak örnekler (matkap, merdiven, mutfak gereci vb.) yerine **hedef sınıf düzeyindeki öğrencinin kendi okul, sınıf ve arkadaşlık dünyasından** somut örnekler seçilir (ör. kalem/silgi paylaşımı, ders notu/kitap verme, zorda kalan arkadaşına destek olma).
-- **Zorunlu Telifsiz Gerçek Fotoğraf & Arşiv Görseli Kuralı (`public/video-assets/`):**
-- Tarih, coğrafya, mimari, din kültürü, sosyal bilgiler veya günlük yaşam konularında (ör. balbal, kitabe, medrese, cami, kervansaray, şifahane, tarihi eser, coğrafi yapı veya somut günlük nesneler: matkap, merdiven, mutfak gereci vb.) elle SVG çizmek, yalnızca soyut metin kutusu bırakmak veya boş kutu içine ikon+yazı hapı koymak yerine, **internetten telifsiz / kamu malı (Wikimedia Commons vb. CC0 / Public Domain / CC-BY-SA) gerçek fotoğraf bulup `public/video-assets/<konu-slug>/` klasörüne yükle** ve sahnede `<img src="/video-assets/<konu-slug>/..." />` (veya `videoAssetUrl('<konu-slug>/...')`) ile kullan (AI görsel kotası harcama, telifli görsel kullanma).
+- **Ortak Ders Temalı Sahne Çerçevesi (`app/src/video-preview/kit/VideoStageFrame.tsx`):** Yeni videolarda 4 ders temalı standart arka plan ve zarif kenarlık sistemi kullanılır (`fen`, `sosyal`, `bilisim`, `matematik`). Ekranın içi tıka basa kutuyla doldurulmaz; **ferah ve boş nefes alanları** bırakılır.
 - **Çoklu Kartlarda Eşit Görsel Standardı & İkon+Hap Yasağı (`CARD_MEDIA_MISSING`):** Bir sahnede birden fazla örnek/kavram kartı (`grid-cols-2..5` vb.) yer alıyorsa ve kartlardan en az birinde `<img>` fotoğraf kullanılıyorsa, **tüm kartlarda** kendi konusunu gösteren gerçek `<img>` bulunmalıdır. Bir kartta gerçek fotoğraf varken diğer kartın görsel alanını boş renkli kutu + `lucide-react` ikonlu hareketli hap (`placeholder pill`) ile geçiştirmek kesinlikle yasaktır.
-- **Görsel–Başlık Anlamsal Uyumu (Alakasız Stok Görsel Yasağı):** Her fotoğraf, bulunduğu kartın başlığı ve alt metniyle doğrudan ve somut biçimde örtüşmelidir (ör. *"Matkap Ödünç Verme"* kartında gerçek matkap, *"Merdiven Paylaşımı"* kartında gerçek merdiven fotoğrafı olmalıdır). Başlıkla ilgisiz genel "yardımlaşma/tarla/insan" stok görselleriyle geçiştirme yapılamaz.
+- **Görsel–Başlık Anlamsal Uyumu (Alakasız Stok Görsel Yasağı):** Her fotoğraf, bulunduğu kartın başlığı ve alt metniyle doğrudan ve somut biçimde örtüşmelidir.
+- **Zorunlu Kod Öncesi Kontrol Tablosu:** Koda başlamadan önce her sahne için `| Sahne | Görsel | Neyi öğretiyor? | Tür (fotoğraf / SVG / ikon / harita / yok) |` tablosu çıkarılır. **"Neyi öğretiyor?"** sorusuna net cevap verilemeyen görsel eklenmez/silinir.
+- **Zorunlu Öğrenci-Odaklı Örnek Seçimi (Pedagojik Uyum):** Günlük yaşam örnekleri seçerken yetişkin/ev tamiri dünyasına ait uzak örnekler (matkap, merdiven, mutfak gereci vb.) yerine **hedef sınıf düzeyindeki öğrencinin kendi okul, sınıf ve arkadaşlık dünyasından** somut örnekler seçilir (ör. kalem/silgi paylaşımı, ders notu/kitap verme, zorda kalan arkadaşına destek olma).
 - **SVG Diyagramlarda Etiket–Çizgi, Metin–Metin ve Şekil–Metin Çakışması Yasağı:** İç içe halkalar, oklar ve diyagramlarda metin etiketleri asla kenar çizgilerinin (`stroke`), başka metinlerin (`TEXT_TEXT_OVERLAP`) veya hareketli/yabancı şekillerin (`SHAPE_TEXT_OVERLAP`, ör. su hapının monomer dairesi üstüne binmesi) üzerine basılmaz; hap/rozet kutularının genişliği içindeki metni taşmayacak kadar geniş tutulur (`TEXT_EXCEEDS_PILL`), bantlar arasında yeterli boşluk bırakılır ve etiketler güvenli yörüngeye/bandın tam ortasına yerleştirilir.
 
 ## 2.6. Çocuksu efekt yasağı

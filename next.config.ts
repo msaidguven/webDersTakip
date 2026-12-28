@@ -66,6 +66,9 @@ const nextConfig: NextConfig = {
     "/icons/**": ["./public/icons/**/*"],
   },
   images: {
+    // Cloud Run CPU tasarrufu: next/image sadece Header (44px avatar) ve MainLayout (40px logo)
+    // için kullanılıyor; /_next/image sunucu dönüşüm yükünü kapatmak için unoptimized: true.
+    unoptimized: true,
     domains: [],
   },
   // Soru bankasına ?soru=ID paylaşım linkiyle gelindiğinde parametreli varyasyon ayrı sayfa olarak

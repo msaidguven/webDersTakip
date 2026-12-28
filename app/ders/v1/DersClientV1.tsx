@@ -48,19 +48,21 @@ import { useTopicTest, TopicTestConflictModal, TopicTestErrorModal } from '../De
 import { buildSectionSlugs, buildSectionImageAlt, buildTopicHref, buildTopicImageAlt, type Content, type GradeLesson, type GradeOption, type Outcome, type TopicSection, type Unit } from '../dersHelpers';
 import { formatWeekDateRangeLabel, getActiveCurriculumWeek, type CurriculumBreak } from '@/app/src/lib/routeParsing';
 import AdminTopicToolsHost, { preloadAdminTopicTools, ADMIN_TOOLS_MENU, SECTION_ADMIN_TOOLS_MENU, type AdminToolRequest } from '../AdminTopicToolsHost';
-import SlidePlayer from '@/app/src/components/SlidePlayer';
+const SlidePlayer = dynamic(() => import('@/app/src/components/SlidePlayer'));
 import type { SlideDeck } from '@/app/src/lib/topicSlideDeck';
 import { resolveTopicSimulation } from '@/app/src/lib/topicSimulations';
 import { findTopicSectionShortVideo, findTopicVideoPreview, type TopicVideoPreviewMeta } from '@/app/src/video-preview/topicVideoRegistry';
-import TopicVideoInlinePlayer from '@/app/src/video-preview/components/TopicVideoInlinePlayer';
+const TopicVideoInlinePlayer = dynamic(
+  () => import('@/app/src/video-preview/components/TopicVideoInlinePlayer')
+);
 const TopicVideoPreviewModal = dynamic(() => import('@/app/src/video-preview/components/TopicVideoPreviewModal'), { ssr: false });
 import { findTopicSlidePreview } from '@/app/src/slide-preview/topicSlideRegistry';
 const CustomSlideDeckPlayer = dynamic(() => import('@/app/src/slide-preview/components/CustomSlideDeckPlayer'), { ssr: false });
-import UnitDiscussion from '@/app/src/components/UnitDiscussion';
+const UnitDiscussion = dynamic(() => import('@/app/src/components/UnitDiscussion'));
 import QuizWithAsk from '@/app/src/components/QuizWithAsk';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { lessonSound } from '@/app/src/lib/interactiveLesson/sound';
-import { useIsAdmin } from '@/app/src/hooks/useIsAdmin';
+import { useIsAdmin, useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import { outcomeLetterAt } from '@/app/src/lib/outcomeCodes';
 import { buildSoruBankasiTopicPath, buildSoruBankasiUnitPath } from '@/app/src/lib/soruBankasiPaths';
 import TopicSwitcher from './TopicSwitcher';
@@ -178,7 +180,7 @@ const HERO_OUTCOME_LIMIT_MOBILE = 2;
 
 const subscribeNoop = () => () => {};
 
-function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStartDate, termEndDate, breaks }: {
+function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStartDate, termEndDate, breaks, isTeacher }: {
   outcomes: Outcome[];
   initialWeek: number;
   currentWeek: number | null;
@@ -186,6 +188,7 @@ function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStar
   termStartDate: string | null;
   termEndDate: string | null;
   breaks: CurriculumBreak[];
+  isTeacher: boolean;
 }) {
   const weeks = useMemo(() => {
     if (outcomes.some((o) => !o.weekRanges?.length)) return [];
@@ -216,6 +219,19 @@ function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStar
   const groups = useMemo(() => groupOutcomes(outcomes), [outcomes]);
   const [expanded, setExpanded] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [mobileOpen]);
   const inWeek = groups.flatMap((g) => g.items).filter((o) => week == null || o.weekRanges.some((r) => week >= r.start && week <= r.end));
   const total = inWeek.length;
   const collapsible = total > HERO_OUTCOME_LIMIT + 1;
@@ -232,41 +248,77 @@ function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStar
   });
 
   return (
-    <section className={cx(s.heroOutcomes, mobileOpen && s.heroOutcomesOpen)} aria-labelledby="kazanimlar-baslik">
-      {/* Mobilde tek satırlık açılır kazanım şeridi (DOM'da tüm metin kalır, SEO etkilenmez) */}
+    <section
+      className={cx(
+        s.heroOutcomes,
+        isTeacher && s.heroOutcomesTeacher,
+        mobileOpen && !isTeacher && s.heroOutcomesOpen,
+      )}
+      aria-labelledby="kazanimlar-baslik"
+    >
+      {/* Mobilde belirgin kazanım butonu (öğretmenlerde doğrudan açık; DOM'da tüm metin kalır, SEO etkilenmez) */}
       <button
         type="button"
         className={s.hoMobileToggle}
-        onClick={() => setMobileOpen((v) => !v)}
+        onClick={() => setMobileOpen(true)}
         aria-expanded={mobileOpen}
+        aria-haspopup="dialog"
       >
-        <span>
-          Kazanımlar{total > 0 ? ` (${total})` : ''}
-          {week != null ? ` · ${week}. Hafta` : ''}
+        <span className={s.hoToggleLeft}>
+          <span className={s.hoToggleIcon} aria-hidden="true">
+            <ListChecks size={15} />
+          </span>
+          <span className={s.hoToggleLabel}>
+            Kazanımlar{total > 0 ? ` (${total})` : ''}
+          </span>
+          {week != null && <span className={s.hoWeekPill}>{week}. Hafta</span>}
         </span>
-        <ChevronDown size={16} className={cx(s.hoChevron, mobileOpen && s.hoChevronOpen)} aria-hidden="true" />
+        <span className={s.hoToggleRight}>
+          <span className={s.hoViewLabel}>Gör</span>
+          <ChevronRight size={15} aria-hidden="true" />
+        </span>
       </button>
 
-      <div className={s.hoBody}>
+      {mobileOpen && !isTeacher && (
+        <button
+          type="button"
+          className={s.hoSheetBackdrop}
+          onClick={() => setMobileOpen(false)}
+          aria-label="Kazanımlar penceresini kapat"
+        />
+      )}
+
+      <div className={s.hoBody} role={mobileOpen && !isTeacher ? 'dialog' : undefined} aria-modal={mobileOpen && !isTeacher ? true : undefined} aria-labelledby="kazanimlar-baslik">
+        <div className={s.hoSheetGrab} aria-hidden="true" />
         <div className={s.hoHead}>
           <h2 id="kazanimlar-baslik" className={s.hoTitle}>Kazanımlar</h2>
-          {week != null && (
-            <div className={s.weekNav}>
-              <button type="button" className={s.roundBtn} onClick={() => { userSelectedRef.current = true; setIndex((i) => i - 1); }} disabled={index === 0} aria-label="Önceki hafta">
-                <ChevronLeft size={18} aria-hidden="true" />
-              </button>
-              <span className={s.weekLabel} aria-live="polite">
-                <span className={s.weekTitle}>
-                  {week}. Hafta
-                  {week === liveCurrentWeek && <span className={s.badge}>Bu hafta</span>}
+          <div className={s.hoHeadRight}>
+            {week != null && (
+              <div className={s.weekNav}>
+                <button type="button" className={s.roundBtn} onClick={() => { userSelectedRef.current = true; setIndex((i) => i - 1); }} disabled={index === 0} aria-label="Önceki hafta">
+                  <ChevronLeft size={18} aria-hidden="true" />
+                </button>
+                <span className={s.weekLabel} aria-live="polite">
+                  <span className={s.weekTitle}>
+                    {week}. Hafta
+                    {week === liveCurrentWeek && <span className={s.badge}>Bu hafta</span>}
+                  </span>
+                  {dateLabel && <span className={s.weekDate}>{dateLabel}</span>}
                 </span>
-                {dateLabel && <span className={s.weekDate}>{dateLabel}</span>}
-              </span>
-              <button type="button" className={s.roundBtn} onClick={() => { userSelectedRef.current = true; setIndex((i) => i + 1); }} disabled={index === weeks.length - 1} aria-label="Sonraki hafta">
-                <ChevronRight size={18} aria-hidden="true" />
-              </button>
-            </div>
-          )}
+                <button type="button" className={s.roundBtn} onClick={() => { userSelectedRef.current = true; setIndex((i) => i + 1); }} disabled={index === weeks.length - 1} aria-label="Sonraki hafta">
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              className={s.hoSheetClose}
+              onClick={() => setMobileOpen(false)}
+              aria-label="Kapat"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
         </div>
         <div className={s.outcomeGroups}>
           {groups.map((g) => (
@@ -332,7 +384,10 @@ type Tool = {
 export default function DersClientV1({ initialData, gradeId, lessonId, week, currentWeek, topicYaziliMeta, studioVideos = [] }: DersClientProps) {
   const router = useRouter();
   const isAdmin = useIsAdmin();
+  const role = useProfileRole();
   const { user, supabase } = useAuth();
+  const isStudent = Boolean(user && role !== null && role !== 'teacher');
+  const isTeacher = Boolean(user && role === 'teacher');
   const [pdfGateOpen, setPdfGateOpen] = useState(false);
   const [saveGateOpen, setSaveGateOpen] = useState(false);
   const [topicSaved, setTopicSaved] = useState(false);
@@ -792,12 +847,16 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
         {/* Üst çubuk: konum + konu değiştir + admin */}
         <div className={s.topbar}>
           <nav className={s.crumbs} aria-label="Konum">
-            {gradeSlug ? (
-              <Link href={`/${gradeSlug}`} className={s.crumbGrade}>{gradeName}</Link>
-            ) : (
-              <span className={s.crumbGrade}>{gradeName}</span>
+            {!isStudent && (
+              <>
+                {gradeSlug ? (
+                  <Link href={`/${gradeSlug}`} className={s.crumbGrade}>{gradeName}</Link>
+                ) : (
+                  <span className={s.crumbGrade}>{gradeName}</span>
+                )}
+                <ChevronRight size={14} className={s.crumbSep} aria-hidden="true" />
+              </>
             )}
-            <ChevronRight size={14} className={s.crumbSep} aria-hidden="true" />
             {gradeSlug && lessonSlug ? (
               <Link href={`/${gradeSlug}/${lessonSlug}`} className={s.crumbLesson}>{lessonName}</Link>
             ) : (
@@ -999,6 +1058,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
                     termStartDate={initialData.termStartDate ?? null}
                     termEndDate={initialData.termEndDate ?? null}
                     breaks={initialData.breaks ?? []}
+                    isTeacher={isTeacher}
                   />
                 )}
               </div>
@@ -1327,8 +1387,8 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
               </section>
             )}
 
-            {/* Örnek Yazılı Soruları (kompakt geçiş kartı + yazılı sayfası iç linkleri) */}
-            {topicYaziliMeta && topicYaziliMeta.classicalCount > 0 && (
+            {/* Örnek Yazılı Soruları — girişli öğrencide alttaki tekrar kartı gizli (Konu Araçları'nda zaten var) */}
+            {!isStudent && topicYaziliMeta && topicYaziliMeta.classicalCount > 0 && (
               <section
                 aria-label="Örnek yazılı soruları"
                 className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/70 px-4 py-3.5 sm:px-5"
@@ -1766,6 +1826,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
           className={cx(displayFont.variable, bodyFont.variable)}
           grades={allGrades.filter((g) => g.slug)}
           gradeLessons={gradeLessons}
+          hideGrades={isStudent}
           units={units}
           contents={contents}
           current={{ gradeId: Number(gradeId), lessonId: Number(lessonId), unitId: unit?.id ?? null, topicId: topic ? Number(topic.id) : null }}

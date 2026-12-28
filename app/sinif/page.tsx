@@ -1,7 +1,7 @@
 import { createPublicClient } from '@/utils/supabase/public';
 import { permanentRedirect, notFound } from 'next/navigation';
 
-export const revalidate = 60;
+export const revalidate = false;
 
 interface Params {
   searchParams: Promise<{ sinif?: string }>;

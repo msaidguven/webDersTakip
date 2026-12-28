@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import 'katex/dist/katex.min.css';
 import { createClient } from '@/utils/supabase/server';
 import { AdminThemeProvider } from '@/app/src/components/admin/AdminThemeProvider';
 

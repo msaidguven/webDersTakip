@@ -10,7 +10,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { createPortal } from 'react-dom';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
 import Link from "@/app/src/components/AppLink";
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import { ArrowRight, CheckCircle2, Sun, Users, X, XCircle } from 'lucide-react';
 import MathText from '@/app/src/components/MathText';
 import { useAuth } from '@/app/src/context/AuthContext';
@@ -91,6 +91,7 @@ export function useDailyQuestionStatus(set: DailyQuestionSet | null): { lessonNa
 export function DailyQuestionCard({ data, tabs, embedded = false }: { data: DailyQuestion; tabs?: ReactNode; embedded?: boolean }) {
   const { question } = data;
   const { user, supabase } = useAuth();
+  const { mutate } = useSWRConfig();
   const storageKey = `dt-daily-${istanbulDateKey()}-${question.id}`;
 
   // Bugün bu soruya daha önce cevap verildiyse (sayfaya geri dönüş) seçim hatırlanır.
@@ -130,6 +131,7 @@ export function DailyQuestionCard({ data, tabs, embedded = false }: { data: Dail
     if (error) return;
     const row = (rows as (Stats & { is_correct: boolean })[] | null)?.[0];
     if (row) setSubmitted({ total: row.total, correct: row.correct });
+    if (user) void mutate(['student-today', user.id]);
   };
 
   return (
@@ -234,6 +236,7 @@ export function DailyQuestionOfTheDay({ set, tabs, embedded = false }: { set: Da
 function DailyQuestionFullScreenBody({ data, onClose }: { data: DailyQuestion; onClose: () => void }) {
   const { question } = data;
   const { user, supabase } = useAuth();
+  const { mutate } = useSWRConfig();
   const storageKey = `dt-daily-${istanbulDateKey()}-${question.id}`;
 
   const storedChoice = useSyncExternalStore(noopSubscribe, () => readStorage(storageKey), () => null);
@@ -271,6 +274,7 @@ function DailyQuestionFullScreenBody({ data, onClose }: { data: DailyQuestion; o
     if (error) return;
     const row = (rows as (Stats & { is_correct: boolean })[] | null)?.[0];
     if (row) setSubmitted({ total: row.total, correct: row.correct });
+    if (user) void mutate(['student-today', user.id]);
   };
 
   return (

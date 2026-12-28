@@ -1,13 +1,13 @@
 // Girişli kullanıcının kendi profili (GET /api/profile/update) — kenar menüsü, profil uyarı bandı ve
 // anasayfa her sayfa açılışında ayrı ayrı çekiyordu: öğrencinin her sayfa geçişi 1-2 Vercel
-// fonksiyonu demekti (2026-10-04, Fluid Active CPU sınırı aşıldı). Artık aynı sekmede 30 dk saklanır
+// fonksiyonu demekti (2026-10-04, Fluid Active CPU sınırı aşıldı). Artık aynı sekmede 3 saat saklanır
 // ve aynı anda gelen istekler tek istekte birleşir. Profil değiştiren her PATCH'ten sonra
 // clearMyProfileCache() çağrılmalı (bayat sınıf/kullanıcı adı görünmesin).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type MyProfileResponse = { profile: any } & Record<string, unknown>;
 
 const STORAGE_KEY = 'my-profile-cache-v1';
-const TTL_MS = 30 * 60 * 1000;
+const TTL_MS = 3 * 60 * 60 * 1000;
 let inflight: { userId: string; promise: Promise<MyProfileResponse | null> } | null = null;
 
 function readStored(userId: string): MyProfileResponse | null {

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { Lock } from 'lucide-react';
 import Link from "@/app/src/components/AppLink";
 import { useAuth } from '../context/AuthContext';
 import {
@@ -96,19 +97,66 @@ function StudentAvatar({ entry, variant }: { entry: LeaderboardEntry; variant: '
   );
 }
 
-function Name({ entry, showRealMark }: { entry: LeaderboardEntry; showRealMark: boolean }) {
+function Name({
+  entry,
+  showRealMark,
+  showPrivateHint = false,
+  onPrivateToggle,
+}: {
+  entry: LeaderboardEntry;
+  showRealMark: boolean;
+  showPrivateHint?: boolean;
+  onPrivateToggle?: () => void;
+}) {
   const label = entry.isMe ? 'Sen' : entry.displayName;
   return (
     <>
       {entry.publicSlug ? (
-        <Link href={`/uye/${entry.publicSlug}`} className="underline decoration-dotted underline-offset-4 hover:decoration-solid" title={entry.isMe ? 'Kartını gör' : `${entry.displayName} profilini gör`}>
+        <Link
+          href={`/uye/${entry.publicSlug}`}
+          className="underline decoration-dotted underline-offset-4 hover:decoration-solid"
+          title={entry.isMe ? 'Kartını gör' : `${entry.displayName} profilini gör`}
+        >
           {label}
         </Link>
+      ) : showPrivateHint && !entry.isMe && onPrivateToggle ? (
+        <button
+          type="button"
+          onClick={onPrivateToggle}
+          className={s.privateNameBtn}
+          title="Bu profil gizli"
+          aria-label={`${entry.displayName} — bu profil gizli`}
+        >
+          <span className={s.privateNameText}>{label}</span>
+          <Lock className={s.privateLock} aria-hidden="true" />
+        </button>
       ) : (
         label
       )}
       {showRealMark && entry.isReal && <span className="ml-1.5 text-xs font-black text-emerald-600 dark:text-emerald-400">(G)</span>}
     </>
+  );
+}
+
+function usePrivateHint() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => setOpen(false), 2400);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
+  const toggle = () => setOpen((prev) => !prev);
+  return { open, toggle };
+}
+
+function PrivateHintBadge({ onPodium = false }: { onPodium?: boolean }) {
+  return (
+    <span role="status" className={cx(s.privateHint, onPodium && s.privateHintPodium)}>
+      <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+      Bu profil gizli
+    </span>
   );
 }
 
@@ -129,7 +177,47 @@ function PrevWeekBadge({ rank, onPodium = false }: { rank: 1 | 2 | 3; onPodium?:
 
 const PODIUM_STYLE = { 1: s.gold, 2: s.silver, 3: s.bronze } as const;
 
-export function Podium({ entries, showRealMark }: { entries: LeaderboardEntry[]; showRealMark: boolean }) {
+function PodiumStep({
+  entry,
+  showRealMark,
+  showPrivateHint,
+}: {
+  entry: LeaderboardEntry;
+  showRealMark: boolean;
+  showPrivateHint: boolean;
+}) {
+  const hint = usePrivateHint();
+  return (
+    <li className={cx(s.step, PODIUM_STYLE[entry.rank as 1 | 2 | 3], entry.isMe && s.stepMe)}>
+      {entry.rank === 1 && <span className={s.crown} aria-hidden="true">👑</span>}
+      <div className={s.podiumAvatarWrap}>
+        <StudentAvatar entry={entry} variant="podium" />
+        <span className={s.medalBadge} aria-label={`${entry.rank}. sıra`}>{entry.rank}</span>
+      </div>
+      <span className={s.stepName}>
+        <Name
+          entry={entry}
+          showRealMark={showRealMark}
+          showPrivateHint={showPrivateHint}
+          onPrivateToggle={hint.toggle}
+        />
+      </span>
+      <span className={s.stepScore}>{entry.totalQuestions} soru</span>
+      {entry.prevRank && <PrevWeekBadge rank={entry.prevRank} onPodium />}
+      {hint.open && <PrivateHintBadge onPodium />}
+    </li>
+  );
+}
+
+export function Podium({
+  entries,
+  showRealMark,
+  showPrivateHint = false,
+}: {
+  entries: LeaderboardEntry[];
+  showRealMark: boolean;
+  showPrivateHint?: boolean;
+}) {
   // Görsel sıra: 2 · 1 · 3 (birinci ortada, en yüksek basamak).
   const byRank = (n: number) => entries.find((e) => e.rank === n);
   const slots = [byRank(2), byRank(1), byRank(3)];
@@ -137,16 +225,7 @@ export function Podium({ entries, showRealMark }: { entries: LeaderboardEntry[];
     <ol className={s.podium} aria-label="İlk üç">
       {slots.map((e, i) =>
         e ? (
-          <li key={e.rank} className={cx(s.step, PODIUM_STYLE[e.rank as 1 | 2 | 3], e.isMe && s.stepMe)}>
-            {e.rank === 1 && <span className={s.crown} aria-hidden="true">👑</span>}
-            <div className={s.podiumAvatarWrap}>
-              <StudentAvatar entry={e} variant="podium" />
-              <span className={s.medalBadge} aria-label={`${e.rank}. sıra`}>{e.rank}</span>
-            </div>
-            <span className={s.stepName}><Name entry={e} showRealMark={showRealMark} /></span>
-            <span className={s.stepScore}>{e.totalQuestions} soru</span>
-            {e.prevRank && <PrevWeekBadge rank={e.prevRank} onPodium />}
-          </li>
+          <PodiumStep key={e.rank} entry={e} showRealMark={showRealMark} showPrivateHint={showPrivateHint} />
         ) : (
           <li key={`bos-${i}`} aria-hidden="true" />
         )
@@ -155,15 +234,34 @@ export function Podium({ entries, showRealMark }: { entries: LeaderboardEntry[];
   );
 }
 
-export function Row({ entry, max, showRealMark }: { entry: LeaderboardEntry; max: number; showRealMark: boolean }) {
+export function Row({
+  entry,
+  max,
+  showRealMark,
+  showPrivateHint = false,
+}: {
+  entry: LeaderboardEntry;
+  max: number;
+  showRealMark: boolean;
+  showPrivateHint?: boolean;
+}) {
+  const hint = usePrivateHint();
   return (
     <li className={cx(s.row, r.item, entry.isMe && s.rowMe)}>
       <span className={cx(s.rank, r.chipBox)}>{entry.rank}</span>
       <StudentAvatar entry={entry} variant="row" />
       <span className={s.rowMain}>
         <span className={s.rowNameLine}>
-          <span className={s.rowName}><Name entry={entry} showRealMark={showRealMark} /></span>
+          <span className={s.rowName}>
+            <Name
+              entry={entry}
+              showRealMark={showRealMark}
+              showPrivateHint={showPrivateHint}
+              onPrivateToggle={hint.toggle}
+            />
+          </span>
           {entry.prevRank && <PrevWeekBadge rank={entry.prevRank} />}
+          {hint.open && <PrivateHintBadge />}
         </span>
         <span className={s.energy} aria-hidden="true">
           <span className={s.energyFill} style={{ width: `${max ? Math.max(4, (entry.totalQuestions / max) * 100) : 0}%` }} />
@@ -375,16 +473,16 @@ export function LeaderboardCard({ limit = 5, showSeeAll = true, showPreviousWeek
         </p>
       ) : (
         <>
-          {podium.length > 0 && <Podium entries={podium} showRealMark={isAdmin} />}
+          {podium.length > 0 && <Podium entries={podium} showRealMark={isAdmin} showPrivateHint />}
           {(rest.length > 0 || showMeSeparately) && (
             <ol className={s.rows} aria-label="Sıralama">
               {rest.map((entry) => (
-                <Row key={entry.rank} entry={entry} max={max} showRealMark={isAdmin} />
+                <Row key={entry.rank} entry={entry} max={max} showRealMark={isAdmin} showPrivateHint />
               ))}
               {showMeSeparately && me && (
                 <>
                   <li className={s.gap} aria-hidden="true">•••</li>
-                  <Row entry={me} max={max} showRealMark={isAdmin} />
+                  <Row entry={me} max={max} showRealMark={isAdmin} showPrivateHint />
                 </>
               )}
             </ol>

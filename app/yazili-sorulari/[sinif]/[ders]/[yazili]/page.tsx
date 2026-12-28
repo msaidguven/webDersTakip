@@ -5,6 +5,7 @@
 // soruları gör (filtre: konu + zorluk). Prova/havuz sekmeleri, konu sekmeleri ve hazır deneme kağıtları kaldırıldı.
 // En altta kapalı "Öğretmenler için" (MEB senaryo tablosu, PDF, yazılı hazırla; öğretmene kendiliğinden açılır).
 import type { Metadata } from 'next';
+import 'katex/dist/katex.min.css';
 import Link from "@/app/src/components/AppLink";
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
@@ -60,10 +61,11 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
   // Öğrenci ve öğretmen alanı: konu başına soru listesi sunucuda çizilir (SEO), ünite/konu süzme ve
   // öğretmen soru seçimi istemcide (YaziliStudy + YaziliPaperPickerProvider).
   const shownTopics = topics.filter((t) => t.questions.length);
-  const studyTopics = shownTopics.map((t) => ({
+  const studyTopics = topics.map((t) => ({
     id: t.id,
     title: t.title,
     unitTitle: t.unitTitle,
+    unitOrder: t.unitOrder ?? 0,
     count: t.questions.length,
     loCodes: t.loCodes,
     inScope: t.inScope !== false,
@@ -88,7 +90,7 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
         band,
         loCode: q.loCode,
         node: (
-          <YaziliQuestionCardShell questionId={q.id}>
+          <YaziliQuestionCardShell key={q.id} questionId={q.id}>
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                 {t.unitTitle ? `${t.unitTitle} · ${t.title}` : t.title}

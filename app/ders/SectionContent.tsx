@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import 'katex/dist/katex.min.css';
 import { createPortal } from 'react-dom';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
 import { ChevronDown } from 'lucide-react';

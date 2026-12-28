@@ -20,15 +20,26 @@ export async function getTodayStats(
   since.setHours(0, 0, 0, 0);
   since.setDate(since.getDate() - 1);
 
-  const { data } = await supabase
-    .from('test_session_answers')
-    .select('created_at, is_correct, duration_seconds')
-    .eq('user_id', userId)
-    .gte('created_at', since.toISOString());
+  const [{ data: sessionData }, { data: dailyData }] = await Promise.all([
+    supabase
+      .from('test_session_answers')
+      .select('created_at, is_correct, duration_seconds')
+      .eq('user_id', userId)
+      .gte('created_at', since.toISOString()),
+    supabase
+      .from('daily_question_answers')
+      .select('created_at, is_correct')
+      .eq('user_id', userId)
+      .gte('created_at', since.toISOString()),
+  ]);
 
   const today = todayDateString();
-  const todayRows = ((data as { created_at: string; is_correct: boolean; duration_seconds: number | null }[] | null) || [])
-    .filter((r) => toDateString(new Date(r.created_at)) === today);
+  const sessionRows = ((sessionData as { created_at: string; is_correct: boolean; duration_seconds: number | null }[] | null) || []);
+  const dailyRows = ((dailyData as { created_at: string; is_correct: boolean }[] | null) || []).map((r) => ({
+    ...r,
+    duration_seconds: null as number | null,
+  }));
+  const todayRows = [...sessionRows, ...dailyRows].filter((r) => toDateString(new Date(r.created_at)) === today);
 
   const totalQuestions = todayRows.length;
   const correctAnswers = todayRows.filter((r) => r.is_correct).length;
@@ -63,12 +74,21 @@ export async function getOverallStats(
   supabase: SupabaseClient<any, any, any>,
   userId: string
 ): Promise<OverallStats> {
-  const { data } = await supabase
-    .from('test_session_answers')
-    .select('is_correct')
-    .eq('user_id', userId);
+  const [{ data: sessionData }, { data: dailyData }] = await Promise.all([
+    supabase
+      .from('test_session_answers')
+      .select('is_correct')
+      .eq('user_id', userId),
+    supabase
+      .from('daily_question_answers')
+      .select('is_correct')
+      .eq('user_id', userId),
+  ]);
 
-  const rows = (data as { is_correct: boolean }[] | null) || [];
+  const rows = [
+    ...((sessionData as { is_correct: boolean }[] | null) || []),
+    ...((dailyData as { is_correct: boolean }[] | null) || []),
+  ];
   const totalQuestions = rows.length;
   const correctAnswers = rows.filter((r) => r.is_correct).length;
   const wrongAnswers = totalQuestions - correctAnswers;

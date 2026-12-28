@@ -68,6 +68,6 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json(
     { questions },
-    { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' } },
+    { headers: { 'Cache-Control': 'public, s-maxage=604800, stale-while-revalidate=604800' } },
   );
 }

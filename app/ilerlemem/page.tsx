@@ -85,7 +85,7 @@ export default function IlerlememPage() {
               Öğretmen hesabınla yazılı kağıdı hazırlayabilir, açık uçlu soruları seçebilir ve ders içeriklerini inceleyebilirsin.
             </p>
             <Link
-              href="/ogretmen/yazili"
+              href="/yazili-sorulari"
               className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold text-white ${r.btnNeon} ${r.btnText}`}
             >
               Öğretmen paneline git

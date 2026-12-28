@@ -23,16 +23,19 @@ export function YaziliIndexClient({ grades }: { grades: YaziliIndexGrade[] }) {
   const [pickedTeacherLesson, setPickedTeacherLesson] = useState<string | null>(null);
 
   const isTeacher = role === 'teacher';
-  const { data: myTeacherLessonNames } = useSWR<string[]>(
+  const { data: myTeacherLessons } = useSWR<{ name: string; gradeIds: number[] | null }[]>(
     isTeacher && user ? ['teacher-yazili-lessons', user.id] : null,
     async () => {
       const { data: rows } = await supabase
         .from('teacher_lessons')
-        .select('lessons(name)')
+        .select('grade_ids, lessons(name)')
         .eq('teacher_id', user!.id);
-      return ((rows as { lessons: { name: string } | null }[] | null) ?? [])
-        .map((row) => row.lessons?.name)
-        .filter((name): name is string => Boolean(name));
+      return ((rows as { grade_ids: number[] | null; lessons: { name: string } | null }[] | null) ?? [])
+        .flatMap((row) =>
+          row.lessons?.name
+            ? [{ name: row.lessons.name, gradeIds: Array.isArray(row.grade_ids) && row.grade_ids.length > 0 ? row.grade_ids.map(Number) : null }]
+            : []
+        );
     },
     { revalidateOnFocus: false }
   );
@@ -43,6 +46,7 @@ export function YaziliIndexClient({ grades }: { grades: YaziliIndexGrade[] }) {
         name: string;
         slug: string;
         grades: {
+          gradeId: number;
           gradeName: string;
           gradeSlug: string;
           gradeOrder: number;
@@ -66,6 +70,7 @@ export function YaziliIndexClient({ grades }: { grades: YaziliIndexGrade[] }) {
           map.set(l.name, entry);
         }
         entry.grades.push({
+          gradeId: Number(g.id),
           gradeName: g.name,
           gradeSlug: g.slug,
           gradeOrder: g.order,
@@ -87,11 +92,27 @@ export function YaziliIndexClient({ grades }: { grades: YaziliIndexGrade[] }) {
   }, [grades]);
 
   const visibleTeacherLessons = useMemo(() => {
-    if (!myTeacherLessonNames || myTeacherLessonNames.length === 0) return teacherLessons;
-    const allowed = new Set(myTeacherLessonNames);
-    const matched = teacherLessons.filter((l) => allowed.has(l.name));
+    if (!myTeacherLessons || myTeacherLessons.length === 0) return teacherLessons;
+    const allowedMap = new Map<string, Set<number> | null>();
+    for (const item of myTeacherLessons) {
+      allowedMap.set(item.name, item.gradeIds ? new Set(item.gradeIds) : null);
+    }
+    const matched = teacherLessons
+      .filter((l) => allowedMap.has(l.name))
+      .map((l) => {
+        const allowedGrades = allowedMap.get(l.name);
+        if (!allowedGrades) return l;
+        const filteredGrades = l.grades.filter((g) => allowedGrades.has(g.gradeId));
+        return {
+          ...l,
+          grades: filteredGrades,
+          totalExams: filteredGrades.reduce((sum, g) => sum + g.examCount, 0),
+          totalQuestions: filteredGrades.reduce((sum, g) => sum + g.questionCount, 0),
+        };
+      })
+      .filter((l) => l.grades.length > 0);
     return matched.length > 0 ? matched : teacherLessons;
-  }, [teacherLessons, myTeacherLessonNames]);
+  }, [teacherLessons, myTeacherLessons]);
 
   if (isTeacher) {
     const singleLessonOnly = visibleTeacherLessons.length === 1;

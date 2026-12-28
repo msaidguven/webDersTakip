@@ -1,0 +1,92 @@
+import type React from 'react';
+import type { PreviewSceneProps } from '../../types';
+import {
+  DdsScene01Opening,
+  DdsScene02Neuron,
+  DdsScene03NervousDivisions,
+  DdsScene04Brain,
+  DdsScene05Cerebellum,
+  DdsScene06Brainstem,
+  DdsScene07SpinalCord,
+} from './Scene01To07';
+import {
+  DdsScene08Peripheral,
+  DdsScene09ReflexDef,
+  DdsScene10InbornReflexes,
+  DdsScene11AcquiredReflexes,
+  DdsScene12NervousDamage,
+  DdsScene13SpinalVsBrainstem,
+  DdsScene14Hormones,
+} from './Scene08To14';
+import {
+  DdsScene15Pituitary,
+  DdsScene16Thyroid,
+  DdsScene17Adrenal,
+  DdsScene18Pancreas,
+  DdsScene19SexualGlands,
+  DdsScene20EndocrineOverview,
+  DdsScene21Coordination,
+} from './Scene15To21';
+import {
+  DdsScene22PubertyDef,
+  DdsScene23PubertyFactors,
+  DdsScene24PubertyGirls,
+  DdsScene25PubertyBoys,
+  DdsScene26CommonChanges,
+  DdsScene27EmotionalChanges,
+  DdsScene28HealthyPuberty,
+  DdsScene29SystemHealth,
+} from './Scene22To29';
+import {
+  DdsScene30ProtectiveEquipment,
+  DdsScene31InfoLiteracy,
+  DdsScene32Reflection,
+  DdsScene33Summary,
+  DdsScene34Question1,
+  DdsScene35Question2,
+  DdsScene36Question3,
+  DdsScene37Closing,
+} from './Scene30To37';
+
+export const DENETLEYICI_VE_DUZENLEYICI_SISTEMLER_SCENE_COMPONENTS: Record<
+  string,
+  React.ComponentType<PreviewSceneProps>
+> = {
+  's01-opening': DdsScene01Opening,
+  's02-neuron': DdsScene02Neuron,
+  's03-nervous-system-divisions': DdsScene03NervousDivisions,
+  's04-brain': DdsScene04Brain,
+  's05-cerebellum': DdsScene05Cerebellum,
+  's06-brainstem': DdsScene06Brainstem,
+  's07-spinal-cord': DdsScene07SpinalCord,
+  's08-peripheral-nervous-system': DdsScene08Peripheral,
+  's09-reflex-definition': DdsScene09ReflexDef,
+  's10-inborn-reflexes': DdsScene10InbornReflexes,
+  's11-acquired-reflexes': DdsScene11AcquiredReflexes,
+  's12-nervous-system-damage': DdsScene12NervousDamage,
+  's13-spinal-cord-vs-brainstem': DdsScene13SpinalVsBrainstem,
+  's14-hormones': DdsScene14Hormones,
+  's15-pituitary': DdsScene15Pituitary,
+  's16-thyroid': DdsScene16Thyroid,
+  's17-adrenal-glands': DdsScene17Adrenal,
+  's18-pancreas': DdsScene18Pancreas,
+  's19-sexual-glands': DdsScene19SexualGlands,
+  's20-endocrine-system-overview': DdsScene20EndocrineOverview,
+  's21-nervous-endocrine-coordination': DdsScene21Coordination,
+  's22-puberty-definition': DdsScene22PubertyDef,
+  's23-puberty-factors': DdsScene23PubertyFactors,
+  's24-puberty-girls': DdsScene24PubertyGirls,
+  's25-puberty-boys': DdsScene25PubertyBoys,
+  's26-common-body-changes': DdsScene26CommonChanges,
+  's27-emotional-changes': DdsScene27EmotionalChanges,
+  's28-healthy-puberty': DdsScene28HealthyPuberty,
+  's29-system-health': DdsScene29SystemHealth,
+  's30-protective-equipment': DdsScene30ProtectiveEquipment,
+  's31-health-information-literacy': DdsScene31InfoLiteracy,
+  's32-reflection-question': DdsScene32Reflection,
+  's33-summary': DdsScene33Summary,
+  's34-check-question-1': DdsScene34Question1,
+  's35-check-question-2': DdsScene35Question2,
+  's36-check-question-3': DdsScene36Question3,
+  's37-closing': DdsScene37Closing,
+};

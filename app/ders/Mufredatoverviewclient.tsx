@@ -2,11 +2,16 @@
 
 'use client';
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import Link from "@/app/src/components/AppLink";
 import { roboticFontVars } from '@/app/src/components/robotic/fonts';
 import r from '@/app/src/components/robotic/robotic.module.css';
 import { BottomSheet } from '@/app/src/components/ui/BottomSheet';
+import { useAuth } from '@/app/src/context/AuthContext';
+import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
+import { useTopicMastery } from '@/app/src/hooks/useTopicMastery';
+import { useTopicContentProgress } from '@/app/src/hooks/useTopicContentProgress';
+import type { TopicMastery } from '@/app/src/lib/topicMastery';
 import { mergeWeekSpans, weekLabel, type WeekRange } from '@/app/src/lib/kazanimPlan';
 import { usesNewCurriculum } from '@/app/src/lib/curriculumModel';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -126,6 +131,24 @@ export default function MufredatOverviewClient({
   children,
 }: MufredatOverviewClientProps) {
   const router = useRouter();
+  const { user } = useAuth();
+  const role = useProfileRole();
+  const isStudent = Boolean(user && role !== null && role !== 'teacher');
+  const { data: mastery } = useTopicMastery();
+  const { data: contentProgressMap } = useTopicContentProgress();
+
+  const masteryByTopicId = useMemo(() => {
+    const map = new Map<number, TopicMastery>();
+    if (!mastery) return map;
+    for (const lesson of mastery.lessons) {
+      for (const unit of lesson.units) {
+        for (const tp of unit.topics) {
+          map.set(tp.id, tp);
+        }
+      }
+    }
+    return map;
+  }, [mastery]);
   // useSearchParams() burada DEĞİL, SearchParamsSync (Suspense'e alınmış küçük bir alt
   // bileşen) içinde çağrılıyor — böylece bu bileşenin asıl içerik render'ı statik/ISR
   // kalabiliyor, sadece bu state hydration sonrası bir kez güncelleniyor (bkz. yukarıdaki
@@ -165,7 +188,7 @@ export default function MufredatOverviewClient({
       <Suspense fallback={null}>
         <SearchParamsSync onChange={setSearchParams} />
       </Suspense>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-5 lg:px-6 py-4 sm:py-6">
 
         {/* Mobil/Tablet Üst Navigasyon — native BottomSheet sınıf/ders değiştiricileri */}
         <div className="flex items-center justify-between gap-2 mb-4 lg:hidden">
@@ -177,7 +200,7 @@ export default function MufredatOverviewClient({
             <span>Dersler</span>
           </Link>
           <div className="flex items-center gap-2 min-w-0">
-            {showGradeDropdown && (
+            {!isStudent && showGradeDropdown && (
               <button
                 type="button"
                 onClick={() => setMobilePicker('grade')}
@@ -210,13 +233,19 @@ export default function MufredatOverviewClient({
           </div>
         </div>
 
-        <div className="lg:grid lg:grid-cols-[210px_minmax(0,1fr)_210px] xl:grid-cols-[240px_minmax(0,1fr)_240px] lg:gap-6 lg:items-start">
+        <div
+          className={
+            isStudent
+              ? 'lg:grid lg:grid-cols-1 xl:grid-cols-[minmax(0,1fr)_220px] xl:gap-6 lg:items-start'
+              : 'lg:grid lg:grid-cols-[210px_minmax(0,1fr)_210px] xl:grid-cols-[240px_minmax(0,1fr)_240px] lg:gap-6 lg:items-start'
+          }
+        >
 
           {/* Ana İçerik */}
           <div className="min-w-0">
 
             {/* Ders başlığı — anasayfadaki kokpit kartı: mobilde kompakt, masaüstünde ferah. */}
-            <div className={`${FRAME} ${r.hero} mb-5 p-4 sm:mb-7 sm:p-8`}>
+            <div className={`${FRAME} ${r.hero} mb-4 p-4 sm:mb-5 sm:p-5`}>
               <span className={r.scan} aria-hidden="true" />
               <div className="relative flex items-center gap-5">
                 <div className={`h-16 w-16 shrink-0 text-3xl sm:h-[4.5rem] sm:w-[4.5rem] sm:text-4xl ${r.chipBox}`}>
@@ -429,7 +458,13 @@ export default function MufredatOverviewClient({
                                   </span>
                                 </h4>
                               )}
-                              <div className={`divide-y ${r.divider}`}>
+                              <div
+                                className={
+                                  isStudent
+                                    ? 'grid grid-cols-1 gap-2.5 p-3 sm:grid-cols-2 sm:p-3.5'
+                                    : `divide-y ${r.divider}`
+                                }
+                              >
                           {topicGroup.items.map(({ topic, index: idx }) => {
                             const hasContent = topic.hasContent !== false;
                             const rowKey = topic.loId ? `${topic.id}-lo-${topic.loId}` : topic.id;
@@ -442,6 +477,133 @@ export default function MufredatOverviewClient({
                               effectiveWeek >= topic.weekSpan.start &&
                               effectiveWeek <= topic.weekSpan.end;
                             const topicCode = `${displayNo}.${idx + 1}`;
+                            const hasQuestions = (topic.questionCount ?? 0) > 0;
+
+                            if (isStudent) {
+                              const mt = masteryByTopicId.get(topic.id);
+                              const cp = contentProgressMap?.[topic.id];
+                              const solved = mt?.solved ?? 0;
+                              const totalQ = mt?.total ?? topic.questionCount ?? 0;
+                              const accuracyPct =
+                                solved > 0 && mt?.correct != null
+                                  ? Math.round((mt.correct / solved) * 100)
+                                  : mt?.accuracy ?? null;
+                              const completionPct = cp?.isCompleted
+                                ? 100
+                                : totalQ > 0
+                                  ? Math.min(100, Math.round((solved / totalQ) * 100))
+                                  : cp?.lastViewedAt
+                                    ? 25
+                                    : 0;
+                              const accuracyBarClass =
+                                accuracyPct == null
+                                  ? 'bg-transparent'
+                                  : accuracyPct >= 80
+                                    ? 'bg-emerald-500'
+                                    : accuracyPct >= 60
+                                      ? 'bg-amber-500'
+                                      : 'bg-rose-500';
+                              const accuracyTextClass =
+                                accuracyPct == null
+                                  ? r.muted
+                                  : accuracyPct >= 80
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : accuracyPct >= 60
+                                      ? 'text-amber-600 dark:text-amber-400'
+                                      : 'text-rose-600 dark:text-rose-400';
+
+                              const cardBody = (
+                                <>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className={`text-[11px] font-bold ${r.mono} ${hasContent ? r.accent : r.muted}`}>
+                                      Konu {topicCode}
+                                    </span>
+                                    <div className="flex items-center gap-1.5">
+                                      {topic.weekSpan && (
+                                        <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${r.mono} ${r.tint}`}>
+                                          {weekLabel(topic.weekSpan)}
+                                        </span>
+                                      )}
+                                      {!hasContent ? (
+                                        <span className={`rounded border px-1.5 py-0.5 text-[9.5px] font-semibold uppercase ${r.mono} ${r.divider} ${r.muted}`}>
+                                          Yakında
+                                        </span>
+                                      ) : (
+                                        <ChevronRight className={`h-3.5 w-3.5 opacity-45 transition-all group-hover:translate-x-0.5 group-hover:opacity-100 ${r.accent}`} />
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <p className={`mt-2 min-h-[2.6rem] line-clamp-2 text-[14.5px] font-bold leading-snug ${r.ink} ${hasContent ? 'transition-colors group-hover:text-[var(--neon)]' : 'opacity-80'}`}>
+                                    {topic.title}
+                                  </p>
+
+                                  <div className="mt-3 space-y-2 border-t border-[var(--edge)] pt-3">
+                                    <div className="flex items-center gap-2.5">
+                                      <span className="w-[78px] shrink-0 text-[11px] font-semibold text-muted-foreground">
+                                        Başarı Oranı
+                                      </span>
+                                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
+                                        <div
+                                          className={`h-full rounded-full transition-all duration-300 ${accuracyBarClass}`}
+                                          style={{ width: `${accuracyPct ?? 0}%` }}
+                                        />
+                                      </div>
+                                      <span className={`w-9 shrink-0 text-right text-[11px] font-bold tabular-nums ${r.mono} ${accuracyTextClass}`}>
+                                        {accuracyPct == null ? '%0' : `%${accuracyPct}`}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-2.5">
+                                      <span className="w-[78px] shrink-0 text-[11px] font-semibold text-muted-foreground">
+                                        Tamamlama
+                                      </span>
+                                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
+                                        <div
+                                          className={`h-full rounded-full transition-all duration-300 ${r.fill}`}
+                                          style={{ width: `${completionPct}%` }}
+                                        />
+                                      </div>
+                                      <span className={`w-9 shrink-0 text-right text-[11px] font-bold tabular-nums ${r.mono} ${completionPct > 0 ? r.accent : r.muted}`}>
+                                        %{completionPct}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </>
+                              );
+
+                              const cardClasses = `group relative flex flex-col justify-between rounded-2xl border p-3.5 sm:p-4 transition-all ${
+                                isCurrentTopic
+                                  ? 'border-[var(--neon)]/60 bg-[color-mix(in_srgb,var(--neon)_7%,transparent)] shadow-[inset_3px_0_0_var(--neon)]'
+                                  : `border-[var(--edge)] bg-[color-mix(in_srgb,var(--panel-solid)_65%,transparent)] ${hasContent ? 'hover:-translate-y-0.5 hover:border-[var(--neon)]/50' : ''}`
+                              }`;
+
+                              if (!hasContent) {
+                                return (
+                                  <div key={rowKey} className={cardClasses}>
+                                    {cardBody}
+                                  </div>
+                                );
+                              }
+
+                              if (topicHref) {
+                                return (
+                                  <Link key={rowKey} href={topicHref} className={cardClasses}>
+                                    {cardBody}
+                                  </Link>
+                                );
+                              }
+
+                              return (
+                                <button
+                                  key={rowKey}
+                                  type="button"
+                                  onClick={() => goToWeek(start ?? effectiveWeek)}
+                                  className={`${cardClasses} text-left`}
+                                >
+                                  {cardBody}
+                                </button>
+                              );
+                            }
 
                             const leftInner = (
                               <>
@@ -458,8 +620,6 @@ export default function MufredatOverviewClient({
                                 )}
                               </>
                             );
-
-                            const hasQuestions = (topic.questionCount ?? 0) > 0;
 
                             const questionMeta = hasQuestions ? (
                               <span
@@ -569,7 +729,8 @@ export default function MufredatOverviewClient({
             </p>
 
           </div>
-          {/* Sol Sidebar (Masaüstü): Dersler — DOM'da ana içerikten sonra gelir (h1 -> h2 sırası), görselde lg:order-first ile solda durur */}
+          {/* Sol Sidebar (Masaüstü): Dersler — öğrenci sol paneli varken gizlenir (DOM'da ana içerikten sonra gelir) */}
+          {!isStudent && (
           <aside className="hidden lg:block lg:order-first sticky top-24 self-start" aria-label="Dersler">
             <div className={`${FRAME} p-3`}>
               <h2 className={`mb-2 flex items-center gap-2 px-2 ${r.label}`}>
@@ -592,8 +753,32 @@ export default function MufredatOverviewClient({
               </nav>
             </div>
           </aside>
-          {/* Sağ Sidebar (Masaüstü): Sınıflar */}
-          <aside className="hidden lg:block sticky top-24 self-start" aria-label="Sınıflar">
+          )}
+          {/* Sağ Sidebar (Masaüstü): Öğrencide yalnız Dersler, misafirde Sınıflar */}
+          <aside className={isStudent ? 'hidden xl:block sticky top-24 self-start space-y-4' : 'hidden lg:block sticky top-24 self-start'} aria-label={isStudent ? 'Dersler' : 'Sınıflar'}>
+            {isStudent && showLessonDropdown && (
+              <div className={`${FRAME} p-3`}>
+                <h2 className={`mb-2 flex items-center gap-2 px-2 ${r.label}`}>
+                  <BookOpen className="h-4 w-4" /> Dersler
+                </h2>
+                <nav className="space-y-0.5">
+                  {gradeLessons.filter((l) => l.slug).map((l) => {
+                    const active = l.slug === lessonSlug;
+                    return (
+                      <Link
+                        key={l.id}
+                        href={`/${gradeSlug}/${l.slug}`}
+                        className={`!flex items-center gap-2.5 px-3 py-2 text-sm font-bold ${r.navLink} !normal-case !tracking-normal !whitespace-normal ${active ? r.navActive : ''}`}
+                      >
+                        <span className="text-base leading-none shrink-0">{l.icon || '📘'}</span>
+                        <span className="truncate">{l.name}</span>
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </div>
+            )}
+            {!isStudent && (
             <div className={`${FRAME} p-3`}>
               <h2 className={`mb-2 flex items-center gap-2 px-2 ${r.label}`}>
                 <GraduationCap className="h-4 w-4" /> Sınıflar
@@ -615,6 +800,7 @@ export default function MufredatOverviewClient({
                 })}
               </nav>
             </div>
+            )}
           </aside>
         </div>
         {children}

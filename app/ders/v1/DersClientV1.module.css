@@ -548,6 +548,7 @@ a.kickerUnitName:hover { color: var(--accent); }
 /* Hero'daki kazanımlar — hero tokenlarıyla (açık temada açık, koyu temada koyu sahne). */
 .heroOutcomes { padding: clamp(12px, 1vw, 22px) clamp(14px, 1.2vw, 26px); border-radius: var(--r-lg); background: var(--glass); border: 1px solid var(--hero-line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .hoHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 8px; }
+.hoHeadRight { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .hoTitle { font-family: var(--font-v1-display), system-ui, sans-serif; font-size: var(--fs-sub); font-weight: 700; letter-spacing: -.01em; line-height: 1.3; color: var(--hero-ink); }
 .heroOutcomes .roundBtn { width: clamp(28px, 2vw, 42px); height: clamp(28px, 2vw, 42px); border-radius: 10px; border-color: var(--hero-line); background: var(--glass); color: var(--hero-ink); }
 .heroOutcomes .weekTitle { font-size: var(--fs-sm); color: var(--hero-ink); }
@@ -561,17 +562,19 @@ a.kickerUnitName:hover { color: var(--accent); }
 :global(.dark) .heroOutcomes .outcome { background: rgba(255, 255, 255, .06); }
 .hoMore { margin-top: 10px; padding: 4px 0; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .hoMore:hover { color: var(--hero-accent); }
-/* Kazanım kısaltma ekran boyuna göre (bkz. HeroOutcomes): masaüstünde ilk 3, telefonda açılır şerit. */
+/* Kazanım kısaltma ekran boyuna göre (bkz. HeroOutcomes): masaüstünde ilk 3, telefonda belirgin buton + açılır pencere (öğretmende doğrudan açık). */
 .hoMobileToggle { display: none; }
-.hoChevron { transition: transform .2s ease; color: var(--hero-accent); }
-.hoChevronOpen { transform: rotate(180deg); }
+.hoSheetBackdrop { display: none; }
+.hoSheetGrab { display: none; }
+.hoSheetClose { display: none; }
 .hoMoreM { display: none; }
 @media (min-width: 641px) {
   .heroOutcomes [data-hide-d] { display: none; }
   .hoMoreMobileOnly { display: none; }
 }
 @media (max-width: 640px) {
-  .heroOutcomes [data-hide-m] { display: none; }
+  .heroOutcomes:not(.heroOutcomesOpen) [data-hide-m],
+  .heroOutcomesTeacher [data-hide-m] { display: none; }
   .hoMoreD { display: none; }
   .hoMoreM { display: inline; }
 }
@@ -987,28 +990,137 @@ a.kickerUnitName:hover { color: var(--accent); }
   .h1 { font-size: 21px; line-height: 1.22; background: none; -webkit-background-clip: initial; background-clip: initial; color: var(--ink); }
   .heroGrid, .heroGridSolo { margin-top: 8px; gap: 10px; }
   .lead { font-size: 13.5px; line-height: 1.5; }
-  /* Mobilde Kazanımlar varsayılan kapalı tek satırlık şerit (metin DOM'da kalır, SEO etkilenmez). */
-  .heroOutcomes { padding: 0; border-radius: 14px; overflow: hidden; }
+  /* Mobilde Kazanımlar: öğrenci/misafir için belirgin buton + alttan açılan pencere (metin DOM'da kalır, SEO etkilenmez); öğretmende doğrudan açık. */
+  .heroOutcomes { padding: 0; border: 0; border-radius: 14px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; overflow: visible; }
+  .heroOutcomesTeacher { padding: 12px; border: 1px solid var(--hero-line); background: var(--glass); }
   .hoMobileToggle {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 10px;
     width: 100%;
-    min-height: 40px;
+    min-height: 46px;
     padding: 8px 12px;
-    background: none;
-    border: 0;
+    background: var(--surface);
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--hero-line));
+    border-radius: 14px;
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 10%, transparent);
     color: var(--ink);
     font: inherit;
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
     text-align: left;
+    transition: border-color .15s ease, box-shadow .15s ease, transform .12s ease;
   }
-  .hoBody { display: none; padding: 0 12px 12px; border-top: 1px solid var(--hero-line); }
-  .heroOutcomesOpen .hoBody { display: block; padding-top: 10px; }
+  .hoMobileToggle:active { transform: scale(.99); }
+  :global(.dark) .hoMobileToggle { background: rgba(255, 255, 255, .07); }
+  .heroOutcomesTeacher .hoMobileToggle { display: none; }
+  .hoToggleLeft { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+  .hoToggleIcon {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+  }
+  .hoToggleLabel { white-space: nowrap; }
+  .hoWeekPill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--accent);
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .hoToggleRight {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex: none;
+    padding: 4px 8px 4px 10px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .hoViewLabel { line-height: 1; }
+  .hoBody { display: none; }
+  .heroOutcomesTeacher .hoBody { display: block; }
+  .heroOutcomesOpen .hoSheetBackdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 68;
+    border: 0;
+    padding: 0;
+    background: rgba(15, 23, 42, .45);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    cursor: pointer;
+  }
+  .heroOutcomesOpen .hoBody {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 69;
+    max-height: 82vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 10px 16px calc(22px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--hero-line);
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -14px 40px rgba(15, 23, 42, .22);
+    animation: hoSheetUp .2s cubic-bezier(.22, 1, .36, 1);
+  }
+  :global(.dark) .heroOutcomesOpen .hoBody { background: #0f172a; }
+  .heroOutcomesOpen .hoSheetGrab {
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 0 auto 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+  .heroOutcomesOpen .hoHead {
+    position: sticky;
+    top: -10px;
+    z-index: 2;
+    margin: -4px -16px 12px;
+    padding: 6px 16px 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--hero-line);
+  }
+  :global(.dark) .heroOutcomesOpen .hoHead { background: #0f172a; }
+  .heroOutcomesOpen .hoSheetClose {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border: 1px solid var(--hero-line);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .heroOutcomesOpen .hoMore { display: none; }
   .hoHead { margin-bottom: 8px; }
+  @keyframes hoSheetUp {
+    from { transform: translateY(28px); opacity: .85; }
+    to { transform: translateY(0); opacity: 1; }
+  }
   .layout { margin-top: 12px; }
   .sheet { padding: 14px 14px 4px; border-radius: 18px; }
   .part { padding: 16px 14px; border-radius: 18px; }

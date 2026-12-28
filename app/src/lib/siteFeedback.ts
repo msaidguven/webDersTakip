@@ -186,4 +186,6 @@ export interface SiteFeedbackRow {
   admin_reply: string | null;
   replied_at: string | null;
   created_at: string;
+  public_slug?: string | null;
+  public_profile?: boolean | null;
 }

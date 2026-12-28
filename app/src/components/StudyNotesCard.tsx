@@ -10,6 +10,7 @@
 //       * Klasik Soru: "Örnek cevabı gör" (açılır/kapanır, sıfır AI maliyeti) + "Soruyu çöz →"
 //       * Konu: Modern önizleme (embed) kartı
 import Link from "@/app/src/components/AppLink";
+import 'katex/dist/katex.min.css';
 import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   ArrowRight,

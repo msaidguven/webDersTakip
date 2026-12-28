@@ -50,10 +50,11 @@ export default function TopicYaziliModal({
 
   // Öğretmen yazılı taslağı durumu
   const [selectedExamId, setSelectedExamId] = useState<number | null>(exams[0]?.id ?? null);
-  const effectiveExamId = useMemo(
-    () => (selectedExamId && exams.some((e) => e.id === selectedExamId) ? selectedExamId : exams[0]?.id ?? null),
+  const effectiveExam = useMemo(
+    () => (selectedExamId ? exams.find((e) => e.id === selectedExamId) : undefined) ?? exams[0] ?? null,
     [selectedExamId, exams],
   );
+  const effectiveExamId = effectiveExam?.id ?? null;
   const [draftItems, setDraftItems] = useState<DraftItem[]>([]);
   const [draftTitle, setDraftTitle] = useState<string | null>(null);
   const [loadingDraft, setLoadingDraft] = useState(false);
@@ -263,7 +264,7 @@ export default function TopicYaziliModal({
                     <span className="text-muted-foreground">Branşın dışındaki ders taslağına eklenemez</span>
                   ) : (
                     <Link
-                      href={effectiveExamId ? `/ogretmen/yazili?examId=${effectiveExamId}` : '/ogretmen/yazili'}
+                      href={effectiveExam?.path ?? '/yazili-sorulari'}
                       className="inline-flex items-center gap-1 font-bold text-primary hover:underline"
                     >
                       Yazılı Kağıdıma Git <ExternalLink size={12} aria-hidden="true" />
@@ -274,7 +275,7 @@ export default function TopicYaziliModal({
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
                 <span>Bu konu henüz yayındaki bir yazılıya bağlı değil.</span>
-                <Link href="/ogretmen/yazili" className="inline-flex items-center gap-1 font-bold text-primary hover:underline">
+                <Link href="/yazili-sorulari" className="inline-flex items-center gap-1 font-bold text-primary hover:underline">
                   Yazılı Hazırla <ExternalLink size={12} aria-hidden="true" />
                 </Link>
               </div>

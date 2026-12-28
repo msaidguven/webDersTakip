@@ -19,6 +19,6 @@ Aşağıdakiler ise **sonradan büyük ölçüde tamamlandı** (yalnız Denemele
 
 ## Öğretmen özellikleri (2026-12-07 güncellendi)
 Tamamlanan öğretmen özellikleri:
-- [x] **Bulut Senkronlu Soru Paketlerim (`/ogretmen/paketler`):** Sınıf → Ders → Ünite → Çoklu Konu + soru tipi filtreleme (`multiple_choice`, `classical`, `blank`, `matching`) ile bulutta kayıtlı (`teacher_question_sets`) soru paketi oluşturma, Akıllı Tahtada çözme ve PDF (Öğrenci/Cevap Anahtarı) / Word (.docx) indirme (A/B grubu yerine kullanıcı tercihiyle bu yapıya geçildi).
-- [x] **Akıllı Tahta (Sunum) Modu:** `QuestionBoardModeModal.tsx` ile soru bankası ve öğretmen soru paketlerinde tam ekran sunum modu.
+- [x] **Akıllı Tahta (Sunum) Modu:** `QuestionBoardModeModal.tsx` ile soru bankasında tam ekran sunum modu.
 - [x] **Öğretmene özel WhatsApp / veli paylaşım butonu:** `TeacherWhatsAppShare.tsx` ile konu/test paylaşım modalı.
+- *Kaldırıldı (2026-12-28):* **Soru Paketlerim (`/ogretmen/paketler`)** `Yazılı Hazırla` ile işlevsel olarak çakıştığı için kullanıcı kararıyla kod tabanından tamamen silindi (tekrar eklenmeyecek).

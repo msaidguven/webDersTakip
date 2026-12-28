@@ -223,18 +223,18 @@ export default function TopicVideoInlinePlayer({
 
       {/* Top badges */}
       <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/35 bg-slate-950/75 px-3 py-1 text-[11px] font-semibold text-sky-200 backdrop-blur-md">
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-sky-400/35 bg-slate-950/75 px-3 py-1 text-[11px] font-semibold text-sky-200 backdrop-blur-md">
           <Sparkles className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
           Etkileşimli Video Ders
         </span>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {canBatchTts && (
             <button
               type="button"
               onClick={handleSynthesizeAllToR2}
               disabled={ttsState.running}
               title="Eksik sahneleri Azure TTS ile seslendirip R2'ye yükle"
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-950/85 px-3 py-1 text-[11px] font-bold text-emerald-200 backdrop-blur-md transition hover:bg-emerald-900/90 disabled:opacity-70"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-400/45 bg-emerald-950/85 px-3 py-1 text-[11px] font-bold text-emerald-200 backdrop-blur-md transition hover:bg-emerald-900/90 disabled:opacity-70"
             >
               {ttsState.running ? (
                 <>
@@ -254,7 +254,7 @@ export default function TopicVideoInlinePlayer({
               )}
             </button>
           )}
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/75 px-3 py-1 text-[11px] font-semibold text-slate-200 backdrop-blur-md">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-slate-950/75 px-3 py-1 text-[11px] font-semibold text-slate-200 backdrop-blur-md">
             <Video className="h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
             {minutes} dk · {meta.sceneCount} Sahne
           </span>

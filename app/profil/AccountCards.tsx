@@ -3,6 +3,7 @@
 // Profil → Ayarlar sayfasının "Hesap" ve "Okul" kartları (2026-10-20: profil sayfasından taşındı;
 // davranış aynı). Veri /api/profile/update üzerinden okunur/yazılır.
 import React, { useState, useEffect, useCallback } from 'react';
+import { Camera } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 import SearchCombobox, { type ComboboxOption } from '@/app/src/components/SearchCombobox';
 import { USERNAME_PATTERN, USERNAME_RULES_MESSAGE, normalizeUsernameInput } from '@/app/src/lib/username';
@@ -22,6 +23,9 @@ import r from '@/app/src/components/robotic/robotic.module.css';
 export function PersonalInfoCard({
   isTeacher = false,
   email,
+  avatarUrl,
+  avatarBusy = false,
+  onChangeAvatar,
   initialFullName,
   initialUsername,
   initialNickname,
@@ -30,6 +34,9 @@ export function PersonalInfoCard({
 }: {
   isTeacher?: boolean;
   email?: string | null;
+  avatarUrl?: string | null;
+  avatarBusy?: boolean;
+  onChangeAvatar?: () => void;
   initialFullName: string;
   initialUsername: string | null;
   initialNickname: string | null;
@@ -103,6 +110,35 @@ export function PersonalInfoCard({
       )}
 
       <div className="space-y-4">
+          {onChangeAvatar && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--edge)] bg-[var(--track)]/30 p-3">
+              <div className="flex items-center gap-3">
+                <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full border border-[var(--edge)] bg-surface">
+                  {avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatarUrl} alt="Profil fotoğrafı" className="h-full w-full object-cover" />
+                  ) : (
+                    <Camera className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                  )}
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-default">Profil Fotoğrafı</p>
+                  <p className="text-xs text-muted-foreground">
+                    Hazır karakter seç veya fotoğraf yükle
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={avatarBusy}
+                onClick={onChangeAvatar}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors disabled:opacity-60 ${r.btnNeon} ${r.btnText}`}
+              >
+                <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                {avatarBusy ? 'Yükleniyor…' : avatarUrl ? 'Profil resmini güncelle' : 'Profil resmi ekle'}
+              </button>
+            </div>
+          )}
           <div>
             <label className="block text-muted-foreground text-xs font-medium mb-1.5">Ad Soyad</label>
             <input

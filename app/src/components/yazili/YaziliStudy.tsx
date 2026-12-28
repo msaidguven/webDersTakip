@@ -5,13 +5,14 @@
 //  - Öğretmen/admin:  sorular doğrudan açık (sayfa başına 10 soru), üstte Ünite/Konu + Zorluk filtresi,
 //                     her soruda tek dokunuşla Seç (otomatik hesaba kaydolur).
 // Tüm sorular sunucu HTML'inde durur (SEO); aktif sayfada olmayanlar display:none ile gizlenir.
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from '@/app/src/components/AppLink';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, FileDown, FileText, GripVertical, ListChecks, Loader2, Plus, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, FileDown, FileText, GripVertical, ListChecks, Loader2, Plus, RotateCcw, ScanEye, SlidersHorizontal, X } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import { YaziliLiveExam, type LiveExamProps } from '@/app/src/components/yazili/YaziliLiveExam';
 import { useYaziliPaperPicker } from '@/app/src/components/yazili/YaziliPaperPickerContext';
+import { ColumnsIcon, PaperPreview } from '@/app/src/components/yazili/YaziliPaperPreview';
 import MathText from '@/app/src/components/MathText';
 import { DIFFICULTY_BAND_LABEL, type DifficultyBand, type LoOption } from '@/app/src/lib/yazili/papers';
 import { useDismiss } from '@/app/src/lib/useDismiss';
@@ -23,6 +24,7 @@ export type StudyTopic = {
   id: number;
   title: string;
   unitTitle: string;
+  unitOrder?: number;
   count: number;
   loCodes: string[];
   inScope?: boolean;
@@ -42,6 +44,135 @@ const BANDS = Object.keys(DIFFICULTY_BAND_LABEL) as DifficultyBand[];
 const TEACHER_PAGE_SIZE = 10;
 const STUDENT_PAGE_SIZE = 1;
 
+type StudyQuestionStatus = 'learned' | 'review';
+const STUDY_DRAFTS_KEY = 'yazili-study-drafts-v1';
+const STUDY_ANSWER_MAX_LEN = 2000;
+const STATUS_API_CHUNK = 500;
+
+function readStudyDrafts(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(STUDY_DRAFTS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeStudyDraft(questionId: number, value: string) {
+  if (typeof window === 'undefined') return;
+  try {
+    const drafts = readStudyDrafts();
+    const key = String(questionId);
+    if (value.trim().length === 0) delete drafts[key];
+    else drafts[key] = value;
+    window.localStorage.setItem(STUDY_DRAFTS_KEY, JSON.stringify(drafts));
+  } catch {
+    // Gizli sekme veya depolama doluysa sessizce geç.
+  }
+}
+
+// Öğrenci çalışma modunda soru başına isteğe bağlı, tarayıcıda saklanan kısa cevap alanı
+// ve hesaba (DB) kaydedilen Öğrendim / Tekrar çöz durum düğmeleri.
+function StudentAnswerBox({
+  questionId,
+  status,
+  saving,
+  statusHint,
+  onSetStatus,
+}: {
+  questionId: number;
+  status: StudyQuestionStatus | null;
+  saving: boolean;
+  statusHint: string | null;
+  onSetStatus: (next: StudyQuestionStatus | null) => void;
+}) {
+  const [value, setValue] = useState<string>(() => readStudyDrafts()[String(questionId)] ?? '');
+
+  const onChange = (next: string) => {
+    setValue(next);
+    writeStudyDraft(questionId, next);
+  };
+
+  const toggleStatus = (target: StudyQuestionStatus) => {
+    onSetStatus(status === target ? null : target);
+  };
+
+  return (
+    <div className="mt-2.5 rounded-2xl border border-[var(--edge)] bg-[var(--panel-solid)]/80 p-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <label
+          htmlFor={`yazili-cevap-taslak-${questionId}`}
+          className="text-xs font-semibold text-muted-foreground"
+        >
+          Kendi cevabın <span className="font-normal">(isteğe bağlı)</span>
+        </label>
+        <div className="flex items-center gap-1.5" role="group" aria-label="Soru çalışma durumu">
+          <button
+            type="button"
+            disabled={saving}
+            aria-pressed={status === 'learned'}
+            onClick={() => toggleStatus('learned')}
+            className={`inline-flex min-h-7 items-center gap-1 rounded-lg border px-2.5 text-xs font-bold transition-colors disabled:opacity-60 ${
+              status === 'learned'
+                ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                : 'border-[var(--edge)] bg-transparent text-muted-foreground hover:border-emerald-500/40 hover:text-emerald-600 dark:hover:text-emerald-400'
+            }`}
+          >
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            Öğrendim
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            aria-pressed={status === 'review'}
+            onClick={() => toggleStatus('review')}
+            className={`inline-flex min-h-7 items-center gap-1 rounded-lg border px-2.5 text-xs font-bold transition-colors disabled:opacity-60 ${
+              status === 'review'
+                ? 'border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                : 'border-[var(--edge)] bg-transparent text-muted-foreground hover:border-amber-500/40 hover:text-amber-600 dark:hover:text-amber-400'
+            }`}
+          >
+            <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+            Tekrar çöz
+          </button>
+        </div>
+      </div>
+      <textarea
+        id={`yazili-cevap-taslak-${questionId}`}
+        rows={3}
+        maxLength={STUDY_ANSWER_MAX_LEN}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="İstersen önce kendi cevabını yazıp örnek cevapla karşılaştırabilirsin…"
+        className="min-h-[4.75rem] w-full resize-y rounded-xl border border-[var(--edge)] bg-[var(--bg)]/50 px-3 py-2 text-sm leading-relaxed text-default outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-[var(--neon)]"
+      />
+      {(value.length > 0 || statusHint) && (
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] text-muted-foreground">
+            {statusHint ? (
+              <span className="font-medium text-amber-600 dark:text-amber-400">{statusHint}</span>
+            ) : value.trim().length > 0 ? (
+              'Bu tarayıcıda otomatik kaydedildi.'
+            ) : null}
+          </p>
+          {value.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onChange('')}
+              className="text-xs font-semibold text-muted-foreground transition-colors hover:text-rose-500"
+            >
+              Temizle
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const toggleIn = <T,>(set: Set<T>, v: T) => {
   const next = new Set(set);
   if (next.has(v)) next.delete(v);
@@ -49,7 +180,7 @@ const toggleIn = <T,>(set: Set<T>, v: T) => {
   return next;
 };
 
-type UnitGroup = { unitTitle: string; topics: StudyTopic[]; totalQuestions: number };
+type UnitGroup = { unitTitle: string; unitOrder: number; topics: StudyTopic[]; totalQuestions: number };
 
 function groupByUnit(topics: StudyTopic[]): UnitGroup[] {
   const map = new Map<string, UnitGroup>();
@@ -57,13 +188,16 @@ function groupByUnit(topics: StudyTopic[]): UnitGroup[] {
     const key = t.unitTitle.trim() || 'Konular';
     let group = map.get(key);
     if (!group) {
-      group = { unitTitle: key, topics: [], totalQuestions: 0 };
+      group = { unitTitle: key, unitOrder: t.unitOrder ?? 0, topics: [], totalQuestions: 0 };
       map.set(key, group);
     }
     group.topics.push(t);
     group.totalQuestions += t.count;
   }
-  return [...map.values()];
+  return [...map.values()].sort((a, b) => {
+    if (a.unitOrder && b.unitOrder && a.unitOrder !== b.unitOrder) return a.unitOrder - b.unitOrder;
+    return 0;
+  });
 }
 
 function pageButtons(current: number, total: number): (number | 'ellipsis')[] {
@@ -96,20 +230,134 @@ export function YaziliStudy({
   // Oturum veya rol henüz çözülmediyse öğrenci kartını flash etme (authLoading dahil!).
   const waitingForRole = authLoading || (isAuthenticated && role === null);
 
-  const inScopeTopics = useMemo(() => topics.filter((t) => t.inScope !== false), [topics]);
+  const selectableTopics = useMemo(() => topics.filter((t) => t.count > 0), [topics]);
+  const inScopeTopics = useMemo(() => selectableTopics.filter((t) => t.inScope !== false), [selectableTopics]);
 
   const [selected, setSelected] = useState<Set<number>>(
     () => new Set(inScopeTopics.map((t) => t.id))
   );
   const [bands, setBands] = useState<Set<DifficultyBand>>(() => new Set<DifficultyBand>(['kolay']));
   const [selectedLoCodes, setSelectedLoCodes] = useState<Set<string> | null>(null);
+  const [onlyReview, setOnlyReview] = useState(false);
+  const [questionStatuses, setQuestionStatuses] = useState<Record<number, StudyQuestionStatus>>({});
+  const [savingStatusIds, setSavingStatusIds] = useState<Set<number>>(() => new Set());
+  const [statusHintById, setStatusHintById] = useState<Record<number, string>>({});
   const [teacherTab, setTeacherTab] = useState<'pick' | 'edit' | 'download'>('pick');
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [showList, setShowList] = useState(false);
   const [page, setPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
   const scrollBoxRef = useRef<HTMLOListElement>(null);
 
-  const loOptions = useMemo(() => (exam.loOptions ?? []).filter((o) => o.pool > 0), [exam.loOptions]);
+  const itemIdsKey = useMemo(() => items.map((it) => it.id).join(','), [items]);
+
+  useEffect(() => {
+    if (!isAuthenticated || isTeacher || !itemIdsKey) return;
+    let cancelled = false;
+    const allIds = itemIdsKey.split(',').filter(Boolean);
+    const chunks: string[][] = [];
+    for (let i = 0; i < allIds.length; i += STATUS_API_CHUNK) {
+      chunks.push(allIds.slice(i, i + STATUS_API_CHUNK));
+    }
+    (async () => {
+      const merged: Record<number, StudyQuestionStatus> = {};
+      for (const chunk of chunks) {
+        const res = await fetch(`/api/yazili/calisma-durumu?ids=${chunk.join(',')}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json()) as { statuses?: Record<string, StudyQuestionStatus> };
+        for (const [k, v] of Object.entries(data.statuses ?? {})) {
+          merged[Number(k)] = v;
+        }
+      }
+      if (!cancelled) setQuestionStatuses(merged);
+    })().catch(() => {
+      // Ağ hatasında sessizce geç; kullanıcı tıklayınca tekrar dener.
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, isTeacher, itemIdsKey]);
+
+  const handleSetQuestionStatus = useCallback(
+    async (questionId: number, next: StudyQuestionStatus | null) => {
+      if (!isAuthenticated) {
+        setStatusHintById((prev) => ({
+          ...prev,
+          [questionId]: 'Kaydetmek için giriş yapmalısın.',
+        }));
+        return;
+      }
+      const prevStatus = questionStatuses[questionId] ?? null;
+      setStatusHintById((prev) => {
+        if (!(questionId in prev)) return prev;
+        const copy = { ...prev };
+        delete copy[questionId];
+        return copy;
+      });
+      setQuestionStatuses((prev) => {
+        const copy = { ...prev };
+        if (next === null) delete copy[questionId];
+        else copy[questionId] = next;
+        return copy;
+      });
+      setSavingStatusIds((prev) => new Set(prev).add(questionId));
+      try {
+        const res = await fetch('/api/yazili/calisma-durumu', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ questionId, status: next }),
+        });
+        if (!res.ok) throw new Error('status_save_failed');
+      } catch {
+        setQuestionStatuses((prev) => {
+          const copy = { ...prev };
+          if (prevStatus === null) delete copy[questionId];
+          else copy[questionId] = prevStatus;
+          return copy;
+        });
+        setStatusHintById((prev) => ({
+          ...prev,
+          [questionId]: 'Kaydedilemedi, tekrar dene.',
+        }));
+      } finally {
+        setSavingStatusIds((prev) => {
+          const copy = new Set(prev);
+          copy.delete(questionId);
+          return copy;
+        });
+      }
+    },
+    [isAuthenticated, questionStatuses]
+  );
+
+  const reviewCount = useMemo(
+    () => items.reduce((n, it) => (questionStatuses[it.id] === 'review' ? n + 1 : n), 0),
+    [items, questionStatuses]
+  );
+
+  const selectedLoCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const it of items) {
+      if (!selected.has(it.topicId) || !it.loCode) continue;
+      counts.set(it.loCode, (counts.get(it.loCode) ?? 0) + 1);
+    }
+    return counts;
+  }, [items, selected]);
+
+  const loOptions = useMemo(
+    () =>
+      (exam.loOptions ?? [])
+        .filter((o) => (selectedLoCounts.get(o.code) ?? 0) > 0)
+        .map((o) => ({ ...o, pool: selectedLoCounts.get(o.code) ?? 0 })),
+    [exam.loOptions, selectedLoCounts]
+  );
+
+  const effectiveSelectedLoCodes = useMemo(() => {
+    if (!selectedLoCodes) return null;
+    const valid = new Set(loOptions.map((o) => o.code));
+    const next = new Set([...selectedLoCodes].filter((code) => valid.has(code)));
+    return next.size === 0 ? null : next;
+  }, [selectedLoCodes, loOptions]);
 
   const allUnitGroups = useMemo(() => groupByUnit(topics), [topics]);
   const hasMultipleUnits = allUnitGroups.length > 1 || (allUnitGroups.length === 1 && allUnitGroups[0].unitTitle !== 'Konular');
@@ -117,12 +365,12 @@ export function YaziliStudy({
     () =>
       allUnitGroups.map((group, idx) => ({
         key: `unit-${idx}`,
-        isExtra: group.topics.every((t) => t.inScope === false),
+        unitNo: group.unitOrder > 0 ? group.unitOrder : idx + 1,
         group,
       })),
     [allUnitGroups]
   );
-  const [activeUnitKey, setActiveUnitKey] = useState<string | null>(() => sidebarUnits[0]?.key ?? null);
+  const [activeUnitKey, setActiveUnitKey] = useState<string | null>(null);
   const activeUnitKeyResolved = activeUnitKey ? (sidebarUnits.find((u) => u.key === activeUnitKey)?.key ?? null) : null;
 
   const loCodes = useMemo(() => [...new Set(topics.filter((t) => selected.has(t.id)).flatMap((t) => t.loCodes))], [topics, selected]);
@@ -132,9 +380,10 @@ export function YaziliStudy({
         (it) =>
           selected.has(it.topicId) &&
           bands.has(it.band) &&
-          (!selectedLoCodes || (it.loCode !== null && selectedLoCodes.has(it.loCode)))
+          (!effectiveSelectedLoCodes || (it.loCode !== null && effectiveSelectedLoCodes.has(it.loCode))) &&
+          (!onlyReview || questionStatuses[it.id] === 'review')
       ),
-    [items, selected, bands, selectedLoCodes]
+    [items, selected, bands, effectiveSelectedLoCodes, onlyReview, questionStatuses]
   );
   const pageSize = isTeacher ? TEACHER_PAGE_SIZE : STUDENT_PAGE_SIZE;
   const visibleTotal = filteredItems.length;
@@ -147,7 +396,7 @@ export function YaziliStudy({
     [filteredItems, startIdx, endIdx]
   );
 
-  const allSelected = topics.length > 0 && selected.size === topics.length;
+  const allSelected = selectableTopics.length > 0 && selectableTopics.every((t) => selected.has(t.id));
   const allInScopeSelected = inScopeTopics.length > 0 && inScopeTopics.every((t) => selected.has(t.id));
   const summary = [
     selected.size === 0
@@ -157,16 +406,17 @@ export function YaziliStudy({
         : allInScopeSelected && selected.size === inScopeTopics.length
           ? 'Dönem kapsamı'
           : `${selected.size} konu`,
-    selectedLoCodes ? `${selectedLoCodes.size} kazanım` : null,
+    effectiveSelectedLoCodes ? `${effectiveSelectedLoCodes.size} kazanım` : null,
     bands.size < BANDS.length
       ? BANDS.filter((b) => bands.has(b)).map((b) => DIFFICULTY_BAND_LABEL[b]).join(', ') || 'Zorluk seçilmedi'
       : null,
+    onlyReview ? 'Tekrar çöz' : null,
   ].filter(Boolean).join(' · ');
 
   const toggleLoCode = (code: string) => {
     setSelectedLoCodes((prev) => {
-      if (!prev) return new Set([code]);
-      const next = new Set(prev);
+      const valid = new Set(loOptions.map((o) => o.code));
+      const next = prev ? new Set([...prev].filter((c) => valid.has(c))) : new Set<string>();
       if (next.has(code)) next.delete(code);
       else next.add(code);
       return next.size === 0 ? null : next;
@@ -187,14 +437,16 @@ export function YaziliStudy({
     setPage(1);
   };
   const toggleAllTopics = () => {
-    setSelected(allSelected ? new Set() : new Set(topics.map((t) => t.id)));
+    setSelected(allSelected ? new Set() : new Set(selectableTopics.map((t) => t.id)));
     setPage(1);
   };
   const toggleUnit = (group: UnitGroup) => {
-    const allInUnit = group.topics.every((t) => selected.has(t.id));
+    const unitSelectable = group.topics.filter((t) => t.count > 0);
+    if (!unitSelectable.length) return;
+    const allInUnit = unitSelectable.every((t) => selected.has(t.id));
     setSelected((prev) => {
       const next = new Set(prev);
-      for (const t of group.topics) {
+      for (const t of unitSelectable) {
         if (allInUnit) next.delete(t.id);
         else next.add(t.id);
       }
@@ -237,9 +489,11 @@ export function YaziliStudy({
 
       {sidebarUnits.length > 0 && hasMultipleUnits ? (
         <div className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-2xl border border-[var(--edge)] bg-[var(--panel-solid)] divide-y divide-[var(--edge)]">
-          {sidebarUnits.map(({ key, isExtra, group }) => {
-            const checkedCount = group.topics.filter((t) => selected.has(t.id)).length;
-            const unitAll = checkedCount === group.topics.length;
+          {sidebarUnits.map(({ key, unitNo, group }) => {
+            const unitSelectable = group.topics.filter((t) => t.count > 0);
+            const hasQuestions = unitSelectable.length > 0;
+            const checkedCount = unitSelectable.filter((t) => selected.has(t.id)).length;
+            const unitAll = hasQuestions && checkedCount === unitSelectable.length;
             const unitSome = checkedCount > 0 && !unitAll;
             const open = key === activeUnitKeyResolved;
 
@@ -249,12 +503,13 @@ export function YaziliStudy({
                   <input
                     type="checkbox"
                     checked={unitAll}
-                    aria-label={`${group.unitTitle} ünitesinin tümünü seç`}
+                    disabled={!hasQuestions}
+                    aria-label={`${unitNo}. Ünite: ${group.unitTitle} ünitesinin tümünü seç`}
                     ref={(el) => {
                       if (el) el.indeterminate = unitSome;
                     }}
                     onChange={() => toggleUnit(group)}
-                    className="h-4 w-4 shrink-0 accent-[var(--neon)]"
+                    className="h-4 w-4 shrink-0 accent-[var(--neon)] disabled:cursor-not-allowed disabled:opacity-40"
                   />
                   <button
                     type="button"
@@ -263,12 +518,10 @@ export function YaziliStudy({
                     className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
                   >
                     <span className="min-w-0 flex-1">
-                      {isExtra && (
-                        <span className="mr-1.5 rounded bg-[var(--track)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-muted-foreground">
-                          Ek
-                        </span>
-                      )}
-                      <span className={`text-xs font-bold leading-snug sm:text-[13px] ${open ? r.accent : 'text-default'}`}>
+                      <span className={`block text-[10px] font-bold uppercase tracking-wide ${open ? r.accent : 'text-muted-foreground'}`}>
+                        {unitNo}. Ünite
+                      </span>
+                      <span className={`mt-0.5 block text-xs font-bold leading-snug sm:text-[13px] ${open ? r.accent : hasQuestions ? 'text-default' : 'text-muted-foreground'}`}>
                         {group.unitTitle}
                       </span>
                     </span>
@@ -278,7 +531,7 @@ export function YaziliStudy({
                           checkedCount > 0 ? 'bg-[var(--neon)]/15 text-[var(--neon)]' : 'bg-[var(--track)] text-muted-foreground'
                         }`}
                       >
-                        {checkedCount}/{group.topics.length}
+                        {hasQuestions ? `${checkedCount}/${group.topics.length}` : '0 soru'}
                       </span>
                       <ChevronDown
                         className={`h-4 w-4 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`}
@@ -290,24 +543,28 @@ export function YaziliStudy({
 
                 {open && (
                   <ul className="border-t border-[var(--edge)] bg-[var(--bg)]/40 py-1 pl-7 pr-2">
-                    {group.topics.map((t) => (
-                      <li key={t.id}>
-                        <label className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors hover:bg-[color-mix(in_srgb,var(--neon)_7%,transparent)]">
-                          <input
-                            type="checkbox"
-                            checked={selected.has(t.id)}
-                            onChange={() => toggleTopic(t.id)}
-                            className="h-4 w-4 shrink-0 accent-[var(--neon)]"
-                          />
-                          <span className="min-w-0 flex-1 text-xs font-medium leading-snug text-default sm:text-[13px]">
-                            {t.title}
-                          </span>
-                          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
-                            {t.count} soru
-                          </span>
-                        </label>
-                      </li>
-                    ))}
+                    {group.topics.map((t) => {
+                      const topicDisabled = t.count === 0;
+                      return (
+                        <li key={t.id}>
+                          <label className={`flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors ${topicDisabled ? 'cursor-default opacity-65' : 'cursor-pointer hover:bg-[color-mix(in_srgb,var(--neon)_7%,transparent)]'}`}>
+                            <input
+                              type="checkbox"
+                              checked={selected.has(t.id)}
+                              disabled={topicDisabled}
+                              onChange={() => toggleTopic(t.id)}
+                              className="h-4 w-4 shrink-0 accent-[var(--neon)] disabled:cursor-not-allowed disabled:opacity-50"
+                            />
+                            <span className={`min-w-0 flex-1 text-xs font-medium leading-snug sm:text-[13px] ${topicDisabled ? 'text-muted-foreground' : 'text-default'}`}>
+                              {t.title}
+                            </span>
+                            <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                              {t.count} soru
+                            </span>
+                          </label>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </div>
@@ -408,10 +665,28 @@ export function YaziliStudy({
               );
             })}
           </div>
+          {!isTeacher && isAuthenticated && (
+            <button
+              type="button"
+              aria-pressed={onlyReview}
+              onClick={() => {
+                setOnlyReview((v) => !v);
+                setPage(1);
+              }}
+              className={`inline-flex min-h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-bold transition-colors ${
+                onlyReview
+                  ? 'border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                  : 'border-[var(--edge)] bg-transparent text-muted-foreground hover:border-amber-500/40 hover:text-amber-600 dark:hover:text-amber-400'
+              }`}
+            >
+              <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+              Tekrar çöz{reviewCount > 0 ? ` (${reviewCount})` : ''}
+            </button>
+          )}
           {isTeacher && loOptions.length > 0 && (
             <LoFilterMenu
               loOptions={loOptions}
-              selectedLoCodes={selectedLoCodes}
+              selectedLoCodes={effectiveSelectedLoCodes}
               onToggleLoCode={toggleLoCode}
               onClearLoCodes={clearLoCodes}
             />
@@ -429,7 +704,7 @@ export function YaziliStudy({
             bands={bands}
             onToggleBand={toggleBand}
             loOptions={isTeacher ? loOptions : []}
-            selectedLoCodes={selectedLoCodes}
+            selectedLoCodes={effectiveSelectedLoCodes}
             onToggleLoCode={toggleLoCode}
             onClearLoCodes={clearLoCodes}
           />
@@ -441,24 +716,39 @@ export function YaziliStudy({
         className={`mt-3 flex flex-col gap-2.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1.5 ${y.poolList}`}
         style={{ counterReset: `soru ${startIdx}` }}
       >
-        {items.map((it) => (
-          <li
-            key={it.id}
-            data-zorluk={it.band}
-            style={activeIds.has(it.id) ? undefined : { display: 'none' }}
-          >
-            {it.node}
-          </li>
-        ))}
+        {items.map((it) => {
+          const isActive = activeIds.has(it.id);
+          return (
+            <li
+              key={it.id}
+              data-zorluk={it.band}
+              style={isActive ? undefined : { display: 'none' }}
+            >
+              {it.node}
+              {!isTeacher && isActive && (
+                <StudentAnswerBox
+                  key={it.id}
+                  questionId={it.id}
+                  status={questionStatuses[it.id] ?? null}
+                  saving={savingStatusIds.has(it.id)}
+                  statusHint={statusHintById[it.id] ?? null}
+                  onSetStatus={(next) => void handleSetQuestionStatus(it.id, next)}
+                />
+              )}
+            </li>
+          );
+        })}
       </ol>
 
       {visibleTotal === 0 && (
         <p className={`mt-3 rounded-xl p-4 text-sm text-muted-foreground ${r.item}`}>
-          {selected.size === 0
-            ? 'Soruları görmek için en az bir ünite veya konu seç.'
-            : bands.size === 0
-              ? 'Soruları görmek için en az bir zorluk seç.'
-              : 'Bu seçimde soru yok. Farklı bir konu ya da zorluk seç.'}
+          {onlyReview
+            ? 'Bu seçimde "Tekrar çöz" olarak işaretlediğin soru yok.'
+            : selected.size === 0
+              ? 'Soruları görmek için en az bir ünite veya konu seç.'
+              : bands.size === 0
+                ? 'Soruları görmek için en az bir zorluk seç.'
+                : 'Bu seçimde soru yok. Farklı bir konu ya da zorluk seç.'}
         </p>
       )}
 
@@ -715,72 +1005,184 @@ export function YaziliStudy({
     </div>
   ) : null;
 
+  const paperInputCls = 'mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--panel-solid)] px-3 py-2 text-sm text-default outline-none focus:border-[var(--neon)]';
+
   const teacherDownloadNode = picker ? (
-    <div className="flex min-w-0 flex-col justify-between p-4 sm:p-6 lg:h-full lg:min-h-0">
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--edge)] pb-3">
-          <div>
-            <h2 className={`text-base font-extrabold uppercase text-default ${r.display}`}>Yazılıyı indir</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {picker.draftTitle} · {picker.items.length} soru · {picker.totalPoints} puan
-            </p>
+    <div className="flex min-w-0 flex-col p-4 sm:p-6 lg:h-full lg:min-h-0 lg:overflow-y-auto">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--edge)] pb-3">
+        <div>
+          <h2 className={`text-base font-extrabold uppercase text-default ${r.display}`}>Kağıt bilgileri ve indir</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {picker.draftTitle} · {picker.items.length} soru · {picker.totalPoints} puan
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setTeacherTab('edit')}
+          className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold ${r.btnGhost}`}
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Düzenlemeye dön
+        </button>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className="text-xs font-medium text-muted-foreground">
+          Okul adı
+          <input
+            type="text"
+            value={picker.school}
+            onChange={(e) => picker.updatePaperInfo({ school: e.target.value })}
+            maxLength={120}
+            placeholder="Boş bırakırsan elle yazılacak satır çıkar"
+            className={paperInputCls}
+          />
+        </label>
+        <label className="text-xs font-medium text-muted-foreground">
+          Öğretmen adı (isteğe bağlı)
+          <input
+            type="text"
+            value={picker.teacherName}
+            onChange={(e) => picker.updatePaperInfo({ teacherName: e.target.value })}
+            maxLength={120}
+            placeholder="İmza alanında görünür"
+            className={paperInputCls}
+          />
+        </label>
+        <label className="text-xs font-medium text-muted-foreground sm:col-span-2">
+          Sınav başlığı
+          <input
+            type="text"
+            value={picker.draftTitle}
+            onChange={(e) => picker.setDraftTitle(e.target.value)}
+            maxLength={120}
+            className={paperInputCls}
+          />
+        </label>
+        <fieldset className="text-xs font-medium text-muted-foreground sm:col-span-2">
+          <legend className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span>Sayfa düzeni</span>
+            <span className="text-[11px] font-normal text-muted-foreground/80">
+              Cevap anahtarı her zaman tek sütun üretilir.
+            </span>
+          </legend>
+          <div className="mt-1.5 grid grid-cols-2 gap-2" role="radiogroup">
+            {([1, 2] as const).map((n) => {
+              const active = picker.columns === n;
+              return (
+                <label
+                  key={n}
+                  className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
+                    active
+                      ? 'border-[var(--neon)] bg-[color-mix(in_srgb,var(--neon)_8%,transparent)] text-[var(--neon)]'
+                      : 'border-[var(--edge)] text-muted-foreground hover:text-default'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="yazili-sayfa-duzeni"
+                    checked={active}
+                    onChange={() => picker.setColumns(n)}
+                    className="sr-only"
+                  />
+                  <ColumnsIcon count={n} />
+                  {n === 1 ? 'Tek sütun' : 'İki sütun'}
+                </label>
+              );
+            })}
           </div>
+        </fieldset>
+      </div>
+
+      {picker.error && (
+        <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-3.5 py-2.5 text-xs font-semibold text-rose-500">
+          {picker.error}
+        </p>
+      )}
+
+      {picker.items.length === 0 ? (
+        <div className="mt-5 rounded-2xl border border-dashed border-[var(--edge)] py-8 text-center">
+          <p className="text-sm text-muted-foreground">İndirmek için önce en az 1 soru seçmelisin.</p>
           <button
             type="button"
-            onClick={() => setTeacherTab('edit')}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold ${r.btnGhost}`}
+            onClick={() => setTeacherTab('pick')}
+            className={`mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold ${r.btnGhost}`}
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Düzenlemeye dön
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Soru seç
           </button>
         </div>
+      ) : (
+        <>
+          {!ptsOk && (
+            <p className="mt-4 text-xs font-semibold text-amber-600 dark:text-amber-400">
+              Toplam {picker.totalPoints} puan.{' '}
+              <button type="button" onClick={() => setTeacherTab('edit')} className="underline">
+                Düzenle
+              </button>{' '}
+              adımında 100&apos;e tamamlayabilirsin (indirme yine de açık).
+            </p>
+          )}
 
-        {picker.error && (
-          <p role="alert" className="mt-4 rounded-xl bg-rose-500/15 px-3.5 py-2.5 text-xs font-semibold text-rose-500">
-            {picker.error}
-          </p>
-        )}
-
-        {picker.items.length === 0 ? (
-          <div className="py-12 text-center">
-            <p className="text-sm text-muted-foreground">İndirmek için önce en az 1 soru seçmelisin.</p>
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <button
               type="button"
-              onClick={() => setTeacherTab('pick')}
-              className={`mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold ${r.btnGhost}`}
+              onClick={() => setPreviewOpen(true)}
+              className={`flex min-h-12 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold ${r.btnGhost}`}
             >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Soru seç
-            </button>
-          </div>
-        ) : (
-          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <button
-              type="button"
-              onClick={() => void picker.downloadWord()}
-              disabled={picker.downloading}
-              className={`flex min-h-14 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold text-white disabled:opacity-50 ${r.btnNeon} ${r.btnText}`}
-            >
-              {picker.downloading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FileText className="h-4 w-4" aria-hidden="true" />}
-              Word indir (.docx)
+              <ScanEye className="h-4 w-4" aria-hidden="true" /> Önizle
             </button>
             <button
               type="button"
               onClick={() => void picker.downloadPdf(false)}
               disabled={picker.downloading}
-              className={`flex min-h-14 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold disabled:opacity-50 ${r.btnGhost}`}
+              className={`flex min-h-12 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold text-white disabled:opacity-50 ${r.btnNeon} ${r.btnText}`}
             >
-              <FileDown className="h-4 w-4" aria-hidden="true" /> Sınav Kâğıdı (PDF)
+              {picker.busy === 'paper' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FileDown className="h-4 w-4" aria-hidden="true" />}
+              {picker.busy === 'paper' ? 'Hazırlanıyor…' : 'Sınav Kâğıdı (PDF)'}
             </button>
+            <button
+              type="button"
+              onClick={() => void picker.downloadWord()}
+              disabled={picker.downloading}
+              className={`flex min-h-12 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold disabled:opacity-50 ${r.btnGhost}`}
+            >
+              {picker.busy === 'word' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FileText className="h-4 w-4" aria-hidden="true" />}
+              {picker.busy === 'word' ? 'Hazırlanıyor…' : 'Word (.docx)'}
+            </button>
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] leading-snug text-muted-foreground">
+            <p>
+              Word dosyası düzenlenebilir; içinde cevap anahtarı ayrı sayfadadır. Okul, öğretmen ve sütun tercihin bu cihazda saklanır.
+            </p>
             <button
               type="button"
               onClick={() => void picker.downloadPdf(true)}
               disabled={picker.downloading}
-              className={`flex min-h-14 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold disabled:opacity-50 ${r.btnGhost}`}
+              className={`inline-flex shrink-0 items-center gap-1 font-semibold hover:underline disabled:opacity-50 ${r.accent}`}
             >
-              <FileDown className="h-4 w-4" aria-hidden="true" /> Cevap Anahtarı (PDF)
+              {picker.busy === 'key' ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <FileDown className="h-3 w-3" aria-hidden="true" />}
+              {picker.busy === 'key' ? 'Hazırlanıyor…' : 'Cevap anahtarı (PDF) indir'}
             </button>
           </div>
-        )}
-      </div>
+        </>
+      )}
+
+      {previewOpen && (
+        <PaperPreview
+          load={(answerKey) =>
+            fetch('/api/ogretmen/yazili/onizleme', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: picker.buildPaperBody(answerKey),
+            })
+          }
+          busy={picker.busy}
+          onDownload={(kind) => {
+            if (kind === 'word') void picker.downloadWord();
+            else void picker.downloadPdf(kind === 'key');
+          }}
+          onClose={() => setPreviewOpen(false)}
+        />
+      )}
     </div>
   ) : null;
 
@@ -897,30 +1299,36 @@ function FilterMenu({
           </button>
         </div>
         <div className="flex max-h-72 flex-col gap-2 overflow-y-auto sm:max-h-72">
-          {unitGroups.map((group) => {
-            const checkedCount = group.topics.filter((t) => selected.has(t.id)).length;
-            const unitAll = checkedCount === group.topics.length;
+          {unitGroups.map((group, idx) => {
+            const unitNo = group.unitOrder > 0 ? group.unitOrder : idx + 1;
+            const unitSelectable = group.topics.filter((t) => t.count > 0);
+            const hasQuestions = unitSelectable.length > 0;
+            const checkedCount = unitSelectable.filter((t) => selected.has(t.id)).length;
+            const unitAll = hasQuestions && checkedCount === unitSelectable.length;
             const unitSome = checkedCount > 0 && !unitAll;
             return (
               <div key={group.unitTitle}>
                 {hasMultipleUnits && (
-                  <label className={`${row} font-semibold`}>
+                  <label className={`${row} font-semibold ${!hasQuestions ? 'cursor-default opacity-65' : ''}`}>
                     <input
                       type="checkbox"
                       className={box}
                       checked={unitAll}
+                      disabled={!hasQuestions}
                       ref={(el) => {
                         if (el) el.indeterminate = unitSome;
                       }}
                       onChange={() => onToggleUnit(group)}
                     />
-                    <span className={`min-w-0 flex-1 text-xs uppercase ${r.accent}`}>{group.unitTitle}</span>
+                    <span className={`min-w-0 flex-1 text-xs uppercase ${r.accent}`}>
+                      {unitNo}. Ünite · {group.unitTitle}
+                    </span>
                   </label>
                 )}
                 <div className={hasMultipleUnits ? 'pl-4' : ''}>
                   {group.topics.map((t) => (
-                    <label key={t.id} className={row}>
-                      <input type="checkbox" className={box} checked={selected.has(t.id)} onChange={() => onToggleTopic(t.id)} />
+                    <label key={t.id} className={`${row} ${t.count === 0 ? 'cursor-default opacity-60' : ''}`}>
+                      <input type="checkbox" className={box} checked={selected.has(t.id)} disabled={t.count === 0} onChange={() => onToggleTopic(t.id)} />
                       <span className="min-w-0 flex-1">{t.title}</span>
                     </label>
                   ))}

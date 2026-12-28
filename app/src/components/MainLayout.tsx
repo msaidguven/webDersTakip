@@ -19,6 +19,8 @@ import { ProfilePromptBanner } from './ProfilePromptBanner';
 import { AndroidUpdateBanner } from './AndroidUpdateBanner';
 import { MemberPromptModal } from './MemberPromptModal';
 import { DesktopNav, MobileTabBar, buildNavItems } from './SiteNav';
+import { StudentSidebarRail, shouldShowStudentRail } from './StudentSidebarRail';
+import { TeacherSidebarRail, shouldShowTeacherRail } from './TeacherSidebarRail';
 import { roboticFontVars } from './robotic/fonts';
 import r from './robotic/robotic.module.css';
 import { useMyGradeSlug } from '../hooks/useMyGradeSlug';
@@ -115,6 +117,9 @@ export function MainLayout({ children }: MainLayoutProps) {
       ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0'
       : '';
   const navItems = buildNavItems({ pathname: pathname ?? '/', isAuthenticated, isTeacher, gradeSlug });
+  const showStudentRail = !hideHeader && isAuthenticated && role !== null && !isTeacher && shouldShowStudentRail(pathname);
+  const showTeacherRail = !hideHeader && isAuthenticated && isTeacher && shouldShowTeacherRail(pathname);
+  const showSideRail = showStudentRail || showTeacherRail;
 
   return (
     <div className={`min-h-screen bg-default ${bottomInsetClass}`}>
@@ -124,7 +129,7 @@ export function MainLayout({ children }: MainLayoutProps) {
         // Robotik tema (2026-10-19): metal cam çubuk + alt neon çizgi (bkz. robotic.module.css .siteBar).
         className={`fixed top-0 left-0 right-0 z-50 h-14 sm:h-[4.5rem] ${roboticFontVars} ${r.siteBar}`}
       >
-        <div className="max-w-7xl mx-auto h-full flex items-center justify-between gap-2 px-3.5 sm:px-6 lg:px-5 xl:px-8">
+        <div className="max-w-7xl mx-auto h-full flex items-center justify-between gap-2 px-2.5 sm:px-6 lg:px-5 xl:px-8">
           
           {/* Logo ve Site Adı + masaüstü menü */}
           <div className="flex min-w-0 items-center gap-2 sm:gap-3 lg:gap-3 xl:gap-5">
@@ -146,7 +151,7 @@ export function MainLayout({ children }: MainLayoutProps) {
                 </span>
               </div>
             </Link>
-            <DesktopNav items={navItems} />
+            {!showSideRail && <DesktopNav items={navItems} />}
           </div>
 
           {/* Sağ Menü — shrink-0 ile hiçbir ekran genişliğinde sağdan kırpılmaz */}
@@ -154,7 +159,7 @@ export function MainLayout({ children }: MainLayoutProps) {
             {/* 1024–1279px'te menü bağlantılarına yer açmak için seri gizli (İlerlemem'de görünüyor). */}
             {/* Öğretmen soru çözmüyor: seri sayacı yalnız öğrenci/admin'de (rol yüklenmeden öğretmene flash etmesin). */}
             {isAuthenticated && streak != null && role !== null && !isTeacher && (
-              <div className={`flex lg:hidden xl:flex items-center gap-1.5 px-2.5 sm:px-3 h-9 sm:h-10 whitespace-nowrap ${r.metalChip}`} title={`${streak} günlük seri`}>
+              <div className={`${showStudentRail ? 'flex lg:hidden' : 'flex lg:hidden xl:flex'} items-center gap-1.5 px-2.5 sm:px-3 h-9 sm:h-10 whitespace-nowrap ${r.metalChip}`} title={`${streak} günlük seri`}>
                 <span className="text-base leading-none">🔥</span>
                 <div className="leading-none">
                   <span className={`text-orange-500 text-sm sm:text-[15px] ${r.statValue}`}>{streak}</span>
@@ -176,15 +181,16 @@ export function MainLayout({ children }: MainLayoutProps) {
               <>
                 <Link
                   href="/login"
-                  className={`hidden sm:inline-flex text-sm px-3.5 py-2 rounded-xl whitespace-nowrap ${r.btnGhost} ${r.btnText}`}
+                  className={`inline-flex items-center justify-center h-9 sm:h-auto px-2.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-sm font-bold whitespace-nowrap active:scale-[0.98] ${r.btnGhost} ${r.btnText}`}
                 >
-                  Giriş Yap
+                  <span className="sm:hidden">Giriş</span>
+                  <span className="hidden sm:inline">Giriş Yap</span>
                 </Link>
                 <Link
                   href="/register"
-                  className={`inline-flex items-center justify-center h-9 sm:h-auto px-3.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap active:scale-[0.98] ${r.btnNeon} ${r.btnText}`}
+                  className={`inline-flex items-center justify-center h-9 sm:h-auto px-2.5 sm:px-4 sm:py-2 rounded-xl text-[11px] sm:text-sm font-bold whitespace-nowrap active:scale-[0.98] ${r.btnNeon} ${r.btnText}`}
                 >
-                  <span className="sm:hidden">Kayıt Ol</span>
+                  <span className="sm:hidden">Kayıt</span>
                   <span className="hidden sm:inline">Kayıt Ol</span>
                 </Link>
               </>
@@ -202,15 +208,23 @@ export function MainLayout({ children }: MainLayoutProps) {
       </nav>
       )}
 
+      {/* Masaüstü öğrenci / öğretmen sol paneli */}
+      {showStudentRail && <StudentSidebarRail />}
+      {showTeacherRail && <TeacherSidebarRail />}
+
       {/* Ana İçerik */}
-      <main className={hideHeader ? '' : 'pt-14 sm:pt-[4.5rem]'}>
+      <main className={`${hideHeader ? '' : 'pt-14 sm:pt-[4.5rem]'} ${showSideRail ? 'lg:pl-[256px]' : ''}`}>
         {!hideHeader && <AndroidUpdateBanner />}
         {!hideHeader && <ProfilePromptBanner />}
         {!hideHeader && <MemberPromptModal />}
         {children}
       </main>
 
-      {!hideFooter && <LegalFooter />}
+      {!hideFooter && (
+        <div className={showSideRail ? 'lg:pl-[256px]' : ''}>
+          <LegalFooter />
+        </div>
+      )}
       {showTabBar && <MobileTabBar items={navItems} />}
     </div>
   );

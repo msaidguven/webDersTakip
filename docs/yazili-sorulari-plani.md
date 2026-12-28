@@ -107,7 +107,7 @@ Sorular herkese açık olur. Bu sayfalar öğretmen ve veliden üye toplamak iç
 - [x] **3. İki örnek kağıt ve üyelere özel PDF.** (2026-10-21: kağıtlar saklanmıyor, her senaryo için A/B havuzdan kuruluyor; PDF `/api/yazili-pdf/...` yalnız giriş yapmış üyeye.)
   Doğrulama: iki kağıt, toplam 100 puan, üye olmayan PDF alamıyor.
 - [x] **4. Öğretmen paneli "Yazılı hazırla".** (2026-10-22, yerelde test edildi, push yok.)
-  - Sayfa `/ogretmen/yazili` (`app/ogretmen/yazili/`). Öğretmen yalnız yayındaki yazılıları ve kendi branşlarını görür, admin hepsini.
+  - **Güncelleme (2026-12-28):** Eski `/ogretmen/yazili` UI sayfası (`YaziliBuilder.tsx`, `YaziliSidebar.tsx`) kaldırıldı ve `/yazili-sorulari` adresine yönlendirildi. Öğretmen ve öğrenci tek sayfada `/yazili-sorulari/[grade]/[lesson]/[exam]` üzerinden çalışır (`app/api/ogretmen/yazili/*` API uçları aktiftir).
   - Soru havuzu: konu ve öğrenme çıktısı süzgeci, "Cevabı gör", kağıttakileri gizle.
   - "Kağıdım": sürükle-bırak ve ↑↓ ile sıra, soru başı puan, varsayılan eşit dağıtım. Elle değişince elle kalır; "Puanları eşit dağıt" ile geri döner. Toplam 100 değilse uyarı çıkar.
   - "Hazır kağıtla başla": sitedeki A/B kağıtları.

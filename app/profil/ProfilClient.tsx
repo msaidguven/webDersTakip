@@ -24,12 +24,16 @@ import r from '@/app/src/components/robotic/robotic.module.css';
 import { clearMyProfileCache } from '@/app/src/lib/myProfileClient';
 import { PublicProfileToggle } from './PublicProfileToggle';
 import { TeacherProfile } from './TeacherProfile';
+import { StudentJoinClassCard } from '@/app/src/components/StudentJoinClassCard';
 import { PersonalInfoCard, SchoolInfoCard } from './AccountCards';
+import { AvatarPickerModal } from './AvatarPickerModal';
 import { SettingsCard } from './SettingsCard';
 import { SecurityCard } from './SecurityCard';
 import { SchoolPicker, type SchoolValue } from '@/app/src/components/SchoolPicker';
 import { useTopicMastery } from '@/app/src/hooks/useTopicMastery';
 import type { HighSchoolType } from '@/app/src/lib/highSchoolType';
+import { PresetAvatarGrid } from '@/app/src/components/PresetAvatarGrid';
+import { DEFAULT_STUDENT_AVATAR_URL, DEFAULT_TEACHER_AVATAR_URL, isPresetAvatarUrl } from '@/app/src/lib/presetAvatars';
 
 export interface ProfileRow {
   full_name: string | null;
@@ -161,6 +165,7 @@ export default function ProfilClient() {
   const [username, setUsername] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
   const [avatarNotice, setAvatarNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -340,9 +345,40 @@ export default function ProfilClient() {
       if (!patchRes.ok) throw new Error('Profil fotoğrafı kaydedilemedi.');
 
       setAvatarUrl(publicUrl);
+      void swrMutate(['my-profile-basics', authUser.id]);
       setAvatarNotice({ kind: 'success', text: 'Profil fotoğrafı güncellendi.' });
     } catch (err) {
       setAvatarNotice({ kind: 'error', text: 'Fotoğraf yüklenemedi: ' + (err instanceof Error ? err.message : String(err)) });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSelectPresetAvatar = async (presetUrl: string) => {
+    if (!authUser || uploading) return;
+    setAvatarNotice(null);
+    setUploading(true);
+    try {
+      clearMyProfileCache();
+      const [, patchRes] = await Promise.all([
+        supabase.auth.updateUser({ data: { avatar_url: presetUrl } }),
+        fetch('/api/profile/update', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ patch: { avatar_url: presetUrl } }),
+        }),
+      ]);
+      if (!patchRes.ok) {
+        const errData = (await patchRes.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(errData?.error || 'Profil resmi kaydedilemedi.');
+      }
+      setAvatarUrl(presetUrl);
+      setProfile((p) => (p ? { ...p, avatar_url: presetUrl } : p));
+      void swrMutate(['my-profile-basics', authUser.id]);
+      setAvatarPickerOpen(false);
+      setAvatarNotice({ kind: 'success', text: 'Profil resmi güncellendi.' });
+    } catch (err) {
+      setAvatarNotice({ kind: 'error', text: 'Profil resmi seçilemedi: ' + (err instanceof Error ? err.message : String(err)) });
     } finally {
       setUploading(false);
     }
@@ -458,7 +494,7 @@ export default function ProfilClient() {
             </div>
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => setAvatarPickerOpen(true)}
               disabled={uploading}
               aria-label="Fotoğraf değiştir"
               className={`absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full disabled:opacity-50 ${r.iconBtn} !rounded-full`}
@@ -545,7 +581,18 @@ export default function ProfilClient() {
       </section>
 
       {profile && profile.onboarding_completed === false && (
-        <OnboardingCard onCompleted={() => router.push(nextAfterOnboarding)} />
+        <OnboardingCard
+          initialAvatarUrl={displayAvatarUrl}
+          onCompleted={(chosenAvatarUrl) => {
+            if (chosenAvatarUrl) {
+              setAvatarUrl(chosenAvatarUrl);
+              setProfile((p) => (p ? { ...p, avatar_url: chosenAvatarUrl, onboarding_completed: true } : p));
+              void supabase.auth.updateUser({ data: { avatar_url: chosenAvatarUrl } });
+              void swrMutate(['my-profile-basics', authUser.id]);
+            }
+            router.push(nextAfterOnboarding);
+          }}
+        />
       )}
 
       {profile && profile.onboarding_completed !== false && !isTeacher && !profile.grade_id && (
@@ -621,6 +668,9 @@ export default function ProfilClient() {
                 <PersonalInfoCard
                   isTeacher={isTeacher}
                   email={email}
+                  avatarUrl={displayAvatarUrl}
+                  avatarBusy={uploading}
+                  onChangeAvatar={() => setAvatarPickerOpen(true)}
                   initialFullName={displayFullName}
                   initialUsername={username}
                   initialNickname={profile?.nickname ?? null}
@@ -729,11 +779,24 @@ export default function ProfilClient() {
                     Defterime git →
                   </Link>
                 </section>
+
+                {/* ŞİMDİLİK YALNIZ ADMİN ÖNİZLEME: Öğrenci katılım kodu testi */}
+                {isAdmin && <StudentJoinClassCard />}
               </div>
             )}
           </section>
         </div>
       )}
+
+      <AvatarPickerModal
+        open={avatarPickerOpen}
+        currentUrl={displayAvatarUrl}
+        variant={isTeacher ? 'teacher' : 'student'}
+        busy={uploading}
+        onSelectPreset={handleSelectPresetAvatar}
+        onUploadClick={() => fileInputRef.current?.click()}
+        onClose={() => setAvatarPickerOpen(false)}
+      />
     </>
   );
 }
@@ -830,10 +893,20 @@ type OnboardingLesson = { id: number; name: string };
 // oluşturulur (bkz. app/auth/callback/route.ts) — kullanıcı buraya yönlendirilip normal
 // kayıt formundaki (/register) AYNI öğrenci/öğretmen seçimini burada tamamlar. Tamamlanana
 // kadar bu kart en üstte, kaçırılamayacak şekilde duruyor.
-function OnboardingCard({ onCompleted }: { onCompleted: () => void }) {
+function OnboardingCard({
+  initialAvatarUrl,
+  onCompleted,
+}: {
+  initialAvatarUrl: string | null;
+  onCompleted: (chosenAvatarUrl?: string) => void;
+}) {
   const [role, setRole] = useState<'student' | 'teacher'>('student');
   const [grades, setGrades] = useState<{ id: number; name: string }[]>([]);
   const [gradeId, setGradeId] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState<string>(
+    initialAvatarUrl && isPresetAvatarUrl(initialAvatarUrl) ? initialAvatarUrl : DEFAULT_STUDENT_AVATAR_URL
+  );
+  const [avatarTouched, setAvatarTouched] = useState(false);
   const [lessons, setLessons] = useState<OnboardingLesson[]>([]);
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [selectedLessonIds, setSelectedLessonIds] = useState<Set<number>>(new Set());
@@ -875,19 +948,21 @@ function OnboardingCard({ onCompleted }: { onCompleted: () => void }) {
     setSaving(true);
     try {
       clearMyProfileCache(); // profil değişiyor — 30 dk'lık istemci kopyası bayatlamasın (myProfileClient.ts)
+      const shouldSendPresetAvatar = avatarTouched || !initialAvatarUrl;
       const res = await fetch('/api/profile/update', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           role,
           gradeId: role === 'student' ? Number(gradeId) : undefined,
+          avatarUrl: shouldSendPresetAvatar ? avatarUrl : undefined,
           lessonIds: role === 'teacher' ? Array.from(selectedLessonIds) : undefined,
           school: role === 'teacher' && (school.cityId || school.schoolName.trim()) ? school : undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Kaydedilemedi');
-      onCompleted();
+      onCompleted(shouldSendPresetAvatar ? avatarUrl : undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Kaydedilemedi');
     } finally {
@@ -911,14 +986,20 @@ function OnboardingCard({ onCompleted }: { onCompleted: () => void }) {
       <div className="grid grid-cols-2 gap-2.5 mb-4">
         <button
           type="button"
-          onClick={() => setRole('student')}
+          onClick={() => {
+            setRole('student');
+            if (!avatarTouched) setAvatarUrl(DEFAULT_STUDENT_AVATAR_URL);
+          }}
           className={`rounded-xl border px-4 py-3 text-sm font-bold transition-colors ${role === 'student' ? 'border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' : 'border-default text-muted-foreground hover:border-indigo-500/40'}`}
         >
           🎒 Öğrenciyim
         </button>
         <button
           type="button"
-          onClick={() => setRole('teacher')}
+          onClick={() => {
+            setRole('teacher');
+            if (!avatarTouched) setAvatarUrl(DEFAULT_TEACHER_AVATAR_URL);
+          }}
           className={`rounded-xl border px-4 py-3 text-sm font-bold transition-colors ${role === 'teacher' ? 'border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' : 'border-default text-muted-foreground hover:border-indigo-500/40'}`}
         >
           🎓 Öğretmenim
@@ -959,6 +1040,24 @@ function OnboardingCard({ onCompleted }: { onCompleted: () => void }) {
           <SchoolPicker value={school} onChange={setSchool} />
         </div>
       )}
+
+      <div className="mb-4">
+        <span className="block text-muted-foreground text-xs font-medium mb-1.5">Profil resmini seç</span>
+        <PresetAvatarGrid
+          selectedUrl={avatarUrl}
+          variant={role === 'teacher' ? 'teacher' : 'student'}
+          onSelect={(url) => {
+            setAvatarUrl(url);
+            setAvatarTouched(true);
+          }}
+          compact
+        />
+        <p className="mt-1.5 text-[11px] text-muted-foreground">
+          {initialAvatarUrl && !avatarTouched
+            ? 'İstersen hazır bir karakter seçebilir ya da mevcut fotoğrafınla devam edebilirsin.'
+            : 'Varsayılan bir karakter seçili; istersen sonra profilinden değiştirebilirsin.'}
+        </p>
+      </div>
 
       <button
         onClick={handleSave}

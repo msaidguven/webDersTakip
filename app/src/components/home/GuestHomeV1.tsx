@@ -96,7 +96,8 @@ export function GuestHomeV1({
   thisWeek,
   recentByGrade,
   dailyQuestionSets,
-  upcomingExams,
+  topSlot,
+  hideGuestCtas = false,
 }: {
   grades: Grade[];
   gradeSections: Record<string, HomeGradeSection>;
@@ -105,8 +106,10 @@ export function GuestHomeV1({
   thisWeek: { week: number; byGradeId: Record<string, ThisWeekTopicItem[]> };
   recentByGrade: Record<string, RecentTopicItem[]>;
   dailyQuestionSets: Record<string, DailyQuestionSet>;
-  // Yaklaşan yazılılar kartı (yoksa kendini gizler) — sağ sütunun başında.
-  upcomingExams?: ReactNode;
+  // Girişli öğretmen görünümünde misafir hero yerine en üstte gösterilen ince şerit.
+  topSlot?: ReactNode;
+  // Misafir CTA'larını (Kayıt ol / Giriş yap / Üye ol) gizler.
+  hideGuestCtas?: boolean;
 }) {
   // Bu hafta ve yeni konular için yalnızca içeriği olan sınıflar sekme olarak gösterilir.
   const levels = grades.map((g) => g.level);
@@ -171,7 +174,40 @@ export function GuestHomeV1({
       className={`${roboticFontVars} ${r.root}`}
     >
       <main className="mx-auto flex max-w-7xl flex-col gap-5 px-4 pb-12 pt-4 sm:gap-8 sm:px-6 sm:pb-16 sm:pt-12 lg:px-8">
-        {/* KOKPİT (hero) — mobilde kompakt uygulama karşılaması + tek birleşik sınıf seçici */}
+        {topSlot ? (
+          <>
+            {topSlot}
+            {quickGrades.length > 0 && activeQuickGrade && (
+              <div
+                role="tablist"
+                aria-label="Sınıfını seç"
+                className={`grid gap-1.5 rounded-2xl border p-1 lg:hidden ${r.divider}`}
+                style={{
+                  gridTemplateColumns: `repeat(${Math.min(quickGrades.length, 4)}, minmax(0, 1fr))`,
+                  background: 'var(--bg)',
+                }}
+              >
+                {quickGrades.map((g) => {
+                  const active = g.id === activeQuickGrade.id;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => selectUnifiedGrade(g.id)}
+                      className={`min-h-10 rounded-xl px-2 text-xs font-extrabold transition-all active:scale-[0.98] ${active ? `${r.btnNeon} text-white` : 'text-muted-foreground'
+                        }`}
+                    >
+                      {g.level}. Sınıf
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        ) : (
+        /* KOKPİT (hero) — mobilde kompakt uygulama karşılaması + tek birleşik sınıf seçici */
         <section className={`${r.panel} ${r.hero} flex flex-col gap-4 p-4 sm:gap-8 sm:p-10`}>
           <span className={r.scan} aria-hidden="true" />
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between md:gap-6">
@@ -253,6 +289,7 @@ export function GuestHomeV1({
             </dl>
           </div>
         </section>
+        )}
 
         {/* Mobilde seçili sınıfın dersleri — gruplu ferah liste (ilk ekranda doğrudan derse erişim) */}
         {activeQuickGrade && quickSection && (
@@ -387,7 +424,6 @@ export function GuestHomeV1({
           </div>
 
           <aside className="flex flex-col gap-4">
-            {upcomingExams}
             {activeWeekGrade && (
               <ThisWeekByGradeSection
                 grades={grades}
@@ -437,7 +473,7 @@ export function GuestHomeV1({
             <AboutSite gradeLevels={grades.map((g) => g.level)} stats={stats} />
           </section>
           <section className={`${FRAME} p-5 sm:p-7`}>
-            <TopStudents students={topStudents} isAuthenticated={false} />
+            <TopStudents students={topStudents} isAuthenticated={false} hideLink={hideGuestCtas} />
           </section>
         </div>
       </main>

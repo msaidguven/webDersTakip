@@ -11,15 +11,7 @@ export type TeacherDraftSummary = {
   title: string;
   href: string;
   itemCount: number;
-  updatedAt: string;
-};
-
-export type TeacherQuestionSetSummary = {
-  id: string;
-  title: string;
-  gradeName: string | null;
-  lessonName: string | null;
-  questionCount: number;
+  totalPoints: number;
   updatedAt: string;
 };
 
@@ -29,11 +21,12 @@ export type TeacherUpcomingExam = {
   lessonName: string;
   label: string;
   examDate: string;
+  href: string;
 };
 
 export type TeacherActivityItem = {
   id: string;
-  kind: 'download' | 'draft' | 'set';
+  kind: 'download' | 'draft';
   title: string;
   subtitle: string;
   href: string;
@@ -44,13 +37,10 @@ export type TeacherDashboardSummary = {
   schoolName: string | null;
   stats: {
     lessonCount: number;
-    setCount: number;
-    setQuestionCount: number;
     draftCount: number;
     downloadCount: number;
   };
   drafts: TeacherDraftSummary[];
-  questionSets: TeacherQuestionSetSummary[];
   upcomingExams: TeacherUpcomingExam[];
   activities: TeacherActivityItem[];
 };
@@ -76,7 +66,6 @@ export async function GET() {
   const [
     exams,
     draftRes,
-    setsRes,
     downloadsRes,
     downloadCountRes,
     lessonsCountRes,
@@ -86,12 +75,6 @@ export async function GET() {
     sb
       .from('teacher_paper_drafts')
       .select('exam_id, items, title, updated_at')
-      .eq('teacher_id', userId)
-      .order('updated_at', { ascending: false })
-      .limit(12),
-    sb
-      .from('teacher_question_sets')
-      .select('id, title, grade_name, lesson_name, question_ids, updated_at')
       .eq('teacher_id', userId)
       .order('updated_at', { ascending: false })
       .limit(12),
@@ -120,11 +103,28 @@ export async function GET() {
 
   const examById = new Map(exams.map((e) => [e.id, e]));
 
+  type DownloadRow = {
+    id: number;
+    exam_id: number;
+    format: string | null;
+    question_ids: number[] | null;
+    created_at: string;
+  };
+  const downloadRows = (downloadsRes.data as DownloadRow[] | null) ?? [];
+
   type DraftRow = { exam_id: number; items: unknown; title: string | null; updated_at: string };
   const drafts: TeacherDraftSummary[] = ((draftRes.data as DraftRow[] | null) ?? []).flatMap((row) => {
     const exam = examById.get(row.exam_id);
-    const itemCount = Array.isArray(row.items) ? row.items.length : 0;
+    const items = Array.isArray(row.items) ? row.items : [];
+    const itemCount = items.length;
     if (!exam || itemCount === 0) return [];
+    const totalPoints = items.reduce((sum: number, item: unknown) => {
+      if (item && typeof item === 'object' && 'points' in item) {
+        const pts = Number((item as { points?: unknown }).points);
+        return Number.isFinite(pts) && pts > 0 ? sum + pts : sum;
+      }
+      return sum;
+    }, 0);
     return [{
       examId: exam.id,
       gradeName: exam.gradeName,
@@ -133,29 +133,10 @@ export async function GET() {
       title: row.title?.trim() || `${exam.gradeName} ${exam.lessonName} · ${exam.label}`,
       href: exam.path,
       itemCount,
+      totalPoints: Math.round(totalPoints),
       updatedAt: row.updated_at,
     }];
   });
-
-  type SetRow = {
-    id: string;
-    title: string;
-    grade_name: string | null;
-    lesson_name: string | null;
-    question_ids: number[] | null;
-    updated_at: string;
-  };
-  const rawSets = (setsRes.data as SetRow[] | null) ?? [];
-  const questionSets: TeacherQuestionSetSummary[] = rawSets.map((s) => ({
-    id: s.id,
-    title: s.title,
-    gradeName: s.grade_name,
-    lessonName: s.lesson_name,
-    questionCount: Array.isArray(s.question_ids) ? s.question_ids.length : 0,
-    updatedAt: s.updated_at,
-  }));
-
-  const setQuestionCount = questionSets.reduce((sum, s) => sum + s.questionCount, 0);
 
   const upcomingExams: TeacherUpcomingExam[] = exams
     .filter((e): e is typeof e & { examDate: string } => Boolean(e.examDate))
@@ -165,18 +146,12 @@ export async function GET() {
       lessonName: e.lessonName,
       label: e.label,
       examDate: e.examDate,
+      href: e.path,
     }));
 
-  type DownloadRow = {
-    id: number;
-    exam_id: number;
-    format: string | null;
-    question_ids: number[] | null;
-    created_at: string;
-  };
   const activities: TeacherActivityItem[] = [];
 
-  for (const ev of (downloadsRes.data as DownloadRow[] | null) ?? []) {
+  for (const ev of downloadRows.slice(0, 8)) {
     const exam = examById.get(ev.exam_id);
     const examTitle = exam ? `${exam.gradeName} ${exam.lessonName} · ${exam.label}` : `Yazılı #${ev.exam_id}`;
     const fmt = FORMAT_LABELS[ev.format ?? ''] ?? 'Yazılı Dosyası';
@@ -186,7 +161,7 @@ export async function GET() {
       kind: 'download',
       title: `${examTitle} indirildi`,
       subtitle: qCount > 0 ? `${fmt} · ${qCount} soru` : fmt,
-      href: `/ogretmen/yazili?yazili=${ev.exam_id}`,
+      href: exam ? exam.path : '/yazili-sorulari',
       at: ev.created_at,
     });
   }
@@ -197,20 +172,8 @@ export async function GET() {
       kind: 'draft',
       title: `${d.title} taslağı güncellendi`,
       subtitle: `${d.itemCount} soru seçili`,
-      href: `/ogretmen/yazili?yazili=${d.examId}`,
+      href: d.href,
       at: d.updatedAt,
-    });
-  }
-
-  for (const s of questionSets.slice(0, 4)) {
-    const scope = [s.gradeName, s.lessonName].filter(Boolean).join(' · ');
-    activities.push({
-      id: `set-${s.id}`,
-      kind: 'set',
-      title: `${s.title} soru paketi düzenlendi`,
-      subtitle: scope ? `${scope} · ${s.questionCount} soru` : `${s.questionCount} soru`,
-      href: '/ogretmen/paketler',
-      at: s.updatedAt,
     });
   }
 
@@ -226,13 +189,10 @@ export async function GET() {
     schoolName,
     stats: {
       lessonCount: lessonsCountRes.count ?? 0,
-      setCount: questionSets.length,
-      setQuestionCount,
       draftCount: drafts.length,
       downloadCount: downloadCountRes.count ?? 0,
     },
     drafts,
-    questionSets,
     upcomingExams,
     activities: activities.slice(0, 6),
   };

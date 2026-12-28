@@ -14,7 +14,7 @@ import r from '@/app/src/components/robotic/robotic.module.css';
 // Herkese açık listede kişiye özel bilgi yok: isMe her zaman false, profil bağlantısı yok.
 // Admin için gerçek öğrencinin yanında "(G)": sayfa HTML'i bu bilgiyi taşımaz; admin tarayıcıda
 // listeyi gerçek/sahte bilgisiyle yeniden çeker (bkz. leaderboard.ts stripIsReal).
-export function TopStudents({ students, isAuthenticated }: { students: TopStudentEntry[]; isAuthenticated: boolean }) {
+export function TopStudents({ students, isAuthenticated, hideLink = false }: { students: TopStudentEntry[]; isAuthenticated: boolean; hideLink?: boolean }) {
   const isAdmin = useIsAdmin();
   const { data: adminList } = useSWR<TopStudentEntryWithSource[]>(isAdmin ? ['admin-top-students'] : null, () =>
     getPublicWeeklyTopStudents(createClient())
@@ -42,9 +42,11 @@ export function TopStudents({ students, isAuthenticated }: { students: TopStuden
           ))}
         </ol>
       )}
-      <Link href={isAuthenticated ? '/ilerlemem/siralama' : '/register'} className={`w-fit text-sm font-semibold hover:underline ${r.accent}`}>
-        {isAuthenticated ? 'Tüm sıralamayı gör →' : 'Üye ol, sen de listeye gir →'}
-      </Link>
+      {!hideLink && (
+        <Link href={isAuthenticated ? '/ilerlemem/siralama' : '/register'} className={`w-fit text-sm font-semibold hover:underline ${r.accent}`}>
+          {isAuthenticated ? 'Tüm sıralamayı gör →' : 'Üye ol, sen de listeye gir →'}
+        </Link>
+      )}
     </section>
   );
 }

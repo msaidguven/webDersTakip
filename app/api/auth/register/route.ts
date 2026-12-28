@@ -8,6 +8,7 @@ import { getClientIp, checkAuthRateLimit, recordAuthAttempt, verifyBotChallenge 
 import { MIN_PASSWORD_LENGTH, translateSupabasePasswordError, validatePassword } from '@/app/src/lib/password';
 import { ACQUISITION_COOKIE, parseAcquisition } from '@/app/src/lib/acquisition';
 import { inferHighSchoolTypeFromSchoolName, isHighSchoolType } from '@/app/src/lib/highSchoolType';
+import { DEFAULT_STUDENT_AVATAR_URL, DEFAULT_TEACHER_AVATAR_URL, isPresetAvatarUrl } from '@/app/src/lib/presetAvatars';
 
 // Öğrenci VE öğretmen kaydı — ayrı bir "Öğretmen Girişi" sayfası kaldırıldı (kullanıcı
 // isteği, 2026-09-12), tek form role'e göre dallanıyor. Bot koruması ve rate limit sadece
@@ -35,6 +36,7 @@ export async function POST(request: NextRequest) {
     role?: unknown;
     gradeId?: unknown;
     highSchoolType?: unknown;
+    avatarUrl?: unknown;
     lessonIds?: unknown;
     school?: unknown;
     honeypot?: unknown;
@@ -131,10 +133,16 @@ export async function POST(request: NextRequest) {
     : role === 'teacher' && school?.school_name
       ? inferHighSchoolTypeFromSchoolName(school.school_name)
       : null;
+  const resolvedAvatarUrl =
+    typeof body?.avatarUrl === 'string' && isPresetAvatarUrl(body.avatarUrl)
+      ? body.avatarUrl
+      : role === 'teacher'
+        ? DEFAULT_TEACHER_AVATAR_URL
+        : DEFAULT_STUDENT_AVATAR_URL;
   const { error: profileError } = await service.from('profiles').insert(
     role === 'teacher'
-      ? { id: created.user.id, full_name: fullName, username, role: 'teacher', is_verified: false, ...school, ...(resolvedHighSchoolType ? { high_school_type: resolvedHighSchoolType } : {}), onboarding_completed: true, profile_prompt_pending: true, privacy_accepted_at: privacyAcceptedAt, ...acquisition }
-      : { id: created.user.id, full_name: fullName, username, role: 'student', grade_id: gradeId, ...(resolvedHighSchoolType ? { high_school_type: resolvedHighSchoolType } : {}), onboarding_completed: true, profile_prompt_pending: true, privacy_accepted_at: privacyAcceptedAt, ...acquisition }
+      ? { id: created.user.id, full_name: fullName, username, role: 'teacher', is_verified: false, avatar_url: resolvedAvatarUrl, ...school, ...(resolvedHighSchoolType ? { high_school_type: resolvedHighSchoolType } : {}), onboarding_completed: true, profile_prompt_pending: true, privacy_accepted_at: privacyAcceptedAt, ...acquisition }
+      : { id: created.user.id, full_name: fullName, username, role: 'student', grade_id: gradeId, avatar_url: resolvedAvatarUrl, ...(resolvedHighSchoolType ? { high_school_type: resolvedHighSchoolType } : {}), onboarding_completed: true, profile_prompt_pending: true, privacy_accepted_at: privacyAcceptedAt, ...acquisition }
   );
 
   if (profileError) {

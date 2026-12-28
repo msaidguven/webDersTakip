@@ -77,6 +77,31 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
     },
   },
   {
+    slug: 'sunum-programlarina-giris',
+    topicRoute:
+      '/5-sinif/bilisim-teknolojileri-ve-yazilim/dijital-urun-tasarimi-ve-gelistirme/sunum-programlarina-giris',
+    title: 'Sunum Programlarına Giriş',
+    durationSec: 617,
+    sceneCount: 20,
+    load: async () => {
+      const [
+        { sunumProgramlarinaGirisProject },
+        { SUNUM_PROGRAMLARINA_GIRIS_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/sunumProgramlarinaGirisProject'),
+        import('./scenes/sunum-programlarina-giris'),
+      ]);
+      return {
+        project: sunumProgramlarinaGirisProject,
+        sceneComponents: SUNUM_PROGRAMLARINA_GIRIS_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
     slug: 'short-sunum-dosyasi-olusturma-sunum-dosyasi-ve-hazirlik-asamalari',
     topicRoute:
       '/5-sinif/bilisim-teknolojileri-ve-yazilim/dijital-urun-tasarimi-ve-gelistirme/sunum-dosyasi-olusturma',
@@ -1025,6 +1050,249 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
       return {
         project: birPeygamberTaniyorumHzSuaybProject,
         sceneComponents: HZ_SUAYB_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'veri-analizi',
+    topicRoute: '/8-sinif/matematik/veri-isleme/veri-analizi',
+    title: 'Veri Analizi',
+    durationSec: 360,
+    sceneCount: 18,
+    load: async () => {
+      const [{ veriAnaliziProject }, { VERI_ANALIZI_SCENE_COMPONENTS }] = await Promise.all([
+        import('./data/veriAnaliziProject'),
+        import('./scenes/veri-analizi'),
+      ]);
+      return {
+        project: veriAnaliziProject,
+        sceneComponents: VERI_ANALIZI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'yapay-zeka-araclari-ile-model-gelistirme',
+    topicRoute:
+      '/6-sinif/bilisim-teknolojileri-ve-yazilim/yapay-zeka/yapay-zeka-araclari-ile-model-gelistirme',
+    title: 'Yapay Zekâ Araçları ile Model Geliştirme',
+    durationSec: 699,
+    sceneCount: 41,
+    load: async () => {
+      const [
+        { yapayZekaAraclariIleModelGelistirmeProject },
+        { YAPAY_ZEKA_MODEL_GELISTIRME_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/yapayZekaAraclariIleModelGelistirmeProject'),
+        import('./scenes/yapay-zeka-araclari-ile-model-gelistirme'),
+      ]);
+      return {
+        project: yapayZekaAraclariIleModelGelistirmeProject,
+        sceneComponents: YAPAY_ZEKA_MODEL_GELISTIRME_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'sevr-antlasmasi-ve-tepkiler',
+    topicRoute:
+      '/8-sinif/t-c-inkilap-tarihi-ve-ataturkculuk/milli-uyanis-bagimsizlik-yolunda-atilan-adimlar/sevr-antlasmasi-ve-tepkiler',
+    title: 'Sevr Antlaşması ve Tepkiler',
+    durationSec: 488,
+    sceneCount: 23,
+    load: async () => {
+      const [
+        { sevrAntlasmasiVeTepkilerProject },
+        { SEVR_ANTLASMASI_VE_TEPKILER_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/sevrAntlasmasiVeTepkilerProject'),
+        import('./scenes/sevr-antlasmasi-ve-tepkiler'),
+      ]);
+      return {
+        project: sevrAntlasmasiVeTepkilerProject,
+        sceneComponents: SEVR_ANTLASMASI_VE_TEPKILER_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'ulkemize-komsu-devletler',
+    topicRoute:
+      '/5-sinif/sosyal-bilgiler/evimiz-dunya/ulkemize-komsu-devletler',
+    title: 'Ülkemize Komşu Devletler',
+    durationSec: 540,
+    sceneCount: 27,
+    load: async () => {
+      const [
+        { ulkemizeKomsuDevletlerProject },
+        { ULKEMIZE_KOMSU_DEVLETLER_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/ulkemizeKomsuDevletlerProject'),
+        import('./scenes/ulkemize-komsu-devletler'),
+      ]);
+      return {
+        project: ulkemizeKomsuDevletlerProject,
+        sceneComponents: ULKEMIZE_KOMSU_DEVLETLER_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'periyodik-sistem',
+    topicRoute:
+      '/8-sinif/fen-bilimleri/madde-ve-endustri/periyodik-sistem',
+    title: 'Periyodik Sistem',
+    durationSec: 816,
+    sceneCount: 34,
+    load: async () => {
+      const [
+        { periyodikSistemProject },
+        { PERIYODIK_SISTEM_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/periyodikSistemProject'),
+        import('./scenes/periyodik-sistem'),
+      ]);
+      return {
+        project: periyodikSistemProject,
+        sceneComponents: PERIYODIK_SISTEM_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'lisans-turleri',
+    topicRoute:
+      '/6-sinif/bilisim-teknolojileri-ve-yazilim/bilisim-etigi-ve-siber-guvenlik/lisans-turleri',
+    title: 'Lisans Türleri',
+    durationSec: 568,
+    sceneCount: 22,
+    load: async () => {
+      const [
+        { lisansTurleriProject },
+        { LISANS_TURLERI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/lisansTurleriProject'),
+        import('./scenes/lisans-turleri'),
+      ]);
+      return {
+        project: lisansTurleriProject,
+        sceneComponents: LISANS_TURLERI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'denetleyici-ve-duzenleyici-sistemler',
+    topicRoute:
+      '/6-sinif/fen-bilimleri/canlilarda-sistemler/denetleyici-ve-duzenleyici-sistemler',
+    title: 'Denetleyici ve Düzenleyici Sistemler',
+    durationSec: 825,
+    sceneCount: 37,
+    load: async () => {
+      const [
+        { denetleyiciVeDuzenleyiciSistemlerProject },
+        { DENETLEYICI_VE_DUZENLEYICI_SISTEMLER_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/denetleyiciVeDuzenleyiciSistemlerProject'),
+        import('./scenes/denetleyici-ve-duzenleyici-sistemler'),
+      ]);
+      return {
+        project: denetleyiciVeDuzenleyiciSistemlerProject,
+        sceneComponents: DENETLEYICI_VE_DUZENLEYICI_SISTEMLER_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'hac-ve-kurban-ibadetinin-kulturumuze-yansimalari',
+    topicRoute:
+      '/7-sinif/din-kulturu-ve-ahlak-bilgisi/hac-umre-ve-kurban/hac-ve-kurban-ibadetinin-kulturumuze-yansimalari',
+    title: 'Hac ve Kurban İbadetinin Kültürümüze Yansımaları',
+    durationSec: 575,
+    sceneCount: 20,
+    load: async () => {
+      const [
+        { hacVeKurbanKulturProject },
+        { HAC_KURBAN_KULTUR_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/hacVeKurbanKulturProject'),
+        import('./scenes/hac-ve-kurban-ibadetinin-kulturumuze-yansimalari'),
+      ]);
+      return {
+        project: hacVeKurbanKulturProject,
+        sceneComponents: HAC_KURBAN_KULTUR_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'uzunluk-olcme',
+    topicRoute: '/6-sinif/matematik/sayilar-ve-nicelikler-2/uzunluk-olcme',
+    title: 'Uzunluk Ölçme',
+    durationSec: 600,
+    sceneCount: 17,
+    load: async () => {
+      const [{ uzunlukOlcmeProject }, { UZUNLUK_OLCME_SCENE_COMPONENTS }] =
+        await Promise.all([
+          import('./data/uzunlukOlcmeProject'),
+          import('./scenes/uzunluk-olcme'),
+        ]);
+      return {
+        project: uzunlukOlcmeProject,
+        sceneComponents: UZUNLUK_OLCME_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'genetik-sifre-ve-protein-sentezi',
+    topicRoute:
+      '/12-sinif/biyoloji/genden-proteine/genetik-sifre-ve-protein-sentezi',
+    title: 'Genetik Şifre ve Protein Sentezi',
+    durationSec: 676,
+    sceneCount: 20,
+    load: async () => {
+      const [
+        { genetikSifreVeProteinSenteziProject },
+        { GENETIK_SIFRE_VE_PROTEIN_SENTEZI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/genetikSifreVeProteinSenteziProject'),
+        import('./scenes/genetik-sifre-ve-protein-sentezi'),
+      ]);
+      return {
+        project: genetikSifreVeProteinSenteziProject,
+        sceneComponents: GENETIK_SIFRE_VE_PROTEIN_SENTEZI_SCENE_COMPONENTS,
         hideStageCounter: true,
         hideSyncBadge: true,
         defaultShowSubtitles: true,

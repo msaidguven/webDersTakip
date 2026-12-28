@@ -59,6 +59,7 @@ export interface PlanUnit {
 }
 
 export interface PlanLesson {
+  slug: string;
   name: string;
   href: string;
   units: PlanUnit[];
@@ -68,6 +69,7 @@ export interface PlanLesson {
 }
 
 export interface PlanGrade {
+  slug: string;
   name: string;
   lessons: PlanLesson[];
 }
@@ -108,8 +110,8 @@ export async function getYillikPlan(supabase: SupabaseClient): Promise<{ grades:
   const rows = await fetchPlanRows(supabase);
   const entries = topicsWithRanges(rows);
 
-  type LessonAcc = { order: number; name: string; href: string; units: Map<number, PlanUnit & { order: number }>; topicCount: number };
-  const grades = new Map<string, { order: number; name: string; lessons: Map<string, { order: number; lesson: LessonAcc }> }>();
+  type LessonAcc = { order: number; slug: string; name: string; href: string; units: Map<number, PlanUnit & { order: number }>; topicCount: number };
+  const grades = new Map<string, { order: number; slug: string; name: string; lessons: Map<string, { order: number; lesson: LessonAcc }> }>();
 
   for (const { id, row, ranges } of entries) {
     const t = row.outcomes.topics;
@@ -122,14 +124,14 @@ export async function getYillikPlan(supabase: SupabaseClient): Promise<{ grades:
 
     let grade = grades.get(gradeSlug);
     if (!grade) {
-      grade = { order: u.grades.order_no ?? 0, name: u.grades.name, lessons: new Map() };
+      grade = { order: u.grades.order_no ?? 0, slug: gradeSlug, name: u.grades.name, lessons: new Map() };
       grades.set(gradeSlug, grade);
     }
     let lessonEntry = grade.lessons.get(lessonSlug);
     if (!lessonEntry) {
       lessonEntry = {
         order: u.lessons.order_no ?? 0,
-        lesson: { order: u.lessons.order_no ?? 0, name: u.lessons.name, href: `/${gradeSlug}/${lessonSlug}`, units: new Map(), topicCount: 0 },
+        lesson: { order: u.lessons.order_no ?? 0, slug: lessonSlug, name: u.lessons.name, href: `/${gradeSlug}/${lessonSlug}`, units: new Map(), topicCount: 0 },
       };
       grade.lessons.set(lessonSlug, lessonEntry);
     }
@@ -148,6 +150,7 @@ export async function getYillikPlan(supabase: SupabaseClient): Promise<{ grades:
   const result: PlanGrade[] = [...grades.values()]
     .sort((a, b) => a.order - b.order)
     .map((g) => ({
+      slug: g.slug,
       name: g.name,
       lessons: [...g.lessons.values()]
         .sort((a, b) => a.order - b.order)
@@ -156,6 +159,7 @@ export async function getYillikPlan(supabase: SupabaseClient): Promise<{ grades:
           const units = [...lesson.units.values()].sort((a, b) => a.firstWeek - b.firstWeek || a.order - b.order);
           for (const unit of units) unit.items.sort((a, b) => a.week - b.week || a.title.localeCompare(b.title, 'tr'));
           return {
+            slug: lesson.slug,
             name: lesson.name,
             href: lesson.href,
             topicCount: lesson.topicCount,

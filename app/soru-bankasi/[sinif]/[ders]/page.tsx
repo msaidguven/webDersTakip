@@ -82,10 +82,9 @@ export default async function SoruBankasiLessonPage({ params }: { params: Promis
         />
 
         <SoruBankasiHeader
-          crumbs={[{ name: data.gradeName, href: gradePath }]}
-          lessonName={data.lessonName}
-          eyebrow={`${data.gradeName} · Ders`}
-          title={`${data.lessonName} Soru Bankası`}
+          crumbs={[]}
+          eyebrow=""
+          title={`${data.gradeName} ${data.lessonName} Soru Bankası`}
           pills={[`${data.units.length} ünite`, `${topicCount} konu`, `${questionCount} soru`, 'Cevap anahtarlı', 'Ücretsiz']}
           imageUrl={data.units.find((u) => u.imageUrl)?.imageUrl ?? null}
           imageAlt={`${data.lessonName} dersi görseli`}

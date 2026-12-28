@@ -14,8 +14,9 @@ import { SoruBankasiHubClient } from '@/app/src/components/SoruBankasiHubClient'
 import { SoruBankasiStudentGuard } from './SoruBankasiStudentGuard';
 import r from '../src/components/robotic/robotic.module.css';
 
-// 7 gün / olay tabanlı ISR: içerik yayını/soru onayı ilgili sayfayı anında yeniler;
-// tüm sayfalar pazartesi 03:00 TR'de (yeni müfredat haftası) toplu yenilenir.
+// 7 gün / olay tabanlı ISR: kullanıcı onayı olmadan ASLA 3600 (1 saat) vb. kısa süreye düşürülmez
+// (AGENTS.md kural 11). İçerik yayını/soru onayı ilgili sayfayı anında yeniler; pazartesi 00:01 TR'de
+// weekly-cache-refresh + warmupCriticalPages çalışır.
 export const revalidate = false;
 
 const FAQ_ITEMS = [

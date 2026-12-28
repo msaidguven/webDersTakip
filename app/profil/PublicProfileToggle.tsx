@@ -5,19 +5,17 @@
 // Açıkken diğer üyeler sıralamada adına tıklayıp kartını görür: ad, fotoğraf, sınıf, seri, soru sayıları.
 // Kullanıcı adı, e-posta, okul, il/ilçe hiçbir zaman görünmez (bkz. public_profile_card.sql).
 // Profil sayfasında ve Ayarlar → Hesap'ta aynı bileşen kullanılır.
-import Link from "@/app/src/components/AppLink";
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { clearMyProfileCache } from '@/app/src/lib/myProfileClient';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
 export function PublicProfileToggle({
-  slug,
   initialOn,
   onChange,
   variant = 'card',
 }: {
-  slug: string | null;
+  slug?: string | null;
   initialOn: boolean;
   onChange?: (on: boolean) => void;
   variant?: 'card' | 'inline';
@@ -70,14 +68,6 @@ export function PublicProfileToggle({
             {on ? <Eye className="h-4 w-4 shrink-0" aria-hidden="true" /> : <EyeOff className="h-4 w-4 shrink-0" aria-hidden="true" />}
             <span id="profil-gorunurluk">{on ? 'Profil kartım görünür' : 'Profil kartım gizli'}</span>
           </span>
-          {slug && (
-            <>
-              <span className="text-muted-foreground/50" aria-hidden="true">·</span>
-              <Link href={`/uye/${slug}`} className={`font-semibold hover:underline ${r.accent}`}>
-                Başarı kartımı gör →
-              </Link>
-            </>
-          )}
           {error && <span role="alert" className="text-xs font-semibold text-red-500">{error}</span>}
         </div>
         {switchEl}
@@ -100,11 +90,6 @@ export function PublicProfileToggle({
         {switchEl}
       </div>
       {error && <p role="alert" className="text-sm font-semibold text-red-500">{error}</p>}
-      {slug && (
-        <Link href={`/uye/${slug}`} className={`w-fit text-sm font-semibold hover:underline ${r.accent}`}>
-          Başarı kartımı gör ve paylaş →
-        </Link>
-      )}
     </section>
   );
 }

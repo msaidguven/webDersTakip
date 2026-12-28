@@ -6,7 +6,7 @@
 // admin'in kendi hesabıyla, değiştirilene kadar her sayfada o rolde görünüm.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from "@/app/src/components/AppLink";
-import { BellRing, Check, GraduationCap, LayoutDashboard, MessageSquareHeart, Presentation, UserCheck, Video, X } from 'lucide-react';
+import { BellRing, Check, Clock, GraduationCap, LayoutDashboard, MessageSquareHeart, Presentation, UserCheck, Video, X } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 import r from '@/app/src/components/robotic/robotic.module.css';
 import { AdminYaziliUsage } from './AdminYaziliUsage';
@@ -296,22 +296,35 @@ function AdminWeekTopicsCard({
   const handleSelectWeek = useCallback((target: number) => loadWeek(target, false), [loadWeek]);
   const handleRefreshWeek = useCallback((target: number) => loadWeek(target, true), [loadWeek]);
 
-  // Sadece admin görünümünde: konuda bölüm videosu veya animasyonlu ders videosu var mı.
+  // Sadece admin görünümünde 3 durumlu rozet:
+  // - Yeşil: Canlıda video var (bölüm video_url veya TOPIC_VIDEO_PREVIEW_REGISTRY)
+  // - Sarı/Kehribar: Yerelde hazır (has_local_video=true), henüz push/deploy edilmedi
+  // - Kırmızı: Video yok
   const renderVideoBadge = useCallback((topic: ThisWeekTopicItem) => {
-    const hasVideo = Boolean(topic.hasVideo || findTopicVideoPreview(topic.href));
+    const isLiveVideo = Boolean(topic.hasVideo || findTopicVideoPreview(topic.href));
+    const isLocalReady = !isLiveVideo && Boolean(topic.hasLocalVideo);
+    const label = isLiveVideo
+      ? 'Video var (canlıda)'
+      : isLocalReady
+        ? 'Video hazır (push bekliyor)'
+        : 'Video yok';
+    const tone = isLiveVideo
+      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+      : isLocalReady
+        ? 'border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+        : 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400';
+
     return (
       <span
-        title={hasVideo ? 'Video var' : 'Video yok'}
-        aria-label={hasVideo ? 'Video var' : 'Video yok'}
-        className={`inline-flex shrink-0 items-center gap-0.5 rounded-full border px-1.5 py-0.5 ${
-          hasVideo
-            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-            : 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400'
-        }`}
+        title={label}
+        aria-label={label}
+        className={`inline-flex shrink-0 items-center gap-0.5 rounded-full border px-1.5 py-0.5 ${tone}`}
       >
         <Video className="h-3.5 w-3.5" aria-hidden="true" />
-        {hasVideo ? (
+        {isLiveVideo ? (
           <Check className="h-3.5 w-3.5 stroke-[2.75]" aria-hidden="true" />
+        ) : isLocalReady ? (
+          <Clock className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
         ) : (
           <X className="h-3.5 w-3.5 stroke-[2.75]" aria-hidden="true" />
         )}

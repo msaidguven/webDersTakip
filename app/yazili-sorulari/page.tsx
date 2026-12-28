@@ -1,14 +1,13 @@
 // /yazili-sorulari — yayındaki tüm yazılılar, sınıf sekmeli, ders → yazılı kartları. Üstte tarihi belli yaklaşan yazılılar.
 import type { Metadata } from 'next';
 import Link from '@/app/src/components/AppLink';
-import { FileEdit, ArrowRight, CheckCircle2, FileText, HelpCircle } from 'lucide-react';
+import { CheckCircle2, FileText, HelpCircle } from 'lucide-react';
 import { SITE_URL } from '@/app/src/lib/site';
 import { buildSoruBankasiBreadcrumbJsonLd } from '@/app/src/lib/soruBankasiPageData';
 import { getYaziliIndex, YAZILI_INDEX_PATH } from '@/app/src/lib/yazili/publicData';
 import { SoruBankasiAbout, SoruBankasiHeader, pageInnerCls, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
 import { YaziliIndexClient } from '@/app/src/components/yazili/YaziliIndexClient';
 import { OfficialSourceNotice } from '@/app/src/components/OfficialSourceNotice';
-import { HideForStudent } from '@/app/src/components/yazili/YaziliTeacherSection';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
 export const revalidate = false;
@@ -70,36 +69,6 @@ export default async function YaziliIndexPage() {
         />
 
         <YaziliIndexClient grades={grades} />
-
-        {/* Öğretmenler için sade sınav hazırlama yönlendirmesi — girişli öğrenciye gizli */}
-        <HideForStudent>
-          <section
-            aria-labelledby="ogretmen-sinav-hazirlama"
-            className={`mt-8 flex flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6 ${r.panel}`}
-          >
-            <div className="flex items-start gap-3.5">
-              <span className={`mt-0.5 h-10 w-10 shrink-0 ${r.chipBox}`} aria-hidden="true">
-                <FileEdit className="h-5 w-5" strokeWidth={1.9} />
-              </span>
-              <div>
-                <p className={r.label}>Öğretmenler İçin</p>
-                <h2 id="ogretmen-sinav-hazirlama" className="mt-0.5 text-base font-bold text-default sm:text-lg">
-                  Öğretmenler İçin Sınav Hazırlama
-                </h2>
-                <p className="mt-1 max-w-[60ch] text-sm text-muted-foreground">
-                  Soru havuzundan istediğiniz soruları seçerek kendi yazılı sınavınızı hazırlayın.
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/ogretmen/yazili"
-              className={`inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold sm:w-auto ${r.btnGhost} ${r.btnText}`}
-            >
-              <span>Yazılı Sınavı Hazırla</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </section>
-        </HideForStudent>
 
         {/* Açıklama listelerin altında (soru bankası sayfalarıyla aynı düzen): telefonda sınıf listesine ulaşmak için kaydırmak gerekmesin. */}
         <SoruBankasiAbout text="Sınıfa ve derse göre 1. ve 2. dönem yazılı soruları. Sorular MEB'in konu-soru dağılım tablolarındaki konulara göre hazırlandı; her sorunun cevabı var.">

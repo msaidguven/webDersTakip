@@ -5,6 +5,7 @@
 // (karar seç → karara göre hazır mesaj → "Kapat ve gönder", route POST message), yapay zekâ için kopyalanan
 // inceleme metni (öğrenci adları gönderilmez). Kapatmadan yazışma ./reply ile; soru üretimi /admin/soru-uretimi'nde.
 import { useCallback, useEffect, useState } from 'react';
+import AdminRefreshButton from '@/app/src/components/admin/AdminRefreshButton';
 import { QuestionEditModal } from '@/app/src/components/admin/ManagementTab';
 import { YaziliSvg } from '@/app/src/components/yazili/YaziliSvg';
 
@@ -333,14 +334,21 @@ export default function QuestionReportsPanel() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState('');
   const [editId, setEditId] = useState<number | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(async () => {
-    const res = await fetch('/api/admin/question-reports');
-    if (!res.ok) {
-      setError('Bildirimler yüklenemedi');
-      return;
+  const load = useCallback(async (isManual = false) => {
+    if (isManual) setRefreshing(true);
+    try {
+      const res = await fetch('/api/admin/question-reports');
+      if (!res.ok) {
+        setError('Bildirimler yüklenemedi');
+        return;
+      }
+      setError('');
+      setItems(((await res.json()) as { items: Item[] }).items);
+    } finally {
+      if (isManual) setRefreshing(false);
     }
-    setItems(((await res.json()) as { items: Item[] }).items);
   }, []);
 
   useEffect(() => {
@@ -397,12 +405,15 @@ export default function QuestionReportsPanel() {
             {items ? `${pending.length} soru karar bekliyor${awaitingCount ? ` · ${awaitingCount} öğrenci sana yazdı` : ''}` : 'Yükleniyor…'}
           </p>
         </div>
-        {pending.length > 0 && (
-          <div className="flex flex-col items-end gap-1">
-            <CopyAiButton items={pending} label={`Tümünü yapay zekâ için kopyala (${pending.length})`} primary />
-            <span className="text-[11px] text-muted-foreground">Öğrenci adları kopyalanmaz.</span>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <AdminRefreshButton onClick={() => void load(true)} refreshing={refreshing} />
+          {pending.length > 0 && (
+            <div className="flex flex-col items-end gap-1">
+              <CopyAiButton items={pending} label={`Tümünü yapay zekâ için kopyala (${pending.length})`} primary />
+              <span className="text-[11px] text-muted-foreground">Öğrenci adları kopyalanmaz.</span>
+            </div>
+          )}
+        </div>
       </div>
 
       {error && <p className="text-sm text-rose-600">{error}</p>}

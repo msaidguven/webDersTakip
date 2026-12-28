@@ -186,9 +186,9 @@ export function GlobalSearch({ gradeSlug }: { gradeSlug: string | null }) {
         onClick={openModal}
         aria-label="Sitede ara"
         title="Ara (Ctrl+K)"
-        className={`w-8 h-8 sm:w-10 sm:h-10 active:scale-95 ${r.iconBtn}`}
+        className={`w-9 h-9 sm:w-10 sm:h-10 active:scale-95 ${r.iconBtn}`}
       >
-        <Search className="h-4 w-4 sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
+        <Search className="h-[18px] w-[18px]" aria-hidden="true" />
       </button>
 
       {open && (

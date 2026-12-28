@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Link from "@/app/src/components/AppLink";
 import useSWR from 'swr';
-import { Bell, Check, CheckCircle2, ExternalLink, Loader2, Mail, MessageSquareReply, StickyNote, Trash2 } from 'lucide-react';
+import { Bell, Check, CheckCircle2, Copy, ExternalLink, Loader2, Lock, Mail, MessageSquareReply, StickyNote, Trash2, User } from 'lucide-react';
+import AdminRefreshButton from '@/app/src/components/admin/AdminRefreshButton';
 import {
   AREA_LABEL,
   CATEGORY_LABEL,
@@ -89,6 +90,51 @@ const fetchFeedback = async (url: string): Promise<FeedbackResponse> => {
   return data;
 };
 
+function buildFeedbackReplyPrompt(item: SiteFeedbackRow): string {
+  const firstName = item.sender_name?.trim().split(/\s+/)[0] ?? '';
+  const extraParts: string[] = [];
+  if (item.context?.gradeName) extraParts.push(`Sınıf: ${item.context.gradeName}`);
+  if (item.context?.lessons && item.context.lessons.length > 0) extraParts.push(`Branş: ${item.context.lessons.join(', ')}`);
+  if (item.context?.school) extraParts.push(`Okul: ${item.context.school}`);
+  if (typeof item.context?.streak === 'number') extraParts.push(`Seri: ${item.context.streak} gün`);
+  if (item.context?.examTitle) extraParts.push(`Yazılı: ${item.context.examTitle}`);
+  if (item.page_path) extraParts.push(`Sayfa: ${item.page_path}`);
+  if (item.area) extraParts.push(`Alan: ${AREA_LABEL[item.area] ?? item.area}`);
+
+  const messageText = item.message?.trim()
+    ? `"${item.message.trim()}"`
+    : '(Not bırakılmadı; yalnızca hızlı tepki / kategori seçildi.)';
+
+  return `Sen DersTakip.net (5–12. sınıf öğrencileri ve öğretmenler için ücretsiz konu anlatımı, soru bankası, yazılı hazırlama aracı, müfredat/kazanım takibi ve çalışma serisi sunan eğitim platformu) kurucusunun/yöneticisinin iletişim asistanısın.
+
+Görevin: Admin panelindeki geri bildirimlere verilecek, kullanıcının bildirim çanına (🔔) tek yönlü olarak gidecek kısa ve samimi yanıt taslağı hazırlamak.
+
+Kurallar:
+1. Yanıt en fazla 1–2 cümle olsun (uzun paragraf, gereksiz giriş/veda/imza yazma).
+2. Bu kanal tek yönlü olduğu için kullanıcıya soru sorma ve sohbet açmaya çalışma; mesaj tek başına tam olsun.
+3. Hitap ve ton:
+   - Öğretmen ise: Saygılı ve samimi "siz" dili kullan, adıyla birlikte "Hocam" diye hitap et.
+   - Öğrenci ise (5–12. sınıf): Sıcak, sade, cesaretlendirici ve motive edici "sen" dili kullan.
+   - Misafir / e-posta ise: Kibar, net ve açıklayıcı ol.
+4. Dürüst ve gerçekçi ol:
+   - Beğenide içten teşekkür et, motive et.
+   - Hata/sorunda teşekkür et; duruma göre "düzelttik" veya "inceliyoruz / kısa sürede düzelteceğiz" de.
+   - Öneride kesin tarih verme; "notlarımıza aldık, değerlendireceğiz" gibi güven veren bir dil kullan.
+   - "Zorlandım / Karışık" mesajında destekleyici ve yumuşak ol.
+5. Kurumsal/robotik kalıplardan kaçın; gerçek bir eğitimcinin/kurucunun doğal sesiyle yaz.
+6. Ad verilmişse ilk adıyla hitap et, verilmemişse isim uydurma ve {ad} yazma.
+7. Bana yalnızca doğrudan kopyalayıp gönderebileceğim 1 ana yanıt ve 1 kısa alternatif ver. Başka açıklama ekleme.
+
+---
+GELEN BİLDİRİM:
+- Rol: ${ROLE_LABEL[item.role]}${item.role === 'teacher' && item.context?.isVerified ? ' (Doğrulanmış)' : ''}
+- Ad: ${firstName || '(Belirtilmedi)'}
+- Kaynak: ${SOURCE_LABEL[item.source] ?? item.source}
+- Kategori: ${CATEGORY_LABEL[item.category] ?? item.category}
+- Mevcut durum: ${STATUS_LABEL[item.status]}${extraParts.length > 0 ? `\n- Detay: ${extraParts.join(' · ')}` : ''}
+- Kullanıcının mesajı: ${messageText}`;
+}
+
 export default function SiteFeedbackPanel() {
   const [roleFilter, setRoleFilter] = useState<'all' | FeedbackRole>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | FeedbackStatus>('all');
@@ -99,6 +145,7 @@ export default function SiteFeedbackPanel() {
   const [openNoteId, setOpenNoteId] = useState<number | null>(null);
   const [noteText, setNoteText] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [copiedPromptId, setCopiedPromptId] = useState<number | null>(null);
 
   const params = new URLSearchParams();
   if (roleFilter !== 'all') params.set('role', roleFilter);
@@ -106,7 +153,7 @@ export default function SiteFeedbackPanel() {
   if (categoryFilter !== 'all') params.set('category', categoryFilter);
   const queryKey = `/api/admin/feedback?${params.toString()}`;
 
-  const { data, error, isLoading, mutate } = useSWR<FeedbackResponse, Error>(queryKey, fetchFeedback, {
+  const { data, error, isLoading, isValidating, mutate } = useSWR<FeedbackResponse, Error>(queryKey, fetchFeedback, {
     revalidateOnFocus: false,
   });
 
@@ -166,6 +213,19 @@ export default function SiteFeedbackPanel() {
     }
   }
 
+  async function copyReplyPrompt(item: SiteFeedbackRow) {
+    const prompt = buildFeedbackReplyPrompt(item);
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopiedPromptId(item.id);
+      window.setTimeout(() => {
+        setCopiedPromptId((prev) => (prev === item.id ? null : prev));
+      }, 2000);
+    } catch {
+      alert('Panoya kopyalanamadı. Tarayıcı iznini kontrol edin.');
+    }
+  }
+
   async function removeItem(item: SiteFeedbackRow) {
     if (!window.confirm('Bu geri bildirimi kalıcı olarak silmek istiyor musunuz?')) return;
     setBusyId(item.id);
@@ -214,6 +274,9 @@ export default function SiteFeedbackPanel() {
               <span className="rounded-full bg-amber-600 px-1.5 py-0.5 text-[10px] text-white">{counts.newGuest}</span>
             )}
           </button>
+          <div className="ml-auto">
+            <AdminRefreshButton onClick={() => void mutate()} refreshing={isValidating && !isLoading} />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
@@ -307,9 +370,19 @@ export default function SiteFeedbackPanel() {
                 </div>
 
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span className="font-semibold text-foreground">
-                    {item.sender_name || (item.user_id ? 'İsimsiz Üye' : 'Anonim Misafir')}
-                  </span>
+                  {item.user_id ? (
+                    <Link
+                      href={`/admin/uye-aktivitesi?user=${encodeURIComponent(item.user_id)}`}
+                      className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                      title="Üye profilini ve aktivitesini aç"
+                    >
+                      {item.sender_name || 'İsimsiz Üye'}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold text-foreground">
+                      {item.sender_name || 'Anonim Misafir'}
+                    </span>
+                  )}
                   {item.sender_email && <span>{item.sender_email}</span>}
                   {item.context?.lessons && item.context.lessons.length > 0 && (
                     <span>· Branş: <b className="text-foreground">{item.context.lessons.join(', ')}</b></span>
@@ -388,6 +461,23 @@ export default function SiteFeedbackPanel() {
                     </button>
                   )}
 
+                  <button
+                    type="button"
+                    onClick={() => void copyReplyPrompt(item)}
+                    title="Bu bildirimin tüm bilgilerini AI yanıt promptuyla birlikte panoya kopyala"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-accent px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent/80"
+                  >
+                    {copiedPromptId === item.id ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> Kopyalandı
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" /> AI Prompt Kopyala
+                      </>
+                    )}
+                  </button>
+
                   {item.user_id && (
                     <button
                       type="button"
@@ -405,6 +495,28 @@ export default function SiteFeedbackPanel() {
                           ? 'Zil ile Teşekkür Et'
                           : 'Zil ile Yanıtla'}
                     </button>
+                  )}
+
+                  {item.user_id && (
+                    <Link
+                      href={`/admin/uye-aktivitesi?user=${encodeURIComponent(item.user_id)}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-accent px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent/80"
+                    >
+                      <User className="h-3.5 w-3.5" /> {item.role === 'student' ? 'Öğrenci Profili' : 'Üye Profili'}
+                    </Link>
+                  )}
+
+                  {item.public_slug && (
+                    <Link
+                      href={`/uye/${encodeURIComponent(item.public_slug)}`}
+                      target="_blank"
+                      title={item.public_profile ? 'Herkese açık başarı kartını aç' : 'Gizli profil — yalnızca admin olarak görebilirsin'}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-accent px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent/80"
+                    >
+                      {!item.public_profile && <Lock className="h-3.5 w-3.5 text-amber-500" />}
+                      Başarı Kartı
+                      <ExternalLink className="h-3 w-3 opacity-70" />
+                    </Link>
                   )}
 
                   {mailtoHref && (

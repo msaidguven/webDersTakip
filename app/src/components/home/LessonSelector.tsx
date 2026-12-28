@@ -12,6 +12,8 @@ import r from '@/app/src/components/robotic/robotic.module.css';
 import { GradeSwitcher } from '@/app/src/components/GradeSwitcher';
 import { BottomSheet } from '@/app/src/components/ui/BottomSheet';
 import { SubjectIcon } from '@/app/src/components/home/SubjectIcon';
+import { useAuth } from '@/app/src/context/AuthContext';
+import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import { isClientAdmin } from '@/app/src/lib/clientSession';
 import {
   HIGH_SCHOOL_TYPES,
@@ -195,6 +197,9 @@ function UnitPanel({
 }
 
 export function LessonSelector({ grade, lessons, gradeLinks = [], isLoading, error, onBack }: LessonSelectorProps) {
+  const { user } = useAuth();
+  const role = useProfileRole();
+  const isStudent = Boolean(user && role !== null && role !== 'teacher');
   const { byLessonId, loadingLessonIds, ensureLoaded } = useLessonUnits();
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
   const [selectedSchoolType, setSelectedSchoolType] = useState<HighSchoolType | null>(null);
@@ -278,8 +283,8 @@ export function LessonSelector({ grade, lessons, gradeLinks = [], isLoading, err
 
   return (
     <div className={CONTAINER}>
-      {/* Üst Başlık & Sınıf Seçici — mobilde kompakt uygulama kartı, masaüstünde kokpit başlığı */}
-      <section className={`${FRAME} ${r.hero} mb-5 flex flex-col gap-3.5 p-4 sm:mb-7 sm:gap-5 sm:p-7`}>
+      {/* Üst Başlık & Sınıf Seçici — sınıf kutuları (GradeSwitcher) girişli öğrencide kendi içinde gizlenir */}
+      <section className={`${FRAME} ${r.hero} mb-4 flex flex-col gap-2.5 p-3.5 sm:mb-5 sm:gap-3.5 sm:p-5`}>
         <span className={r.scan} aria-hidden="true" />
         <Breadcrumb grade={grade} onBack={onBack} />
 
@@ -365,7 +370,7 @@ export function LessonSelector({ grade, lessons, gradeLinks = [], isLoading, err
               </div>
             )}
 
-            <div className="mb-2.5 flex items-baseline justify-between px-0.5 sm:mb-4">
+            <div className="mb-2 flex items-baseline justify-between px-0.5 sm:mb-3">
               <h2 id="sinif-dersleri-baslik" className={`text-[15px] font-extrabold sm:text-lg ${r.ink}`}>
                 Dersler
               </h2>
@@ -374,7 +379,7 @@ export function LessonSelector({ grade, lessons, gradeLinks = [], isLoading, err
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
               {visibleLessons.map((lesson) => {
                 const lessonPath = `/${grade.slug || grade.id}/${lesson.slug || lesson.id}`;
                 const hasQuestionBank = Boolean(grade.slug && lesson.slug && lesson.questionCount > 0);
@@ -388,7 +393,7 @@ export function LessonSelector({ grade, lessons, gradeLinks = [], isLoading, err
                     {/* Ana dokunma alanı: doğrudan dersin konu anlatımı ve ünitelerine gider */}
                     <Link
                       href={lessonPath}
-                      className="flex flex-1 items-center gap-3.5 rounded-t-[20px] p-3.5 transition-colors active:bg-slate-500/[0.06] sm:rounded-t-[22px] sm:p-5"
+                      className="flex flex-1 items-center gap-3 rounded-t-[20px] p-3 transition-colors active:bg-slate-500/[0.06] sm:rounded-t-[22px] sm:p-4"
                     >
                       <SubjectIcon lessonName={lesson.name} variant="solid" size="md" />
                       <div className="min-w-0 flex-1">
@@ -449,7 +454,8 @@ export function LessonSelector({ grade, lessons, gradeLinks = [], isLoading, err
             </div>
           </section>
 
-          {/* Hızlı geçiş bölümü: Soru Bankası ve Yazılı Soruları */}
+          {/* Hızlı geçiş bölümü: girişli öğrencide gizli (sol panelde zaten var) */}
+          {!isStudent && (
           <section aria-label="Hızlı geçiş" className="mt-5 sm:mt-8">
             <div className={`grid grid-cols-1 gap-2.5 sm:gap-4 ${totalQuestions > 0 && grade.slug ? 'sm:grid-cols-2' : ''}`}>
               {totalQuestions > 0 && grade.slug && (
@@ -497,6 +503,7 @@ export function LessonSelector({ grade, lessons, gradeLinks = [], isLoading, err
               </Link>
             </div>
           </section>
+          )}
 
           {/* Üniteler Çekmecesi (BottomSheet) */}
           <BottomSheet

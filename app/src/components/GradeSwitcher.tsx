@@ -1,13 +1,22 @@
+'use client';
+
 // Sınıf düzeyindeki sayfaların başlık kartında sınıf kutuları (2026-10-23): sınıf sayfası (/5-sinif)
 // ve soru bankası sınıf sayfası (/soru-bankasi/5-sinif). Her kutu o sınıfın aynı türdeki sayfasına
 // giden bağlantı; seçili sınıf dolgulu neon (ana düğme stili), diğerleri çerçeveli kutu.
+// Girişli öğrencilerde gizlenir: sınıfı sol panelde ve profilde zaten sabit (misafir/SEO/öğretmen görür).
 import Link from "@/app/src/components/AppLink";
+import { useAuth } from '@/app/src/context/AuthContext';
+import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import r from './robotic/robotic.module.css';
 
 export type GradeSwitcherItem = { level: number; href: string; current: boolean };
 
 export function GradeSwitcher({ items }: { items: GradeSwitcherItem[] }) {
-  if (items.length < 2) return null;
+  const { user } = useAuth();
+  const role = useProfileRole();
+  const isStudent = Boolean(user && role !== null && role !== 'teacher');
+
+  if (items.length < 2 || isStudent) return null;
   const cols = Math.min(items.length, 4);
   return (
     <nav aria-label="Sınıf değiştir" className="w-full md:w-auto md:min-w-[340px]">

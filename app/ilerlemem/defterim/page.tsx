@@ -275,7 +275,7 @@ function SoruDefterimContent() {
               Öğretmen hesabınla Yazılı Hazırla ekranından klasik soru havuzuna erişebilirsin.
             </p>
             <Link
-              href="/ogretmen/yazili"
+              href="/yazili-sorulari"
               className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-bold text-white ${r.btnNeon}`}
             >
               Yazılı Hazırla <ArrowRight className="h-4 w-4" aria-hidden="true" />

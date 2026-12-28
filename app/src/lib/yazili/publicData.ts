@@ -77,22 +77,25 @@ type LessonClassicalTopic = {
   topicOrder: number;
 };
 
-// exam_topics tanımlı olmayan yazılılar için dersin aktif klasik sorulu konularını ve hafta
-// aralıklarını döndürür (hibrit yapı: 1-9, 1-18, 19-27, 19-36 hafta kapsamları).
-async function fetchLessonClassicalTopics(pairs: { gradeId: number; lessonId: number }[]): Promise<LessonClassicalTopic[]> {
+// Dersin tüm aktif (arşivlenmemiş) konularını ve hafta aralıklarını döndürür;
+// hasClassical alanı klasik sorusu olup olmadığını belirtir.
+async function fetchLessonAllTopics(
+  pairs: { gradeId: number; lessonId: number }[],
+): Promise<(LessonClassicalTopic & { hasClassical: boolean })[]> {
   if (!pairs.length) return [];
   const supabase = createAnonClient();
   const gradeIds = [...new Set(pairs.map((p) => p.gradeId))];
   const lessonIds = [...new Set(pairs.map((p) => p.lessonId))];
   const pairSet = new Set(pairs.map((p) => `${p.gradeId}:${p.lessonId}`));
 
-  type RawTopic = { id: number; order_no: number; units: { grade_id: number; lesson_id: number; order_no: number } };
+  type RawTopic = { id: number; order_no: number; units: { grade_id: number; lesson_id: number; order_no: number; is_active: boolean } };
   const topicRows = await fetchAllRows<RawTopic>((from, to) =>
     supabase
       .from('topics')
-      .select('id, order_no, units!inner(grade_id, lesson_id, order_no)')
+      .select('id, order_no, units!inner(grade_id, lesson_id, order_no, is_active)')
       .eq('is_active', true)
       .eq('is_archived', false)
+      .eq('units.is_active', true)
       .in('units.grade_id', gradeIds)
       .in('units.lesson_id', lessonIds)
       .order('id', { ascending: true })
@@ -131,7 +134,6 @@ async function fetchLessonClassicalTopics(pairs: { gradeId: number; lessonId: nu
   const hasClassical = new Set(qRows.map((q) => q.topic_id));
   const weeksByTopic = new Map<number, { first: number; last: number }>();
   for (const r of owRows) {
-    if (!hasClassical.has(r.topic_id)) continue;
     for (const w of r.outcome_weeks ?? []) {
       const prev = weeksByTopic.get(r.topic_id);
       const end = w.end_week ?? w.start_week;
@@ -143,7 +145,6 @@ async function fetchLessonClassicalTopics(pairs: { gradeId: number; lessonId: nu
   }
 
   return candidates
-    .filter((c) => hasClassical.has(c.id))
     .map((c) => {
       const w = weeksByTopic.get(c.id);
       return {
@@ -154,9 +155,17 @@ async function fetchLessonClassicalTopics(pairs: { gradeId: number; lessonId: nu
         lastWeek: w?.last ?? 36,
         unitOrder: c.units.order_no,
         topicOrder: c.order_no,
+        hasClassical: hasClassical.has(c.id),
       };
     })
     .sort((a, b) => a.unitOrder - b.unitOrder || a.topicOrder - b.topicOrder || a.topicId - b.topicId);
+}
+
+// exam_topics tanımlı olmayan yazılılar için dersin aktif klasik sorulu konularını ve hafta
+// aralıklarını döndürür (hibrit yapı: 1-9, 1-18, 19-27, 19-36 hafta kapsamları).
+async function fetchLessonClassicalTopics(pairs: { gradeId: number; lessonId: number }[]): Promise<LessonClassicalTopic[]> {
+  const all = await fetchLessonAllTopics(pairs);
+  return all.filter((t) => t.hasClassical);
 }
 
 function isTopicInExamWeekScope(t: LessonClassicalTopic, exam: Pick<ExamRow, 'term' | 'week_from' | 'week_to'>): boolean {
@@ -184,11 +193,11 @@ export const getYaziliIndex = cache(async function getYaziliIndex() {
   const counts = await classicalCounts([...allTopicIds]);
 
   type Lesson = { name: string; slug: string; order: number; exams: ExamListItem[] };
-  const grades = new Map<string, { name: string; slug: string; order: number; lessons: Map<string, Lesson> }>();
+  const grades = new Map<string, { id: number; name: string; slug: string; order: number; lessons: Map<string, Lesson> }>();
   for (const e of rows) {
     const item = toListItem(e, counts, topicIdsByExam.get(e.id));
     if (!item.questionCount) continue;
-    const g = grades.get(e.grades.slug) ?? { name: e.grades.name, slug: e.grades.slug, order: e.grades.order_no, lessons: new Map() };
+    const g = grades.get(e.grades.slug) ?? { id: e.grade_id, name: e.grades.name, slug: e.grades.slug, order: e.grades.order_no, lessons: new Map() };
     const l = g.lessons.get(e.lessons.slug) ?? { name: e.lessons.name, slug: e.lessons.slug, order: e.lessons.order_no, exams: [] };
     l.exams.push(item);
     g.lessons.set(e.lessons.slug, l);
@@ -243,7 +252,7 @@ export type YaziliQuestion = {
   /** Yazılı prompt sürümü (0 eski, 1 güncel); havuzda güncel sürüm önce gelir. */
   version: number;
 };
-export type YaziliTopic = { id: number; title: string; unitTitle: string; loCodes: string[]; questions: YaziliQuestion[]; inScope?: boolean };
+export type YaziliTopic = { id: number; title: string; unitTitle: string; unitOrder?: number; loCodes: string[]; questions: YaziliQuestion[]; inScope?: boolean };
 export type ScenarioRow = { loCode: string; topicTitles: string[]; counts: Record<number, number> };
 
 export const getYaziliExam = cache(async function getYaziliExam(gradeSlug: string, lessonSlug: string, slug: string) {
@@ -262,12 +271,12 @@ export const getYaziliExam = cache(async function getYaziliExam(gradeSlug: strin
   const exam = data as unknown as ExamRow | null;
   if (!exam) return null;
 
-  const allLessonTopics = await fetchLessonClassicalTopics([{ gradeId: exam.grade_id, lessonId: exam.lesson_id }]);
+  const allLessonTopics = await fetchLessonAllTopics([{ gradeId: exam.grade_id, lessonId: exam.lesson_id }]);
   const inScopeTopicIds = exam.exam_topics.length
     ? [...exam.exam_topics].sort((a, b) => a.order_no - b.order_no).map((t) => t.topic_id)
     : allLessonTopics.filter((t) => isTopicInExamWeekScope(t, exam)).map((t) => t.topicId);
   const inScopeSet = new Set(inScopeTopicIds);
-  // Gerçek müfredat sırasını koru (kapsamdaki konular öne alınmasın).
+  // Gerçek müfredat sırasını koru (kapsamdaki konular öne alınmasın, tüm üniteler görünsün).
   const orderedIds = allLessonTopics.map((t) => t.topicId);
   const orderedSet = new Set(orderedIds);
   const topicIds = [...orderedIds, ...inScopeTopicIds.filter((id) => !orderedSet.has(id))];
@@ -288,7 +297,7 @@ export const getYaziliExam = cache(async function getYaziliExam(gradeSlug: strin
   }
 
   const [{ data: topicsData }, { data: qData }, { data: loData }, { data: targetData }] = await Promise.all([
-    supabase.from('topics').select('id, title, units(title)').in('id', topicIds),
+    supabase.from('topics').select('id, title, units(title, order_no)').in('id', topicIds),
     supabase
       .from('questions')
       .select('id, topic_id, question_text, svg_content, svg_position, difficulty, question_classical(model_answer, key_terms, rubric, answer_svg_content, prompt_version), question_outcomes(outcome_id)')
@@ -327,7 +336,7 @@ export const getYaziliExam = cache(async function getYaziliExam(gradeSlug: strin
     if (code && r.title && !loTitle.has(code)) loTitle.set(code, r.title);
     if (code) loByTopic.set(r.topic_id, [...new Set([...(loByTopic.get(r.topic_id) ?? []), code])]);
   }
-  const topicById = new Map(((topicsData as unknown as { id: number; title: string; units: { title: string } | null }[] | null) ?? []).map((t) => [t.id, t]));
+  const topicById = new Map(((topicsData as unknown as { id: number; title: string; units: { title: string; order_no: number } | null }[] | null) ?? []).map((t) => [t.id, t]));
 
   const topics: YaziliTopic[] = topicIds
     .filter((id) => topicById.has(id))
@@ -335,6 +344,7 @@ export const getYaziliExam = cache(async function getYaziliExam(gradeSlug: strin
       id,
       title: topicById.get(id)!.title,
       unitTitle: topicById.get(id)!.units?.title ?? '',
+      unitOrder: topicById.get(id)!.units?.order_no ?? 0,
       loCodes: loByTopic.get(id) ?? [],
       inScope: inScopeSet.has(id),
       questions: questions

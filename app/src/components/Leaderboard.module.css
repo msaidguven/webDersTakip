@@ -28,11 +28,20 @@
 .tone5 { background: linear-gradient(145deg, #2563EB, #4F46E5); }
 
 .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; }
+.row { position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; }
 .rank { width: 32px; height: 32px; font-size: 13px; }
 .rowMain { display: grid; gap: 6px; min-width: 0; }
-.rowNameLine { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rowNameLine { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .rowName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--ink); min-width: 0; }
+.privateNameBtn { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.privateNameBtn:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; border-radius: 4px; }
+.privateNameText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.privateLock { width: 12px; height: 12px; flex-shrink: 0; opacity: .52; }
+.privateHint { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 20; display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 8px; background: #0F172A; color: #FFFFFF; font-size: 11.5px; font-weight: 600; line-height: 1.2; white-space: nowrap; box-shadow: 0 6px 16px -4px rgba(15, 23, 42, .45); pointer-events: none; animation: privateHintIn .16s ease-out; }
+.privateHintPodium { left: 50%; bottom: 8px; transform: translateX(-50%); animation-name: privateHintPodiumIn; }
+:global(.dark) .privateHint { background: #1E293B; border: 1px solid rgba(148, 163, 184, .3); }
+@keyframes privateHintIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes privateHintPodiumIn { from { opacity: 0; transform: translate(-50%, 3px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .energy { height: 6px; overflow: hidden; border-radius: 99px; background: var(--track); }
 .energyFill { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--neon-2), var(--neon)); box-shadow: 0 0 8px var(--glow); }
 .rowScore { font-family: var(--font-r-mono), monospace; font-size: 12.5px; font-weight: 600; color: var(--ink); white-space: nowrap; }

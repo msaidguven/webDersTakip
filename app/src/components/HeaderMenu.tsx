@@ -1,14 +1,12 @@
 'use client';
 
-// Header menüsü (2026-10-21): misafirde "☰", üyede profil simgesi — tek bileşen, mobil ve masaüstü.
-// Mobilde header'da yalnız logo + site adı + birkaç düğme kalsın diye giriş/kayıt, tema ve ikincil
-// sayfalar (Araçlar) burada. Alt sekme çubuğundaki ana gezinme (Anasayfa, Dersler…) burada tekrarlanmaz.
+// Header menüsü (2026-10-21; 2026-12-29: mobil + masaüstü tek kompakt açılır pencere).
+// Misafirde "☰", üyede profil simgesi — sağ üstten açılan, tek bakışta sığan şık popover.
 import { useEffect, useRef, useState } from 'react';
 import Link from "@/app/src/components/AppLink";
 import { usePathname } from 'next/navigation';
 import { Calculator, CalendarRange, ChevronRight, LogOut, Menu, MessageSquareHeart, MessageSquarePlus, MonitorPlay, Moon, Sun, Table2, UserRound, X, type LucideIcon } from 'lucide-react';
 import { useThemeMode } from './ThemeToggle';
-import { BottomSheet } from './ui/BottomSheet';
 import { FeedbackSheet } from './feedback/FeedbackSheet';
 import r from './robotic/robotic.module.css';
 
@@ -42,23 +40,10 @@ export function HeaderMenu({
   const [isDark, toggleTheme] = useThemeMode();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
-  const [isMobileSheet, setIsMobileSheet] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 639px)');
-    const syncMq = () => setIsMobileSheet(mq.matches);
-    syncMq();
-    mq.addEventListener('change', syncMq);
-    return () => mq.removeEventListener('change', syncMq);
-  }, []);
-
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
       const target = e.target as Element | null;
-      // BottomSheet document.body'ye portal edildiği için ref.current dışındadır;
-      // mousedown'da kapatılırsa click olayı tetiklenmeden çekmece unmount olur (tema butonu vb. çalışmaz).
-      if (target?.closest?.('[data-bottom-sheet="true"]')) return;
       if (ref.current && (!target || !ref.current.contains(target))) setOpenOn(null);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -83,59 +68,80 @@ export function HeaderMenu({
         aria-expanded={open}
         aria-controls="header-menu"
         aria-label={isAuthenticated ? 'Hesap menüsü' : 'Menü'}
-        className={`w-10 h-10 active:scale-95 ${r.iconBtn}`}
+        className={`w-9 h-9 sm:w-10 sm:h-10 active:scale-95 ${r.iconBtn}`}
       >
         <TriggerIcon className="h-[18px] w-[18px]" aria-hidden="true" />
       </button>
 
-      {open && isMobileSheet && (
-        <BottomSheet
-          open
-          onClose={close}
-          title={isAuthenticated ? (displayName || 'Hesabım') : 'Menü'}
-          subtitle={isAuthenticated ? 'Hesap ve araçlar' : 'Ders Takip · Ücretsiz eğitim platformu'}
-        >
-          <div className="flex flex-col gap-3">
+      {open && (
+        <>
+          {/* Mobilde dışarı dokunmayı ve odağı kolaylaştıran hafif karartma (header altında) */}
+          <div
+            aria-hidden="true"
+            onClick={close}
+            className="fixed inset-x-0 bottom-0 top-14 z-40 bg-slate-950/25 backdrop-blur-[1.5px] sm:hidden"
+          />
+
+          <div
+            id="header-menu"
+            role="menu"
+            className={`absolute right-0 z-50 mt-2 w-[min(17.75rem,calc(100vw-1.25rem))] max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain rounded-2xl border shadow-2xl ${r.menuEnter}`}
+            style={{
+              background: 'var(--panel-solid)',
+              borderColor: 'var(--edge)',
+              boxShadow: '0 20px 48px -12px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.04) inset',
+            }}
+          >
+            {/* İnce üst neon vurgu çizgisi */}
+            <div
+              aria-hidden="true"
+              className="h-[2px] w-full"
+              style={{ background: 'linear-gradient(90deg, transparent, var(--neon-2) 25%, var(--neon) 65%, transparent)' }}
+            />
+
             {isAuthenticated ? (
-              <div className={`overflow-hidden rounded-2xl border divide-y ${r.divider}`} style={{ background: 'var(--panel-solid)' }}>
+              <div className={`border-b py-1 ${r.divider}`}>
+                <div className={`flex items-center gap-2 border-b px-4 py-2.5 text-sm font-semibold ${r.divider}`}>
+                  <span className="truncate text-default">{displayName || 'Hesabım'}</span>
+                </div>
                 {!isTeacher && (
-                  <Link href="/ilerlemem" onClick={close} className={`flex min-h-12 items-center justify-between px-4 text-sm font-semibold text-default active:scale-[0.99] ${r.divider}`}>
+                  <Link href="/ilerlemem" onClick={close} role="menuitem" className={`${r.menuItem} !flex items-center justify-between`}>
                     <span>İlerlemem</span>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                   </Link>
                 )}
-                <Link href="/profil" onClick={close} className={`flex min-h-12 items-center justify-between px-4 text-sm font-semibold text-default active:scale-[0.99] ${r.divider}`}>
+                <Link href="/profil" onClick={close} role="menuitem" className={`${r.menuItem} !flex items-center justify-between`}>
                   <span>Profil</span>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                 </Link>
-                <Link href="/profil/ayarlar" onClick={close} className={`flex min-h-12 items-center justify-between px-4 text-sm font-semibold text-default active:scale-[0.99] ${r.divider}`}>
+                <Link href="/profil/ayarlar" onClick={close} role="menuitem" className={`${r.menuItem} !flex items-center justify-between`}>
                   <span>Ayarlar</span>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                 </Link>
-                <Link href="/profil/bildirdigim-sorular" onClick={close} className={`flex min-h-12 items-center justify-between px-4 text-sm font-semibold text-default active:scale-[0.99] ${r.divider}`}>
+                <Link href="/profil/bildirdigim-sorular" onClick={close} role="menuitem" className={`${r.menuItem} !flex items-center justify-between`}>
                   <span>Bildirdiğim sorular</span>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                 </Link>
                 {(isTeacher || isAdmin) && (
-                  <Link href="/ogretmen/yazili" onClick={close} className={`flex min-h-12 items-center justify-between px-4 text-sm font-semibold text-default active:scale-[0.99] ${r.divider}`}>
-                    <span>Öğretmen Paneli</span>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  <Link href="/yazili-sorulari" onClick={close} role="menuitem" className={`${r.menuItem} !flex items-center justify-between`}>
+                    <span>Yazılı Hazırla</span>
+                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                   </Link>
                 )}
                 {isAdmin && (
-                  <Link href="/admin" onClick={close} className={`flex min-h-12 items-center justify-between px-4 text-sm font-semibold text-default active:scale-[0.99] ${r.divider}`}>
+                  <Link href="/admin" onClick={close} role="menuitem" className={`${r.menuItem} !flex items-center justify-between`}>
                     <span>Admin</span>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                   </Link>
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2.5">
-                <Link href="/register" onClick={close} className={`flex min-h-12 items-center justify-center rounded-xl px-4 text-center text-sm font-bold active:scale-[0.98] ${r.btnNeon} ${r.btnText}`}>
-                  Kayıt ol
+              <div className={`grid grid-cols-2 gap-2 border-b p-3 ${r.divider}`}>
+                <Link href="/register" onClick={close} role="menuitem" className={`flex h-9 items-center justify-center rounded-xl px-3 text-center text-xs font-bold active:scale-[0.98] ${r.btnNeon} ${r.btnText}`}>
+                  Kayıt Ol
                 </Link>
-                <Link href="/login" onClick={close} className={`flex min-h-12 items-center justify-center rounded-xl px-4 text-center text-sm font-bold active:scale-[0.98] ${r.btnGhost} ${r.btnText}`}>
-                  Giriş yap
+                <Link href="/login" onClick={close} role="menuitem" className={`flex h-9 items-center justify-center rounded-xl px-3 text-center text-xs font-bold active:scale-[0.98] ${r.btnGhost} ${r.btnText}`}>
+                  Giriş Yap
                 </Link>
               </div>
             )}
@@ -145,43 +151,49 @@ export function HeaderMenu({
               onClick={toggleTheme}
               role="switch"
               aria-checked={isDark === true}
-              className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border px-4 text-sm font-semibold text-default active:scale-[0.99] ${r.item}`}
+              className={`${r.menuItem} !flex items-center justify-between gap-3 border-b ${r.divider}`}
             >
               <span className="flex items-center gap-2.5">
-                {isDark ? <Moon className="h-4 w-4" aria-hidden="true" /> : <Sun className="h-4 w-4" aria-hidden="true" />}
+                {isDark ? <Moon className={`h-4 w-4 ${r.accent}`} aria-hidden="true" /> : <Sun className={`h-4 w-4 ${r.accent}`} aria-hidden="true" />}
                 Koyu tema
               </span>
               <span
                 aria-hidden="true"
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${isDark ? `${r.btnNeon} border-transparent` : 'border-[var(--edge)] bg-[var(--track)]'}`}
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${isDark ? `${r.btnNeon} border-transparent` : 'border-[var(--edge)] bg-[var(--track)]'}`}
               >
-                <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${isDark ? 'translate-x-[22px]' : 'translate-x-1'}`} />
+                <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${isDark ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
               </span>
             </button>
 
-            <div className="space-y-1.5">
-              <p className={`px-1 ${r.label}`}>Araçlar</p>
-              <div className={`overflow-hidden rounded-2xl border divide-y ${r.divider}`} style={{ background: 'var(--panel-solid)' }}>
-                {TOOLS.map(({ href, label, Icon }) => (
-                  <Link key={href} href={href} onClick={close} className={`flex min-h-12 items-center gap-3 px-4 text-sm font-semibold text-default active:scale-[0.99] ${r.divider}`}>
-                    <Icon className={`h-4 w-4 shrink-0 ${r.accent}`} aria-hidden="true" />
-                    <span className="flex-1">{label}</span>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                  </Link>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    close();
-                    setFeedbackOpen(true);
-                  }}
-                  className={`flex min-h-12 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-default active:scale-[0.99] ${r.divider}`}
-                >
-                  <MessageSquarePlus className={`h-4 w-4 shrink-0 ${r.accent}`} aria-hidden="true" />
-                  <span className="flex-1">Görüş & Hata Bildir</span>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                </button>
-              </div>
+            <div className="py-1">
+              <p className={`px-4 pb-1 pt-2 ${r.label}`}>Araçlar</p>
+              {TOOLS.map(({ href, label, Icon }) => (
+                <Link key={href} href={href} onClick={close} role="menuitem" className={`${r.menuItem} !flex items-center gap-2.5`}>
+                  <Icon className={`h-4 w-4 shrink-0 ${r.accent}`} aria-hidden="true" />
+                  <span className="flex-1 truncate">{label}</span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </Link>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  setFeedbackOpen(true);
+                }}
+                role="menuitem"
+                className={`${r.menuItem} !flex items-center gap-2.5`}
+              >
+                <MessageSquarePlus className={`h-4 w-4 shrink-0 ${r.accent}`} aria-hidden="true" />
+                <span className="flex-1 truncate">Görüş & Hata Bildir</span>
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </button>
+              {isAuthenticated && (
+                <Link href="/geri-bildirimlerim" onClick={close} role="menuitem" className={`${r.menuItem} !flex items-center gap-2.5`}>
+                  <MessageSquareHeart className={`h-4 w-4 shrink-0 ${r.accent}`} aria-hidden="true" />
+                  <span className="flex-1 truncate">Geri Bildirimlerim</span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </Link>
+              )}
             </div>
 
             {isAuthenticated && (
@@ -191,99 +203,15 @@ export function HeaderMenu({
                   close();
                   onSignOut();
                 }}
-                className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border text-sm font-bold text-rose-600 dark:text-rose-400 active:scale-[0.98] ${r.item}`}
+                role="menuitem"
+                className={`${r.menuItem} !flex items-center gap-2.5 border-t text-rose-600 hover:!text-rose-500 dark:text-rose-400 ${r.divider}`}
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 Çıkış yap
               </button>
             )}
           </div>
-        </BottomSheet>
-      )}
-
-      {open && !isMobileSheet && (
-        <div id="header-menu" className={`absolute right-0 mt-2 w-[min(18rem,calc(100vw-1.5rem))] overflow-hidden ${r.menu}`}>
-          {isAuthenticated ? (
-            <>
-              <div className={`px-4 py-3 border-b text-sm truncate ${r.divider} ${r.muted}`}>👋 {displayName}</div>
-              {!isTeacher && <Link href="/ilerlemem" onClick={close} className={r.menuItem}>İlerlemem</Link>}
-              <Link href="/profil" onClick={close} className={r.menuItem}>Profil</Link>
-              <Link href="/profil/ayarlar" onClick={close} className={r.menuItem}>Ayarlar</Link>
-              <Link href="/profil/bildirdigim-sorular" onClick={close} className={r.menuItem}>Bildirdiğim sorular</Link>
-              {(isTeacher || isAdmin) && <Link href="/ogretmen/yazili" onClick={close} className={r.menuItem}>Öğretmen Paneli</Link>}
-              {isAdmin && <Link href="/admin" onClick={close} className={r.menuItem}>Admin</Link>}
-            </>
-          ) : (
-            <div className={`flex flex-col gap-2 border-b p-3 ${r.divider}`}>
-              <Link href="/register" onClick={close} className={`rounded-xl px-4 py-2.5 text-center text-sm ${r.btnNeon} ${r.btnText}`}>
-                Ücretsiz kayıt ol
-              </Link>
-              <Link href="/login" onClick={close} className={`rounded-xl px-4 py-2.5 text-center text-sm ${r.btnGhost} ${r.btnText}`}>
-                Giriş yap
-              </Link>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            role="switch"
-            aria-checked={isDark === true}
-            className={`${r.menuItem} !flex items-center justify-between gap-3 border-t ${r.divider}`}
-          >
-            <span className="flex items-center gap-2.5">
-              {isDark ? <Moon className="h-4 w-4" aria-hidden="true" /> : <Sun className="h-4 w-4" aria-hidden="true" />}
-              Koyu tema
-            </span>
-            <span
-              aria-hidden="true"
-              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${isDark ? `${r.btnNeon} border-transparent` : 'border-[var(--edge)] bg-[var(--track)]'}`}
-            >
-              <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${isDark ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
-            </span>
-          </button>
-
-          <div className={`border-t py-1 ${r.divider}`}>
-            <p className={`px-4 pb-1 pt-2 ${r.label}`}>Araçlar</p>
-            {TOOLS.map(({ href, label, Icon }) => (
-              <Link key={href} href={href} onClick={close} className={`${r.menuItem} !flex items-center gap-2.5`}>
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {label}
-              </Link>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                close();
-                setFeedbackOpen(true);
-              }}
-              className={`${r.menuItem} !flex items-center gap-2.5`}
-            >
-              <MessageSquarePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Görüş & Hata Bildir
-            </button>
-            {isAuthenticated && (
-              <Link href="/geri-bildirimlerim" onClick={close} className={`${r.menuItem} !flex items-center gap-2.5`}>
-                <MessageSquareHeart className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Geri Bildirimlerim
-              </Link>
-            )}
-          </div>
-
-          {isAuthenticated && (
-            <button
-              type="button"
-              onClick={() => {
-                close();
-                onSignOut();
-              }}
-              className={`${r.menuItem} !flex items-center gap-2.5 border-t hover:!text-red-500 ${r.divider}`}
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              Çıkış
-            </button>
-          )}
-        </div>
+        </>
       )}
 
       <FeedbackSheet

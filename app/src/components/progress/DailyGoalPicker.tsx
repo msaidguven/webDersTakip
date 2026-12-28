@@ -10,6 +10,7 @@ import { Minus, Plus } from 'lucide-react';
 import { useSWRConfig } from 'swr';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { useMyProfileBasics, type MyProfileBasics } from '@/app/src/hooks/useMyGradeSlug';
+import { clearMyProfileCache } from '@/app/src/lib/myProfileClient';
 import { DAILY_GOAL_MAX, DAILY_GOAL_MIN, DAILY_GOAL_PRESETS, DAILY_GOAL_STEP, type DailyGoal } from '@/app/src/lib/dashboardStreak';
 
 const SAVE_DELAY_MS = 700;
@@ -36,6 +37,7 @@ export function DailyGoalPicker({ variant = 'compact' }: { variant?: 'compact' |
       setStatus('error');
       return;
     }
+    clearMyProfileCache();
     await mutate(profileKey, (current?: MyProfileBasics) => (current ? { ...current, dailyGoal: goal } : current), { revalidate: false });
     void mutate(['student-today', user.id]);
     setDraft(null);

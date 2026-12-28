@@ -7,10 +7,8 @@ import {
   AlertCircle,
   ArrowLeft,
   Captions,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ListVideo,
   Loader2,
   Maximize2,
   Minimize2,
@@ -24,10 +22,8 @@ import {
   VolumeX,
   Mic,
   CheckCircle2,
-  Sparkles,
 } from 'lucide-react';
 import {
-  playSceneTransitionSfx,
   setShortBgmVolume,
   startShortBgmLoop,
   stopShortBgmLoop,
@@ -217,7 +213,8 @@ export function VideoPreviewPlayer({
   }, [onComplete]);
   const completedEmittedRef = useRef(false);
   const isVertical = aspectRatio === '9:16';
-  const [sfxEnabled, setSfxEnabled] = useState<boolean>(enableTransitionSfx ?? isVertical);
+  const sfxEnabled = false;
+  void enableTransitionSfx;
   const [audioMap, setAudioMap] = useState<Record<string, SceneAudioEntry>>({});
   const [audioLoadingIds, setAudioLoadingIds] = useState<Record<string, boolean>>({});
   const [audioErrors, setAudioErrors] = useState<Record<string, string>>({});
@@ -307,7 +304,6 @@ export function VideoPreviewPlayer({
   const [audioWaitingUrl, setAudioWaitingUrl] = useState<string | null>(null);
   const [playbackRate, setPlaybackRate] = useState<(typeof SPEED_OPTIONS)[number]>(1);
   const [showSubtitles, setShowSubtitles] = useState(defaultShowSubtitles);
-  const [showInlineScenes, setShowInlineScenes] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isPseudoFullscreen, setIsPseudoFullscreen] = useState(false);
   const [isLandscapeRotated, setIsLandscapeRotated] = useState(false);
@@ -465,16 +461,6 @@ export function VideoPreviewPlayer({
     if (real && real.length > 0) return real;
     return estimateWordTimingsFromNarration(active.span.scene, activeAudio?.durationSec);
   }, [activeAudio?.wordTimings, activeAudio?.durationSec, active.span.scene]);
-  const prevSceneIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    const currentSceneId = active.span.scene.id;
-    const prevSceneId = prevSceneIdRef.current;
-    prevSceneIdRef.current = currentSceneId;
-    if (prevSceneId && prevSceneId !== currentSceneId && isPlaying && sfxEnabled && !isMuted && volume > 0) {
-      playSceneTransitionSfx(active.span.scene.transition, volume);
-    }
-  }, [active.span.scene.id, active.span.scene.transition, isPlaying, sfxEnabled, isMuted, volume]);
   const nextSceneSpan = spans[active.span.index + 1];
   const nextAudio = nextSceneSpan ? audioMap[nextSceneSpan.scene.id] : undefined;
   useEffect(() => {
@@ -1554,7 +1540,7 @@ export function VideoPreviewPlayer({
       >
         {/* Left: Player Stage + Controls */}
         <section className="flex flex-col gap-3">
-          {resolvedChapters.length > 0 && (!sceneIds || sceneIds.length === 0) && (
+          {!inlineMode && resolvedChapters.length > 0 && (!sceneIds || sceneIds.length === 0) && (
             <div
               role="tablist"
               aria-label="Video bölümleri"
@@ -2082,22 +2068,6 @@ export function VideoPreviewPlayer({
 
                   <button
                     type="button"
-                    onClick={() => setSfxEnabled((v) => !v)}
-                    className={`inline-flex items-center justify-center rounded-lg border transition ${
-                      inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'
-                    } ${
-                      sfxEnabled
-                        ? 'border-amber-400/60 bg-amber-500/15 text-amber-300'
-                        : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-white'
-                    }`}
-                    title={sfxEnabled ? 'Geçiş seslerini kapat' : 'Geçiş seslerini aç'}
-                    aria-label={sfxEnabled ? 'Geçiş seslerini kapat' : 'Geçiş seslerini aç'}
-                  >
-                    <Sparkles className="h-4 w-4" />
-                  </button>
-
-                  <button
-                    type="button"
                     onClick={() => setShowSubtitles((s) => !s)}
                     className={`inline-flex items-center justify-center rounded-lg border transition ${
                       inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'
@@ -2127,7 +2097,7 @@ export function VideoPreviewPlayer({
             )}
           </div>
 
-          {!lessonMode && (
+          {!lessonMode && !inlineMode && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-900/95 px-3 py-2 text-xs">
             <button
               type="button"
@@ -2142,37 +2112,16 @@ export function VideoPreviewPlayer({
               {totalAudioSec > 0 && !studentMode ? `Üretilen Ses: ${formatTime(totalAudioSec)} • ` : ''}
               {active.span.scene.title}
             </span>
-            <div className="flex items-center gap-3">
-              {inlineMode && (
-                <button
-                  type="button"
-                  onClick={() => setShowInlineScenes((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1 font-semibold text-sky-300 transition hover:border-sky-500/50 hover:text-white"
-                >
-                  <ListVideo className="h-3.5 w-3.5" />
-                  <span>Sahneler ({spans.length})</span>
-                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showInlineScenes ? 'rotate-180' : ''}`} />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => jumpToScene(active.span.index + 1)}
-                disabled={active.span.index === spans.length - 1}
-                className="inline-flex items-center gap-1 font-semibold text-slate-300 transition hover:text-white disabled:opacity-40"
-              >
-                Sonraki Sahne
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => jumpToScene(active.span.index + 1)}
+              disabled={active.span.index === spans.length - 1}
+              className="inline-flex items-center gap-1 font-semibold text-slate-300 transition hover:text-white disabled:opacity-40"
+            >
+              Sonraki Sahne
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
-          )}
-
-          {inlineMode && showInlineScenes && (
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/95 p-3">
-              <div className="grid max-h-[300px] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-                {sceneListItems}
-              </div>
-            </div>
           )}
         </section>
 

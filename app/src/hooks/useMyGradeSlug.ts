@@ -1,35 +1,73 @@
 'use client';
 
-// Girişli öğrencinin temel profil bilgisi: ad, sınıf adı/slug'ı ve günlük hedefi. Site menüsü (Dersler / Soru
-// Bankası kendi sınıfına) ve İlerlemem başlığı aynı SWR önbelleğini paylaşır — tek istek.
+// Girişli kullanıcının temel profil bilgisi: rol, ad, kullanıcı adı, sınıf adı/slug'ı ve günlük hedefi.
+// Header (useDisplayName, useRealProfileRole), site menüsü (useMyGradeSlug), İlerlemem başlığı ve
+// modal/bannerlar (MemberPromptModal, ProfilePromptBanner) aynı 3 saatlik sessionStorage önbelleğini
+// (fetchMyProfile) paylaşır — ekstra Supabase profiles/grades sorgusu atılmaz.
 import useSWR from 'swr';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { parseDailyGoal, type DailyGoal } from '@/app/src/lib/dashboardStreak';
+import { fetchMyProfile } from '@/app/src/lib/myProfileClient';
 
 export interface MyProfileBasics {
+  role: string | null;
   fullName: string | null;
+  username: string | null;
   gradeId: number | null;
   gradeName: string | null;
   gradeSlug: string | null;
   dailyGoal: DailyGoal;
 }
 
-export function useMyProfileBasics(): MyProfileBasics | null {
-  const { user, supabase } = useAuth();
+const ROLE_STORAGE_PREFIX = 'dt-role-cache:';
+
+function writeRoleCache(userId: string, role: string | null) {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(`${ROLE_STORAGE_PREFIX}${userId}`, role ?? '');
+  } catch {
+    // gizli pencere / depolama kapalı
+  }
+}
+
+// Gerçek oturuma (realUser) bağlı paylaşımlı profil sorgusu — admin "misafir olarak gör"
+// modundayken bile rol menüsünün çalışması için realUser kullanır.
+export function useRealProfileBasics(): MyProfileBasics | null {
+  const { realUser } = useAuth();
   const { data } = useSWR(
-    user ? ['my-profile-basics', user.id] : null,
+    realUser ? ['my-profile-basics', realUser.id] : null,
     async (): Promise<MyProfileBasics> => {
-      const { data: profile } = await supabase.from('profiles').select('full_name, grade_id, daily_goal').eq('id', user!.id).maybeSingle();
-      const row = profile as { full_name: string | null; grade_id: number | null; daily_goal?: number } | null;
+      const userId = realUser!.id;
+      const res = await fetchMyProfile(userId);
+      const row = res?.profile as {
+        role?: string | null;
+        full_name?: string | null;
+        username?: string | null;
+        grade_id?: number | null;
+        daily_goal?: number;
+      } | null | undefined;
+      const role = row?.role ?? null;
+      writeRoleCache(userId, role);
       const dailyGoal = parseDailyGoal(row?.daily_goal);
-      if (!row?.grade_id) return { fullName: row?.full_name ?? null, gradeId: null, gradeName: null, gradeSlug: null, dailyGoal };
-      const { data: grade } = await supabase.from('grades').select('name, slug').eq('id', row.grade_id).maybeSingle();
-      const g = grade as { name: string | null; slug: string | null } | null;
-      return { fullName: row.full_name, gradeId: row.grade_id, gradeName: g?.name ?? null, gradeSlug: g?.slug ?? null, dailyGoal };
+      return {
+        role,
+        fullName: row?.full_name ?? null,
+        username: row?.username ?? null,
+        gradeId: row?.grade_id ?? null,
+        gradeName: (res?.gradeName as string | null | undefined) ?? null,
+        gradeSlug: (res?.gradeSlug as string | null | undefined) ?? null,
+        dailyGoal,
+      };
     },
-    { revalidateOnFocus: false }
+    { revalidateOnFocus: false, revalidateIfStale: false, dedupingInterval: 60_000 }
   );
   return data ?? null;
+}
+
+export function useMyProfileBasics(): MyProfileBasics | null {
+  const { user } = useAuth();
+  const basics = useRealProfileBasics();
+  return user ? basics : null;
 }
 
 export function useMyGradeSlug(): string | null {

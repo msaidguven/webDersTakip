@@ -37,16 +37,27 @@ async function getAnswerDatesSince(
   userId: string,
   sinceIso: string
 ): Promise<string[]> {
-  const { data } = await supabase
-    .from('test_session_answers')
-    .select('created_at')
-    .eq('user_id', userId)
-    .gte('created_at', sinceIso);
+  const [{ data: sessionData }, { data: dailyData }] = await Promise.all([
+    supabase
+      .from('test_session_answers')
+      .select('created_at')
+      .eq('user_id', userId)
+      .gte('created_at', sinceIso),
+    supabase
+      .from('daily_question_answers')
+      .select('created_at')
+      .eq('user_id', userId)
+      .gte('created_at', sinceIso),
+  ]);
 
   // new Date(iso) tarayıcının yerel saat dilimine (Türkiye) göre yıl/ay/gün bileşenlerini
   // verir — todayDateString()'in de kullandığı aynı yerel-gün mantığı, sunucu tarafında
   // ayrıca bir 'Europe/Istanbul' dönüşümüne gerek kalmıyor.
-  return ((data as { created_at: string }[] | null) || []).map((r) => toDateString(new Date(r.created_at)));
+  const rows = [
+    ...((sessionData as { created_at: string }[] | null) || []),
+    ...((dailyData as { created_at: string }[] | null) || []),
+  ];
+  return rows.map((r) => toDateString(new Date(r.created_at)));
 }
 
 export async function getTodayQuestionCount(

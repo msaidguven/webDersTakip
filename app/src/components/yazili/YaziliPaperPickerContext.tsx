@@ -8,6 +8,13 @@ import { Check, CloudCheck, Eye, FileDown, FileText, Loader2, Plus, Trash2, X } 
 import { useIsTeacherOrAdmin } from '@/app/src/components/yazili/YaziliTeacherSection';
 import MathText from '@/app/src/components/MathText';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
+import {
+  PAPER_COLUMNS_STORAGE_KEY,
+  PAPER_INFO_STORAGE_KEY,
+  readPaperStorage,
+  writePaperStorage,
+  type PaperBusy,
+} from '@/app/src/components/yazili/YaziliPaperPreview';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
 function YaziliPickerDrawerBackGuard({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -30,7 +37,14 @@ interface PickerContextValue {
   totalPoints: number;
   draftTitle: string;
   setDraftTitle: (title: string) => void;
+  school: string;
+  teacherName: string;
+  updatePaperInfo: (patch: { school?: string; teacherName?: string }) => void;
+  columns: 1 | 2;
+  setColumns: (n: 1 | 2) => void;
+  buildPaperBody: (answerKey: boolean) => string;
   saveState: SaveState;
+  busy: PaperBusy;
   downloading: boolean;
   error: string | null;
   drawerOpen: boolean;
@@ -77,9 +91,30 @@ export function YaziliPaperPickerProvider({
   const [draftTitle, setDraftTitle] = useState<string>(examTitle);
   const [loadingDraft, setLoadingDraft] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>('idle');
-  const [downloading, setDownloading] = useState(false);
+  const [busy, setBusy] = useState<PaperBusy>(null);
+  const downloading = busy !== null;
   const [error, setError] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [paperInfo, setPaperInfo] = useState<{ school: string; teacherName: string }>(() => {
+    const saved = readPaperStorage<{ school?: string; teacherName?: string }>(PAPER_INFO_STORAGE_KEY);
+    return { school: saved?.school ?? '', teacherName: saved?.teacherName ?? '' };
+  });
+  const [columns, setColumnsState] = useState<1 | 2>(() =>
+    readPaperStorage<number>(PAPER_COLUMNS_STORAGE_KEY) === 2 ? 2 : 1
+  );
+
+  const updatePaperInfo = useCallback((patch: { school?: string; teacherName?: string }) => {
+    setPaperInfo((prev) => {
+      const next = { ...prev, ...patch };
+      writePaperStorage(PAPER_INFO_STORAGE_KEY, next);
+      return next;
+    });
+  }, []);
+
+  const setColumns = useCallback((n: 1 | 2) => {
+    setColumnsState(n);
+    writePaperStorage(PAPER_COLUMNS_STORAGE_KEY, n);
+  }, []);
 
   const validIds = useMemo(() => new Set(questions.map((q) => q.id)), [questions]);
   const questionById = useMemo(() => new Map(questions.map((q) => [q.id, q])), [questions]);
@@ -112,7 +147,10 @@ export function YaziliPaperPickerProvider({
     });
     fetch(`/api/ogretmen/yazili/taslak?examId=${examId}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { draft?: { items?: { id: number; points?: number }[]; autoPoints?: boolean; title?: string } | null } | null) => {
+      .then((data: {
+        draft?: { items?: { id: number; points?: number }[]; autoPoints?: boolean; title?: string } | null;
+        profileDefaults?: { school?: string; teacherName?: string } | null;
+      } | null) => {
         if (cancelled) return;
         const auto = data?.draft?.autoPoints !== false;
         const loadedItems = Array.isArray(data?.draft?.items)
@@ -124,6 +162,14 @@ export function YaziliPaperPickerProvider({
         setItems(applyPoints(loadedItems, auto));
         if (data?.draft?.title) setDraftTitle(data.draft.title);
         if (loadedItems.length > 0) setSaveState('saved');
+        // Okul/öğretmen bilgisi bu cihazda elle düzenlenmediyse profilden doldur.
+        const savedInfo = readPaperStorage<{ school?: string; teacherName?: string }>(PAPER_INFO_STORAGE_KEY);
+        if (!savedInfo && data?.profileDefaults) {
+          setPaperInfo({
+            school: data.profileDefaults.school ?? '',
+            teacherName: data.profileDefaults.teacherName ?? '',
+          });
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -208,16 +254,30 @@ export function YaziliPaperPickerProvider({
     setItems([]);
   }, []);
 
+  const buildPaperBody = useCallback(
+    (answerKey: boolean) =>
+      JSON.stringify({
+        examId,
+        items,
+        school: paperInfo.school,
+        teacherName: paperInfo.teacherName,
+        title: draftTitle,
+        answerKey,
+        columns,
+      }),
+    [examId, items, paperInfo.school, paperInfo.teacherName, draftTitle, columns]
+  );
+
   const downloadPaper = useCallback(
-    async (endpoint: string, extraBody: Record<string, unknown>, fallbackName: string, errLabel: string) => {
-      if (!items.length || downloading) return;
-      setDownloading(true);
+    async (kind: Exclude<PaperBusy, null>, endpoint: string, answerKey: boolean, fallbackName: string, errLabel: string) => {
+      if (!items.length || busy !== null) return;
+      setBusy(kind);
       setError(null);
       try {
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ examId, items, title: draftTitle, ...extraBody }),
+          body: buildPaperBody(answerKey),
         });
         if (!res.ok) {
           const body = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -238,22 +298,23 @@ export function YaziliPaperPickerProvider({
       } catch (err) {
         setError(err instanceof Error ? err.message : errLabel);
       } finally {
-        setDownloading(false);
+        setBusy(null);
       }
     },
-    [items, downloading, examId, draftTitle]
+    [items.length, busy, buildPaperBody]
   );
 
   const downloadWord = useCallback(
-    () => downloadPaper('/api/ogretmen/yazili/word', { columns: 1 }, 'yazili-kagidi.docx', 'Word dosyası indirilemedi'),
+    () => downloadPaper('word', '/api/ogretmen/yazili/word', false, 'yazili-kagidi.docx', 'Word dosyası indirilemedi'),
     [downloadPaper]
   );
 
   const downloadPdf = useCallback(
     (answerKey = false) =>
       downloadPaper(
+        answerKey ? 'key' : 'paper',
         '/api/ogretmen/yazili/pdf',
-        { answerKey },
+        answerKey,
         answerKey ? 'cevap-anahtari.pdf' : 'yazili-kagidi.pdf',
         'PDF dosyası indirilemedi'
       ),
@@ -276,7 +337,14 @@ export function YaziliPaperPickerProvider({
       totalPoints,
       draftTitle,
       setDraftTitle: updateDraftTitle,
+      school: paperInfo.school,
+      teacherName: paperInfo.teacherName,
+      updatePaperInfo,
+      columns,
+      setColumns,
+      buildPaperBody,
       saveState,
+      busy,
       downloading,
       error,
       drawerOpen,
@@ -292,7 +360,7 @@ export function YaziliPaperPickerProvider({
       examId,
       questionById,
     }),
-    [enabled, loadingDraft, items, selectedIds, selectedSet, orderAndPointsById, totalPoints, draftTitle, updateDraftTitle, saveState, downloading, error, drawerOpen, toggleQuestion, removeQuestion, moveQuestion, setItemPoints, distributePoints, clearAll, downloadWord, downloadPdf, examId, questionById]
+    [enabled, loadingDraft, items, selectedIds, selectedSet, orderAndPointsById, totalPoints, draftTitle, updateDraftTitle, paperInfo.school, paperInfo.teacherName, updatePaperInfo, columns, setColumns, buildPaperBody, saveState, busy, downloading, error, drawerOpen, toggleQuestion, removeQuestion, moveQuestion, setItemPoints, distributePoints, clearAll, downloadWord, downloadPdf, examId, questionById]
   );
 
   return (

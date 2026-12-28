@@ -18,23 +18,37 @@ export type TeacherExamItem = {
 const MAX_PAPER_QUESTIONS = 40;
 const TEXT_LIMIT = 120;
 
-async function teacherLessonSlugs(userId: string): Promise<Set<string>> {
+async function teacherLessonFilters(userId: string): Promise<Map<string, Set<number> | null>> {
   const supabase = createServiceClient();
-  const { data: rows } = await supabase.from('teacher_lessons').select('lessons(slug)').eq('teacher_id', userId);
-  return new Set(((rows as unknown as { lessons: { slug: string } | null }[] | null) ?? []).flatMap((r) => (r.lessons ? [r.lessons.slug] : [])));
+  const { data: rows } = await supabase.from('teacher_lessons').select('grade_ids, lessons(slug)').eq('teacher_id', userId);
+  const map = new Map<string, Set<number> | null>();
+  for (const row of ((rows as unknown as { grade_ids: number[] | null; lessons: { slug: string } | null }[] | null) ?? [])) {
+    if (!row.lessons?.slug) continue;
+    const gradeSet =
+      Array.isArray(row.grade_ids) && row.grade_ids.length > 0
+        ? new Set(row.grade_ids.map(Number))
+        : null;
+    map.set(row.lessons.slug, gradeSet);
+  }
+  return map;
 }
 
 export async function listTeacherExams(access: Extract<TeacherAccess, { ok: true }>): Promise<TeacherExamItem[]> {
   const [index, mine] = await Promise.all([
     getYaziliIndex(),
-    teacherLessonSlugs(access.user.id),
+    teacherLessonFilters(access.user.id),
   ]);
-  // Öğretmen her zaman yalnız seçtiği dersleri görür; admin de ders seçtiyse (Derslerim) ona göre süzülür,
-  // hiç ders seçmemiş admin tüm yazılıları görür.
+  // Öğretmen her zaman yalnız seçtiği dersleri (ve varsa seçtiği sınıfları) görür;
+  // admin de ders seçtiyse (Derslerim) ona göre süzülür, hiç ders seçmemiş admin tüm yazılıları görür.
   const filterByMine = access.role === 'teacher' || mine.size > 0;
   return index.flatMap((g) =>
     g.lessons
-      .filter((l) => !filterByMine || mine.has(l.slug))
+      .filter((l) => {
+        if (!filterByMine) return true;
+        if (!mine.has(l.slug)) return false;
+        const allowedGrades = mine.get(l.slug);
+        return !allowedGrades || allowedGrades.has(Number(g.id));
+      })
       .flatMap((l) =>
         l.exams.map((e) => ({
           id: e.id,

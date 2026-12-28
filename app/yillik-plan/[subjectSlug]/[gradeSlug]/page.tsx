@@ -8,7 +8,11 @@ import {
   YEARLY_PLAN_SUBJECTS,
 } from '@/app/src/lib/yearlyPlanSchoolType';
 
-export const revalidate = 86400;
+export const revalidate = false;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata(
   { params }: { params: Promise<{ subjectSlug: string; gradeSlug: string }> },

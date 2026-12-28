@@ -2,7 +2,6 @@ import type { Viewport } from "next";
 import { interRootFont as inter } from "./src/lib/appFonts";
 import Script from "next/script";
 import "./globals.css";
-import "katex/dist/katex.min.css";
 import { buildSiteMetadata, viewport as customViewport } from "./metadata";
 import { AuthProvider } from "./src/context/AuthContext";
 import { MainLayout } from "./src/components/MainLayout";

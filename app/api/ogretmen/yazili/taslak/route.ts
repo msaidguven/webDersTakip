@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getTeacherAccess } from '@/app/src/lib/teacherAuth';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
-import { listTeacherExams, loadPaperDraft } from '@/app/src/lib/yazili/teacher';
+import { listTeacherExams, loadPaperDraft, loadTeacherPaperDefaults } from '@/app/src/lib/yazili/teacher';
 
 // Öğretmenin kağıt taslağını hesabından okur (GET) ve hesabına kaydeder (PUT, teacher_paper_drafts).
 // Telefonda seçilen sorular hesapta saklanır, PC'de aynı yazılı açıldığında otomatik geri gelir.
@@ -51,8 +51,11 @@ export async function GET(request: NextRequest) {
   if (!exams.some((e) => e.id === examId)) {
     return NextResponse.json({ error: 'Bu yazılıya erişimin yok' }, { status: 403 });
   }
-  const draft = await loadPaperDraft(auth.user.id, examId);
-  return NextResponse.json({ draft }, { headers: { 'Cache-Control': 'private, no-store' } });
+  const [draft, profileDefaults] = await Promise.all([
+    loadPaperDraft(auth.user.id, examId),
+    loadTeacherPaperDefaults(auth.user.id),
+  ]);
+  return NextResponse.json({ draft, profileDefaults }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 export async function PUT(request: NextRequest) {

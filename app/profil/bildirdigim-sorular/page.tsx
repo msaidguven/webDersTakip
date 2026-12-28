@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import 'katex/dist/katex.min.css';
 import { Suspense } from 'react';
 import BildirdigimSorularClient from './BildirdigimSorularClient';
 

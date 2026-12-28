@@ -19,6 +19,8 @@ import {
   isHighSchoolGrade,
   type HighSchoolType,
 } from '@/app/src/lib/highSchoolType';
+import { PresetAvatarGrid } from '../src/components/PresetAvatarGrid';
+import { DEFAULT_STUDENT_AVATAR_URL, DEFAULT_TEACHER_AVATAR_URL } from '../src/lib/presetAvatars';
 
 function makeMathChallenge() {
   return { a: 1 + Math.floor(Math.random() * 9), b: 1 + Math.floor(Math.random() * 9) };
@@ -33,11 +35,15 @@ function RegisterForm() {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const { state, grades, isLoadingGrades, lessons, isLoadingLessons, register, clearError } = useRegisterViewModel();
   // ?rol=ogretmen: yazılı sayfasındaki "Öğretmen misiniz?" bağlantısı formu öğretmen seçili açar.
-  const [role, setRole] = useState<'student' | 'teacher'>(searchParams?.get('rol') === 'ogretmen' ? 'teacher' : 'student');
+  const initialRole: 'student' | 'teacher' = searchParams?.get('rol') === 'ogretmen' ? 'teacher' : 'student';
+  const [role, setRole] = useState<'student' | 'teacher'>(initialRole);
   const [selectedLessonIds, setSelectedLessonIds] = useState<Set<number>>(new Set());
   const [school, setSchool] = useState<SchoolValue>({ cityId: null, districtId: null, schoolId: null, schoolName: '' });
   const [form, setForm] = useState({ fullName: '', username: '', email: '', password: '', confirmPassword: '', gradeId: '' });
   const [highSchoolType, setHighSchoolType] = useState<HighSchoolType | ''>('');
+  const [avatarUrl, setAvatarUrl] = useState<string>(
+    initialRole === 'teacher' ? DEFAULT_TEACHER_AVATAR_URL : DEFAULT_STUDENT_AVATAR_URL
+  );
   const selectedGradeOrderNo = grades.find((g) => String(g.id) === form.gradeId)?.orderNo;
   const isHighSchoolStudent = role === 'student' && isHighSchoolGrade(selectedGradeOrderNo);
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
@@ -94,6 +100,7 @@ function RegisterForm() {
       role,
       gradeId: role === 'student' ? parseInt(form.gradeId, 10) : undefined,
       highSchoolType: isHighSchoolStudent && highSchoolType ? highSchoolType : undefined,
+      avatarUrl,
       lessonIds: role === 'teacher' ? Array.from(selectedLessonIds) : undefined,
       school: role === 'teacher' && (school.cityId || school.schoolName.trim()) ? school : undefined,
       honeypot,
@@ -132,8 +139,26 @@ function RegisterForm() {
         </div>
 
         <div className={s.seg} role="group" aria-label="Hesap türü">
-          <button type="button" aria-pressed={role === 'student'} onClick={() => setRole('student')}>Öğrenciyim</button>
-          <button type="button" aria-pressed={role === 'teacher'} onClick={() => setRole('teacher')}>Öğretmenim</button>
+          <button
+            type="button"
+            aria-pressed={role === 'student'}
+            onClick={() => {
+              setRole('student');
+              if (avatarUrl.startsWith('/avatars/teacher-')) setAvatarUrl(DEFAULT_STUDENT_AVATAR_URL);
+            }}
+          >
+            Öğrenciyim
+          </button>
+          <button
+            type="button"
+            aria-pressed={role === 'teacher'}
+            onClick={() => {
+              setRole('teacher');
+              if (avatarUrl.startsWith('/avatars/avatar-')) setAvatarUrl(DEFAULT_TEACHER_AVATAR_URL);
+            }}
+          >
+            Öğretmenim
+          </button>
         </div>
 
         {role === 'student' ? (
@@ -182,6 +207,17 @@ function RegisterForm() {
             )}
           </div>
         )}
+
+        <div className={s.field}>
+          <span className={s.label}>Profil resmin</span>
+          <PresetAvatarGrid
+            selectedUrl={avatarUrl}
+            onSelect={setAvatarUrl}
+            variant={role === 'teacher' ? 'teacher' : 'student'}
+            compact
+          />
+          <span className={s.hint}>Varsayılan bir karakter seçili gelir; istersen sonra profilinden değiştirebilirsin.</span>
+        </div>
 
         {role === 'teacher' && (
           <div className={s.field}>

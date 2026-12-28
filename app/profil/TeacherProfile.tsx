@@ -9,8 +9,6 @@ import {
   CalendarDays,
   ChevronRight,
   ClipboardList,
-  FileText,
-  FolderKanban,
   Mail,
   MailCheck,
   MonitorPlay,
@@ -22,11 +20,9 @@ import type { TeacherDashboardSummary } from '@/app/api/ogretmen/ozet/route';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
 const TOOLS = [
-  { href: '/ogretmen/yazili', label: 'Yazılı Hazırla', desc: 'Kağıt ve cevap anahtarı', Icon: FileText },
-  { href: '/ogretmen/paketler', label: 'Soru Paketlerim', desc: 'Karışık test ve tahta', Icon: FolderKanban },
-  { href: '/yazili-sorulari', label: 'Yazılı Soruları', desc: 'Açık uçlu soru havuzu', Icon: ClipboardList },
+  { href: '/yazili-sorulari', label: 'Yazılı Hazırla', desc: 'Kağıt, cevap anahtarı ve soru havuzu', Icon: ClipboardList },
   { href: '/yillik-plan', label: 'Yıllık Plan', desc: 'Haftalık müfredat akışı', Icon: CalendarDays },
-  { href: '/ders-takip-cizelgesi', label: 'Takip Çizelgesi', desc: 'Kazanım takip tablosu', Icon: Table2 },
+  { href: '/ders-takip-cizelgesi', label: 'Takip Çizelgesi', desc: 'Öğrenciler için boş PDF çizelge', Icon: Table2 },
   { href: '/simulasyonlar', label: 'Simülasyonlar', desc: 'Etkileşimli ders araçları', Icon: MonitorPlay },
 ] as const;
 
@@ -80,15 +76,14 @@ export function TeacherProfile({
           </Link>
         </div>
         {isLoading && !stats ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-busy="true" aria-label="Özet yükleniyor">
-            {[0, 1, 2, 3].map((i) => (
+          <div className="grid grid-cols-3 gap-3" aria-busy="true" aria-label="Özet yükleniyor">
+            {[0, 1, 2].map((i) => (
               <div key={i} className={`h-[68px] animate-pulse ${r.stat}`} />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-3 gap-3">
             <StatBox label="Seçili ders" value={stats?.lessonCount ?? '—'} />
-            <StatBox label="Soru paketi" value={stats?.setCount ?? '—'} />
             <StatBox label="Yazılı taslağı" value={stats?.draftCount ?? '—'} />
             <StatBox label="İndirilen kağıt" value={stats?.downloadCount ?? '—'} />
           </div>

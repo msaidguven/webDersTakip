@@ -11,7 +11,11 @@ import {
   type SchoolType,
 } from '@/app/src/lib/yearlyPlanSchoolType';
 
-export const revalidate = 86400;
+export const revalidate = false;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 const SCHOOL_SLUGS: Record<string, SchoolType> = {
   'anadolu-lisesi': 'anadolu',

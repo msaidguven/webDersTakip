@@ -24,6 +24,7 @@ type Props = {
   units: Unit[];
   contents: Content[];
   current: { gradeId: number; lessonId: number; unitId: number | null; topicId: number | null };
+  hideGrades?: boolean;
   onClose: () => void;
 };
 
@@ -41,7 +42,7 @@ async function requestTree(gradeId: number, lessonId: number): Promise<TreeUnit[
   return ((await res.json()) as { units: TreeUnit[] }).units.map((u) => ({ ...u, topics: u.topics ?? [] }));
 }
 
-export default function TopicSwitcher({ className, grades, gradeLessons, units, contents, current, onClose }: Props) {
+export default function TopicSwitcher({ className, grades, gradeLessons, units, contents, current, hideGrades = false, onClose }: Props) {
   const [gradeId, setGradeId] = useState(current.gradeId);
   const [lessonId, setLessonId] = useState<number | null>(current.lessonId);
   const [expandedUnitId, setExpandedUnitId] = useState<number | null>(current.unitId);
@@ -158,7 +159,7 @@ export default function TopicSwitcher({ className, grades, gradeLessons, units, 
           <button type="button" className={s.iconBtn} onClick={onClose} aria-label="Kapat"><X size={16} /></button>
         </div>
 
-        {grades.length > 1 && (
+        {!hideGrades && grades.length > 1 && (
           <>
             <p className={s.switcherLabel}>Sınıf</p>
             <div className={s.pillRow}>

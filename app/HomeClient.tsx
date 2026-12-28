@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import useSWR from 'swr';
 import { createClient } from '@/utils/supabase/client';
 import { logger } from '@/utils/logger';
@@ -10,17 +11,31 @@ import { getGradeColor, getGradeDescription, getGradeIcon } from './src/lib/home
 import type { HomeGradeSection, SiteStats } from './src/lib/homeStats';
 import type { DailyQuestionSet, RecentTopicItem, ThisWeekTopicItem } from './src/lib/homeHighlights';
 import { SchoolThisWeekCard } from './src/components/home/HomeHighlightCards';
-import { StudentToday } from './src/components/home/StudentToday';
 import { DailyQuestionOfTheDay } from './src/components/home/DailyQuestionCard';
 import type { TopStudentEntry } from './src/lib/leaderboard';
 import { fetchMyProfile } from '@/app/src/lib/myProfileClient';
-import { UpcomingExamsCard, type UpcomingExam } from './src/components/yazili/UpcomingExamsCard';
 import { GuestHomeV1 } from './src/components/home/GuestHomeV1';
-import { TeacherHome } from './src/components/home/TeacherHome';
-import { AdminHome } from './src/components/home/AdminHome';
 import { setViewAs } from './src/lib/viewAs';
 import { roboticFontVars } from './src/components/robotic/fonts';
 import r from './src/components/robotic/robotic.module.css';
+
+const HomePanelSkeleton = () => (
+  <div className={`h-64 animate-pulse rounded-[22px] ${r.panel}`} aria-hidden="true" />
+);
+
+// Misafir/SEO ilk yüklemesinde kullanılmayan rol panelleri ayrı chunk olarak yüklenir.
+const StudentToday = dynamic(
+  () => import('./src/components/home/StudentToday').then((m) => m.StudentToday),
+  { loading: HomePanelSkeleton }
+);
+const TeacherHome = dynamic(
+  () => import('./src/components/home/TeacherHome').then((m) => m.TeacherHome),
+  { loading: HomePanelSkeleton }
+);
+const AdminHome = dynamic(
+  () => import('./src/components/home/AdminHome').then((m) => m.AdminHome),
+  { loading: HomePanelSkeleton }
+);
 
 interface GradeRow {
   id: number;
@@ -66,13 +81,13 @@ interface HomeClientProps {
   recentByGrade: Record<string, RecentTopicItem[]>;
   thisWeek: { week: number; byGradeId: Record<string, ThisWeekTopicItem[]> };
   topStudents: TopStudentEntry[];
-  upcomingExamsByGrade: Record<string, UpcomingExam[]>;
 }
 
-export default function HomeClient({ initialGrades, stats, gradeSections, topStudents, dailyQuestionSets, recentByGrade, thisWeek, upcomingExamsByGrade }: HomeClientProps) {
+export default function HomeClient({ initialGrades, stats, gradeSections, topStudents, dailyQuestionSets, recentByGrade, thisWeek }: HomeClientProps) {
   const { isAuthenticated, user, viewAs } = useAuth();
   const { data: grades } = useSWR('grades', fetcher, {
     fallbackData: initialGrades,
+    revalidateIfStale: false,
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
     dedupingInterval: 60000,
@@ -134,6 +149,24 @@ export default function HomeClient({ initialGrades, stats, gradeSections, topStu
   if (isAuthenticated) {
     const profile = me && me.userId === user?.id ? me : null;
     const view = !profile ? null : profile.role === 'admin' ? (viewAs === 'student' || viewAs === 'teacher' ? viewAs : 'admin') : profile.role === 'teacher' ? 'teacher' : 'student';
+    if (view === 'teacher') {
+      return (
+        <div className={`${roboticFontVars} ${r.root}`}>
+          <main className="px-4 pb-8 pt-4 sm:px-8 sm:pb-16 sm:pt-10">
+            <div className="mx-auto max-w-7xl">
+              <TeacherHome
+                firstName={profile!.firstName}
+                isVerified={profile!.role === 'admin' || profile!.isVerified}
+                week={thisWeek.week}
+                grades={resolvedGrades}
+                gradeSections={gradeSections}
+                thisWeek={thisWeek}
+              />
+            </div>
+          </main>
+        </div>
+      );
+    }
     return (
       <div className={`${roboticFontVars} ${r.root}`}>
         <main className="px-4 pb-8 pt-4 sm:px-8 sm:pb-16 sm:pt-10">
@@ -146,13 +179,6 @@ export default function HomeClient({ initialGrades, stats, gradeSections, topStu
                 onPreview={(v) => setViewAs(profile!.userId, v)}
                 grades={resolvedGrades}
                 gradeSections={gradeSections}
-                thisWeek={thisWeek}
-              />
-            ) : view === 'teacher' ? (
-              <TeacherHome
-                firstName={profile!.firstName}
-                isVerified={profile!.role === 'admin' || profile!.isVerified}
-                grades={resolvedGrades}
                 thisWeek={thisWeek}
               />
             ) : (
@@ -169,7 +195,6 @@ export default function HomeClient({ initialGrades, stats, gradeSections, topStu
               thisWeekData={hasThisWeek && selectedGrade ? { gradeName: selectedGrade.name, week: thisWeek.week, topics: thisWeekTopics } : null}
               lessons={selectedGrade ? gradeSections[selectedGrade.id]?.lessons ?? [] : []}
               selectedGradeSlug={selectedGrade?.slug ?? null}
-              upcomingExams={selectedGrade && upcomingExamsByGrade[selectedGrade.id]?.length ? <UpcomingExamsCard exams={upcomingExamsByGrade[selectedGrade.id]} className="rounded-[22px]" /> : undefined}
             />
             )}
           </div>
@@ -199,7 +224,6 @@ export default function HomeClient({ initialGrades, stats, gradeSections, topStu
           thisWeek={thisWeek}
           recentByGrade={recentByGrade}
           dailyQuestionSets={dailyQuestionSets}
-          upcomingExams={<UpcomingExamsCard exams={Object.values(upcomingExamsByGrade).flat()} />}
         />
       </div>
     </>

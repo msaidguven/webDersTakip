@@ -7,13 +7,19 @@
 // hafta ve Günün sorusu (sol), sağda görev kartı ve yaklaşan yazılılar. Mobilde Derslerim yatay
 // şerit olarak görev kartının hemen altında yer alır. Yarım soru bankası testi ("Kaldığın yerden devam et") sayfa değiştirmeden oynatıcıda açılır
 // (useQuizTestLauncher); sıralı testler kendi sayfasına gider.
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import Link from "@/app/src/components/AppLink";
 import { useRouter } from 'next/navigation';
-import { BookOpen, CalendarDays, CheckCircle2, ChevronRight, Loader2, RotateCcw, Sun, Trophy } from 'lucide-react';
+import useSWR from 'swr';
+import { Award, CalendarDays, CheckCircle2, ChevronRight, Loader2, PieChart, RotateCcw, Sun, Trophy } from 'lucide-react';
+import { useAuth } from '@/app/src/context/AuthContext';
 import { useStudentToday, type StudentToday as StudentTodayData, type TodayTask } from '@/app/src/hooks/useStudentToday';
 import { useQuizTestLauncher } from '@/app/src/hooks/useQuizTestLauncher';
 import { useMyGradeSlug } from '@/app/src/hooks/useMyGradeSlug';
+import { useTopicMastery } from '@/app/src/hooks/useTopicMastery';
+import { getMonthlyLeaderboard, getWeeklyLeaderboard, type LeaderboardEntry } from '@/app/src/lib/leaderboard';
+import { Row as LeaderboardRow } from '@/app/src/components/LeaderboardCard';
+import lbStyles from '@/app/src/components/Leaderboard.module.css';
 import type { DailyQuestionSet, ThisWeekTopicItem } from '@/app/src/lib/homeHighlights';
 import type { HomeLessonCard } from '@/app/src/lib/homeStats';
 import { DailyQuestionFullScreen, useDailyQuestionStatus } from './DailyQuestionCard';
@@ -26,6 +32,162 @@ import r from '../robotic/robotic.module.css';
 
 // Bildirim izni kartı bu seriden itibaren gösterilir: ilk gün bir "izin ver" kartı kalabalık yapıyor.
 const PUSH_OPT_IN_MIN_STREAK = 3;
+
+const STUDY_QUOTES = [
+  'Her gün çözdüğün birkaç soru, sınav haftasında sana büyük bir rahatlık kazandırır.',
+  'Anlamadığın bir soru eksiklik değil, öğreneceğin yeni bir bilgidir.',
+  'Küçük adımlar düzenli atıldığında en zor konular bile kolaylaşır.',
+  'Bugünkü kısa tekrarın, yarınki başarının en sağlam temelidir.',
+  'Hızdan önce anlamaya odaklan; doğru çözümler kendiliğinden gelir.',
+];
+
+const DONUT_COLORS = ['#0891B2', '#3B5BFD', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6', '#F97316', '#14B8A6'];
+
+function getDailyQuote(): string {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 0);
+  const dayOfYear = Math.floor((now.getTime() - start.getTime()) / 86_400_000);
+  return STUDY_QUOTES[dayOfYear % STUDY_QUOTES.length];
+}
+
+function SolvedDistributionDonut({ gradeSlug }: { gradeSlug: string | null }) {
+  const { data: mastery, isLoading } = useTopicMastery();
+
+  const segments = useMemo(() => {
+    if (!mastery) return [];
+    return mastery.lessons
+      .map((l) => ({
+        id: l.id,
+        name: l.name,
+        solved: l.topics.reduce((sum, t) => sum + t.solved, 0),
+      }))
+      .filter((s) => s.solved > 0)
+      .sort((a, b) => b.solved - a.solved)
+      .map((s, idx) => ({ ...s, color: DONUT_COLORS[idx % DONUT_COLORS.length] }));
+  }, [mastery]);
+
+  const totalSolved = useMemo(() => segments.reduce((sum, s) => sum + s.solved, 0), [segments]);
+  const radius = 58;
+  const strokeWidth = 20;
+  const circumference = 2 * Math.PI * radius;
+
+  const chartArcs = useMemo(() => {
+    if (totalSolved <= 0) return [];
+    const arcs: { id: number; color: string; segLength: number; dashOffset: number }[] = [];
+    let offset = 0;
+    for (const seg of segments) {
+      const segLength = (seg.solved / totalSolved) * circumference;
+      arcs.push({ id: seg.id, color: seg.color, segLength, dashOffset: -offset });
+      offset += segLength;
+    }
+    return arcs;
+  }, [segments, totalSolved, circumference]);
+
+  return (
+    <section className={`${card} flex flex-col gap-3 p-4`}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <PieChart className={`h-4 w-4 shrink-0 ${r.accent}`} aria-hidden="true" />
+          <h2 className={`text-sm font-extrabold ${r.ink}`}>Ders Dağılımın</h2>
+        </div>
+        <span className="text-[11px] font-medium text-muted-foreground">Çözülen sorular</span>
+      </div>
+
+      {isLoading ? (
+        <div className="flex flex-col items-center gap-4 py-4">
+          <div className="h-36 w-36 animate-pulse rounded-full bg-surface-elevated" />
+          <div className="h-4 w-32 animate-pulse rounded bg-surface-elevated" />
+        </div>
+      ) : totalSolved === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-3 py-6 text-center">
+          <div className="relative flex h-36 w-36 items-center justify-center">
+            <svg viewBox="0 0 156 156" className="h-full w-full" aria-hidden="true">
+              <circle
+                cx="78"
+                cy="78"
+                r={radius}
+                fill="none"
+                stroke="var(--track)"
+                strokeWidth={strokeWidth}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className={`text-2xl font-extrabold tabular-nums ${r.statValue}`}>0</span>
+              <span className="text-[11px] font-semibold text-muted-foreground">Soru</span>
+            </div>
+          </div>
+          <p className="max-w-[20ch] text-xs text-muted-foreground">
+            İlk testini çözdüğünde ders dağılımın burada görünür.
+          </p>
+          {gradeSlug && (
+            <Link
+              href={`/${gradeSlug}`}
+              className={`inline-flex items-center gap-1 text-xs font-bold hover:underline ${r.accent}`}
+            >
+              Derslere git →
+            </Link>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="relative mx-auto flex h-40 w-40 items-center justify-center">
+            <svg viewBox="0 0 156 156" className="h-full w-full -rotate-90" role="img" aria-label={`Toplam ${totalSolved} çözülen soru dağılımı`}>
+              <circle
+                cx="78"
+                cy="78"
+                r={radius}
+                fill="none"
+                stroke="var(--track)"
+                strokeWidth={strokeWidth}
+              />
+              {chartArcs.map((arc) => (
+                <circle
+                  key={arc.id}
+                  cx="78"
+                  cy="78"
+                  r={radius}
+                  fill="none"
+                  stroke={arc.color}
+                  strokeWidth={strokeWidth}
+                  strokeDasharray={`${Math.max(arc.segLength - (chartArcs.length > 1 ? 2 : 0), 1)} ${circumference}`}
+                  strokeDashoffset={arc.dashOffset}
+                />
+              ))}
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span className="text-[11px] font-semibold text-muted-foreground">Toplam</span>
+              <span className={`text-2xl font-extrabold leading-tight tabular-nums ${r.statValue} ${r.accent}`}>
+                {totalSolved.toLocaleString('tr-TR')}
+              </span>
+              <span className="text-[11px] font-semibold text-muted-foreground">Soru</span>
+            </div>
+          </div>
+
+          <ul className="space-y-1.5 border-t pt-3" style={{ borderColor: 'var(--edge)' }}>
+            {segments.slice(0, 6).map((seg) => {
+              const pct = Math.round((seg.solved / totalSolved) * 100);
+              return (
+                <li key={seg.id} className="flex items-center justify-between gap-2 text-xs">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: seg.color }}
+                      aria-hidden="true"
+                    />
+                    <span className={`truncate font-semibold ${r.ink}`}>{seg.name}</span>
+                  </span>
+                  <span className="shrink-0 tabular-nums font-bold text-muted-foreground">
+                    {seg.solved} <span className="font-medium opacity-75">(%{pct})</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
 
 type TaskCopy = { title: string; detail: string; cta: string; href: string; endpoint?: string; progress?: { done: number; total: number }; done?: boolean };
 
@@ -85,7 +247,64 @@ function Skeleton() {
 
 // Görünüm: "robotik kontrol paneli" teması (2026-10-19, misafir anasayfası ve ders raporuyla aynı; bkz.
 // ../robotic). Kök tema sınıfı HomeClient'ta.
-const DIVIDER = r.divider;
+function MiniLeaderboards() {
+  const { user, supabase } = useAuth();
+  const { data: weekly } = useSWR<LeaderboardEntry[]>(
+    user ? ['mini-weekly-lb', user.id] : null,
+    () => getWeeklyLeaderboard(supabase),
+    { revalidateOnFocus: false, dedupingInterval: 60_000 }
+  );
+  const { data: monthly } = useSWR<LeaderboardEntry[]>(
+    user ? ['mini-monthly-lb', user.id] : null,
+    () => getMonthlyLeaderboard(supabase),
+    { revalidateOnFocus: false, dedupingInterval: 60_000 }
+  );
+
+  const weeklyTop = (weekly ?? []).slice(0, 5);
+  const monthlyTop = (monthly ?? []).slice(0, 3);
+  const weeklyMax = weeklyTop[0]?.totalQuestions ?? 0;
+  const monthlyMax = monthlyTop[0]?.totalQuestions ?? 0;
+
+  return (
+    <>
+      {weeklyTop.length > 0 && (
+        <section className={`${card} flex flex-col gap-2.5 p-4`}>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <Trophy className={`h-4 w-4 shrink-0 ${r.accent}`} aria-hidden="true" />
+              <h2 className={`text-sm font-extrabold ${r.ink}`}>Haftanın Çalışkanları</h2>
+            </div>
+            <Link href="/ilerlemem/siralama" className={`text-[11px] font-bold hover:underline ${r.accent}`}>
+              Tümü →
+            </Link>
+          </div>
+          <ol className={lbStyles.rows} aria-label="Haftanın çalışkanları">
+            {weeklyTop.map((entry) => (
+              <LeaderboardRow key={`w-${entry.rank}-${entry.displayName}`} entry={entry} max={weeklyMax} showRealMark={false} showPrivateHint />
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {monthlyTop.length > 0 && (
+        <section className={`${card} flex flex-col gap-2.5 p-4`}>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <Award className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
+              <h2 className={`text-sm font-extrabold ${r.ink}`}>Geçen Ayın Şampiyonları</h2>
+            </div>
+          </div>
+          <ol className={lbStyles.rows} aria-label="Geçen ayın şampiyonları">
+            {monthlyTop.map((entry) => (
+              <LeaderboardRow key={`m-${entry.rank}-${entry.displayName}`} entry={entry} max={monthlyMax} showRealMark={false} showPrivateHint />
+            ))}
+          </ol>
+        </section>
+      )}
+    </>
+  );
+}
+
 const card = `rounded-[22px] ${r.panel}`;
 
 function ProgressBar({ done, total }: { done: number; total: number }) {
@@ -101,12 +320,6 @@ function ProgressBar({ done, total }: { done: number; total: number }) {
     </div>
   );
 }
-
-const quickLinks = [
-  { href: '/soru-bankasi', label: 'Soru Bankası', Icon: BookOpen },
-  { href: '/tekrar', label: 'Tekrar', Icon: RotateCcw },
-  { href: '/ilerlemem/siralama', label: 'Sıralama', Icon: Trophy },
-];
 
 export interface StudentThisWeekData {
   gradeName: string;
@@ -129,7 +342,6 @@ export function StudentToday({
   thisWeekData?: StudentThisWeekData | null;
   lessons?: HomeLessonCard[];
   selectedGradeSlug?: string | null;
-  upcomingExams?: ReactNode;
 }) {
   const router = useRouter();
   const { data, mutate } = useStudentToday();
@@ -356,114 +568,132 @@ export function StudentToday({
           </Link>
         </nav>
 
-        {/* 2. 2x2 canlı aksiyon ızgarası */}
-      </div>
-
-      {/* MASAÜSTÜ GÖRÜNÜM (lg ve üstü): mevcut ferah 2 sütunlu kontrol paneli */}
-      <div className="hidden flex-col gap-6 lg:flex">
-        {/* Karşılama kartı — kokpit: metal panel + tarama ışığı */}
-        <div className={`flex flex-col gap-5 rounded-[22px] p-5 sm:p-7 ${r.panel} ${r.hero}`}>
-          <span className={r.scan} aria-hidden="true" />
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <span className={`h-14 w-14 shrink-0 rounded-full text-xl ${r.chipBox}`} aria-hidden="true">
-                {data.firstName.charAt(0).toLocaleUpperCase('tr-TR')}
-              </span>
-              <div className="min-w-0">
-                <h1 className={`text-[26px] leading-tight sm:text-3xl ${r.chrome}`}>
-                  Merhaba, {data.firstName}
-                </h1>
-                <p className="mt-0.5 text-sm text-muted-foreground">
-                  {data.gradeName && <span className="font-semibold text-default">{data.gradeName} · </span>}
-                  {streakLine(data)}
-                </p>
-              </div>
-            </div>
-
-            <div
-              className={`flex shrink-0 flex-col items-end rounded-2xl px-4 py-2.5 ${goalDoneToday ? 'border border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : r.metalChip}`}
-              aria-label={`Bugün ${data.dailyProgress} / ${data.dailyGoal} soru çözüldü`}
-            >
-              <span className="text-[11px] font-bold uppercase tracking-wider opacity-75">
-                Bugün çözdüğün
-              </span>
-              <span className="mt-0.5 text-lg font-extrabold leading-tight tabular-nums text-default">
-                {data.dailyProgress} <span className="text-sm font-semibold text-muted-foreground">/ {data.dailyGoal} soru</span>
-              </span>
-              <span className="mt-0.5 text-[11px] font-semibold">
-                {goalDoneToday ? 'Günlük hedef tamam ✓' : `Hedefe ${remainingToday} soru kaldı`}
-              </span>
-            </div>
-          </div>
-          <nav aria-label="Hızlı erişim" className={`grid grid-cols-3 gap-2.5 border-t pt-5 ${DIVIDER}`}>
-            {quickLinks.map(({ href, label, Icon }) => {
-              const resolvedHref = href === '/soru-bankasi' && gradeSlug ? `/soru-bankasi/${gradeSlug}` : href;
-              return (
-                <Link
-                  key={href}
-                  href={resolvedHref}
-                  className={`group flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-bold hover:-translate-y-0.5 ${r.item}`}
-                >
-                  <span className={`h-9 w-9 shrink-0 ${r.chipBox}`}>
-                    <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-                  </span>
-                  {label}
-                </Link>
-              );
-            })}
-          </nav>
+        {/* Günün motivasyon notu */}
+        <div className={`${card} px-4 py-3`}>
+          <p className={`text-[13px] font-semibold italic leading-relaxed ${r.ink}`}>
+            “{getDailyQuote()}”
+          </p>
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-6">
-          <div className="flex min-w-0 flex-col gap-6">
-            {lessons.length > 0 && effectiveGradeSlug && (
-              <section aria-labelledby="derslerim-web-baslik" className={`${card} flex flex-col gap-4 p-6`}>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-baseline gap-2">
-                    <h2 id="derslerim-web-baslik" className="text-base font-extrabold text-default">
-                      Derslerim
-                    </h2>
-                    {data.gradeName && (
-                      <span className="text-xs font-medium text-muted-foreground">
-                        {data.gradeName}
-                      </span>
+        {/* Ders dağılımı ve sıralama kartları */}
+        <SolvedDistributionDonut gradeSlug={effectiveGradeSlug} />
+        <MiniLeaderboards />
+      </div>
+
+      {/* MASAÜSTÜ GÖRÜNÜM (lg ve üstü): sade karşılama + motivasyon & ders kartları | dağılım & sıralamalar */}
+      <div className="hidden flex-col gap-4 lg:flex">
+        {/* Karşılama kartı — Pro butonu yerine doğrudan bugünkü ana aksiyon */}
+        <div className={`flex items-center justify-between gap-4 rounded-[20px] p-4 ${r.panel} ${r.hero}`}>
+          <span className={r.scan} aria-hidden="true" />
+          <div className="flex min-w-0 items-center gap-3.5">
+            <span
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-extrabold"
+              style={{
+                background: 'linear-gradient(135deg, var(--neon-2), var(--neon))',
+                color: '#fff',
+                boxShadow: '0 0 18px -4px var(--glow)',
+              }}
+              aria-hidden="true"
+            >
+              {data.firstName.charAt(0).toLocaleUpperCase('tr-TR')}
+            </span>
+            <div className="min-w-0">
+              <h1 className={`text-xl leading-tight sm:text-2xl ${r.chrome}`}>
+                Hoş geldin, {data.firstName}
+              </h1>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {data.gradeName && <span className="font-semibold text-default">{data.gradeName} · </span>}
+                {streakLine(data)}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {copy.href.startsWith('#') ? (
+                  <a
+                    href={copy.href}
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white transition duration-200 active:scale-[0.98] ${copy.done ? 'bg-emerald-700 hover:bg-emerald-800' : `${r.btnNeon} ${r.btnText}`}`}
+                  >
+                    {copy.cta}
+                    <ChevronRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <Link
+                    href={copy.href}
+                    onClick={resume.onClick(RESUME_TASK_KEY, copy.endpoint, copy.href)}
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white transition duration-200 active:scale-[0.98] ${copy.done ? 'bg-emerald-700 hover:bg-emerald-800' : `${r.btnNeon} ${r.btnText}`}`}
+                  >
+                    {copy.cta}
+                    {resume.busyKey === RESUME_TASK_KEY ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
                     )}
-                  </div>
-                  <Link href={`/${effectiveGradeSlug}`} className={`text-xs font-bold hover:underline ${r.accent}`}>
-                    Tümü →
                   </Link>
-                </div>
-                <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
-                  {lessons.map((lesson) => {
-                    const href = lesson.slug ? `/${effectiveGradeSlug}/${lesson.slug}` : `/${effectiveGradeSlug}`;
-                    return (
-                      <Link
-                        key={lesson.id}
-                        href={href}
-                        className={`group flex items-center gap-3 rounded-2xl p-3 transition duration-200 hover:-translate-y-0.5 ${r.item} ${r.itemHover}`}
-                      >
-                        <SubjectIcon lessonName={lesson.name} variant="solid" size="sm" />
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm font-bold leading-tight text-default">
-                            {lesson.name}
-                          </div>
-                          <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                            {lesson.unitCount} ünite
-                            {lesson.questionCount > 0 ? ` · ${lesson.questionCount.toLocaleString('tr-TR')} soru` : ''}
-                          </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div
+            className={`flex shrink-0 flex-col items-end rounded-2xl px-3.5 py-2 ${goalDoneToday ? 'border border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : r.metalChip}`}
+            aria-label={`Bugün ${data.dailyProgress} / ${data.dailyGoal} soru çözüldü`}
+          >
+            <span className="text-[10.5px] font-bold uppercase tracking-wider opacity-75">
+              Bugün çözdüğün
+            </span>
+            <span className="mt-0.5 text-lg font-extrabold leading-tight tabular-nums text-default">
+              {data.dailyProgress} <span className="text-sm font-semibold text-muted-foreground">/ {data.dailyGoal} soru</span>
+            </span>
+            <span className="mt-0.5 text-[11px] font-semibold">
+              {goalDoneToday ? 'Günlük hedef tamam ✓' : `Hedefe ${remainingToday} soru kaldı`}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-[minmax(0,1fr)_316px] items-start gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
+            {/* Günün motivasyon notu (özgün) */}
+            <div className={`${card} px-4 py-3`}>
+              <p className={`text-sm font-semibold italic leading-relaxed ${r.ink}`}>
+                “{getDailyQuote()}”
+              </p>
+            </div>
+
+            {/* 2 sütunlu ferah ders kartları */}
+            {lessons.length > 0 && effectiveGradeSlug && (
+              <section aria-labelledby="derslerim-web-baslik" className="grid grid-cols-2 gap-3">
+                {lessons.map((lesson) => {
+                  const href = lesson.slug ? `/${effectiveGradeSlug}/${lesson.slug}` : `/${effectiveGradeSlug}`;
+                  return (
+                    <Link
+                      key={lesson.id}
+                      href={href}
+                      className={`group flex min-h-[78px] items-center gap-3.5 rounded-[18px] p-3.5 transition duration-200 hover:-translate-y-0.5 ${r.item} ${r.itemHover}`}
+                    >
+                      <SubjectIcon lessonName={lesson.name} variant="solid" size="md" />
+                      <div className="min-w-0 flex-1">
+                        <div className={`truncate text-[15px] font-extrabold leading-tight ${r.ink} ${r.groupHoverAccent}`}>
+                          {lesson.name}
                         </div>
-                      </Link>
-                    );
-                  })}
-                </div>
+                        <div className="mt-0.5 truncate text-xs font-medium text-muted-foreground">
+                          {lesson.unitCount} ünite
+                          {lesson.questionCount > 0 ? ` · ${lesson.questionCount.toLocaleString('tr-TR')} soru` : ''}
+                        </div>
+                      </div>
+                      <ChevronRight
+                        className={`h-4 w-4 shrink-0 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100 ${r.accent}`}
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  );
+                })}
               </section>
             )}
             {thisWeek}
             {dailyQuestion}
           </div>
 
-          <aside className="sticky top-24 flex flex-col gap-6" aria-label="Bugünkü görevin">
-            {taskCard(false)}
+          <aside className="flex flex-col gap-4" aria-label="Ders dağılımı ve sıralama">
+            <SolvedDistributionDonut gradeSlug={effectiveGradeSlug} />
+            <MiniLeaderboards />
           </aside>
         </div>
       </div>

@@ -44,16 +44,16 @@ export function SoruBankasiHubClient({ data }: { data: SoruBankasiHubData }) {
 
   return (
     <div className="mt-6 grid grid-cols-1 items-start gap-5 sm:mt-8 lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-6">
-      {/* Sol ana sütun: Sınıfını seç + Derslere hızlı erişim + Günün Sorusu */}
+      {/* Sol ana sütun: Sınıflar + Derslere hızlı erişim + Günün Sorusu */}
       <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
-        {/* 1) Sınıfını seç */}
+        {/* 1) Sınıflar */}
         <section aria-labelledby="sinifini-sec" className={`${r.panel} flex min-w-0 flex-col gap-5 p-5 sm:p-7`}>
           <div>
             <h2 id="sinifini-sec" className={`text-lg font-black tracking-tight text-default uppercase sm:text-xl ${r.display}`}>
-              Sınıfını seç
+              Sınıflar
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-              Sınıfına girip ders, ünite ve konu testlerini çözmeye başla.
+              Sınıf düzeyine göre ders, ünite ve konu testlerine ulaşın.
             </p>
           </div>
 

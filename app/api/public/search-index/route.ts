@@ -8,7 +8,7 @@ import { getPublishedLessonGradeKeys, lessonGradeKey } from '@/app/src/lib/publi
 import { getQuestionCountsByTopicId } from '@/app/src/lib/questionCounts';
 import { getYaziliIndex } from '@/app/src/lib/yazili/publicData';
 
-export const revalidate = 259200; // 3 günde 1 yenileme
+export const revalidate = 604800; // 7 günde 1 yenileme
 
 type Rel<T> = T | T[] | null;
 const one = <T,>(r: Rel<T>): T | null => (Array.isArray(r) ? r[0] ?? null : r);
@@ -208,7 +208,7 @@ export async function GET() {
       { items, popular },
       {
         headers: {
-          'Cache-Control': 'public, s-maxage=259200, stale-while-revalidate=604800',
+          'Cache-Control': 'public, s-maxage=604800, stale-while-revalidate=604800',
         },
       },
     );

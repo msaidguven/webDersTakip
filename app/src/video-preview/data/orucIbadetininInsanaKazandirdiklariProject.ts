@@ -128,7 +128,7 @@ export const ORUC_IBADETI_PLANS: SceneVisualPlan[] = [
     ],
     visualLayers: {
       background: 'VideoStageFrame (sosyal) sıcak krem-altın stüdyo çerçevesi.',
-      primaryVisual: 'iftar-hurma-su.jpg ve iftar-sofrasi-turkiye.jpg katmanlı geçişi.',
+      primaryVisual: 'iftar-hurma-su.jpg ve temiz-iftar-sofrasi.jpg katmanlı geçişi.',
       secondaryVisual: 'Lower-third başlık bandı: Oruç İbadetinin İnsana Kazandırdıkları.',
       cameraBehavior: 'Su bardağına push-in, ardından genişleyerek pull-back.',
     },
@@ -213,7 +213,7 @@ export const ORUC_IBADETI_PLANS: SceneVisualPlan[] = [
     ],
     visualLayers: {
       background: 'VideoStageFrame (sosyal).',
-      primaryVisual: 'iftar-sofrasi-turkiye.jpg, toplu-iftar-turkiye.jpg, toplu-iftar-sofrasi.jpg.',
+      primaryVisual: 'temiz-iftar-sofrasi.jpg, toplu-iftar-alani.jpg, toplu-iftar-alani.jpg.',
       secondaryVisual: 'SVG bağlantı yayları.',
       cameraBehavior: 'Merkezden geniş plana pull-back.',
     },
@@ -383,7 +383,7 @@ export const ORUC_IBADETI_PLANS: SceneVisualPlan[] = [
     ],
     visualLayers: {
       background: 'VideoStageFrame (sosyal).',
-      primaryVisual: 'iftar-sofrasi-turkiye.jpg, boş tabak vektör/HTML modeli, toplu-iftar-sofrasi.jpg.',
+      primaryVisual: 'temiz-iftar-sofrasi.jpg, boş tabak vektör/HTML modeli, toplu-iftar-alani.jpg.',
       secondaryVisual: 'Birleşme köprüsü.',
       cameraBehavior: 'İki uçtan merkeze odaklanma.',
     },
@@ -457,7 +457,7 @@ export const ORUC_IBADETI_PLANS: SceneVisualPlan[] = [
     ],
     visualLayers: {
       background: 'VideoStageFrame (sosyal).',
-      primaryVisual: 'toplu-iftar-turkiye.jpg, komsu-paylasimi.jpg, ramazan-erzak-kolisi.jpg.',
+      primaryVisual: 'toplu-iftar-alani.jpg, komsu-paylasimi.jpg, ramazan-erzak-kolisi.jpg.',
       secondaryVisual: 'ThinkTimer geri sayım bileşeni.',
       cameraBehavior: 'Soru alanından çift örnek düzenine geçiş.',
     },
@@ -776,13 +776,13 @@ export const ORUC_IBADETI_PLANS: SceneVisualPlan[] = [
     ],
     visualLayers: {
       background: 'VideoStageFrame (sosyal).',
-      primaryVisual: 'nimet-sofrasi.jpg ve iftar-hurma-su.jpg.',
+      primaryVisual: 'taze-meyve-sebze.jpg ve iftar-hurma-su.jpg.',
       secondaryVisual: 'Ölçülü tüketim denge barı.',
-      cameraBehavior: 'Detay yakınlaşmadan bütün sofraya pan & zoom-out.',
+      cameraBehavior: 'Detay yakınlaşmadan çeşit çeşit meyve ve sebzelere pan & zoom-out.',
     },
     typography: {
       headline: 'Şükür = Nimetlerin değerini bilmek',
-      labels: ['Su ve Hurma', 'Ekmek ve Nimetler', 'İsraftan Kaçınmak'],
+      labels: ['Su ve Hurma', 'Çeşit Çeşit Meyve ve Sebzeler', 'İsraftan Kaçınmak'],
       estimatedWordCount: 11,
     },
     motionDesign: {

@@ -3,6 +3,7 @@
 // Otomatik soru üretiminin son 30 konu partisi (2026-10-26'da soru bildirimleri sayfasından ayrıldı).
 // Veri: app/api/admin/topic-batches/route.ts; "İnceleme bekliyor" partisi buradan yayınlanır (./publish).
 import { useCallback, useEffect, useState } from 'react';
+import AdminRefreshButton from '@/app/src/components/admin/AdminRefreshButton';
 
 type Batch = { topicId: number; roundNo: number; topicTitle: string; status: string; startedAt: string; publishedAt: string | null; questionCount: number | null; svgPendingCount: number | null; lastError: string | null };
 
@@ -11,14 +12,21 @@ const BATCH_LABEL: Record<string, string> = { collecting: 'Üretiliyor', publish
 export default function TopicBatchesPanel() {
   const [batches, setBatches] = useState<Batch[] | null>(null);
   const [error, setError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(async () => {
-    const res = await fetch('/api/admin/topic-batches');
-    if (!res.ok) {
-      setError('Konu partileri yüklenemedi');
-      return;
+  const load = useCallback(async (isManual = false) => {
+    if (isManual) setRefreshing(true);
+    try {
+      const res = await fetch('/api/admin/topic-batches');
+      if (!res.ok) {
+        setError('Konu partileri yüklenemedi');
+        return;
+      }
+      setError('');
+      setBatches(((await res.json()) as { batches: Batch[] }).batches);
+    } finally {
+      if (isManual) setRefreshing(false);
     }
-    setBatches(((await res.json()) as { batches: Batch[] }).batches);
   }, []);
 
   useEffect(() => {
@@ -36,7 +44,10 @@ export default function TopicBatchesPanel() {
 
   return (
     <section className="mx-auto flex max-w-5xl flex-col gap-3 text-foreground">
-      <h2 className="text-lg font-bold">Otomatik soru üretimi (son 30 konu)</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">Otomatik soru üretimi (son 30 konu)</h2>
+        <AdminRefreshButton onClick={() => void load(true)} refreshing={refreshing} />
+      </div>
       {error && <p className="text-sm text-rose-600">{error}</p>}
       {!batches ? (
         <div className="h-32 animate-pulse rounded-xl bg-muted" />

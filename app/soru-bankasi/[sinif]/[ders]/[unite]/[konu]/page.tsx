@@ -10,6 +10,7 @@
 // ?soru= varyasyonunu tek sayfa sayıp birleştirsin diye), yani SEO açısından bir kayıp yok.
 
 import type { Metadata } from 'next';
+import 'katex/dist/katex.min.css';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { SITE_URL } from '@/app/src/lib/site';

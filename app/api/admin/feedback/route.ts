@@ -50,8 +50,30 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: listRes.error.message }, { status: 500 });
   }
 
+  const rawItems = (listRes.data as SiteFeedbackRow[] | null) ?? [];
+  const userIds = Array.from(new Set(rawItems.map((i) => i.user_id).filter((id): id is string => Boolean(id))));
+  const profileMap = new Map<string, { public_slug: string | null; public_profile: boolean | null }>();
+  if (userIds.length > 0) {
+    const { data: profiles } = await supabase
+      .from('profiles')
+      .select('id, public_slug, public_profile')
+      .in('id', userIds);
+    for (const p of (profiles ?? []) as { id: string; public_slug: string | null; public_profile: boolean | null }[]) {
+      profileMap.set(p.id, { public_slug: p.public_slug, public_profile: p.public_profile });
+    }
+  }
+
+  const items = rawItems.map((item) => {
+    const prof = item.user_id ? profileMap.get(item.user_id) : undefined;
+    return {
+      ...item,
+      public_slug: prof?.public_slug ?? null,
+      public_profile: prof?.public_profile ?? null,
+    };
+  });
+
   return NextResponse.json({
-    items: (listRes.data as SiteFeedbackRow[] | null) ?? [],
+    items,
     counts: {
       newTotal: newAll.count ?? 0,
       newTeacher: newTeacher.count ?? 0,

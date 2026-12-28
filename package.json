@@ -15,6 +15,7 @@
     "verify:video": "node scripts/verify-video-preview.mjs",
     "tts:video": "tsx scripts/synthesize-video-preview.ts",
     "upload:video-assets": "tsx scripts/upload-video-assets-to-r2.ts",
+    "mark:video-ready": "tsx scripts/mark-local-video-ready.ts",
     "import:school-plans": "tsx scripts/import-school-yearly-plans.ts",
     "studio:worker": "node studio-worker/index.mjs",
     "studio:worker:v2": "tsx app/studio/worker/index.ts",

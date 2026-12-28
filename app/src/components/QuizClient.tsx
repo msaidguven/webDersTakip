@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import 'katex/dist/katex.min.css';
 import { submitAnswers, startSessionWithRetry, flushAnswerOutbox, type AnswerDetail } from '@/app/src/lib/answerSync';
 import { createPortal } from 'react-dom';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
@@ -1958,15 +1959,15 @@ export default function QuizClient({
           <button
             type="button"
             onClick={retry}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-default bg-background px-5 text-xs font-black text-default shadow-sm transition-colors hover:bg-surface-elevated"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-6 text-xs font-black text-white shadow-sm transition-opacity hover:opacity-95"
+            style={{ background: `linear-gradient(135deg, ${playerAccent.from}, ${playerAccent.to})` }}
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Yeni Test Çöz
           </button>
           <button
             type="button"
             onClick={exitQuiz}
-            className="min-h-11 rounded-full px-6 text-xs font-black text-white shadow-sm transition-opacity hover:opacity-95"
-            style={{ background: `linear-gradient(135deg, ${playerAccent.from}, ${playerAccent.to})` }}
+            className="min-h-11 rounded-full border border-default bg-background px-5 text-xs font-black text-default shadow-sm transition-colors hover:bg-surface-elevated"
           >
             {exitLabel}
           </button>

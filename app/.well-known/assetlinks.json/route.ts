@@ -22,7 +22,7 @@ export function GET() {
   return NextResponse.json(ASSET_LINKS, {
     status: 200,
     headers: {
-      'Cache-Control': 'public, max-age=3600, s-maxage=3600',
+      'Cache-Control': 'public, max-age=604800, s-maxage=604800',
     },
   });
 }

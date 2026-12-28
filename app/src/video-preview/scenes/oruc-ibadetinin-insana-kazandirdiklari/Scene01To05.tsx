@@ -86,7 +86,7 @@ export function OrucScene01Acilis(props: PreviewSceneProps) {
           }}
         >
           <img
-            src={`${ASSET_BASE}/iftar-sofrasi-turkiye.jpg`}
+            src={`${ASSET_BASE}/temiz-iftar-sofrasi.jpg`}
             alt="Paylaşılmayı bekleyen iftar sofrası"
             className="w-full h-full object-cover"
             style={{ transform: `scale(${r2(lerp(1.12, 1.0, pullBackT))})` }}
@@ -149,7 +149,7 @@ export function OrucScene02ToplumsalDayanisma(props: PreviewSceneProps) {
     return (
       <VideoStageFrame theme="sosyal" ariaLabel="Oruç ve Toplumsal Dayanışma" thumbnail>
         <div className="absolute inset-[28px] rounded-2xl overflow-hidden border border-teal-200 bg-white">
-          <img src={`${ASSET_BASE}/toplu-iftar-turkiye.jpg`} alt="Toplu iftar" className="w-full h-full object-cover" />
+          <img src={`${ASSET_BASE}/toplu-iftar-alani.jpg`} alt="Toplu iftar" className="w-full h-full object-cover" />
         </div>
       </VideoStageFrame>
     );
@@ -234,7 +234,7 @@ export function OrucScene02ToplumsalDayanisma(props: PreviewSceneProps) {
         >
           <div className="h-[240px] w-full shrink-0 overflow-hidden">
             <img
-              src={`${ASSET_BASE}/iftar-sofrasi-turkiye.jpg`}
+              src={`${ASSET_BASE}/temiz-iftar-sofrasi.jpg`}
               alt="İftar sofrası"
               className="w-full h-full object-cover"
             />
@@ -255,7 +255,7 @@ export function OrucScene02ToplumsalDayanisma(props: PreviewSceneProps) {
         >
           <div className="h-[190px] w-full shrink-0 overflow-hidden">
             <img
-              src={`${ASSET_BASE}/toplu-iftar-sofrasi.jpg`}
+              src={`${ASSET_BASE}/toplu-iftar-alani.jpg`}
               alt="Birlikte yapılan iftar"
               className="w-full h-full object-cover"
             />
@@ -474,7 +474,7 @@ export function OrucScene04Empati(props: PreviewSceneProps) {
         >
           <div className="h-[260px] w-full shrink-0 overflow-hidden">
             <img
-              src={`${ASSET_BASE}/iftar-sofrasi-turkiye.jpg`}
+              src={`${ASSET_BASE}/temiz-iftar-sofrasi.jpg`}
               alt="Dolu iftar sofrası"
               className="w-full h-full object-cover"
             />
@@ -514,7 +514,7 @@ export function OrucScene04Empati(props: PreviewSceneProps) {
         >
           <div className="h-[270px] w-full shrink-0 overflow-hidden">
             <img
-              src={`${ASSET_BASE}/toplu-iftar-turkiye.jpg`}
+              src={`${ASSET_BASE}/toplu-iftar-alani.jpg`}
               alt="Ortak paylaşım sofrası"
               className="w-full h-full object-cover"
             />
@@ -559,7 +559,7 @@ export function OrucScene05DusunDayanisma(props: PreviewSceneProps) {
     return (
       <VideoStageFrame theme="sosyal" ariaLabel="Günlük Hayatta Dayanışma" thumbnail>
         <div className="absolute inset-[28px] rounded-2xl overflow-hidden border border-teal-200 bg-white">
-          <img src={`${ASSET_BASE}/toplu-iftar-turkiye.jpg`} alt="Mahalle iftarı" className="w-full h-full object-cover" />
+          <img src={`${ASSET_BASE}/toplu-iftar-alani.jpg`} alt="Mahalle iftarı" className="w-full h-full object-cover" />
         </div>
       </VideoStageFrame>
     );
@@ -581,7 +581,7 @@ export function OrucScene05DusunDayanisma(props: PreviewSceneProps) {
         {!showExamples ? (
           <div className="relative h-[370px] rounded-2xl overflow-hidden border-2 border-teal-700/80 shadow-lg bg-white">
             <img
-              src={`${ASSET_BASE}/toplu-iftar-turkiye.jpg`}
+              src={`${ASSET_BASE}/toplu-iftar-alani.jpg`}
               alt="Mahalle iftarı"
               className="w-full h-full object-cover"
             />

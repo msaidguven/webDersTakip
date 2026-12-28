@@ -39,7 +39,7 @@ export function CookieConsent() {
     <div
       role="dialog"
       aria-label="Çerez Tercihleri"
-      className="fixed bottom-4 inset-x-4 sm:left-auto sm:right-4 sm:max-w-md z-50 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-4 shadow-xl text-sm text-slate-700 dark:text-slate-200"
+      className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-4 inset-x-3 sm:inset-x-4 sm:left-auto sm:right-4 sm:max-w-md z-50 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-3.5 sm:p-4 shadow-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200"
     >
       <p className="leading-relaxed">
         Deneyiminizi iyileştirmek, trafiği analiz etmek ve ücretsiz eğitim içerikleri sunmak için çerezler

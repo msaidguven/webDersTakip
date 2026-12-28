@@ -406,7 +406,7 @@ export function OrucScene09SukurVeNimet(props: PreviewSceneProps) {
     return (
       <VideoStageFrame theme="sosyal" ariaLabel="Şükretmek ve Nimetlerin Değerini Bilmek" thumbnail>
         <div className="absolute inset-[28px] rounded-2xl overflow-hidden border border-amber-200 bg-white">
-          <img src={`${ASSET_BASE}/nimet-sofrasi.jpg`} alt="Nimetler" className="w-full h-full object-cover" />
+          <img src={`${ASSET_BASE}/taze-meyve-sebze.jpg`} alt="Çeşit çeşit taze meyve ve sebzeler" className="w-full h-full object-cover" />
         </div>
       </VideoStageFrame>
     );
@@ -433,8 +433,8 @@ export function OrucScene09SukurVeNimet(props: PreviewSceneProps) {
             }}
           />
           <img
-            src={`${ASSET_BASE}/nimet-sofrasi.jpg`}
-            alt="Ekmek, su ve meyveler"
+            src={`${ASSET_BASE}/taze-meyve-sebze.jpg`}
+            alt="Çeşit çeşit taze meyve ve sebzeler"
             className="absolute inset-0 w-full h-full object-cover"
             style={{
               transform: `scale(${r2(lerp(1.12, 1.0, tableT))})`,
@@ -442,7 +442,7 @@ export function OrucScene09SukurVeNimet(props: PreviewSceneProps) {
             }}
           />
           <div className="absolute bottom-4 left-4 px-4 py-2 rounded-xl bg-white/95 border border-amber-300 shadow text-[19px] font-black text-slate-900">
-            {tableT < 0.45 ? 'Su ve Hurma: Temel Nimetler' : 'Ekmek, Meyve ve Sofra Bereketi'}
+            {tableT < 0.45 ? 'Su ve Hurma: Temel Nimetler' : 'Çeşit Çeşit Meyve ve Sebzeler'}
           </div>
         </div>
 

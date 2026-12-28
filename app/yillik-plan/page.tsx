@@ -11,6 +11,8 @@ import { PlanCard } from '@/app/src/components/yillikPlan/PlanCard';
 import { OfficialSourceNotice } from '@/app/src/components/OfficialSourceNotice';
 import { ChevronDown } from 'lucide-react';
 import { SchoolTypeSelector } from '@/app/src/components/yillikPlan/SchoolTypeSelector';
+import { roboticFontVars } from '@/app/src/components/robotic/fonts';
+import r from '@/app/src/components/robotic/robotic.module.css';
 
 const YILLIK_PLAN_FAQ = [
   {
@@ -37,8 +39,9 @@ const YILLIK_PLAN_FAQ_JSON_LD = {
   })),
 };
 
-// Plan haftada bir değişir; gün içinde yenileme gerekmez.
-export const revalidate = 86400;
+// 7 gün / haftalık ISR: kullanıcı onayı olmadan ASLA 3600 (1 saat) vb. kısa süreye düşürülmez
+// (AGENTS.md kural 11). Pazartesi 00:01 TR'de weekly-cache-refresh + warmupCriticalPages yeniler.
+export const revalidate = false;
 
 export const metadata: Metadata = {
   title: 'Yıllık Plan (Hafta Hafta Konular)',
@@ -59,88 +62,127 @@ export default async function YillikPlanPage() {
   const currentWeek = inTerm ? getCurrentCurriculumWeek(maxWeek, calendar.termStartDate, calendar.breaks) : null;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className={`${r.root} ${roboticFontVars}`}>
       <script
         id="structured-data-yillik-plan-faq"
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(YILLIK_PLAN_FAQ_JSON_LD).replace(/</g, '\\u003c') }}
       />
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 pb-16 pt-8 sm:px-6 sm:pt-12 lg:px-8">
-        <header className="flex flex-col gap-3">
-          <h1 className="text-3xl font-black tracking-tight text-default sm:text-5xl">Yıllık Plan</h1>
-          <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">
-            Her sınıf ve dersin konularının hangi haftada işleneceğini gösterir. Bir konu başlığına tıklayarak anlatımına ve sorularına
-            geçebilirsin.
-            {currentWeek && (
-              <>
-                {' '}
-                Şu an <strong className="text-default">{currentWeek}. hafta</strong>.
-              </>
-            )}
-          </p>
-          <OfficialSourceNotice
-            sources={['tymm', 'mufredat']}
-            description="Bu sayfadaki haftalık konu sıralaması, MEB tarafından yayımlanan öğretim programları ve taslak çerçeve yıllık planlar referans alınarak hazırlanmıştır."
-            className="mt-1"
-          />
-          <SchoolTypeSelector />
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-16 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+        <header className={`${r.panel} ${r.hero} p-5 sm:p-6`}>
+          <div className={r.scan} aria-hidden="true" />
+          <div className="flex flex-col gap-4">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <div className="flex items-center gap-2">
+                  <span className={r.led} aria-hidden="true" />
+                  <span className={r.label}>Haftalık Müfredat Planı</span>
+                </div>
+                <h1 className={`text-2xl tracking-tight sm:text-4xl ${r.chrome}`}>Yıllık Plan</h1>
+                <p className={`max-w-2xl text-sm leading-relaxed ${r.muted}`}>
+                  Her sınıf ve dersin konularını hafta hafta gör; başlığa tıklayıp anlatıma ve sorulara geç.
+                </p>
+              </div>
+              {currentWeek && (
+                <div className={`${r.stat} flex shrink-0 flex-col items-center px-4 py-2`}>
+                  <span className={r.label}>Bu Hafta</span>
+                  <span className={`text-2xl leading-tight ${r.statValue}`}>
+                    {currentWeek}<span className={`ml-0.5 text-xs font-semibold ${r.accent}`}>. hafta</span>
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <SchoolTypeSelector
+              grades={grades.map((g) => ({
+                slug: g.slug,
+                name: g.name,
+                lessons: g.lessons.map((l) => ({ slug: l.slug, name: l.name })),
+              }))}
+            />
+
+            <OfficialSourceNotice
+              sources={['tymm', 'mufredat']}
+              description="Bu sayfadaki haftalık konu sıralaması, MEB tarafından yayımlanan öğretim programları ve taslak çerçeve yıllık planlar referans alınarak hazırlanmıştır."
+            />
+          </div>
         </header>
 
         {grades.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Yıllık plan henüz yayınlanmadı.</p>
+          <div className={`${r.item} rounded-2xl p-6 text-sm ${r.muted}`}>Yıllık plan henüz yayınlanmadı.</div>
         ) : (
-          grades.map((grade) => (
-            <details key={grade.name} className="group flex flex-col gap-5 rounded-3xl border border-default bg-surface p-5 sm:p-6">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                <span className="flex flex-col">
-                  <span className="text-2xl font-black tracking-tight text-default">{grade.name}</span>
-                  <span className="text-sm font-semibold text-muted-foreground">
-                    {grade.lessons.length} ders · {grade.lessons.reduce((n, l) => n + l.topicCount, 0)} konu
-                  </span>
-                </span>
-                <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <div className={`grid grid-cols-1 items-start gap-5 ${grade.lessons.length > 1 ? 'lg:grid-cols-2' : ''}`}>
-                {grade.lessons.map((lesson) => (
-                  <PlanCard key={lesson.href} lesson={lesson} currentWeek={currentWeek} />
-                ))}
-              </div>
-            </details>
-          ))
+          <div className="flex flex-col gap-3.5">
+            {grades.map((grade) => {
+              const gradeNumber = grade.slug.match(/^(\d+)-sinif$/)?.[1];
+              const totalTopics = grade.lessons.reduce((n, l) => n + l.topicCount, 0);
+              return (
+                <details
+                  key={grade.slug}
+                  id={`sinif-${grade.slug}`}
+                  className={`group/grade flex scroll-mt-24 flex-col rounded-2xl ${r.item} open:border-[color-mix(in_srgb,var(--neon)_40%,var(--edge))]`}
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4">
+                    <span className="flex min-w-0 items-center gap-3.5">
+                      <span className={`${r.chipBox} h-10 w-10 shrink-0 text-base sm:h-11 sm:w-11 sm:text-lg`} aria-hidden="true">
+                        {gradeNumber ?? '•'}
+                      </span>
+                      <span className="flex min-w-0 flex-col">
+                        <span className={`text-lg font-bold tracking-tight sm:text-xl ${r.display} ${r.ink}`}>{grade.name}</span>
+                        <span className={`text-xs font-medium tabular-nums ${r.muted}`}>
+                          {grade.lessons.length} ders · {totalTopics} konu
+                        </span>
+                      </span>
+                    </span>
+                    <ChevronDown
+                      className={`h-5 w-5 shrink-0 ${r.muted} transition-transform duration-200 group-open/grade:rotate-180 group-open/grade:text-[var(--neon)]`}
+                      aria-hidden="true"
+                    />
+                  </summary>
+                  <div className={`grid grid-cols-1 items-start gap-3 border-t p-4 sm:p-5 ${r.divider} ${grade.lessons.length > 1 ? 'md:grid-cols-2' : ''}`}>
+                    {grade.lessons.map((lesson) => (
+                      <PlanCard key={lesson.href} id={`plan-${grade.slug}-${lesson.slug}`} lesson={lesson} currentWeek={currentWeek} />
+                    ))}
+                  </div>
+                </details>
+              );
+            })}
+          </div>
         )}
 
         <section
           aria-labelledby="yillik-plan-rehber"
-          className="grid grid-cols-1 gap-6 rounded-3xl border border-default bg-surface p-5 sm:p-7 lg:grid-cols-2"
+          className={`grid grid-cols-1 gap-6 rounded-2xl p-5 sm:p-6 lg:grid-cols-2 ${r.item}`}
         >
-          <div className="flex flex-col gap-3">
-            <h2 id="yillik-plan-rehber" className="text-xl font-black tracking-tight text-default">
+          <div className="flex flex-col gap-2.5">
+            <span className={r.label}>Kullanım Rehberi</span>
+            <h2 id="yillik-plan-rehber" className={`text-lg font-bold tracking-tight sm:text-xl ${r.display} ${r.ink}`}>
               Haftalık Yıllık Plan ile Nasıl Çalışılır?
             </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">
+            <p className={`text-sm leading-relaxed ${r.muted}`}>
               Yıllık plan, bir eğitim-öğretim yılı boyunca her derste hangi haftada hangi ünite ve konunun işleneceğini
               gösteren yol haritasıdır. Öğrenciler okulda işledikleri konuyu aynı hafta tekrar ederek bilgilerini kalıcı
               hâle getirebilir; veliler ve öğretmenler ise dönem içi ilerlemeyi tek ekrandan takip edebilir.
             </p>
-            <p className="text-sm leading-relaxed text-muted-foreground">
+            <p className={`text-sm leading-relaxed ${r.muted}`}>
               Düzenli takip için haftalık konularınızı okuduktan sonra{' '}
-              <Link href="/soru-bankasi" className="font-semibold text-indigo-600 underline dark:text-indigo-400">
+              <Link href="/soru-bankasi" className={`font-semibold underline ${r.accent}`}>
                 soru bankası
               </Link>{' '}
               testlerini çözebilir, sınav dönemlerinde{' '}
-              <Link href="/yazili-sorulari" className="font-semibold text-indigo-600 underline dark:text-indigo-400">
+              <Link href="/yazili-sorulari" className={`font-semibold underline ${r.accent}`}>
                 yazılı soruları
               </Link>{' '}
               sayfasıyla prova yapabilirsiniz.
             </p>
           </div>
-          <div className="flex flex-col gap-3">
-            <h2 className="text-xl font-black tracking-tight text-default">Sık Sorulan Sorular</h2>
-            <dl className="flex flex-col divide-y divide-default">
+          <div className="flex flex-col gap-2.5">
+            <span className={r.label}>SSS</span>
+            <h2 className={`text-lg font-bold tracking-tight sm:text-xl ${r.display} ${r.ink}`}>Sık Sorulan Sorular</h2>
+            <dl className={`flex flex-col divide-y ${r.divider}`}>
               {YILLIK_PLAN_FAQ.map((item, idx) => (
                 <div key={item.q} className={idx === 0 ? 'pb-3' : 'py-3'}>
-                  <dt className="text-sm font-bold text-default">{item.q}</dt>
-                  <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{item.a}</dd>
+                  <dt className={`text-sm font-semibold ${r.ink}`}>{item.q}</dt>
+                  <dd className={`mt-1 text-sm leading-relaxed ${r.muted}`}>{item.a}</dd>
                 </div>
               ))}
             </dl>

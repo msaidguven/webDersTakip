@@ -114,6 +114,7 @@ Otomatik scriptlerin tek başına yakalayamadığı **görsel tasarım ve içeri
 ## 5. Seslendirme ve Render Sınırı
 
 - Ajan **TTS seslendirmesi (`npm run tts:video`) veya MP4/WebM render yapmaz** (kullanıcı açıkça istemedikçe).
+- Aşama 1–3 kalite kontrolleri **0 hata** ile geçildikten sonra (TTS ve MP4 öncesinde) **`npm run mark:video-ready -- --slug <slug>`** çalıştırılarak `topic_contents.has_local_video = true` yapılır; böylece push öncesi canlı admin anasayfasında **"Video hazır (push bekliyor)"** rozeti görünür.
 - Aşama 1–3 kalite kontrolleri **0 hata** ile geçildikten sonra video canlı önizleme (`/video-onizleme/<slug>`) olarak teslim edilir; seslendirme kullanıcı tarafından tarayıcıdaki **"Tümünü Seslendir"** butonuyla yapılır.
 
 ---

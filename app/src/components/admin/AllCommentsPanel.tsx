@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import AdminRefreshButton from '@/app/src/components/admin/AdminRefreshButton';
 
 type Item = {
   id: string;
@@ -202,6 +203,7 @@ export default function AllCommentsPanel() {
           <button onClick={() => setSearch(searchInput)} className="px-3 py-2 bg-secondary hover:bg-secondary/80 rounded-lg text-secondary-foreground text-sm shrink-0">
             Ara
           </button>
+          <AdminRefreshButton onClick={() => void load()} refreshing={loading} />
         </div>
       </div>
 

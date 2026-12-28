@@ -2,7 +2,8 @@
 
 // Admin "Site Gelişimi" paneli (2026-10-25): /api/admin/growth (admin_growth_stats RPC) tek istek.
 // Özet kutuları önceki eş dönemle karşılaştırılır; çizelgeler günlük; listeler kayıt kaynağı + sınıf.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import AdminRefreshButton from '@/app/src/components/admin/AdminRefreshButton';
 import { DailyBarChart, SERIES_COLORS } from './DailyBarChart';
 import { TrafficSection, type TrafficStats } from './TrafficSection';
 
@@ -117,28 +118,29 @@ export default function GrowthPanel() {
   const [days, setDays] = useState(30);
   const [data, setData] = useState<Growth | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+
+  const load = useCallback(async (targetDays: number, isManual = false) => {
+    if (isManual) setRefreshing(true);
+    try {
+      const res = await fetch(`/api/admin/growth?days=${targetDays}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || 'Veri alınamadı');
+      setData(json as Growth);
+      setLastUpdated(new Date());
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Veri alınamadı');
+    } finally {
+      if (isManual) setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/admin/growth?days=${days}`)
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error || 'Veri alınamadı');
-        return json as Growth;
-      })
-      .then((json) => {
-        if (!cancelled) {
-          setData(json);
-          setError(null);
-        }
-      })
-      .catch((e: Error) => {
-        if (!cancelled) setError(e.message);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [days]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sunucudan veri çekme
+    void load(days);
+  }, [days, load]);
 
   const loading = !data || data.days !== days;
   const t = data?.totals;
@@ -160,11 +162,18 @@ export default function GrowthPanel() {
             </button>
           ))}
         </div>
-        {data && (
-          <p className="text-xs text-muted-foreground">
-            Yalnız üyeler (admin hariç). Siteye giriş verisi {new Date(`${data.tracking_since}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} tarihinden beri tutuluyor.
-          </p>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {data && (
+            <p className="text-xs text-muted-foreground">
+              Yalnız üyeler (admin hariç). Siteye giriş verisi {new Date(`${data.tracking_since}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} tarihinden beri tutuluyor.
+            </p>
+          )}
+          <AdminRefreshButton
+            onClick={() => void load(days, true)}
+            refreshing={refreshing}
+            lastUpdated={lastUpdated}
+          />
+        </div>
       </div>
 
       {error && <p className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">{error}</p>}

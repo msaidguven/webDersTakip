@@ -78,24 +78,26 @@ export function SoruBankasiHeader({
       <header className={`relative grid items-center gap-6 p-4 sm:gap-8 sm:p-7 ${r.panel} ${r.hero} ${imageUrl ? 'md:grid-cols-[minmax(0,1fr)_340px]' : aside ? 'md:grid-cols-[minmax(0,1fr)_auto] md:items-end' : ''}`}>
         <span className={r.scan} aria-hidden="true" />
         <div>
-          <div className={`flex items-center gap-2 ${r.label}`}>
-            {lessonName && <NeonSubjectIcon lessonName={lessonName} className="h-8 w-8 shrink-0" iconClassName="h-4 w-4" />}
-            {crumbs.length > 0 ? (
-              <nav aria-label="Konum" className="min-w-0">
-                <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                  {crumbs.map((c, i) => (
-                    <li key={c.href} className="flex items-center gap-1.5">
-                      {i > 0 && <span aria-hidden className="opacity-50">›</span>}
-                      <Link href={c.href} className={`underline-offset-2 hover:underline ${r.hoverAccent}`}>{c.name}</Link>
-                    </li>
-                  ))}
-                </ol>
-              </nav>
-            ) : (
-              <p>{eyebrow}</p>
-            )}
-          </div>
-          <h1 className={`mt-2 text-[26px] leading-tight sm:mt-3 sm:text-4xl ${r.chrome}`}>{title}</h1>
+          {(crumbs.length > 0 || eyebrow) && (
+            <div className={`flex items-center gap-2 ${r.label}`}>
+              {lessonName && <NeonSubjectIcon lessonName={lessonName} className="h-8 w-8 shrink-0" iconClassName="h-4 w-4" />}
+              {crumbs.length > 0 ? (
+                <nav aria-label="Konum" className="min-w-0">
+                  <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                    {crumbs.map((c, i) => (
+                      <li key={c.href} className="flex items-center gap-1.5">
+                        {i > 0 && <span aria-hidden className="opacity-50">›</span>}
+                        <Link href={c.href} className={`underline-offset-2 hover:underline ${r.hoverAccent}`}>{c.name}</Link>
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+              ) : (
+                <p>{eyebrow}</p>
+              )}
+            </div>
+          )}
+          <h1 className={`${crumbs.length > 0 || eyebrow ? 'mt-2 sm:mt-3 ' : ''}text-[26px] leading-tight sm:text-4xl ${r.chrome}`}>{title}</h1>
           <ul className="sb-seo-pills mt-2.5 flex flex-wrap gap-1.5 sm:mt-3 sm:gap-2" aria-label="Sayfa özeti">
             {pills.map((t) => (
               <li key={t} className={r.badge}>{t}</li>
