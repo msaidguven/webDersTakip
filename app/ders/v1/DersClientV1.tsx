@@ -180,7 +180,7 @@ const HERO_OUTCOME_LIMIT_MOBILE = 2;
 
 const subscribeNoop = () => () => {};
 
-function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStartDate, termEndDate, breaks, isTeacher }: {
+function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStartDate, termEndDate, breaks, isTeacher, onMobileOpenChange }: {
   outcomes: Outcome[];
   initialWeek: number;
   currentWeek: number | null;
@@ -189,6 +189,7 @@ function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStar
   termEndDate: string | null;
   breaks: CurriculumBreak[];
   isTeacher: boolean;
+  onMobileOpenChange?: (open: boolean) => void;
 }) {
   const weeks = useMemo(() => {
     if (outcomes.some((o) => !o.weekRanges?.length)) return [];
@@ -219,6 +220,10 @@ function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStar
   const groups = useMemo(() => groupOutcomes(outcomes), [outcomes]);
   const [expanded, setExpanded] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  useEffect(() => {
+    onMobileOpenChange?.(mobileOpen && !isTeacher);
+  }, [mobileOpen, isTeacher, onMobileOpenChange]);
+  useEffect(() => () => onMobileOpenChange?.(false), [onMobileOpenChange]);
   useEffect(() => {
     if (!mobileOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -600,6 +605,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
 
   // ---- Diğer UI durumları ----
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [heroSheetOpen, setHeroSheetOpen] = useState(false);
   const [heroZoomed, setHeroZoomed] = useState(false);
   useDismissOnBack(slidesExpanded && Boolean(slideDeck), () => setSlidesExpanded(false));
   useDismissOnBack(customSlidesOpen, () => setCustomSlidesOpen(false));
@@ -1023,7 +1029,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
         )}
 
         {/* HERO */}
-        <header className={s.hero}>
+        <header className={cx(s.hero, heroSheetOpen && s.heroSheetOpen)}>
           <div className={s.heroInner}>
             {/* Başlık tam genişlikte (2026-10-23): yarım sütunda 4 satıra bölünüyordu. */}
             <div className={s.heroTags}>
@@ -1059,6 +1065,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
                     termEndDate={initialData.termEndDate ?? null}
                     breaks={initialData.breaks ?? []}
                     isTeacher={isTeacher}
+                    onMobileOpenChange={setHeroSheetOpen}
                   />
                 )}
               </div>

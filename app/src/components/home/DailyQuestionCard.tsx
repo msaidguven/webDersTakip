@@ -451,14 +451,14 @@ function DailyQuestionFullScreenBody({ data, onClose }: { data: DailyQuestion; o
                 <button
                   type="button"
                   onClick={onClose}
-                  className={`min-h-12 rounded-xl px-4 text-sm font-bold active:scale-[0.98] ${r.item}`}
+                  className={`min-h-12 shrink-0 rounded-xl px-4 text-sm font-bold active:scale-[0.98] ${r.item}`}
                 >
                   Kapat
                 </button>
                 <Link
                   href={data.topicHref}
                   onClick={onClose}
-                  className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-white active:scale-[0.98] ${r.btnNeon}`}
+                  className={`flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-white active:scale-[0.98] ${r.btnNeon}`}
                 >
                   <span className="truncate">{data.topicTitle} konusunu çalış</span>
                   <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />

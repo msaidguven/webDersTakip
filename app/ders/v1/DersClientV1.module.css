@@ -1055,6 +1055,10 @@ a.kickerUnitName:hover { color: var(--accent); }
   .hoViewLabel { line-height: 1; }
   .hoBody { display: none; }
   .heroOutcomesTeacher .hoBody { display: block; }
+  .hero:has(.heroOutcomesOpen),
+  .heroSheetOpen {
+    z-index: 68;
+  }
   .heroOutcomesOpen .hoSheetBackdrop {
     display: block;
     position: fixed;
@@ -1068,41 +1072,44 @@ a.kickerUnitName:hover { color: var(--accent); }
     cursor: pointer;
   }
   .heroOutcomesOpen .hoBody {
-    display: block;
+    display: flex;
+    flex-direction: column;
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
     z-index: 69;
-    max-height: 82vh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 10px 16px calc(22px + env(safe-area-inset-bottom));
+    width: min(440px, calc(100vw - 28px));
+    height: min(420px, 72vh);
+    height: min(420px, 72dvh);
+    overflow: hidden;
+    padding: 0;
     background: var(--surface);
-    border-top: 1px solid var(--hero-line);
-    border-radius: 22px 22px 0 0;
-    box-shadow: 0 -14px 40px rgba(15, 23, 42, .22);
-    animation: hoSheetUp .2s cubic-bezier(.22, 1, .36, 1);
+    border: 1px solid var(--hero-line);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px -12px rgba(15, 23, 42, .32);
+    animation: hoModalIn .18s cubic-bezier(.22, 1, .36, 1);
   }
   :global(.dark) .heroOutcomesOpen .hoBody { background: #0f172a; }
-  .heroOutcomesOpen .hoSheetGrab {
-    display: block;
-    width: 40px;
-    height: 4px;
-    margin: 0 auto 12px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--ink) 18%, transparent);
-  }
+  .heroOutcomesOpen .hoSheetGrab { display: none; }
   .heroOutcomesOpen .hoHead {
-    position: sticky;
-    top: -10px;
-    z-index: 2;
-    margin: -4px -16px 12px;
-    padding: 6px 16px 10px;
+    flex: none;
+    margin: 0;
+    padding: 14px 16px 12px;
     background: var(--surface);
     border-bottom: 1px solid var(--hero-line);
   }
   :global(.dark) .heroOutcomesOpen .hoHead { background: #0f172a; }
+  .heroOutcomesOpen .outcomeGroups {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-content: start;
+    padding: 12px 16px 18px;
+  }
+  .heroOutcomesOpen .weekNav { gap: 8px; }
+  .heroOutcomesOpen .weekLabel { min-width: 128px; }
   .heroOutcomesOpen .hoSheetClose {
     display: grid;
     place-items: center;
@@ -1117,9 +1124,9 @@ a.kickerUnitName:hover { color: var(--accent); }
   }
   .heroOutcomesOpen .hoMore { display: none; }
   .hoHead { margin-bottom: 8px; }
-  @keyframes hoSheetUp {
-    from { transform: translateY(28px); opacity: .85; }
-    to { transform: translateY(0); opacity: 1; }
+  @keyframes hoModalIn {
+    from { transform: translate(-50%, -48%) scale(.96); opacity: 0; }
+    to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
   }
   .layout { margin-top: 12px; }
   .sheet { padding: 14px 14px 4px; border-radius: 18px; }

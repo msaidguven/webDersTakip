@@ -78,11 +78,20 @@ interface VideoPreviewPlayerProps {
 
 interface SceneAudioEntry {
   url: string;
+  /** Original HTTP(S) URL (e.g. R2) so long-video blob eviction can fall back to HTTP cache. */
+  sourceUrl?: string;
   durationSec: number;
   fromCache: boolean;
   voice: string;
   wordTimings?: PreviewWordTiming[];
 }
+
+const LONG_VIDEO_SCENE_THRESHOLD = 25;
+const AUDIO_BLOB_WINDOW_BEHIND = 2;
+const AUDIO_BLOB_WINDOW_AHEAD = 5;
+const IMAGE_PRELOAD_LOOKAHEAD = 2;
+const MAX_DECODED_IMAGE_CACHE = 40;
+const MAX_STUDENT_AUDIO_RETRIES = 2;
 
 const R2_TTS_PREFIX = 'video-preview-tts';
 const R2_PUBLIC_BASE_URL = (process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL || '')
@@ -218,6 +227,8 @@ export function VideoPreviewPlayer({
   const [audioMap, setAudioMap] = useState<Record<string, SceneAudioEntry>>({});
   const [audioLoadingIds, setAudioLoadingIds] = useState<Record<string, boolean>>({});
   const [audioErrors, setAudioErrors] = useState<Record<string, string>>({});
+  const [studentAudioRetries, setStudentAudioRetries] = useState<Record<string, number>>({});
+  const [silentFallbackScenes, setSilentFallbackScenes] = useState<Record<string, boolean>>({});
   const [selectedVoice, setSelectedVoice] = useState<string>(defaultVoice ?? 'tr-TR-Grant:MAI-Voice-2.1');
   const [isBatchGenerating, setIsBatchGenerating] = useState(false);
   const [isTestingVoice, setIsTestingVoice] = useState(false);
@@ -324,6 +335,12 @@ export function VideoPreviewPlayer({
   const lastFrameTsRef = useRef<number | null>(null);
   const audioMapRef = useRef(audioMap);
   const autoRequestedRef = useRef<Set<string>>(new Set());
+  const imageProbeRef = useRef<HTMLDivElement | null>(null);
+  const decodedImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const [probedState, setProbedState] = useState<{ scope: string; ids: string[] }>({
+    scope: '',
+    ids: [],
+  });
 
   useEffect(() => {
     audioMapRef.current = audioMap;
@@ -337,6 +354,7 @@ export function VideoPreviewPlayer({
 
   // Revoke object URLs on unmount to avoid memory leaks
   useEffect(() => {
+    const decodedImages = decodedImagesRef.current;
     return () => {
       Object.values(audioMapRef.current).forEach((entry) => {
         if (entry.url.startsWith('blob:')) URL.revokeObjectURL(entry.url);
@@ -348,6 +366,7 @@ export function VideoPreviewPlayer({
         voiceSampleAudioRef.current.pause();
         voiceSampleAudioRef.current = null;
       }
+      decodedImages.clear();
     };
   }, []);
 
@@ -437,6 +456,9 @@ export function VideoPreviewPlayer({
   const activeAudioFailed = Boolean(
     activeError || (activeAudioUrl && audioPlaybackErrorUrl === activeAudioUrl)
   );
+  const activeRetryKey = `${selectedVoice}::${active.span.scene.id}`;
+  const activeRetryCount = studentAudioRetries[activeRetryKey] ?? 0;
+  const allowSilentFallback = Boolean(silentFallbackScenes[activeRetryKey]);
   const isInNarrationTail = Boolean(
     activeAudio && active.sceneTime >= activeAudio.durationSec - 0.02
   );
@@ -447,6 +469,23 @@ export function VideoPreviewPlayer({
   const isActiveAudioWaiting = Boolean(
     activeAudioUrl && audioWaitingUrl === activeAudioUrl
   );
+  const isStudentAudioRetrying = Boolean(
+    studentMode &&
+      isPlaying &&
+      activeAudioFailed &&
+      !allowSilentFallback &&
+      !isInNarrationTail &&
+      activeRetryCount < MAX_STUDENT_AUDIO_RETRIES
+  );
+  const showStudentAudioErrorOverlay = Boolean(
+    studentMode &&
+      isPlaying &&
+      activeAudioFailed &&
+      !allowSilentFallback &&
+      !isInNarrationTail &&
+      activeRetryCount >= MAX_STUDENT_AUDIO_RETRIES
+  );
+  const holdForAudioError = Boolean(isStudentAudioRetrying || showStudentAudioErrorOverlay);
   const waitingForAudio = Boolean(
     isPlaying &&
       !isInNarrationTail &&
@@ -682,7 +721,7 @@ export function VideoPreviewPlayer({
   // - Uses audio.currentTime as master clock while narration is playing so scene
   //   audio never drifts or skips mid-sentence.
   useEffect(() => {
-    if (!isPlaying || waitingForAudio) {
+    if (!isPlaying || waitingForAudio || holdForAudioError) {
       lastFrameTsRef.current = null;
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
@@ -748,7 +787,7 @@ export function VideoPreviewPlayer({
         rafRef.current = null;
       }
     };
-  }, [isPlaying, waitingForAudio, playbackRate, totalDurationSec]);
+  }, [isPlaying, waitingForAudio, holdForAudioError, playbackRate, totalDurationSec]);
 
   const sceneIdsKey = sceneIds?.join('|') ?? '';
   useEffect(() => {
@@ -858,15 +897,18 @@ export function VideoPreviewPlayer({
       sceneId: string,
       text: string,
       segments?: PreviewNarrationSegment[],
-      options?: { preloadBinary?: boolean }
+      options?: { preloadBinary?: boolean; cacheOnly?: boolean }
     ) => {
       const preloadBinary = Boolean(options?.preloadBinary);
-      setAudioLoadingIds((prev) => ({ ...prev, [sceneId]: true }));
-      setAudioErrors((prev) => {
-        const next = { ...prev };
-        delete next[sceneId];
-        return next;
-      });
+      const cacheOnly = Boolean(options?.cacheOnly);
+      if (!cacheOnly) {
+        setAudioLoadingIds((prev) => ({ ...prev, [sceneId]: true }));
+        setAudioErrors((prev) => {
+          const next = { ...prev };
+          delete next[sceneId];
+          return next;
+        });
+      }
 
       try {
         const ttsRate = defaultTtsRate;
@@ -885,6 +927,7 @@ export function VideoPreviewPlayer({
               ...prev,
               [sceneId]: {
                 url: playableUrl,
+                sourceUrl: r2Hit.audioUrl,
                 durationSec: r2Hit.durationSec,
                 fromCache: true,
                 voice: selectedVoice,
@@ -894,6 +937,8 @@ export function VideoPreviewPlayer({
           });
           return;
         }
+
+        if (cacheOnly) return;
 
         const res = await fetch('/api/video-preview/tts', {
           method: 'POST',
@@ -935,12 +980,14 @@ export function VideoPreviewPlayer({
         }
 
         const resolvedUrl = await resolveAudioToPlayableUrl(url, preloadBinary);
+        const sourceUrl = data.audioUrl && !data.audioUrl.startsWith('blob:') ? data.audioUrl : undefined;
         setAudioMap((prev) => {
           if (prev[sceneId]?.url.startsWith('blob:')) URL.revokeObjectURL(prev[sceneId].url);
           return {
             ...prev,
             [sceneId]: {
               url: resolvedUrl,
+              sourceUrl,
               durationSec: data.durationSec || 10,
               fromCache: Boolean(data.fromCache),
               voice: selectedVoice,
@@ -949,10 +996,14 @@ export function VideoPreviewPlayer({
           };
         });
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Seslendirme hatası.';
-        setAudioErrors((prev) => ({ ...prev, [sceneId]: message }));
+        if (!cacheOnly) {
+          const message = err instanceof Error ? err.message : 'Seslendirme hatası.';
+          setAudioErrors((prev) => ({ ...prev, [sceneId]: message }));
+        }
       } finally {
-        setAudioLoadingIds((prev) => ({ ...prev, [sceneId]: false }));
+        if (!cacheOnly) {
+          setAudioLoadingIds((prev) => ({ ...prev, [sceneId]: false }));
+        }
       }
     },
     [defaultTtsRate, defaultTtsStyle, resolveAudioToPlayableUrl, selectedVoice]
@@ -984,6 +1035,7 @@ export function VideoPreviewPlayer({
                 ...prev,
                 [scene.id]: {
                   url: r2Hit.audioUrl,
+                  sourceUrl: r2Hit.audioUrl,
                   durationSec: r2Hit.durationSec,
                   fromCache: true,
                   voice: selectedVoice,
@@ -1050,6 +1102,8 @@ export function VideoPreviewPlayer({
                   ...prev,
                   [item.sceneId]: {
                     url: resolvedUrl,
+                    sourceUrl:
+                      item.audioUrl && !item.audioUrl.startsWith('blob:') ? item.audioUrl : undefined,
                     durationSec: item.durationSec || 10,
                     fromCache: Boolean(item.fromCache),
                     voice: selectedVoice,
@@ -1084,18 +1138,40 @@ export function VideoPreviewPlayer({
     }
   }, [defaultTtsRate, defaultTtsStyle, project.scenes, selectedVoice, synthesizeScene]);
 
-  // In studentMode, prioritize active + next scene immediately, then preload all
-  // remaining scenes' audio in the background (with MP3 blob caching) so seeking
-  // anywhere in the timeline plays instantaneously like YouTube.
+  // In preview mode, check R2 cache only (no TTS API cost) for the active + next scene.
+  // In studentMode, prioritize active + next scene immediately, then preload remaining
+  // scenes in the background. On long videos (25+ scenes), keep MP3 Blob URLs only inside
+  // a sliding window (previous 2 / next 5 scenes) and let HTTP cache serve the rest.
   useEffect(() => {
-    if (!studentMode) return;
     let cancelled = false;
+    const isLongVideo = spans.length >= LONG_VIDEO_SCENE_THRESHOLD;
+    const activeIdx = active.span.index;
+    const isInBlobWindow = (sceneId: string) => {
+      if (!isLongVideo) return true;
+      const idx = spans.findIndex((sp) => sp.scene.id === sceneId);
+      if (idx < 0) return false;
+      return idx >= activeIdx - AUDIO_BLOB_WINDOW_BEHIND && idx <= activeIdx + AUDIO_BLOB_WINDOW_AHEAD;
+    };
 
     const currentScene = active.span.scene;
-    const nextScene = spans[active.span.index + 1]?.scene;
+    const nextScene = spans[activeIdx + 1]?.scene;
     const priorityTargets = [currentScene, nextScene].filter(
       (s): s is NonNullable<typeof s> => Boolean(s)
     );
+
+    if (!studentMode) {
+      for (const scene of priorityTargets) {
+        const key = `${selectedVoice}::${scene.id}`;
+        if (autoRequestedRef.current.has(key)) continue;
+        if (audioMapRef.current[scene.id]?.voice === selectedVoice) continue;
+        autoRequestedRef.current.add(key);
+        void synthesizeScene(scene.id, scene.narrationScript, scene.narrationSegments, {
+          preloadBinary: false,
+          cacheOnly: true,
+        });
+      }
+      return;
+    }
 
     for (let i = 0; i < priorityTargets.length; i++) {
       const scene = priorityTargets[i];
@@ -1110,7 +1186,7 @@ export function VideoPreviewPlayer({
     }
 
     // Queue all remaining scenes in order (forward from current, then earlier scenes)
-    const startIdx = active.span.index;
+    const startIdx = activeIdx;
     const orderedScenes = [
       ...project.scenes.slice(startIdx),
       ...project.scenes.slice(0, startIdx),
@@ -1136,7 +1212,7 @@ export function VideoPreviewPlayer({
           if (audioMapRef.current[scene.id]?.voice === selectedVoice) continue;
           autoRequestedRef.current.add(key);
           await synthesizeScene(scene.id, scene.narrationScript, scene.narrationSegments, {
-            preloadBinary: true,
+            preloadBinary: isInBlobWindow(scene.id),
           });
         }
       };
@@ -1152,6 +1228,163 @@ export function VideoPreviewPlayer({
       cancelled = true;
     };
   }, [studentMode, active.span.index, active.span.scene, spans, project.scenes, selectedVoice, synthesizeScene]);
+
+  // On long videos (25+ scenes), evict MP3 Blob URLs outside the active sliding window
+  // (previous 2 / next 5) back to their HTTP-cached sourceUrl to keep mobile RAM low.
+  useEffect(() => {
+    if (spans.length < LONG_VIDEO_SCENE_THRESHOLD) return;
+    const activeIdx = active.span.index;
+    const keepIds = new Set(
+      spans
+        .slice(
+          Math.max(0, activeIdx - AUDIO_BLOB_WINDOW_BEHIND),
+          Math.min(spans.length, activeIdx + AUDIO_BLOB_WINDOW_AHEAD + 1)
+        )
+        .map((sp) => sp.scene.id)
+    );
+    const currentAudioSrc = audioRef.current?.getAttribute('src') ?? null;
+
+    setAudioMap((prev) => {
+      let changed = false;
+      const next: Record<string, SceneAudioEntry> = { ...prev };
+      for (const [sceneId, entry] of Object.entries(prev)) {
+        if (keepIds.has(sceneId)) continue;
+        if (!entry.url.startsWith('blob:') || !entry.sourceUrl) continue;
+        if (currentAudioSrc === entry.url) continue;
+        URL.revokeObjectURL(entry.url);
+        next[sceneId] = { ...entry, url: entry.sourceUrl };
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [active.span.index, spans]);
+
+  const probeScopeKey = `${project.id}::${sceneIdsKey}`;
+  const probedSceneIdSet = useMemo(
+    () => new Set(probedState.scope === probeScopeKey ? probedState.ids : []),
+    [probedState, probeScopeKey]
+  );
+
+  // Briefly render the next 1-2 unprobed scenes offscreen, collect all <img> and SVG <image>
+  // URLs, warm + decode() them in memory, and immediately unmount the probe nodes.
+  const imageProbeTargets = useMemo(() => {
+    const targets: typeof spans = [];
+    for (let offset = 1; offset <= IMAGE_PRELOAD_LOOKAHEAD; offset++) {
+      const sp = spans[active.span.index + offset];
+      if (!sp) break;
+      if (probedSceneIdSet.has(sp.scene.id)) continue;
+      if (!sceneComponents[sp.scene.id]) continue;
+      targets.push(sp);
+    }
+    return targets;
+  }, [active.span.index, spans, sceneComponents, probedSceneIdSet]);
+
+  const imageProbeKey = imageProbeTargets.map((sp) => sp.scene.id).join('|');
+  useEffect(() => {
+    if (!imageProbeKey) return;
+    const container = imageProbeRef.current;
+    if (!container) return;
+
+    const urls = new Set<string>();
+    container.querySelectorAll('img').forEach((img) => {
+      const raw = img.getAttribute('src') || img.currentSrc;
+      if (raw) urls.add(raw);
+    });
+    container.querySelectorAll('image').forEach((svgImg) => {
+      const raw =
+        svgImg.getAttribute('href') ||
+        svgImg.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+      if (raw) urls.add(raw);
+    });
+
+    const cache = decodedImagesRef.current;
+    urls.forEach((url) => {
+      if (cache.has(url)) return;
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      cache.set(url, img);
+      if (cache.size > MAX_DECODED_IMAGE_CACHE) {
+        const oldestKey = cache.keys().next().value;
+        if (oldestKey) cache.delete(oldestKey);
+      }
+      if (typeof img.decode === 'function') {
+        void img.decode().catch(() => {
+          // ignore decode errors for missing/CORS-restricted assets
+        });
+      }
+    });
+
+    const newlyProbed = imageProbeKey.split('|').filter(Boolean);
+    if (newlyProbed.length === 0) return;
+    const rafId = requestAnimationFrame(() => {
+      setProbedState((prev) => {
+        const baseIds = prev.scope === probeScopeKey ? prev.ids : [];
+        const merged = new Set([...baseIds, ...newlyProbed]);
+        if (prev.scope === probeScopeKey && merged.size === baseIds.length) {
+          return prev;
+        }
+        return { scope: probeScopeKey, ids: Array.from(merged) };
+      });
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [imageProbeKey, probeScopeKey]);
+
+  // Retry failed active-scene narration automatically up to 2 times in studentMode
+  // before showing the manual retry / silent-continue overlay.
+  const retryActiveSceneAudio = useCallback(() => {
+    const scene = active.span.scene;
+    const entry = audioMapRef.current[scene.id];
+    if (entry && audioPlaybackErrorUrl === entry.url) {
+      setAudioPlaybackErrorUrl(null);
+      setAudioWaitingUrl(null);
+      const audio = audioRef.current;
+      if (audio) {
+        audio.removeAttribute('src');
+        audio.src = entry.url;
+        audio.load();
+        if (isPlaying) {
+          void audio.play().catch(() => {
+            // handled by error/autoplay listeners
+          });
+        }
+      }
+      return;
+    }
+    void synthesizeScene(scene.id, scene.narrationScript, scene.narrationSegments, {
+      preloadBinary: false,
+    });
+  }, [active.span.scene, audioPlaybackErrorUrl, isPlaying, synthesizeScene]);
+
+  useEffect(() => {
+    if (!isStudentAudioRetrying) return;
+    const delayMs = activeRetryCount === 0 ? 1500 : 3000;
+    const timerId = window.setTimeout(() => {
+      setStudentAudioRetries((prev) => ({
+        ...prev,
+        [activeRetryKey]: (prev[activeRetryKey] ?? 0) + 1,
+      }));
+      retryActiveSceneAudio();
+    }, delayMs);
+    return () => window.clearTimeout(timerId);
+  }, [isStudentAudioRetrying, activeRetryCount, activeRetryKey, retryActiveSceneAudio]);
+
+  const handleRetryActiveAudio = useCallback(() => {
+    setStudentAudioRetries((prev) => ({ ...prev, [activeRetryKey]: 0 }));
+    setSilentFallbackScenes((prev) => {
+      if (!prev[activeRetryKey]) return prev;
+      const next = { ...prev };
+      delete next[activeRetryKey];
+      return next;
+    });
+    setIsPlaying(true);
+    retryActiveSceneAudio();
+  }, [activeRetryKey, retryActiveSceneAudio]);
+
+  const handleContinueSilently = useCallback(() => {
+    setSilentFallbackScenes((prev) => ({ ...prev, [activeRetryKey]: true }));
+    setIsPlaying(true);
+  }, [activeRetryKey]);
 
   const checkMobilePortrait = useCallback(() => {
     if (typeof window === 'undefined') return false;
@@ -1429,6 +1662,27 @@ export function VideoPreviewPlayer({
     >
       <audio ref={audioRef} preload="auto" />
       <audio ref={nextAudioRef} preload="auto" muted className="hidden" aria-hidden="true" />
+      {imageProbeTargets.length > 0 && (
+        <div
+          ref={imageProbeRef}
+          aria-hidden="true"
+          className="pointer-events-none fixed left-[-9999px] top-0 h-0 w-0 overflow-hidden opacity-0"
+        >
+          {imageProbeTargets.map((sp) => {
+            const ProbeComponent = sceneComponents[sp.scene.id];
+            if (!ProbeComponent) return null;
+            return (
+              <ProbeComponent
+                key={sp.scene.id}
+                progress={0.75}
+                sceneTime={sp.scene.durationSec * 0.75}
+                durationSec={sp.scene.durationSec}
+                isPlaying={false}
+              />
+            );
+          })}
+        </div>
+      )}
 
       {/* Top header */}
       {!inlineMode && (
@@ -1783,18 +2037,55 @@ export function VideoPreviewPlayer({
                 </div>
               )}
 
-              {/* Buffering Indicator while waiting for scene narration audio */}
-              {waitingForAudio && (
+              {/* Buffering / Auto-Retry Indicator while waiting for scene narration audio */}
+              {(waitingForAudio || isStudentAudioRetrying) && (
                 <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-950/20">
                   <div className="inline-flex items-center gap-2.5 rounded-full border border-sky-400/40 bg-slate-950/85 px-4 py-2 text-xs font-semibold text-sky-100 shadow-2xl backdrop-blur">
                     <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
-                    <span>Ses yükleniyor...</span>
+                    <span>
+                      {isStudentAudioRetrying ? 'Ses tekrar deneniyor...' : 'Ses yükleniyor...'}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Student-mode audio error overlay with retry + optional silent continue */}
+              {showStudentAudioErrorOverlay && (
+                <div
+                  className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex max-w-xs flex-col items-center gap-3 rounded-2xl border border-amber-400/40 bg-slate-950/92 px-5 py-4 text-center shadow-2xl">
+                    <AlertCircle className="h-6 w-6 text-amber-400" />
+                    <div className="space-y-1">
+                      <p className="text-sm font-bold text-white">Ses yüklenemedi</p>
+                      <p className="text-xs leading-relaxed text-slate-300">
+                        Bağlantı veya yoğunluk nedeniyle bu sahnenin sesi alınamadı.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleRetryActiveAudio}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-sky-400"
+                      >
+                        <RotateCw className="h-3.5 w-3.5" />
+                        Tekrar Dene
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleContinueSilently}
+                        className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white"
+                      >
+                        Sessiz devam et
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
 
               {/* Subtle Paused Indicator */}
-              {!isPlaying && (
+              {!isPlaying && !showStudentAudioErrorOverlay && (
                 <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-950/20">
                   <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-slate-950/75 text-white shadow-2xl backdrop-blur">
                     <Play className="ml-1 h-7 w-7 fill-white" />

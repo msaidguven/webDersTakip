@@ -861,10 +861,16 @@ function QuestionAnswerKeyItemImpl({
             className="cevap-aciklama grid grid-rows-[0fr] opacity-0 transition-all duration-300 ease-out data-[open=true]:grid-rows-[1fr] data-[open=true]:opacity-100 data-[open=true]:mt-2.5"
           >
             <div className="overflow-hidden">
-              <div className={`rounded-r-lg border-l-4 p-3 ${accentCls}`}>
+              <div className={`rounded-r-lg border-l-4 px-3.5 py-3 ${accentCls}`}>
                 {feedbackMessage && (
                   <p
-                    className={`text-sm font-black ${isPositive ? 'text-emerald-600' : q.type === 'classical' ? 'text-indigo-500' : 'text-rose-600'}`}
+                    className={`text-sm font-black ${
+                      isPositive
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : q.type === 'classical'
+                          ? 'text-indigo-700 dark:text-indigo-300'
+                          : 'text-rose-700 dark:text-rose-300'
+                    }`}
                     style={textSmStyle}
                   >
                     {feedbackMessage}
@@ -874,7 +880,7 @@ function QuestionAnswerKeyItemImpl({
                   <button
                     type="button"
                     onClick={toggleExplanation}
-                    className={`flex items-center gap-1.5 text-xs font-black text-indigo-500 hover:underline ${feedbackMessage ? 'mt-2' : ''}`}
+                    className={`flex items-center gap-1.5 text-xs font-black text-indigo-600 dark:text-indigo-300 hover:underline ${feedbackMessage ? 'mt-2' : ''}`}
                   >
                     <Eye className="h-3.5 w-3.5" /> Açıklamayı Göster
                   </button>
@@ -882,7 +888,7 @@ function QuestionAnswerKeyItemImpl({
                 {hasExplanation && showExplanationBody && (
                   <div className={feedbackMessage ? 'mt-2' : ''}>
                     {q.type === 'matching' && (
-                      <ul className="space-y-1 text-sm text-muted-foreground" style={textSmStyle}>
+                      <ul className="space-y-1 text-sm leading-relaxed text-default" style={textSmStyle}>
                         {q.pairs.map((p) => (
                           <li key={p.id}>
                             <MathText as="span" className="font-bold text-default" text={p.left_text} /> → <MathText text={p.right_text} />
@@ -891,13 +897,13 @@ function QuestionAnswerKeyItemImpl({
                       </ul>
                     )}
                     {q.type === 'classical' && (
-                      <p className="text-sm text-muted-foreground" style={textSmStyle}>
-                        <span className="font-black text-indigo-500">Model Cevap: </span>
+                      <p className="text-sm leading-relaxed text-default" style={textSmStyle}>
+                        <span className="font-black text-indigo-700 dark:text-indigo-300">Model Cevap: </span>
                         <MathText text={q.modelAnswer || 'Bu soru için model cevap eklenmemiş.'} />
                       </p>
                     )}
                     {(q.type === 'multiple_choice' || q.type === 'blank') && q.solution_text && (
-                      <p className="text-xs text-muted-foreground" style={textXsStyle}><MathText text={q.solution_text} /></p>
+                      <p className="text-sm leading-relaxed text-default" style={textSmStyle}><MathText text={q.solution_text} /></p>
                     )}
                   </div>
                 )}
