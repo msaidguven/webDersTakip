@@ -15,6 +15,7 @@ import {
   Home,
   MessageSquare,
   School,
+  Search,
   Settings,
   Table2,
   Users,
@@ -75,9 +76,11 @@ export function shouldShowTeacherRail(pathname: string | null): boolean {
 function TeacherSidebarContent({
   isVerified = false,
   onNavigate,
+  onOpenSearch,
 }: {
   isVerified?: boolean;
   onNavigate?: () => void;
+  onOpenSearch?: () => void;
 }) {
   const pathname = usePathname() ?? '/';
   const { user } = useAuth();
@@ -226,6 +229,23 @@ function TeacherSidebarContent({
         </div>
       </div>
 
+      {/* Mobilde header'dan taşınan arama butonu */}
+      {onOpenSearch && (
+        <div className="px-2.5 pt-2.5 pb-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate?.();
+              onOpenSearch();
+            }}
+            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-colors active:scale-[0.99] ${r.item}`}
+          >
+            <Search className={`h-4 w-4 shrink-0 ${r.accent}`} aria-hidden="true" />
+            <span className={`flex-1 truncate ${r.muted}`}>Konu, ders, yazılı ara…</span>
+          </button>
+        </div>
+      )}
+
       {/* Gezinme */}
       <nav className="flex-1 overflow-y-auto px-2.5 py-2.5 space-y-0.5">
         {navItems.map(({ href, label, Icon, active, badge }) => (
@@ -295,14 +315,16 @@ export function TeacherSidebarDrawer({
   open,
   onClose,
   isVerified = false,
+  onOpenSearch,
 }: {
   open: boolean;
   onClose: () => void;
   isVerified?: boolean;
+  onOpenSearch?: () => void;
 }) {
   return (
     <MobileSidebarDrawer open={open} onClose={onClose} ariaLabel="Öğretmen menüsü">
-      <TeacherSidebarContent isVerified={isVerified} onNavigate={onClose} />
+      <TeacherSidebarContent isVerified={isVerified} onNavigate={onClose} onOpenSearch={onOpenSearch} />
     </MobileSidebarDrawer>
   );
 }

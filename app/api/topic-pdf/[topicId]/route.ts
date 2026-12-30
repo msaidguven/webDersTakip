@@ -10,7 +10,7 @@ import { logDownload } from '@/app/src/lib/downloadEvents';
 import { markdownToHtml, escapeHtml } from '@/app/src/lib/topicContentV11';
 import { slugifyHeading, SITE_URL } from '@/app/src/lib/site';
 import { normalizeRecapCard, recapCardToHtml, type RecapCardHtml } from '@/app/src/lib/recapCards';
-import { deleteFromR2, isR2Configured, listR2Prefix, uploadToR2 } from '@/app/src/lib/r2Storage';
+import { deleteFromR2, getR2PublicUrl, isR2Configured, listR2Prefix, uploadToR2 } from '@/app/src/lib/r2Storage';
 
 // Ders sayfasındaki "PDF Olarak İndir" butonu (kullanıcı isteği, 2026-09-12: güzel bir
 // kapak + her sayfada başlık/site linki taşıyan bir üstbilgi). Bunu tarayıcının kendi
@@ -376,13 +376,28 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const hash = createHash('sha256').update([PDF_RENDER_VERSION, keyHtml.cover, keyHtml.body, headerTemplate, footerTemplate].join('\u0000')).digest('hex').slice(0, 32);
   const cachedPath = `${topicId}/${hash}.pdf`;
 
-  // Önbellekte varsa Chrome'u hiç açmadan kısa süreli imzalı URL'ye yönlendir (dosya yoksa hata döner).
-  const { data: signed } = await supabase.storage
-    .from(PDF_BUCKET)
-    .createSignedUrl(cachedPath, SIGNED_URL_SECONDS, { download: `${asciiName}.pdf` });
-  if (signed?.signedUrl) {
-    after(() => logDownload({ kind: 'topic_pdf', userId: user.id, topicId, cached: true }));
-    return NextResponse.redirect(signed.signedUrl, { status: 302, headers: { 'Cache-Control': 'private, no-store' } });
+  // Önbellekte varsa Chrome'u hiç açmadan doğrudan R2'ye (media.derstakip.net) yönlendir.
+  // R2 yapılandırılmamışsa eski Supabase Storage imzalı URL yoluna düşer.
+  if (isR2Configured()) {
+    const r2Key = `${PDF_BUCKET}/${cachedPath}`;
+    const r2Url = getR2PublicUrl(r2Key);
+    try {
+      const headRes = await fetch(r2Url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(5_000) });
+      if (headRes.ok) {
+        after(() => logDownload({ kind: 'topic_pdf', userId: user.id, topicId, cached: true }));
+        return NextResponse.redirect(r2Url, { status: 302, headers: { 'Cache-Control': 'private, no-store' } });
+      }
+    } catch (err) {
+      console.error('[topic-pdf] R2 HEAD kontrolü başarısız:', err);
+    }
+  } else {
+    const { data: signed } = await supabase.storage
+      .from(PDF_BUCKET)
+      .createSignedUrl(cachedPath, SIGNED_URL_SECONDS, { download: `${asciiName}.pdf` });
+    if (signed?.signedUrl) {
+      after(() => logDownload({ kind: 'topic_pdf', userId: user.id, topicId, cached: true }));
+      return NextResponse.redirect(signed.signedUrl, { status: 302, headers: { 'Cache-Control': 'private, no-store' } });
+    }
   }
 
   const generatedDate = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });

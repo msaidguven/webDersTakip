@@ -61,35 +61,39 @@ const QUICK_LINKS = [
   { href: '/simulasyonlar', label: 'Simülasyonlar' },
 ];
 
-export function GlobalSearch({ gradeSlug }: { gradeSlug: string | null }) {
+export function GlobalSearch({
+  gradeSlug,
+  triggerClassName = '',
+  open: controlledOpen,
+  onOpenChange,
+}: {
+  gradeSlug: string | null;
+  triggerClassName?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const pathname = usePathname();
   const [openOnPath, setOpenOnPath] = useState<string | null>(null);
-  const open = openOnPath === pathname;
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : openOnPath === pathname;
 
   const [query, setQuery] = useState('');
   const [payload, setPayload] = useState<SearchPayload | null>(() => cachedPayload);
-  const [loading, setLoading] = useState(false);
+  const loading = open && !payload;
 
   const inputRef = useRef<HTMLInputElement>(null);
   const lastLoggedRef = useRef<string>('');
 
   const openModal = useCallback(() => {
-    setOpenOnPath(pathname);
+    if (isControlled) onOpenChange?.(true);
+    else setOpenOnPath(pathname);
     setQuery('');
-    if (!cachedPayload) {
-      setLoading(true);
-      void loadSearchIndex().then((data) => {
-        setPayload(data);
-        setLoading(false);
-      });
-    } else if (!payload) {
-      setPayload(cachedPayload);
-    }
-  }, [pathname, payload]);
+  }, [isControlled, onOpenChange, pathname]);
 
   const closeModal = useCallback(() => {
-    setOpenOnPath(null);
-  }, []);
+    if (isControlled) onOpenChange?.(false);
+    else setOpenOnPath(null);
+  }, [isControlled, onOpenChange]);
 
   // Ctrl+K / Cmd+K ve "/" kısayolu + Escape ile kapatma
   useEffect(() => {
@@ -117,12 +121,21 @@ export function GlobalSearch({ gradeSlug }: { gradeSlug: string | null }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, openModal, closeModal]);
 
-  // Modal açılınca input'a odaklan
+  // Modal açılınca input'a odaklan ve henüz yüklenmediyse arama indeksini çek
   useEffect(() => {
     if (!open) return;
+    let active = true;
+    if (!payload) {
+      void loadSearchIndex().then((data) => {
+        if (active) setPayload(data);
+      });
+    }
     const t = window.setTimeout(() => inputRef.current?.focus(), 20);
-    return () => window.clearTimeout(t);
-  }, [open]);
+    return () => {
+      active = false;
+      window.clearTimeout(t);
+    };
+  }, [open, payload]);
 
   // İndekslenmiş arama (normalize edilmiş token eşleşmesi + sınıf önceliği)
   const indexedItems = useMemo(() => {
@@ -186,7 +199,7 @@ export function GlobalSearch({ gradeSlug }: { gradeSlug: string | null }) {
         onClick={openModal}
         aria-label="Sitede ara"
         title="Ara (Ctrl+K)"
-        className={`w-9 h-9 sm:w-10 sm:h-10 active:scale-95 ${r.iconBtn}`}
+        className={`w-9 h-9 sm:w-10 sm:h-10 active:scale-95 ${r.iconBtn} ${triggerClassName}`}
       >
         <Search className="h-[18px] w-[18px]" aria-hidden="true" />
       </button>

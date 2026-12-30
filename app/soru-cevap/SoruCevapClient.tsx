@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import useSWR from 'swr';
 import {
   CheckCircle2,
@@ -8,6 +9,7 @@ import {
   Flag,
   ImagePlus,
   Loader2,
+  Lock,
   MessageSquare,
   Send,
   ShieldCheck,
@@ -141,6 +143,14 @@ function QuestionDetail({
     }
   }
 
+  async function deleteAnswer(answerId: number) {
+    const res = await fetch(`/api/qa/answers/${answerId}`, { method: 'DELETE' });
+    if (res.ok) {
+      await mutateAnswers();
+      onChanged();
+    }
+  }
+
   const canAccept = Boolean(currentUserId && (currentUserId === question.authorId || isAdmin));
 
   return (
@@ -224,6 +234,16 @@ function QuestionDetail({
                       Seç
                     </button>
                   )}
+                  {Boolean(currentUserId && (currentUserId === a.authorId || currentUserId === question.authorId || isAdmin)) && (
+                    <button
+                      type="button"
+                      onClick={() => void deleteAnswer(a.id)}
+                      title="Cevabı sil"
+                      className="rounded-lg p-1 text-muted-foreground hover:text-rose-500"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onReport('answer', a.id)}
@@ -304,7 +324,7 @@ export default function SoruCevapClient({
   lessons: RefItem[];
   lessonGrades: LessonGradeLink[];
 }) {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const isAdmin = useIsAdmin();
   const profile = useMyProfileBasics();
 
@@ -348,17 +368,15 @@ export default function SoruCevapClient({
     setTimeout(() => setToast(null), 3500);
   };
 
-  const effectiveGradeId = profile?.gradeId ?? null;
+  // Şimdilik öğrenci sayısı az olduğu için tüm sınıfların paylaşımları herkese görünür;
+  // kullanıcı sayısı arttığında sınıf bazlı filtre (profile?.gradeId) yeniden açılabilir.
   const queryParams = new URLSearchParams({ tab: tab === 'ask' ? 'unanswered' : tab });
-  if (tab !== 'mine' && tab !== 'pending_review' && effectiveGradeId) {
-    queryParams.set('gradeId', String(effectiveGradeId));
-  }
   if (tab !== 'mine' && tab !== 'pending_review' && filterLessonKey) {
     queryParams.set('lessonId', filterLessonKey);
   }
 
   const { data, isLoading, mutate } = useSWR<{ items: QaQuestion[] }>(
-    tab === 'ask' ? null : tab === 'mine' && !user ? null : `/api/qa/questions?${queryParams.toString()}`,
+    !user || tab === 'ask' ? null : `/api/qa/questions?${queryParams.toString()}`,
     (url: string) => fetch(url).then((res) => (res.ok ? res.json() : Promise.reject(new Error('Yüklenemedi')))),
     { revalidateOnFocus: false }
   );
@@ -457,9 +475,43 @@ export default function SoruCevapClient({
           </div>
         </header>
 
-        {/* Sekmeler — solda sade görünüm, sağda tek ana aksiyon */}
+        {authLoading ? (
+          <div className="space-y-3">
+            <div className="h-12 animate-pulse rounded-[16px] bg-surface-elevated" />
+            <div className="h-44 animate-pulse rounded-[20px] bg-surface-elevated" />
+          </div>
+        ) : !user ? (
+          <div className={`flex flex-col items-center gap-3 rounded-[20px] px-6 py-12 text-center ${r.panel}`}>
+            <span className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl ${r.tint}`}>
+              <Lock className="h-6 w-6 text-[var(--neon)]" />
+            </span>
+            <h2 className={`text-lg font-extrabold ${r.ink}`}>Soru &amp; Cevap üyelere özeldir</h2>
+            <p className={`max-w-md text-xs sm:text-sm leading-relaxed ${r.muted}`}>
+              Takıldığın soruları sormak, arkadaşlarının paylaşımlarını görmek ve çözüm yazmak için giriş yapmalısın.
+            </p>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2.5">
+              <Link
+                href="/login?next=/soru-cevap"
+                className={`inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-bold text-white ${r.btnNeon} ${r.btnText}`}
+              >
+                Giriş Yap
+              </Link>
+              <Link
+                href="/register"
+                className={`inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-bold ${r.btnGhost}`}
+              >
+                Kayıt Ol
+              </Link>
+            </div>
+          </div>
+        ) : (
+        <>
+        {/* Sekmeler — solda sade sekme grubu, sağda tek ana aksiyon */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-2">
+          <div
+            className="inline-flex flex-wrap items-center gap-1 rounded-2xl border p-1"
+            style={{ borderColor: 'var(--edge)', background: 'var(--panel-solid)' }}
+          >
             {tabs.map((t) => {
               const active = tab === t.key;
               return (
@@ -467,8 +519,8 @@ export default function SoruCevapClient({
                   key={t.key}
                   type="button"
                   onClick={() => setTab(t.key)}
-                  className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all ${
-                    active ? `${r.btnNeon} text-white` : `${r.item} hover:border-[var(--neon)]`
+                  className={`rounded-xl px-4 py-1.5 text-xs sm:text-sm font-bold transition-colors ${
+                    active ? r.navActive : `${r.muted} hover:bg-cyan-500/10 hover:text-[var(--ink)]`
                   }`}
                 >
                   {t.label}
@@ -487,7 +539,7 @@ export default function SoruCevapClient({
           </button>
         </div>
 
-        <div className={tab === 'ask' ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_220px] lg:items-start'}>
+        <div className={tab === 'ask' ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-start'}>
           <div className="min-w-0 space-y-3">
             {tab === 'ask' ? (
               <form onSubmit={(e) => void handleAskSubmit(e)} className={`space-y-4 rounded-[20px] p-4 sm:p-5 ${r.panel}`}>
@@ -725,49 +777,53 @@ export default function SoruCevapClient({
             )}
           </div>
 
-          {/* Sağ sütun: Derslere / kategoriye göre filtre (Soru Sor formunda gizli) */}
+          {/* Sağ sütun: Derslere / kategoriye göre filtre (r.panel relative olduğundan sticky dış sarmalayıcıda!) */}
           {tab !== 'ask' && (
-          <aside className={`rounded-[20px] p-3.5 ${r.panel} sticky top-24`}>
-            <h2 className={`mb-2 px-1 ${r.label}`}>Kategoriler</h2>
-            <div className="space-y-1">
-              <button
-                type="button"
-                onClick={() => setFilterLessonKey(null)}
-                className={`w-full rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors ${
-                  filterLessonKey === null ? r.navActive : `${r.ink} hover:bg-cyan-500/10`
-                }`}
-              >
-                Tümü
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterLessonKey(filterLessonKey === 'general' ? null : 'general')}
-                className={`w-full truncate rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors ${
-                  filterLessonKey === 'general' ? r.navActive : `${r.ink} hover:bg-cyan-500/10`
-                }`}
-              >
-                Genel / Motivasyon
-              </button>
-              {visibleLessons.map((l) => {
-                const key = String(l.id);
-                const active = filterLessonKey === key;
-                return (
-                  <button
-                    key={l.id}
-                    type="button"
-                    onClick={() => setFilterLessonKey(active ? null : key)}
-                    className={`w-full truncate rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors ${
-                      active ? r.navActive : `${r.ink} hover:bg-cyan-500/10`
-                    }`}
-                  >
-                    {l.name}
-                  </button>
-                );
-              })}
+          <aside className="lg:sticky lg:top-24">
+            <div className={`rounded-[20px] p-3.5 ${r.panel}`}>
+              <h2 className={`mb-2 px-1 ${r.label}`}>Kategoriler</h2>
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => setFilterLessonKey(null)}
+                  className={`w-full rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors ${
+                    filterLessonKey === null ? r.navActive : `${r.ink} hover:bg-cyan-500/10`
+                  }`}
+                >
+                  Tümü
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterLessonKey(filterLessonKey === 'general' ? null : 'general')}
+                  className={`w-full truncate rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors ${
+                    filterLessonKey === 'general' ? r.navActive : `${r.ink} hover:bg-cyan-500/10`
+                  }`}
+                >
+                  Genel / Motivasyon
+                </button>
+                {visibleLessons.map((l) => {
+                  const key = String(l.id);
+                  const active = filterLessonKey === key;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => setFilterLessonKey(active ? null : key)}
+                      className={`w-full truncate rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors ${
+                        active ? r.navActive : `${r.ink} hover:bg-cyan-500/10`
+                      }`}
+                    >
+                      {l.name}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </aside>
           )}
         </div>
+        </>
+        )}
       </div>
 
       {lightboxUrl && (

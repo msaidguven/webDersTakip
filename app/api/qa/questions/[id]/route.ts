@@ -24,6 +24,14 @@ export async function GET(
     return NextResponse.json({ error: 'Geçersiz soru kimliği.' }, { status: 400 });
   }
 
+  const authSupabase = await createClient();
+  const {
+    data: { user },
+  } = await authSupabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Soru detaylarını görmek için giriş yapmalısın.' }, { status: 401 });
+  }
+
   const service = createServiceClient();
   const [{ data: q, error: qErr }, { data: answers, error: aErr }] = await Promise.all([
     service

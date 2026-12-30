@@ -28,24 +28,22 @@ export async function GET(request: NextRequest) {
   const limitParam = Number(sp.get('limit') || 30);
   const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 50) : 30;
 
+  const authSupabase = await createClient();
+  const {
+    data: { user },
+  } = await authSupabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Soru & Cevap alanını görmek için giriş yapmalısın.' }, { status: 401 });
+  }
+
   const service = createServiceClient();
 
-  let userId: string | null = null;
-  if (tab === 'mine' || tab === 'pending_review') {
-    const authSupabase = await createClient();
-    const {
-      data: { user },
-    } = await authSupabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Bu listeyi görmek için giriş yapmalısın.' }, { status: 401 });
+  const userId = user.id;
+  if (tab === 'pending_review') {
+    const { data: p } = await service.from('profiles').select('role').eq('id', user.id).maybeSingle();
+    if (p?.role !== 'admin') {
+      return NextResponse.json({ error: 'Bu liste için admin yetkisi gerekli.' }, { status: 403 });
     }
-    if (tab === 'pending_review') {
-      const { data: p } = await service.from('profiles').select('role').eq('id', user.id).maybeSingle();
-      if (p?.role !== 'admin') {
-        return NextResponse.json({ error: 'Bu liste için admin yetkisi gerekli.' }, { status: 403 });
-      }
-    }
-    userId = user.id;
   }
 
   let query = service

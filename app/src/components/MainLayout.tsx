@@ -4,6 +4,7 @@ import React from 'react';
 import Link from "@/app/src/components/AppLink";
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import { Menu } from 'lucide-react';
 import logoIcon from '@/public/icons/icon-192.png';
 import { useAuth } from '../context/AuthContext';
 import { useProfileRole, useRealProfileRole } from '../hooks/useIsAdmin';
@@ -61,6 +62,7 @@ export function MainLayout({ children }: MainLayoutProps) {
   const gradeSlug = useMyGradeSlug();
   const [streakState, setStreakState] = React.useState<{ userId: string; value: number } | null>(null);
   const [mobileDrawerOpenOn, setMobileDrawerOpenOn] = React.useState<string | null>(null);
+  const [searchOpenOn, setSearchOpenOn] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     const userId = user?.id;
@@ -121,9 +123,14 @@ export function MainLayout({ children }: MainLayoutProps) {
   const showStudentRail = !hideHeader && isAuthenticated && role !== null && !isTeacher && shouldShowStudentRail(pathname);
   const showTeacherRail = !hideHeader && isAuthenticated && isTeacher && shouldShowTeacherRail(pathname);
   const showSideRail = showStudentRail || showTeacherRail;
-  const canOpenMobileDrawer = showTabBar && isAuthenticated && role !== null;
+  const canOpenMobileDrawer = !hideHeader && isAuthenticated && role !== null;
   const mobileDrawerOpen = canOpenMobileDrawer && mobileDrawerOpenOn === pathname;
   const closeMobileDrawer = React.useCallback(() => setMobileDrawerOpenOn(null), []);
+  const openSearch = React.useCallback(() => setSearchOpenOn(pathname), [pathname]);
+  const handleSearchOpenChange = React.useCallback(
+    (next: boolean) => setSearchOpenOn(next ? pathname : null),
+    [pathname]
+  );
 
   return (
     <div className={`min-h-screen bg-default ${bottomInsetClass}`}>
@@ -135,8 +142,20 @@ export function MainLayout({ children }: MainLayoutProps) {
       >
         <div className="max-w-7xl mx-auto h-full flex items-center justify-between gap-2 px-2.5 sm:px-6 lg:px-5 xl:px-8">
           
-          {/* Logo ve Site Adı + masaüstü menü */}
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3 lg:gap-3 xl:gap-5">
+          {/* Sol: Mobilde yan menü butonu + Logo ve Site Adı + masaüstü menü */}
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3 lg:gap-3 xl:gap-5">
+            {canOpenMobileDrawer && (
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpenOn((prev) => (prev === pathname ? null : pathname))}
+                aria-expanded={mobileDrawerOpen}
+                aria-controls="mobile-sidebar-drawer"
+                aria-label="Yan menüyü aç"
+                className={`lg:hidden w-9 h-9 shrink-0 active:scale-95 ${r.iconBtn}`}
+              >
+                <Menu className="h-[18px] w-[18px]" aria-hidden="true" />
+              </button>
+            )}
             <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-2.5 group active:scale-[0.98] transition-transform">
               {/* Logo */}
               {/* Gerçek Ders Takip logosu (favicon/PWA ikonuyla aynı), neon çerçeveli yuvarlak çipte. */}
@@ -160,10 +179,10 @@ export function MainLayout({ children }: MainLayoutProps) {
 
           {/* Sağ Menü — shrink-0 ile hiçbir ekran genişliğinde sağdan kırpılmaz */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5 lg:gap-2 xl:gap-2.5">
-            {/* 1024–1279px'te menü bağlantılarına yer açmak için seri gizli (İlerlemem'de görünüyor). */}
+            {/* 1024–1279px'te ve mobilde seri gizli (mobilde sol menü çekmecesinde, masaüstünde sol panelde/İlerlemem'de görünüyor). */}
             {/* Öğretmen soru çözmüyor: seri sayacı yalnız öğrenci/admin'de (rol yüklenmeden öğretmene flash etmesin). */}
             {isAuthenticated && streak != null && role !== null && !isTeacher && (
-              <div className={`${showStudentRail ? 'flex lg:hidden' : 'flex lg:hidden xl:flex'} items-center gap-1.5 px-2.5 sm:px-3 h-9 sm:h-10 whitespace-nowrap ${r.metalChip}`} title={`${streak} günlük seri`}>
+              <div className={`${showStudentRail ? 'hidden' : 'hidden xl:flex'} items-center gap-1.5 px-2.5 sm:px-3 h-9 sm:h-10 whitespace-nowrap ${r.metalChip}`} title={`${streak} günlük seri`}>
                 <span className="text-base leading-none">🔥</span>
                 <div className="leading-none">
                   <span className={`text-orange-500 text-sm sm:text-[15px] ${r.statValue}`}>{streak}</span>
@@ -174,7 +193,12 @@ export function MainLayout({ children }: MainLayoutProps) {
 
             {realRole === 'admin' && realUser && <ViewAsMenu userId={realUser.id} viewAs={viewAs} />}
 
-            <GlobalSearch gradeSlug={gradeSlug} />
+            <GlobalSearch
+              gradeSlug={gradeSlug}
+              triggerClassName={canOpenMobileDrawer ? 'hidden lg:flex' : undefined}
+              open={searchOpenOn === pathname}
+              onOpenChange={handleSearchOpenChange}
+            />
 
             <NotificationBell />
 
@@ -229,18 +253,12 @@ export function MainLayout({ children }: MainLayoutProps) {
           <LegalFooter />
         </div>
       )}
-      {showTabBar && (
-        <MobileTabBar
-          items={navItems}
-          onOpenMenu={canOpenMobileDrawer ? () => setMobileDrawerOpenOn((prev) => (prev === pathname ? null : pathname)) : undefined}
-          menuOpen={mobileDrawerOpen}
-        />
-      )}
+      {showTabBar && <MobileTabBar items={navItems} />}
       {canOpenMobileDrawer && !isTeacher && (
-        <StudentSidebarDrawer open={mobileDrawerOpen} onClose={closeMobileDrawer} />
+        <StudentSidebarDrawer open={mobileDrawerOpen} onClose={closeMobileDrawer} onOpenSearch={openSearch} />
       )}
       {canOpenMobileDrawer && isTeacher && (
-        <TeacherSidebarDrawer open={mobileDrawerOpen} onClose={closeMobileDrawer} />
+        <TeacherSidebarDrawer open={mobileDrawerOpen} onClose={closeMobileDrawer} onOpenSearch={openSearch} />
       )}
     </div>
   );

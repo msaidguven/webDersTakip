@@ -5,12 +5,12 @@
 // linkleri, mobilde altta sabit sekme çubuğu. Her hedefin HER YERDE tek adı var
 // (bilgi mimarisi kuralı): Anasayfa, Dersler, Soru Bankası, Yazılı Soruları, İlerlemem.
 import Link from "@/app/src/components/AppLink";
-import { BookOpen, ChartNoAxesColumn, ClipboardList, Home, Menu, PencilLine, Table2, type LucideIcon } from 'lucide-react';
+import { BookOpen, ChartNoAxesColumn, ClipboardList, Home, Menu, PencilLine, Table2, UserRound, type LucideIcon } from 'lucide-react';
 import { roboticFontVars } from './robotic/fonts';
 import r from './robotic/robotic.module.css';
 
 export interface NavItem {
-  id: 'home' | 'lessons' | 'questions' | 'exams' | 'progress' | 'chart';
+  id: 'home' | 'lessons' | 'questions' | 'exams' | 'progress' | 'chart' | 'profile';
   label: string;
   /** Alt sekme çubuğunda yer dar: kısa etiket (erişilebilir ad yine tam etiket). */
   shortLabel?: string;
@@ -72,6 +72,9 @@ export function buildNavItems({
   if (isAuthenticated && !isTeacher) {
     items.push({ id: 'progress', label: 'İlerlemem', href: '/ilerlemem', icon: ChartNoAxesColumn, active: first === 'ilerlemem' });
   }
+  if (isAuthenticated) {
+    items.push({ id: 'profile', label: 'Profil', href: '/profil', icon: UserRound, active: first === 'profil' });
+  }
   // Öğretmen ve girişli öğrenci (2026-12-27): girişli öğrenci konuya da teste de Dersler
   // üzerinden tek kapıdan girer; mobilde/menüde Dersler + Soru Bankası ikilemi kaldırıldı.
   return isTeacher || isAuthenticated ? items.filter((item) => item.id !== 'questions') : items;
@@ -80,7 +83,7 @@ export function buildNavItems({
 export function DesktopNav({ items }: { items: NavItem[] }) {
   return (
     <ul className="hidden items-center gap-1 lg:flex">
-      {items.map((item) => (
+      {items.filter((item) => item.id !== 'profile').map((item) => (
         // Uzun etiket (çizelge) header'ı sıkıştırmasın diye yalnız çok geniş ekranda (Yazılı Soruları
         // eklenince 1280px'te girişli header taşıyordu, 2026-10-21).
         <li key={item.id} className={item.id === 'chart' ? 'hidden 2xl:block' : undefined}>

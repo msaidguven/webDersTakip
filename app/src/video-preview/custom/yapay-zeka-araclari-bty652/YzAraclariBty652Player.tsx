@@ -7,6 +7,7 @@ import {
   sharedPlayerStyles,
 } from '@/app/src/video-core/SharedVideoPlayerShell';
 import { useSharedVideoAudio } from '@/app/src/video-core/useSharedVideoAudio';
+import { useMobileLandscapeFullscreen } from '@/app/src/video-core/useMobileLandscapeFullscreen';
 import { NARRATION_SENTENCES } from './data/narration';
 import { clamp, compileTimeline, getSnapshot } from './engine/timeline';
 import { StageChrome } from './components/StageChrome';
@@ -54,8 +55,9 @@ export default function YzAraclariBty652Player({
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
   const [showSubtitles, setShowSubtitles] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const [stageScale, setStageScale] = useState(1);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const { isFullscreen, toggleFullscreen, rotatedStyle } = useMobileLandscapeFullscreen(rootRef);
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
 
@@ -65,7 +67,6 @@ export default function YzAraclariBty652Player({
   const [ttsError, setTtsError] = useState<string | null>(null);
   const [audioDurations, setAudioDurations] = useState<Record<string, number>>({});
 
-  const rootRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const lastFrameRef = useRef<number | null>(null);
 
@@ -132,12 +133,6 @@ export default function YzAraclariBty652Player({
       ro.disconnect();
       window.removeEventListener('resize', update);
     };
-  }, []);
-
-  useEffect(() => {
-    const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener('fullscreenchange', onFs);
-    return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
 
   // Oynatma döngüsü — ses yüklenirken (isBuffering) zaman çizelgesi bekler
@@ -227,16 +222,6 @@ export default function YzAraclariBty652Player({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [timeline.totalDuration, togglePlay]);
 
-  const toggleFullscreen = async () => {
-    const el = rootRef.current;
-    if (!el) return;
-    if (!document.fullscreenElement) {
-      await el.requestFullscreen?.();
-    } else {
-      await document.exitFullscreen?.();
-    }
-  };
-
   const renderScene = () => {
     switch (snapshot.chapter.meta.id) {
       case 'intro':
@@ -271,6 +256,7 @@ export default function YzAraclariBty652Player({
   return (
     <SharedVideoPlayerShell
       rootRef={rootRef}
+      rootStyle={rotatedStyle}
       viewportRef={viewportRef}
       audioSlot={<audio {...audioElementProps} />}
       stageContent={

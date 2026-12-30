@@ -3,6 +3,7 @@ import { requireAdmin } from '@/app/src/lib/adminAuth';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE, convertToWebp } from '@/app/src/lib/imageUpload';
 import { CONTENT_IMAGE_BUCKET, buildSectionFolderPrefix, buildSectionImagePath, extractHierarchy } from '@/app/src/lib/contentImageStorage';
+import { getR2PublicUrl, isR2Configured, uploadToR2 } from '@/app/src/lib/r2Storage';
 import { revalidateTopicPagesBySectionIds } from '@/app/src/lib/topicPageRevalidation';
 
 const BUCKET = CONTENT_IMAGE_BUCKET;
@@ -62,7 +63,9 @@ async function handlePost(request: NextRequest, paramsPromise: Promise<Params>) 
     if (!existingPath.startsWith(`${buildSectionFolderPrefix(hierarchy)}/`)) {
       return NextResponse.json({ error: 'Geçersiz galeri görseli' }, { status: 400 });
     }
-    imageUrl = supabase.storage.from(BUCKET).getPublicUrl(existingPath).data.publicUrl;
+    imageUrl = isR2Configured()
+      ? getR2PublicUrl(`${BUCKET}/${existingPath}`)
+      : supabase.storage.from(BUCKET).getPublicUrl(existingPath).data.publicUrl;
   } else {
     if (!file || !(file instanceof File)) {
       return NextResponse.json({ error: 'Dosya bulunamadı' }, { status: 400 });
@@ -85,15 +88,21 @@ async function handlePost(request: NextRequest, paramsPromise: Promise<Params>) 
 
     const path = buildSectionImagePath(hierarchy, sectionId);
 
-    const { error: uploadError } = await supabase.storage
-      .from(BUCKET)
-      .upload(path, new Blob([new Uint8Array(webpBuffer)], { type: 'image/webp' }), { contentType: 'image/webp', upsert: false });
+    if (isR2Configured()) {
+      const r2Key = `${BUCKET}/${path}`;
+      await uploadToR2(r2Key, webpBuffer, 'image/webp', 'public, max-age=31536000, immutable');
+      imageUrl = getR2PublicUrl(r2Key);
+    } else {
+      const { error: uploadError } = await supabase.storage
+        .from(BUCKET)
+        .upload(path, new Blob([new Uint8Array(webpBuffer)], { type: 'image/webp' }), { contentType: 'image/webp', upsert: false });
 
-    if (uploadError) {
-      return NextResponse.json({ error: `Yükleme başarısız: ${uploadError.message}` }, { status: 500 });
+      if (uploadError) {
+        return NextResponse.json({ error: `Yükleme başarısız: ${uploadError.message}` }, { status: 500 });
+      }
+
+      imageUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
     }
-
-    imageUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   }
 
   const currentStatus = row.status;

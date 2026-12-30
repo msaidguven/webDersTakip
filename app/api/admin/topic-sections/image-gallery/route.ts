@@ -7,6 +7,7 @@ import {
   buildSectionFolderPrefix,
   extractHierarchy,
 } from '@/app/src/lib/contentImageStorage';
+import { deleteFromR2, getR2PublicUrl, isR2Configured, listR2Prefix } from '@/app/src/lib/r2Storage';
 
 const BUCKET = CONTENT_IMAGE_BUCKET;
 
@@ -48,11 +49,6 @@ export async function GET(request: NextRequest) {
 
   const prefix = kind === 'hero' ? buildHeroFolderPrefix(hierarchy) : buildSectionFolderPrefix(hierarchy);
 
-  const { data: files, error: listError } = await supabase.storage.from(BUCKET).list(prefix, { limit: 1000 });
-  if (listError) {
-    return NextResponse.json({ error: `Galeri listelenemedi: ${listError.message}` }, { status: 500 });
-  }
-
   // Ünitedeki tüm topic_content'leri bul (hem hero hem section kullanım kontrolü için gerekli).
   const { data: topicsInUnit } = await supabase.from('topics').select('id').eq('unit_id', unitId);
   const topicIds = (topicsInUnit ?? []).map((t) => (t as { id: number }).id);
@@ -82,17 +78,32 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const items = (files ?? [])
-    .filter((f) => f.name && f.id) // klasörleri (id=null) değil sadece dosyaları al
-    .map((f) => {
-      const path = `${prefix}/${f.name}`;
-      const url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-      return { path, url, inUse: usedUrls.has(url), createdAt: f.created_at };
-    })
-    .sort((a, b) => {
-      if (a.inUse !== b.inUse) return a.inUse ? 1 : -1;
-      return (b.createdAt || '').localeCompare(a.createdAt || '');
+  let items: { path: string; url: string; inUse: boolean; createdAt: string | null | undefined }[];
+  if (isR2Configured()) {
+    const keys = await listR2Prefix(`${BUCKET}/${prefix}/`);
+    items = keys.map((key) => {
+      const path = key.startsWith(`${BUCKET}/`) ? key.slice(BUCKET.length + 1) : key;
+      const url = getR2PublicUrl(key);
+      return { path, url, inUse: usedUrls.has(url), createdAt: undefined };
     });
+  } else {
+    const { data: files, error: listError } = await supabase.storage.from(BUCKET).list(prefix, { limit: 1000 });
+    if (listError) {
+      return NextResponse.json({ error: `Galeri listelenemedi: ${listError.message}` }, { status: 500 });
+    }
+    items = (files ?? [])
+      .filter((f) => f.name && f.id) // klasörleri (id=null) değil sadece dosyaları al
+      .map((f) => {
+        const path = `${prefix}/${f.name}`;
+        const url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        return { path, url, inUse: usedUrls.has(url), createdAt: f.created_at };
+      });
+  }
+
+  items.sort((a, b) => {
+    if (a.inUse !== b.inUse) return a.inUse ? 1 : -1;
+    return (b.createdAt || '').localeCompare(a.createdAt || '');
+  });
 
   return NextResponse.json({ items });
 }
@@ -108,7 +119,9 @@ export async function DELETE(request: NextRequest) {
 
   const supabase = createServiceClient();
 
-  const url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  const url = isR2Configured()
+    ? getR2PublicUrl(`${BUCKET}/${path}`)
+    : supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 
   const [{ count: heroCount }, { count: sectionCount }] = await Promise.all([
     supabase.from('topic_contents').select('id', { count: 'exact', head: true }).eq('hero_image_url', url),
@@ -119,9 +132,13 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Bu görsel hâlâ kullanımda, önce ilgili yerden kaldırın' }, { status: 409 });
   }
 
-  const { error } = await supabase.storage.from(BUCKET).remove([path]);
-  if (error) {
-    return NextResponse.json({ error: `Silinemedi: ${error.message}` }, { status: 500 });
+  if (isR2Configured()) {
+    await deleteFromR2([`${BUCKET}/${path}`]);
+  } else {
+    const { error } = await supabase.storage.from(BUCKET).remove([path]);
+    if (error) {
+      return NextResponse.json({ error: `Silinemedi: ${error.message}` }, { status: 500 });
+    }
   }
 
   return NextResponse.json({ ok: true });

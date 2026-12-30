@@ -27,6 +27,7 @@ export interface SharedPlayerTimelineSegment {
 
 export interface SharedVideoPlayerShellProps {
   rootRef?: React.RefObject<HTMLDivElement | null>;
+  rootStyle?: React.CSSProperties;
   viewportRef?: React.RefObject<HTMLDivElement | null>;
   audioSlot?: React.ReactNode;
   stageContent: React.ReactNode;
@@ -60,6 +61,7 @@ export interface SharedVideoPlayerShellProps {
 
 export function SharedVideoPlayerShell({
   rootRef,
+  rootStyle,
   viewportRef,
   audioSlot,
   stageContent,
@@ -116,7 +118,7 @@ export function SharedVideoPlayerShell({
   };
 
   return (
-    <div ref={rootRef} className={styles.root}>
+    <div ref={rootRef} style={rootStyle} className={styles.root}>
       {audioSlot}
 
       <div

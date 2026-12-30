@@ -7,6 +7,7 @@ import {
   sharedPlayerStyles as styles,
 } from './SharedVideoPlayerShell';
 import { useSharedVideoAudio } from './useSharedVideoAudio';
+import { useMobileLandscapeFullscreen } from './useMobileLandscapeFullscreen';
 import { compileVideoTimeline, getVideoFrameContext } from './timeline';
 import {
   AZURE_VIDEO_VOICES,
@@ -60,9 +61,12 @@ export function VideoLessonPlayer({
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [showSubtitles, setShowSubtitles] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const {
+    isFullscreen,
+    toggleFullscreen: handleToggleFullscreen,
+    rotatedStyle,
+  } = useMobileLandscapeFullscreen(containerRef);
   const lastTickRef = useRef<number | null>(null);
   const [audioDurations, setAudioDurations] = useState<Record<string, number>>({});
 
@@ -146,12 +150,6 @@ export function VideoLessonPlayer({
     return () => cancelAnimationFrame(id);
   }, [playSignal]);
 
-  useEffect(() => {
-    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
-
   const handleTogglePlay = useCallback(() => {
     if (currentTimeSec >= timeline.totalDurationSec) {
       setCurrentTimeSec(0);
@@ -192,16 +190,6 @@ export function VideoLessonPlayer({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleSeekByDelta, handleTogglePlay]);
-
-  const handleToggleFullscreen = useCallback(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => undefined);
-    } else {
-      el.requestFullscreen().catch(() => undefined);
-    }
-  }, []);
 
   const handleStepChapter = useCallback(
     (delta: number) => {
@@ -294,6 +282,7 @@ export function VideoLessonPlayer({
   return (
     <SharedVideoPlayerShell
       rootRef={containerRef}
+      rootStyle={rotatedStyle}
       audioSlot={<audio {...audioElementProps} />}
       stageContent={<Scene {...frame} />}
       subtitleSlot={

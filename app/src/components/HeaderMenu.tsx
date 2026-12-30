@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from "@/app/src/components/AppLink";
 import { usePathname } from 'next/navigation';
-import { Calculator, CalendarRange, ChevronRight, LogOut, Menu, MessageSquareHeart, MessageSquarePlus, MonitorPlay, Moon, Sun, Table2, UserRound, X, type LucideIcon } from 'lucide-react';
+import { Calculator, CalendarRange, ChevronRight, LogOut, Menu, MessageSquareHeart, MessageSquarePlus, MonitorPlay, Moon, Settings, Sun, Table2, X, type LucideIcon } from 'lucide-react';
 import { useThemeMode } from './ThemeToggle';
 import { FeedbackSheet } from './feedback/FeedbackSheet';
 import r from './robotic/robotic.module.css';
@@ -58,7 +58,7 @@ export function HeaderMenu({
   }, [open]);
 
   const close = () => setOpen(false);
-  const TriggerIcon = open ? X : isAuthenticated ? UserRound : Menu;
+  const TriggerIcon = open ? X : isAuthenticated ? Settings : Menu;
 
   return (
     <div className="relative" ref={ref}>
@@ -67,7 +67,7 @@ export function HeaderMenu({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls="header-menu"
-        aria-label={isAuthenticated ? 'Hesap menüsü' : 'Menü'}
+        aria-label={isAuthenticated ? 'Hesap ve ayarlar menüsü' : 'Menü'}
         className={`w-9 h-9 sm:w-10 sm:h-10 active:scale-95 ${r.iconBtn}`}
       >
         <TriggerIcon className="h-[18px] w-[18px]" aria-hidden="true" />
