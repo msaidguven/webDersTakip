@@ -36,5 +36,5 @@
     "**/*.mts",
     "src/types/**/*.d.ts"
   ],
-  "exclude": ["node_modules", "docs/arsiv-eski-video"]
+  "exclude": ["node_modules", "docs/arsiv-eski-video", "yz-araclari-bty652", "yapay-zeka-araclari-video-prototip"]
 }
