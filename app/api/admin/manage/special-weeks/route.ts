@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { requireAdmin } from '@/app/src/lib/adminAuth';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 import { getCurriculumCalendar } from '@/app/src/lib/curriculumCalendar';
+import { CACHE_TAG_CURRICULUM_CALENDAR } from '@/app/src/lib/serverLookupCache';
 import { getCurriculumWeekFromDate } from '@/app/src/lib/routeParsing';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -136,6 +138,7 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  revalidateTag(CACHE_TAG_CURRICULUM_CALENDAR, { expire: 0 });
   return NextResponse.json({ id: data.id });
 }
 
@@ -157,6 +160,7 @@ export async function PATCH(request: NextRequest) {
     .eq('id', id);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  revalidateTag(CACHE_TAG_CURRICULUM_CALENDAR, { expire: 0 });
   return NextResponse.json({ ok: true });
 }
 
@@ -171,5 +175,6 @@ export async function DELETE(request: NextRequest) {
   const { error } = await supabase.from('special_week_events').delete().eq('id', id);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  revalidateTag(CACHE_TAG_CURRICULUM_CALENDAR, { expire: 0 });
   return NextResponse.json({ ok: true });
 }

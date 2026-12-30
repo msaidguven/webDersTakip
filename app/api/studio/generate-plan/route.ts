@@ -24,10 +24,37 @@ import {
 import {
   NarrativeMode,
   SceneDefinition,
+  SceneTransitionType,
   SceneVisualPayload,
   SceneVisualType,
   SceneComponentConfig,
 } from '@/app/studio/types/scenePlan';
+
+function pickCinematicTransitionPair(
+  visualType: SceneVisualType,
+  idx: number,
+  total: number,
+  fallbackIn: SceneTransitionType,
+  fallbackOut: SceneTransitionType
+): { transitionIn: SceneTransitionType; transitionOut: SceneTransitionType } {
+  const isLast = idx === total - 1;
+  if (idx === 0 || visualType === 'intro_title') {
+    return { transitionIn: 'iris-glow', transitionOut: isLast ? 'dip-to-black' : 'zoom-through' };
+  }
+  if (visualType === 'quiz_check') {
+    return { transitionIn: 'iris-glow', transitionOut: 'dip-to-black' };
+  }
+  if (visualType === 'summary_recap') {
+    return { transitionIn: 'zoom-through', transitionOut: isLast ? 'dip-to-black' : 'crossfade' };
+  }
+  if (visualType === 'historical_map' || visualType === 'geography_map' || visualType === 'timeline') {
+    return { transitionIn: 'cinema-wipe', transitionOut: isLast ? 'dip-to-black' : 'crossfade' };
+  }
+  const cycle: SceneTransitionType[] = ['zoom-through', 'cinema-wipe', 'crossfade', 'iris-glow'];
+  const transitionIn = cycle[idx % cycle.length] || fallbackIn;
+  const transitionOut = isLast ? 'dip-to-black' : cycle[(idx + 1) % cycle.length] || fallbackOut;
+  return { transitionIn, transitionOut };
+}
 
 interface AiRawScene {
   sceneTitle?: string;
@@ -307,13 +334,17 @@ DOĞRULANMIŞ SAHNE BİLEŞENLERİ (YALNIZCA SAHNEYE UYGUNSA SEÇ; YOKSA null):
 ${componentGuide || '- Bu konu için özel bileşen eşleşmedi; sahneye uygun visualPayload oluştur.'}
 
 
-SAHNE GÖRSEL ÇEŞİTLİLİĞİ:
-- Her sahne için uygun visualType seç; sistem bunu sahneye özel animasyon düzenine bağlar. Tarih videosunda harita, zaman çizgisi, hikâye sahnesi ve özet görsellerini içeriğe göre çeşitlendir.
+SAHNE GÖRSEL ÇEŞİTLİLİĞİ VE HİKÂYELİ SİNEMATİK ANLATIM:
+- Videoyu durağan bir slayt sunumu gibi değil, konunun doğasına uygun küçük bir hikâye, günlük yaşam problemi veya keşif süreci üzerine kur (Matematik: günlük yaşam problemi/keşif; Fen: deney/doğa olayı; Sosyal/Tarih: tarihî canlandırma/coğrafi keşif; Türkçe: hikâye/diyalog/metin keşfi; Bilişim: dijital ortam ve veri yolculuğu; İngilizce: günlük yaşam diyaloğu). Zorlama karakter ekleme; hikâye MEB kazanımının önüne geçmesin.
+- 5 aşamalı esnek akışı izle: (A) İlk sahnede 10–20 sn merak uyandıran açılış (problem, ilginç olay veya merak sorusu — "Acaba bunun cevabı ne?"; "Merhaba arkadaşlar / Bugün ... öğreneceğiz" veya uzun tanım listesi YASAK) → (B) Problemi/konuyu görsel olarak keşfetme → (C) Bilginin hareketli nesne/süreç/harita/veri animasyonuyla görselleştirilmesi → (D) Çözüm ve keşif → (E) Kısa soru veya yeni örnekle pekiştirme.
+- Her sahne için "Bu sahneyi öğrenci sadece dinlemek yerine görerek nasıl daha iyi anlayabilir?" sorusunu yanıtla; her sahne için uygun visualType seç. Video boyunca aynı dikdörtgen/kart/formül düzenini tekrarlama; aynı bileşen farklı sahnelerde kullanılacaksa görsel bağlamı ve amacı değişsin.
 - Harita/coğrafya için animated-map; tarih sırası için timeline-rail; toplum, yaşam biçimi ve kültür için story-scenario; denklem için math-step-board; fiziksel süreç için science-simulation; karşılaştırma için comparison-matrix kullan.
 - documentary-archive yalnızca kaynakta gerçekten anlatılan bir belge, kitabe veya eser sahnesinde kullanılmalı. Her ana sahnede konuya özgü visualPayload oluştur; aynı payload türünü art arda tekrarlama.
 - Öğrenme amacı o sahnenin narrationText'i ve başlığıyla anlamsal olarak uyuşmalı. Başka bir alt konunun kazanım cümlesini kopyalama.
-- Kaynak metinde Markdown başlık ve kalın yazım işaretleri bulunabilir; bunları başlık/metin içeriğine taşımadan sade Türkçe metin döndür.KESİN KURALLAR:
-1. Konuyu tek tip slayt şablonuna sıkıştırma. Önerilen sahne sırasını ve sahne yönetmenlik yönünü uygula. Aynı kadrajı peş peşe kullanma; sahnenin anlattığı olaya göre yakın plan, geniş plan, kesit, harita, zaman çizgisi, deney düzeneği veya hareketli model seç.
+- Kaynak metinde Markdown başlık ve kalın yazım işaretleri bulunabilir; bunları başlık/metin içeriğine taşımadan sade Türkçe metin döndür.
+
+KESİN KURALLAR:
+1. Konuyu tek tip slayt şablonuna sıkıştırma. Önerilen sahne sırasını ve sahne yönetmenlik yönünü uygula. Aynı kadrajı peş peşe kullanma; sahnenin anlattığı olaya göre yakın plan (zoom-in), geniş plan (zoom-out), yatay/dikey takip (pan/tracking), kesit, harita, zaman çizelgesi, deney düzeneği veya hareketli model seç.
    - Bilimsel animasyon / deney sahnelerinde statik bilgi kartı yerine hareketli süreç, düzenek, ışın/vektör veya model sahnesi kurgula ("science_experiment", "science_model").
    - Tarihî belgesel sahnelerinde harita ("historical_map"), kronoloji ("timeline") ve tarihî mekân/olay ("historical_scene") katmanlarını kullan.
    - Karşılaştırmalı sahnelerde "comparison" ve iki kutuplu kıyaslama maddeleri ("A: ... | B: ...") kullan.
@@ -607,17 +638,22 @@ SADECE geçerli JSON döndür (markdown kod bloğu olmadan):
                   camera: {
                     startX: idx % 2 === 0 ? -cam.panX : cam.panX,
                     startY: cam.panY,
-                    startZoom: cam.startZoom,
+                    startZoom: visualType === 'summary_recap' ? Math.max(1.04, cam.endZoom) : cam.startZoom,
                     endX: idx % 2 === 0 ? cam.panX : -cam.panX,
                     endY: -cam.panY,
-                    endZoom: cam.endZoom,
+                    endZoom: visualType === 'summary_recap' ? 1.0 : cam.endZoom,
                     tiltX: 0.4,
                     tiltY: idx % 2 === 0 ? -0.4 : 0.4,
                     easing: cam.easing,
                     focalPoint: item.focalPoint?.trim() || highlights[0] || cleanTitle,
                   },
-                  transitionIn: styleDef.defaultTransitionIn,
-                  transitionOut: idx === rawScenes.length - 1 ? 'dip-to-black' : styleDef.defaultTransitionOut,
+                  ...pickCinematicTransitionPair(
+                    visualType,
+                    idx,
+                    rawScenes.length,
+                    styleDef.defaultTransitionIn,
+                    styleDef.defaultTransitionOut
+                  ),
                 };
               });
 

@@ -33,9 +33,20 @@ function formatRelative(iso: string) {
 // çıkarmıyor. Okuma/okundu-işaretleme doğrudan client'tan RLS ile yapılıyor
 // (bkz. supabase/migrations/notifications.sql) — ayrı bir API route'una gerek yok,
 // sadece kendi satırlarına dokunabiliyor.
+// Sayfa geçişlerinde NotificationBell yeniden mount olunca aynı kullanıcının bildirimlerini
+// her seferinde Supabase'den tekrar çekmemek için kısa bellek içi önbellek (60 sn). Zile
+// tıklandığında `load(true)` ile her zaman canlı veri okunur.
+const NOTIF_CACHE_TTL_MS = 60_000;
+let notifCache: { userId: string; fetchedAt: number; items: Notification[] } | null = null;
+
 export function NotificationBell() {
   const { isAuthenticated, user, supabase } = useAuth();
-  const [items, setItems] = React.useState<Notification[]>([]);
+  const [items, setItems] = React.useState<Notification[]>(() => {
+    if (user?.id && notifCache && notifCache.userId === user.id && Date.now() - notifCache.fetchedAt < NOTIF_CACHE_TTL_MS) {
+      return notifCache.items;
+    }
+    return [];
+  });
   const [isOpen, setIsOpen] = React.useState(false);
   useDismissOnBack(isOpen, () => setIsOpen(false));
   const [expandedId, setExpandedId] = React.useState<number | null>(null);
@@ -43,15 +54,20 @@ export function NotificationBell() {
 
   const unreadCount = items.filter((n) => !n.read_at).length;
 
-  const load = React.useCallback(async () => {
+  const load = React.useCallback(async (force = false) => {
     if (!user?.id) return;
+    if (!force && notifCache && notifCache.userId === user.id && Date.now() - notifCache.fetchedAt < NOTIF_CACHE_TTL_MS) {
+      return;
+    }
     const { data } = await supabase
       .from('notifications')
       .select('id, title, body, link, read_at, created_at')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(20);
-    setItems((data as Notification[] | null) || []);
+    const nextItems = (data as Notification[] | null) || [];
+    notifCache = { userId: user.id, fetchedAt: Date.now(), items: nextItems };
+    setItems(nextItems);
   }, [supabase, user]);
 
   // Arkada sorgulama YOK (kullanıcı kararı, 2026-10-03): bildirimler veritabanında durduğu için sayfa
@@ -59,8 +75,27 @@ export function NotificationBell() {
   // sorguluyordu — arka planda açık kalan tek sekmeyle günde ~2.900 istek, Supabase API isteklerinin
   // en büyük kalemiydi. Bekleyen @hocam cevabını sayfadaki tartışma bölümü zaten kendisi takip ediyor.
   React.useEffect(() => {
-    if (isAuthenticated) load();
-  }, [isAuthenticated, load]);
+    if (!isAuthenticated || !user?.id) return;
+    if (notifCache && notifCache.userId === user.id && Date.now() - notifCache.fetchedAt < NOTIF_CACHE_TTL_MS) {
+      return;
+    }
+    let active = true;
+    void supabase
+      .from('notifications')
+      .select('id, title, body, link, read_at, created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(20)
+      .then(({ data }) => {
+        if (!active) return;
+        const nextItems = (data as Notification[] | null) || [];
+        notifCache = { userId: user.id, fetchedAt: Date.now(), items: nextItems };
+        setItems(nextItems);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, supabase, user?.id]);
 
   React.useEffect(() => {
     if (!isOpen) return;
@@ -74,19 +109,31 @@ export function NotificationBell() {
   async function markRead(notification: Notification) {
     if (notification.read_at) return;
     const now = new Date().toISOString();
-    setItems((prev) => prev.map((n) => (n.id === notification.id ? { ...n, read_at: now } : n)));
+    setItems((prev) => {
+      const next = prev.map((n) => (n.id === notification.id ? { ...n, read_at: now } : n));
+      if (notifCache && user?.id && notifCache.userId === user.id) notifCache = { ...notifCache, items: next };
+      return next;
+    });
     await supabase.from('notifications').update({ read_at: now }).eq('id', notification.id);
   }
 
   async function markAllRead() {
     if (!user?.id || unreadCount === 0) return;
     const now = new Date().toISOString();
-    setItems((prev) => prev.map((n) => (n.read_at ? n : { ...n, read_at: now })));
+    setItems((prev) => {
+      const next = prev.map((n) => (n.read_at ? n : { ...n, read_at: now }));
+      if (notifCache && notifCache.userId === user.id) notifCache = { ...notifCache, items: next };
+      return next;
+    });
     await supabase.from('notifications').update({ read_at: now }).eq('user_id', user.id).is('read_at', null);
   }
 
   async function deleteNotification(id: number) {
-    setItems((prev) => prev.filter((n) => n.id !== id));
+    setItems((prev) => {
+      const next = prev.filter((n) => n.id !== id);
+      if (notifCache && user?.id && notifCache.userId === user.id) notifCache = { ...notifCache, items: next };
+      return next;
+    });
     await supabase.from('notifications').delete().eq('id', id);
   }
 
@@ -97,7 +144,7 @@ export function NotificationBell() {
     <div className="relative" ref={menuRef}>
       <button
         onClick={() => {
-          if (!isOpen) load();
+          if (!isOpen) load(true);
           setIsOpen((open) => !open);
         }}
         aria-label="Bildirimler"

@@ -69,8 +69,12 @@ import TopicSwitcher from './TopicSwitcher';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
 import type { TopicYaziliMeta } from '@/app/src/lib/yazili/publicData';
 import s from './DersClientV1.module.css';
-import VideoPromptCopyButton from './VideoPromptCopyButton';
-import SectionShortPromptButton from './SectionShortPromptButton';
+import VideoPromptCopyButton from './NewVideoPromptButton';
+import { findNewVideoEntryByTopicRoute } from '@/app/src/videos/registry';
+const PublishedNewVideoInline = dynamic(
+  () => import('@/app/src/video-core/PublishedNewVideoInline'),
+  { ssr: false },
+);
 
 // Konu sayfasının sunucudan aldığı veri (bkz. app/[gradeSlug]/[lessonSlug]/[unitSlug]/[topicSlug]/page.tsx).
 export interface StudioVideoSummary {
@@ -475,6 +479,30 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
   const topicId = topic?.id;
   const currentTopicPath = topic?.slug ? buildTopicHref(gradeSlug, lessonSlug, unitSlug, topic.slug) : null;
   const topicVideoPreview = useMemo(() => findTopicVideoPreview(currentTopicPath), [currentTopicPath]);
+  const newVideoCandidate = useMemo(
+    () => (currentTopicPath ? findNewVideoEntryByTopicRoute(currentTopicPath) : null),
+    [currentTopicPath],
+  );
+  const [publishedNewVideo, setPublishedNewVideo] = useState<{ slug: string; title: string; voice?: string } | null>(null);
+  const activePublishedNewVideo =
+    newVideoCandidate && publishedNewVideo?.slug === newVideoCandidate.slug
+      ? publishedNewVideo
+      : null;
+
+  useEffect(() => {
+    if (!newVideoCandidate || !currentTopicPath) return;
+    let cancelled = false;
+    fetch(`/api/video-lessons/by-topic?route=${encodeURIComponent(currentTopicPath)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { video?: { slug: string; title: string; voice?: string } | null } | null) => {
+        if (cancelled) return;
+        setPublishedNewVideo(body?.video?.slug ? body.video : null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [currentTopicPath, newVideoCandidate]);
   const topicSlidePreview = useMemo(() => findTopicSlidePreview(currentTopicPath), [currentTopicPath]);
   const topicSimulation = useMemo(
     () => (topic ? resolveTopicSimulation({ topicId: Number(topic.id), topicTitle: topic.title, eyebrowText: `${gradeName} · ${lessonName}` }) : null),
@@ -703,22 +731,9 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
       </button>
     );
   };
-  const renderSectionAdmin = (sec: TopicSection) =>
+  const renderSectionAdmin = (sec: TopicSection, index: number) =>
     isAdmin && topic && (
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-        <SectionShortPromptButton
-          section={sec}
-          topic={topic}
-          gradeName={gradeName}
-          lessonName={lessonName}
-          unitName={unitName}
-          gradeSlug={gradeSlug}
-          lessonSlug={lessonSlug}
-          unitSlug={unitSlug}
-          week={week}
-          outcomes={initialData.outcomes}
-          className={s.adminBtn}
-        />
+      <div style={{ display: 'inline-flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 6, flexShrink: 0, maxWidth: '100%' }}>
         <div className={s.menuWrap}>
           <button
             type="button"
@@ -772,19 +787,21 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
       icon: <Video size={18} aria-hidden="true" />,
       href: `/studio/izle/${v.id}`,
     }))),
-    topicVideoPreview && {
+    (activePublishedNewVideo || topicVideoPreview) && {
       key: 'video-preview',
       group: 'learn' as const,
       featured: true,
       label: 'Video ders',
-      hint: `${Math.max(1, Math.round(topicVideoPreview.durationSec / 60))} dk · Etkileşimli`,
+      hint: activePublishedNewVideo
+        ? 'Etkileşimli video'
+        : `${Math.max(1, Math.round((topicVideoPreview?.durationSec ?? 0) / 60))} dk · Etkileşimli`,
       icon: <Video size={18} aria-hidden="true" />,
       onClick: () => {
         scrollTo('video-ders');
         setVideoPlaySignal((n) => n + 1);
       },
     },
-    studioVideos.length === 0 && !topicVideoPreview && hasNarration && { key: 'listen', group: 'learn', label: 'Sesli anlatım', hint: 'Video / ses', icon: <Headphones size={18} aria-hidden="true" />, onClick: () => setNarrationOpen(true) },
+    studioVideos.length === 0 && !activePublishedNewVideo && !topicVideoPreview && hasNarration && { key: 'listen', group: 'learn', label: 'Sesli anlatım', hint: 'Video / ses', icon: <Headphones size={18} aria-hidden="true" />, onClick: () => setNarrationOpen(true) },
     sections.length > 0 && { key: 'slides', group: 'learn', label: topicSlidePreview ? 'Etkileşimli slaytlar' : 'Slaytlar', hint: topicSlidePreview ? `${topicSlidePreview.slideCount} görsel slayt` : slidesState === 'loading' ? 'Yükleniyor…' : slidesState === 'error' ? 'Açılamadı, tekrar dene' : slideDeck ? `${slideDeck.slides.length} slayt` : 'Tam ekran sunum', icon: <Presentation size={18} aria-hidden="true" />, onClick: () => void openSlides(), disabled: slidesState === 'loading' },
     canOpenInteractive && {
       key: 'interactive',
@@ -995,6 +1012,19 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
               </div>
             )}
             {isAdmin && (
+              <VideoPromptCopyButton
+                gradeName={gradeName}
+                lessonName={lessonName}
+                topicTitle={topic.title}
+                topicSlug={topic.slug}
+                outcomes={initialData.outcomes.map((o) => `${o.code ? `${o.code} - ` : ''}${o.description || ''}`.trim()).filter(Boolean)}
+                contentHtmlOrMarkdown={sections.map((sec) => `## ${sec.heading}\n${sec.html || sec.notebookHtml || ''}`).join('\n\n')}
+                topicRoute={currentTopicPath || undefined}
+                className={s.adminBtn}
+                label="Video Promptu"
+              />
+            )}
+            {isAdmin && (
               <div className={s.menuWrap}>
                 <button type="button" className={s.adminBtn} onClick={() => setAdminMenuOpen((v) => !v)} aria-expanded={adminMenuOpen}>
                   <Sparkles size={14} aria-hidden="true" />
@@ -1018,15 +1048,6 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
             )}
           </div>
         </div>
-
-        {isAdmin && (
-          <VideoPromptCopyButton
-            data={{ ...initialData, topicTitle: topic.title }}
-            week={week}
-            topicId={topic.id}
-            hasVideo={Boolean(topicVideoPreview || studioVideos.length > 0)}
-          />
-        )}
 
         {/* HERO */}
         <header className={cx(s.hero, heroSheetOpen && s.heroSheetOpen)}>
@@ -1113,12 +1134,12 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
         <div className={s.layout}>
           {/* ÇALIŞMA PANELİ (masaüstü, sabit) — içerik/başlık yoksa boş İçindekiler kutusu çizilmez. */}
           <aside className={s.panel} aria-label="Çalışma paneli">
-            {(topicVideoPreview || highlights.length > 0 || sections.length > 0 || hasSummary) && (
+            {(activePublishedNewVideo || topicVideoPreview || highlights.length > 0 || sections.length > 0 || hasSummary) && (
               <div className={s.panelCard}>
                 {/* Mini içindekiler (2026-10-23): öğrenme yolu, okundu halkası ve ✓ işaretleri kaldırıldı. */}
                 <p className={s.panelLabel}>İçindekiler</p>
                 <ol className={s.toc}>
-                  {topicVideoPreview && (
+                  {(activePublishedNewVideo || topicVideoPreview) && (
                     <li>
                       <a href="#video-ders" className={cx(s.tocLink, activeStep === 'video' && s.tocActive)} aria-current={activeStep === 'video' ? 'location' : undefined}>
                         <span className={s.tocNo} aria-hidden="true" />
@@ -1160,17 +1181,28 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
           </aside>
 
           <main className={s.main} ref={mainContentRef}>
-            {/* YouTube tarzı gömülü video ders */}
-            {topicVideoPreview && (
+            {/* Konunun yayınlanmış yeni videosu varsa o, yoksa eski video gösterilir (taslak eski videoyu değiştirmez) */}
+            {activePublishedNewVideo ? (
               <section className={s.block} id="video-ders" data-step="video">
-                <TopicVideoInlinePlayer
-                  meta={topicVideoPreview}
-                  gradeName={gradeName}
-                  lessonName={lessonName}
+                <PublishedNewVideoInline
+                  slug={activePublishedNewVideo.slug}
+                  voice={activePublishedNewVideo.voice}
                   playSignal={videoPlaySignal}
                   isAdmin={isAdmin}
                 />
               </section>
+            ) : (
+              topicVideoPreview && (
+                <section className={s.block} id="video-ders" data-step="video">
+                  <TopicVideoInlinePlayer
+                    meta={topicVideoPreview}
+                    gradeName={gradeName}
+                    lessonName={lessonName}
+                    playSignal={videoPlaySignal}
+                    isAdmin={isAdmin}
+                  />
+                </section>
+              )
             )}
 
             {/* Kavramlar */}
@@ -1238,7 +1270,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
                             <h3 className={s.sheetTitle}>{sec.heading}</h3>
                             <div className={s.sectionActions}>
                               {renderSectionShortChip(slug, sec.heading)}
-                              {renderSectionAdmin(sec)}
+                              {renderSectionAdmin(sec, i)}
                             </div>
                           </div>
                           {sec.recapCard ? (
@@ -1331,7 +1363,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
                         </div>
                         <div className={s.sectionActions}>
                           {renderSectionShortChip(slug, sec.heading)}
-                          {renderSectionAdmin(sec)}
+                          {renderSectionAdmin(sec, i)}
                         </div>
                       </div>
                       {body ?? <p className={s.pending}>İçerik hazırlanıyor.</p>}

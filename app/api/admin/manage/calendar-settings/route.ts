@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { requireAdmin } from '@/app/src/lib/adminAuth';
+import { CACHE_TAG_CURRICULUM_CALENDAR } from '@/app/src/lib/serverLookupCache';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -51,5 +53,6 @@ export async function PUT(request: NextRequest) {
   });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  revalidateTag(CACHE_TAG_CURRICULUM_CALENDAR, { expire: 0 });
   return NextResponse.json({ ok: true });
 }

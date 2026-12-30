@@ -15,6 +15,7 @@ import { QuizQuestionEditModal } from '@/app/src/components/admin/QuizQuestionEd
 import { useAuth } from '@/app/src/context/AuthContext';
 import { saveStudyItem } from '@/app/src/lib/savedStudyItems';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
+import r from './robotic/robotic.module.css';
 
 // Öğrencinin tip etiketini okumadan da ikondan tanıyabilmesi için — "modern, çocuklar
 // sevsin" isteği (kullanıcı, 2026-09-12).
@@ -59,7 +60,7 @@ export function ShareQuestionButton({ question: q, basePath }: { question: QuizQ
     <button
       type="button"
       onClick={handleShare}
-      className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-indigo-500"
+      className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-[var(--neon,#0891B2)]"
     >
       <Share2 className="h-3.5 w-3.5" /> {shareState === 'copied' ? 'Bağlantı kopyalandı!' : 'Soru Paylaş'}
     </button>
@@ -108,7 +109,7 @@ export function SaveQuestionButton({
       onClick={() => void handleToggle()}
       disabled={busy}
       className={`flex items-center gap-1.5 text-xs font-bold transition-colors disabled:opacity-60 ${
-        saved ? 'text-cyan-600 dark:text-cyan-400' : 'text-muted-foreground hover:text-indigo-500'
+        saved ? 'text-[var(--neon,#0891B2)]' : 'text-muted-foreground hover:text-[var(--neon,#0891B2)]'
       }`}
     >
       <Bookmark className={`h-3.5 w-3.5 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
@@ -182,7 +183,7 @@ export function HelpfulQuestionButton({
       disabled={busy}
       aria-pressed={liked}
       className={`flex items-center gap-1.5 text-xs font-bold transition-colors disabled:opacity-60 ${
-        liked ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground hover:text-indigo-500'
+        liked ? 'text-[var(--neon,#0891B2)]' : 'text-muted-foreground hover:text-[var(--neon,#0891B2)]'
       }`}
     >
       <ThumbsUp className={`h-3.5 w-3.5 ${liked ? 'fill-current' : ''}`} aria-hidden="true" />
@@ -248,9 +249,14 @@ export default function QuestionCardHeader({
         {(() => {
           const TypeIcon = TYPE_ICONS[q.type];
           return (
-            <span className="flex min-w-0 items-center gap-2">
-              {number != null && <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400">Soru {number}</span>}
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-elevated px-2 py-1 text-xs font-semibold text-muted-foreground">
+            <span className="flex min-w-0 items-center gap-2.5">
+              {number != null && (
+                <span className={`h-8 w-8 shrink-0 text-sm ${r.chipBox}`}>
+                  <span className="sr-only">Soru </span>
+                  {number}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--edge)] bg-[var(--panel-solid)] px-2.5 py-1 text-xs font-semibold text-muted-foreground">
                 <TypeIcon className="h-3.5 w-3.5" aria-hidden="true" /> {TYPE_LABELS[q.type]}
               </span>
             </span>
@@ -289,7 +295,7 @@ export default function QuestionCardHeader({
                 onClick={() => setEditOpen(true)}
                 aria-label="Soruyu düzenle"
                 title="Soruyu düzenle"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-white/10 hover:text-indigo-500"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-white/10 hover:text-[var(--neon,#0891B2)]"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>

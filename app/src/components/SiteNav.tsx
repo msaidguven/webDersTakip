@@ -5,7 +5,7 @@
 // linkleri, mobilde altta sabit sekme çubuğu. Her hedefin HER YERDE tek adı var
 // (bilgi mimarisi kuralı): Anasayfa, Dersler, Soru Bankası, Yazılı Soruları, İlerlemem.
 import Link from "@/app/src/components/AppLink";
-import { BookOpen, ChartNoAxesColumn, ClipboardList, Home, PencilLine, Table2, type LucideIcon } from 'lucide-react';
+import { BookOpen, ChartNoAxesColumn, ClipboardList, Home, Menu, PencilLine, Table2, type LucideIcon } from 'lucide-react';
 import { roboticFontVars } from './robotic/fonts';
 import r from './robotic/robotic.module.css';
 
@@ -97,7 +97,15 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
   );
 }
 
-export function MobileTabBar({ items }: { items: NavItem[] }) {
+export function MobileTabBar({
+  items,
+  onOpenMenu,
+  menuOpen = false,
+}: {
+  items: NavItem[];
+  onOpenMenu?: () => void;
+  menuOpen?: boolean;
+}) {
   return (
     <nav
       aria-label="Ana menü"
@@ -119,6 +127,23 @@ export function MobileTabBar({ items }: { items: NavItem[] }) {
             </Link>
           </li>
         ))}
+        {onOpenMenu && (
+          <li className="flex-1 min-w-0">
+            <button
+              type="button"
+              onClick={onOpenMenu}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-sidebar-drawer"
+              aria-label="Yan menüyü aç"
+              className={`flex h-[60px] w-full flex-col items-center justify-center gap-1 text-[11px] font-bold transition-all active:scale-95 select-none ${r.tabItem} ${menuOpen ? r.tabItemActive : ''}`}
+            >
+              <span className={`flex h-7 w-11 items-center justify-center ${r.tabPill}`}>
+                <Menu className="h-[19px] w-[19px]" aria-hidden="true" strokeWidth={menuOpen ? 2.4 : 1.9} />
+              </span>
+              <span className="truncate max-w-full px-0.5 leading-none">Menü</span>
+            </button>
+          </li>
+        )}
       </ul>
     </nav>
   );

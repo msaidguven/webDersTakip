@@ -9,3 +9,22 @@ export {
   VideoStageFrame,
   type VideoSubjectTheme,
 } from './VideoStageFrame';
+
+export {
+  CinematicCameraLayer,
+  ParallaxDepthLayer,
+  SceneRevealMask,
+  type CinematicCameraLayerProps,
+  type CinematicCameraPreset,
+  type ParallaxDepthLayerProps,
+  type SceneRevealMaskProps,
+  type SceneRevealMode,
+} from './CinematicStageRig';
+
+export {
+  AnimatedFlowLine,
+  createAudioCueClock,
+  round2,
+  ScanRevealBox,
+  TypewriterText,
+} from './MotionTemplates';

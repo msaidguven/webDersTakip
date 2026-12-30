@@ -11,6 +11,7 @@ import { getLessonWeekData } from '@/app/src/lib/lessonWeekData';
 import { getCurriculumCalendar } from '@/app/src/lib/curriculumCalendar';
 import { fetchTopicOutcomeSchedule, type WeekRange } from '@/app/src/lib/kazanimPlan';
 import { getTopicYaziliMeta } from '@/app/src/lib/yazili/publicData';
+import { CACHE_TAG_TOPIC_PAGE, runCachedLookup, topicPageTag } from '@/app/src/lib/serverLookupCache';
 import { SITE_URL, stripHtml } from '@/app/src/lib/site';
 import DersClientV1 from '../../../../ders/v1/DersClientV1';
 import DersHighlight from '../../../../ders/DersHighlight';
@@ -274,12 +275,17 @@ function buildMetaDescription(data: NonNullable<Awaited<ReturnType<typeof getTop
 }
 
 const getTopicPageData = cache(async function getTopicPageData(gradeSlug: string, lessonSlug: string, unitSlug: string, topicSlug: string) {
-  const supabase = createAnonClient();
-
   const decodedGradeSlug = decodeURIComponent(gradeSlug || '').trim();
   const decodedLessonSlug = decodeURIComponent(lessonSlug || '').trim();
   const decodedUnitSlug = decodeURIComponent(unitSlug || '').trim();
   const decodedTopicSlug = decodeURIComponent(topicSlug || '').trim();
+  const canonicalKey = `/${decodedGradeSlug}/${decodedLessonSlug}/${decodedUnitSlug}/${decodedTopicSlug}`;
+
+  return runCachedLookup(
+    ['topic-page-data', canonicalKey],
+    [CACHE_TAG_TOPIC_PAGE, topicPageTag(canonicalKey)],
+    async () => {
+      const supabase = createAnonClient();
 
   // Sınıf, ders ve müfredat takvimi birbirinden BAĞIMSIZ — art arda (sıralı) değil
   // paralel çekiyoruz. Bu tek değişiklik, sayfa açılışındaki ~13 ardışık Supabase
@@ -431,7 +437,50 @@ const getTopicPageData = cache(async function getTopicPageData(gradeSlug: string
     topicTitle: activeTopic.title,
     topicSlug: activeTopic.slug,
   };
+    },
+  );
 });
+
+async function getCachedTopicExtras(canonicalPath: string, topicId: number, gradeId: number, lessonId: number) {
+  return runCachedLookup(
+    ['topic-page-extras', canonicalPath, String(topicId), String(gradeId), String(lessonId)],
+    [CACHE_TAG_TOPIC_PAGE, topicPageTag(canonicalPath)],
+    async () => {
+      const anon = createAnonClient();
+      const [schedule, topicYaziliMeta, studioVideos] = await Promise.all([
+        fetchTopicOutcomeSchedule(anon, topicId).catch((error): Record<number, WeekRange[]> => {
+          console.error('[konu] kazanım takvimi alınamadı:', error);
+          return {};
+        }),
+        getTopicYaziliMeta(topicId, gradeId, lessonId).catch(() => ({
+          classicalCount: 0,
+          exams: [],
+        })),
+        (async () => {
+          try {
+            const { data: rows } = await anon
+              .from('studio_video_projects')
+              .select('id, title, project_json')
+              .eq('topic_id', topicId)
+              .eq('status', 'published')
+              .order('updated_at', { ascending: false });
+            return (rows ?? []).map((r) => ({
+              id: String(r.id),
+              title: String(r.title),
+              durationSec:
+                typeof (r.project_json as { audio?: { durationInSeconds?: unknown } } | null)?.audio?.durationInSeconds === 'number'
+                  ? (r.project_json as { audio: { durationInSeconds: number } }).audio.durationInSeconds
+                  : undefined,
+            }));
+          } catch {
+            return [];
+          }
+        })(),
+      ]);
+      return { schedule, topicYaziliMeta, studioVideos };
+    },
+  );
+}
 
 export default async function TopicPage({ params }: PageProps) {
   const { gradeSlug, lessonSlug, unitSlug, topicSlug } = await params;
@@ -443,37 +492,12 @@ export default async function TopicPage({ params }: PageProps) {
   }
 
   // Kazanımların haftaları: alınamazsa sayfa yine açılır, kazanım kartı tüm kazanımları hafta seçmeden gösterir.
-  const anon = createAnonClient();
-  const [schedule, topicYaziliMeta, studioVideos] = await Promise.all([
-    fetchTopicOutcomeSchedule(anon, data.topicId).catch((error): Record<number, WeekRange[]> => {
-      console.error('[konu] kazanım takvimi alınamadı:', error);
-      return {};
-    }),
-    getTopicYaziliMeta(Number(data.topicId), Number(data.gradeId), Number(data.lessonId)).catch(() => ({
-      classicalCount: 0,
-      exams: [],
-    })),
-    (async () => {
-      try {
-        const { data: rows } = await anon
-          .from('studio_video_projects')
-          .select('id, title, project_json')
-          .eq('topic_id', Number(data.topicId))
-          .eq('status', 'published')
-          .order('updated_at', { ascending: false });
-        return (rows ?? []).map((r) => ({
-          id: String(r.id),
-          title: String(r.title),
-          durationSec:
-            typeof (r.project_json as { audio?: { durationInSeconds?: unknown } } | null)?.audio?.durationInSeconds === 'number'
-              ? (r.project_json as { audio: { durationInSeconds: number } }).audio.durationInSeconds
-              : undefined,
-        }));
-      } catch {
-        return [];
-      }
-    })(),
-  ]);
+  const { schedule, topicYaziliMeta, studioVideos } = await getCachedTopicExtras(
+    buildTopicPath(data),
+    Number(data.topicId),
+    Number(data.gradeId),
+    Number(data.lessonId),
+  );
   const pageData = {
     ...data,
     outcomes: data.outcomes.map((o) => ({ ...o, weekRanges: (o.id != null && schedule[Number(o.id)]) || [] })),

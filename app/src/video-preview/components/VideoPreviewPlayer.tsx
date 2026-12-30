@@ -164,24 +164,57 @@ async function tryLoadPreviewTtsFromR2(params: {
 }
 
 function getTransitionStyle(transition: SceneTransitionType, sceneTime: number): React.CSSProperties {
-  const t = easeOutCubic(clamp01(sceneTime / 0.35));
+  const durationSec =
+    transition === 'masked-reveal' || transition === 'iris-reveal' || transition === 'scale-morph'
+      ? 0.48
+      : 0.35;
+  const t = easeOutCubic(clamp01(sceneTime / durationSec));
   if (t >= 1) return {};
   switch (transition) {
     case 'slide-left':
       return {
         opacity: 0.25 + 0.75 * t,
-        transform: `translateX(${(1 - t) * 40}px)`,
+        transform: `translateX(${((1 - t) * 40).toFixed(2)}px)`,
+      };
+    case 'camera-pan':
+      return {
+        opacity: 0.35 + 0.65 * t,
+        transform: `translate3d(${((1 - t) * 64).toFixed(2)}px, 0, 0) scale(${(1.03 - 0.03 * t).toFixed(4)})`,
       };
     case 'zoom-through':
       return {
         opacity: 0.2 + 0.8 * t,
-        transform: `scale(${0.95 + 0.05 * t})`,
+        transform: `scale(${(0.95 + 0.05 * t).toFixed(4)})`,
+      };
+    case 'scale-morph':
+      return {
+        opacity: 0.3 + 0.7 * t,
+        transform: `scale(${(1.06 - 0.06 * t).toFixed(4)})`,
       };
     case 'wipe-up':
       return {
         opacity: 0.25 + 0.75 * t,
-        transform: `translateY(${(1 - t) * 28}px)`,
+        transform: `translateY(${((1 - t) * 28).toFixed(2)}px)`,
       };
+    case 'layered-slide':
+      return {
+        opacity: 0.4 + 0.6 * t,
+        transform: `translate3d(${((1 - t) * -36).toFixed(2)}px, ${((1 - t) * 14).toFixed(2)}px, 0)`,
+      };
+    case 'masked-reveal': {
+      const rightInset = ((1 - t) * 100).toFixed(2);
+      return {
+        clipPath: `inset(0 ${rightInset}% 0 0)`,
+        opacity: 0.6 + 0.4 * t,
+      };
+    }
+    case 'iris-reveal': {
+      const radiusPct = (18 + t * 92).toFixed(2);
+      return {
+        clipPath: `circle(${radiusPct}% at 50% 50%)`,
+        opacity: 0.55 + 0.45 * t,
+      };
+    }
     case 'fade':
     case 'crossfade':
     default:
@@ -260,18 +293,21 @@ export function VideoPreviewPlayer({
     if (!raw || raw.length === 0) return [];
     const byId = new Map(effectiveAllScenes.map((sc) => [sc.id, sc]));
     return raw
-      .map((ch) => {
+      .map((ch, idx) => {
         const scenes = ch.sceneIds
           .map((id) => byId.get(id))
           .filter((sc): sc is NonNullable<typeof sc> => Boolean(sc));
         const durationSec = scenes.reduce((sum, sc) => sum + sc.durationSec, 0);
         return {
           ...ch,
+          _sortOrder: typeof ch.order === 'number' && Number.isFinite(ch.order) ? ch.order : idx + 1,
+          _originalIndex: idx,
           scenes,
           durationSec,
         };
       })
-      .filter((ch) => ch.scenes.length > 0);
+      .filter((ch) => ch.scenes.length > 0)
+      .sort((a, b) => a._sortOrder - b._sortOrder || a._originalIndex - b._originalIndex);
   }, [project.chapters, effectiveAllScenes]);
 
   const activeChapter = useMemo(
@@ -1655,7 +1691,7 @@ export function VideoPreviewPlayer({
       className={
         inlineMode
           ? 'text-slate-100 outline-none'
-          : 'min-h-screen bg-[#020617] text-slate-100'
+          : 'min-h-screen bg-[#303B4B] text-slate-100'
       }
       tabIndex={inlineMode ? 0 : undefined}
       onKeyDown={inlineMode && !isFullscreen ? handlePlayerKeyDown : undefined}
@@ -1686,7 +1722,7 @@ export function VideoPreviewPlayer({
 
       {/* Top header */}
       {!inlineMode && (
-      <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur">
+      <header className="border-b border-slate-500/30 bg-[#263140]/90 backdrop-blur">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             {onClose ? (
@@ -1794,11 +1830,11 @@ export function VideoPreviewPlayer({
       >
         {/* Left: Player Stage + Controls */}
         <section className="flex flex-col gap-3">
-          {!inlineMode && resolvedChapters.length > 0 && (!sceneIds || sceneIds.length === 0) && (
+          {resolvedChapters.length > 0 && (!sceneIds || sceneIds.length === 0) && (
             <div
               role="tablist"
               aria-label="Video bölümleri"
-              className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/80 p-1.5 [scrollbar-width:thin]"
+              className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-slate-500/35 bg-[#263140]/90 p-1.5 [scrollbar-width:thin]"
             >
               <button
                 type="button"
@@ -1894,7 +1930,7 @@ export function VideoPreviewPlayer({
                     : 'h-full w-full rounded-none border-0 bg-black shadow-2xl'
                 : lessonMode
                   ? 'w-full bg-transparent'
-                  : 'w-full rounded-2xl border border-slate-800 bg-slate-950 shadow-2xl'
+                  : 'w-full rounded-2xl border border-slate-500/35 bg-[#263140] shadow-2xl'
             }`}
             style={
               isFullscreen && isLandscapeRotated
@@ -2031,7 +2067,13 @@ export function VideoPreviewPlayer({
               )}
               {showSubtitles && (!isVertical || !karaokeChunk) && currentSubtitle && (
                 <div className="pointer-events-none absolute bottom-3 left-4 right-4 z-10 flex justify-center">
-                  <p className="line-clamp-2 max-w-3xl rounded-xl border border-white/10 bg-slate-950/85 px-4 py-2 text-center text-xs leading-snug text-slate-100 shadow-lg backdrop-blur-md sm:text-sm">
+                  <p
+                    className={`line-clamp-2 rounded-xl border border-white/10 bg-slate-950/85 text-center leading-snug text-slate-100 shadow-lg backdrop-blur-md ${
+                      isFullscreen
+                        ? 'max-w-5xl px-6 py-3 text-lg sm:text-xl lg:text-2xl'
+                        : 'max-w-3xl px-4 py-2 text-xs sm:text-sm'
+                    }`}
+                  >
                     {currentSubtitle}
                   </p>
                 </div>
@@ -2179,7 +2221,7 @@ export function VideoPreviewPlayer({
               </div>
             ) : (
             <div
-              className={`shrink-0 border-t border-slate-800/90 bg-slate-950 ${
+              className={`shrink-0 border-t border-slate-500/35 bg-[#263140] ${
                 isFullscreen
                   ? 'px-3 py-1.5 sm:px-4 sm:py-2.5'
                   : inlineMode

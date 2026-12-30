@@ -1,5 +1,8 @@
+import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { createAnonClient } from '@/utils/supabase/server-anon';
 import { fetchAllRows } from './fetchAllRows';
+import { CACHE_TAG_QUESTION_COUNTS, isNextLookupCacheEnabled, runCachedLookup } from './serverLookupCache';
 
 // units/topics/lesson_grades/grades üzerindeki `question_count` kolonu elle güncellenmiyordu
 // (soru eklenince/silinince senkron kalmıyordu), bu yüzden kaldırıldı — bunun yerine bu dosya
@@ -56,31 +59,59 @@ export async function getQuestionIdsForTopics(supabase: AnySupabaseClient, topic
 // soruları da sayıma dahil etmez — öğrencinin etkileşime girdiği HER sayfada (ünite/konu
 // sayfası, testler, panel, soru bankası, anasayfa) kullanılmalı. Anasayfa da 2026-11-16'dan beri
 // klasikleri saymıyor (önceden bilerek sayıyordu; soru bankasıyla sayılar tutmuyordu).
-export async function getQuestionCountsByTopicId(
+async function fetchQuestionCountEntries(
   supabase: AnySupabaseClient,
-  topicIds: number[],
-  opts?: QuestionFilter
-): Promise<Map<number, number>> {
-  const counts = new Map<number, number>();
-  const unique = [...new Set(topicIds)];
+  sortedUniqueIds: number[],
+  activeOnly: boolean,
+  excludeClassical: boolean,
+): Promise<[number, number][]> {
   const chunks: number[][] = [];
-  for (let i = 0; i < unique.length; i += TOPIC_CHUNK) chunks.push(unique.slice(i, i + TOPIC_CHUNK));
+  for (let i = 0; i < sortedUniqueIds.length; i += TOPIC_CHUNK) chunks.push(sortedUniqueIds.slice(i, i + TOPIC_CHUNK));
 
   const results = await Promise.all(
     chunks.map((chunk) =>
       supabase.rpc('count_questions_by_topic', {
         p_topic_ids: chunk,
-        p_active_only: !!opts?.activeOnly,
-        p_exclude_classical: !!opts?.excludeClassical,
+        p_active_only: activeOnly,
+        p_exclude_classical: excludeClassical,
       })
     )
   );
+  const entries: [number, number][] = [];
   for (const { data, error } of results) {
     // Sessizce 0 göstermek yerine hata ver — sayfa ISR'da bir önceki (doğru) sürümü sunmaya devam eder.
     if (error) throw new Error(`count_questions_by_topic başarısız: ${error.message}`);
-    for (const r of (data as { topic_id: number; cnt: number }[] | null) || []) counts.set(Number(r.topic_id), Number(r.cnt));
+    for (const r of (data as { topic_id: number; cnt: number }[] | null) || []) {
+      entries.push([Number(r.topic_id), Number(r.cnt)]);
+    }
   }
-  return counts;
+  return entries;
+}
+
+export async function getQuestionCountsByTopicId(
+  supabase: AnySupabaseClient,
+  topicIds: number[],
+  opts?: QuestionFilter
+): Promise<Map<number, number>> {
+  const unique = [...new Set(topicIds.map(Number).filter(Number.isFinite))].sort((a, b) => a - b);
+  if (!unique.length) return new Map();
+
+  const activeOnly = !!opts?.activeOnly;
+  const excludeClassical = !!opts?.excludeClassical;
+
+  // Yalnız öğrenciye dönük public sayımlar (activeOnly=true) önbelleklenir; admin/silme akışları
+  // (activeOnly=false) her zaman canlı sayıyı okur.
+  if (activeOnly && isNextLookupCacheEnabled()) {
+    const keyHash = createHash('sha256').update(unique.join(',')).digest('hex').slice(0, 24);
+    const entries = await runCachedLookup(
+      ['question-counts-by-topic', excludeClassical ? 'no-classical' : 'all', keyHash],
+      [CACHE_TAG_QUESTION_COUNTS],
+      () => fetchQuestionCountEntries(createAnonClient(), unique, true, excludeClassical),
+    );
+    return new Map(entries);
+  }
+
+  return new Map(await fetchQuestionCountEntries(supabase, unique, activeOnly, excludeClassical));
 }
 
 export async function getQuestionCountsByUnitId(

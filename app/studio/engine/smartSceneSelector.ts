@@ -962,6 +962,48 @@ const PEDAGOGICAL_ROLE_ORDER: Record<PedagogicalStageRole, number> = {
   learning_check: 8,
 };
 
+function buildCinematicMotionForRole(
+  role: PedagogicalStageRole,
+  idx: number
+): {
+  transition: { in: SceneTransitionType; out: SceneTransitionType };
+  cameraMovement: { zoomStart: number; zoomEnd: number; panX: number; panY: number };
+} {
+  switch (role) {
+    case 'hook_intro':
+      return {
+        transition: { in: 'iris-glow', out: 'zoom-through' },
+        cameraMovement: { zoomStart: 1.0, zoomEnd: 1.06, panX: 0, panY: -6 },
+      };
+    case 'visual_explanation':
+      return {
+        transition: { in: idx % 2 === 0 ? 'zoom-through' : 'cinema-wipe', out: 'crossfade' },
+        cameraMovement: { zoomStart: 1.0, zoomEnd: 1.05, panX: idx % 2 === 0 ? 12 : -12, panY: -4 },
+      };
+    case 'experiment_or_case':
+    case 'step_by_step':
+      return {
+        transition: { in: 'cinema-wipe', out: 'zoom-through' },
+        cameraMovement: { zoomStart: 1.01, zoomEnd: 1.06, panX: 8, panY: 4 },
+      };
+    case 'quick_recap':
+      return {
+        transition: { in: 'zoom-through', out: 'dip-to-black' },
+        cameraMovement: { zoomStart: 1.05, zoomEnd: 1.0, panX: 0, panY: 0 },
+      };
+    case 'learning_check':
+      return {
+        transition: { in: 'iris-glow', out: 'dip-to-black' },
+        cameraMovement: { zoomStart: 1.0, zoomEnd: 1.03, panX: 0, panY: -4 },
+      };
+    default:
+      return {
+        transition: { in: idx % 2 === 0 ? 'crossfade' : 'zoom-through', out: 'crossfade' },
+        cameraMovement: { zoomStart: 1.0, zoomEnd: 1.04, panX: idx % 2 === 0 ? -10 : 10, panY: 0 },
+      };
+  }
+}
+
 /**
  * Eğitim konusunu, sınıf seviyesini, kazanımları ve kaynak metni birlikte analiz ederek
  * SceneRegistry üzerinden en uygun sahne kombinasyonunu, anlatım sırasını ve tanı raporunu üretir.
@@ -1073,6 +1115,8 @@ export function selectSmartScenesForTopic(
       const words = segment.trim().split(/\s+/).filter(Boolean).length;
       const duration = Math.max(8, Math.min(26, Number((words / 2.15 + 3).toFixed(1))));
 
+      const motion = buildCinematicMotionForRole(rule.role, idx);
+
       scenes.push({
         sceneType: rule.sceneId,
         sceneId: `smart_${idx + 1}_${rule.sceneId.toLowerCase()}`,
@@ -1082,13 +1126,8 @@ export function selectSmartScenesForTopic(
         visualDescription: rule.visualNeed,
         sceneProps,
         narration: segment.slice(0, 420),
-        transition: { in: 'crossfade', out: 'crossfade' },
-        cameraMovement: {
-          zoomStart: 1.0,
-          zoomEnd: 1.04,
-          panX: 0,
-          panY: 0,
-        },
+        transition: motion.transition,
+        cameraMovement: motion.cameraMovement,
         sourceData: {
           groundedInSource: true,
           subjectDomain: domain,
@@ -1127,9 +1166,11 @@ export function selectSmartScenesForTopic(
   }
 
   if (input.includePedagogicalFraming && scenes.length > 0) {
+    const hookMotion = buildCinematicMotionForRole('hook_intro', 0);
+    const recapMotion = buildCinematicMotionForRole('quick_recap', scenes.length + 1);
     const hookProps: SceneComponentConfig = {
       kind: 'HookIntroScene',
-      curiosityQuestion: `${input.subtopicFocus || input.topic} konusunda temel mantık nedir?`,
+      curiosityQuestion: `${input.subtopicFocus || input.topic} günlük hayatta nasıl çalışır?`,
       keyTakeaways: extractedConcepts.slice(0, 3).map((c, i) => ({ id: `hk-${i}`, title: c })),
     };
     const hookItem: SmartSceneSelectionItem = {
@@ -1137,12 +1178,12 @@ export function selectSmartScenesForTopic(
       sceneId: 'smart_0_hookintroscene',
       duration: 7,
       startTime: 0,
-      educationalObjective: input.outcomes[0] || `${input.topic} konusuna giriş yapar.`,
-      visualDescription: 'Merak uyandıran pedagojik ders girişi ve öğrenme hedefleri',
+      educationalObjective: input.outcomes[0] || `${input.topic} konusuna merak uyandırıcı bir soruyla giriş yapar.`,
+      visualDescription: 'Merak uyandıran görsel kanca, problem durumu ve keşif hedefi',
       sceneProps: hookProps,
-      narration: `${input.topic} dersine hoş geldiniz. Bu bölümde ${extractedConcepts.slice(0, 2).join(' ve ')} kavramlarını keşfedeceğiz.`,
-      transition: { in: 'crossfade', out: 'crossfade' },
-      cameraMovement: { zoomStart: 1, zoomEnd: 1.03, panX: 0, panY: 0 },
+      narration: `${input.subtopicFocus || input.topic} söz konusu olduğunda aslında perde arkasında ne oluyor? Gelin ${extractedConcepts.slice(0, 2).join(' ve ')} arasındaki bağı birlikte keşfedelim.`,
+      transition: hookMotion.transition,
+      cameraMovement: hookMotion.cameraMovement,
       sourceData: {
         groundedInSource: true,
         subjectDomain: domain,
@@ -1162,11 +1203,11 @@ export function selectSmartScenesForTopic(
       duration: 8,
       startTime: cursorTime + 7,
       educationalObjective: 'Öğrenilen kavramları kavram haritasıyla özetler.',
-      visualDescription: 'Animasyonlu kavram haritası özeti',
+      visualDescription: 'Büyük resmi birleştiren animasyonlu çözüm ve kavram özeti',
       sceneProps: recapProps,
-      narration: `Özetle, ${input.topic} konusunda ${extractedConcepts.slice(0, 3).join(', ')} kavramlarını gördük.`,
-      transition: { in: 'crossfade', out: 'crossfade' },
-      cameraMovement: { zoomStart: 1, zoomEnd: 1.02, panX: 0, panY: 0 },
+      narration: `Artık açılıştaki sorunun yanıtı net: ${extractedConcepts.slice(0, 3).join(', ')} bir araya gelerek ${input.topic} konusunun bütününü oluşturuyor.`,
+      transition: recapMotion.transition,
+      cameraMovement: recapMotion.cameraMovement,
       sourceData: {
         groundedInSource: true,
         subjectDomain: domain,

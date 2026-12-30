@@ -51,14 +51,18 @@ export function buildHeroImagePath(hierarchy: ImageHierarchy, topicContentId: st
   return `${buildHeroFolderPrefix(hierarchy)}/${topicContentId}-${Date.now()}.webp`;
 }
 
-// Supabase public URL'inden bucket-relative object path'i çıkarır, ör:
+// Supabase veya Cloudflare R2 public URL'inden bucket-relative object path'i çıkarır, ör:
 // https://.../storage/v1/object/public/topic-content-images/5-sinif/matematik/x/sections/1.webp
+// https://media.derstakip.net/topic-content-images/5-sinif/matematik/x/sections/1.webp
 // -> 5-sinif/matematik/x/sections/1.webp
 export function extractStoragePath(publicUrl: string | null | undefined): string | null {
   if (!publicUrl) return null;
-  const marker = `/object/public/${CONTENT_IMAGE_BUCKET}/`;
-  const idx = publicUrl.indexOf(marker);
-  if (idx === -1) return null;
-  const path = publicUrl.slice(idx + marker.length);
-  return path || null;
+  for (const marker of [`/object/public/${CONTENT_IMAGE_BUCKET}/`, `/${CONTENT_IMAGE_BUCKET}/`]) {
+    const idx = publicUrl.indexOf(marker);
+    if (idx !== -1) {
+      const path = publicUrl.slice(idx + marker.length);
+      return path || null;
+    }
+  }
+  return null;
 }

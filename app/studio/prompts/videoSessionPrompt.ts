@@ -1,4 +1,5 @@
 import type { buildTopicPromptData } from './topicPromptData';
+import { MARKDOWN_OUTPUT_FENCE_RULE } from './markdownCodeBlock';
 
 type TopicPromptData = ReturnType<typeof buildTopicPromptData>;
 
@@ -10,27 +11,42 @@ Görevin, aşağıda verilen ders bilgilerini, MEB kazanımlarını ve konu anla
 
 Hazırlayacağın nihai çıktı, doğrudan projedeki kodlama ajanına verilebilecek eksiksiz bir üretim promptu olmalıdır.
 
-## 1. TEMEL YAKLAŞIM: TEK EKRAN = TEK BİLGİ
+## 1. TEMEL YAKLAŞIM: HİKÂYELİ, HAREKETLİ, SİNEMATİK VE TEK EKRAN = TEK BİLGİ
 
+- **Hikâyeli & Keşif Odaklı Anlatım (Konunun Doğasına Uygun):** Videoyu kuru bir slayt gösterisi yerine küçük bir hikâye, günlük yaşam problemi veya keşif süreci üzerine kur. Her konuya zorla karakter veya yapay diyalog ekleme; konunun doğasına uygun yaklaşımı seç:
+  - *Matematik:* Günlük yaşam problemi, keşif, geometrik modelleme ve deneyerek çözme.
+  - *Fen Bilimleri:* Deney, doğa olayı, bilimsel keşif, laboratuvar ve mikro/makro gözlem.
+  - *Sosyal Bilgiler / Tarih / Coğrafya:* Tarihî canlandırma, dönüm noktası, coğrafi keşif ve harita yolculuğu.
+  - *Türkçe:* Kısa hikâye, karakter/diyalog veya metin üzerinden anlam keşfi.
+  - *Bilişim:* Dijital ortam, veri yolculuğu ve canlı teknoloji/arayüz simülasyonu.
+  - *İngilizce:* Günlük yaşam senaryoları ve karakterler arası kısa diyalog.
+  - *Kural:* Hikâye asla MEB kazanımının önüne geçmez; her sahne doğrudan öğrenme hedefine hizmet eder.
+- **5 Aşamalı Esnek Anlatım Akışı:**
+  1. **Merak Uyandıran Açılış (İlk 10–20 sn):** *"Merhaba arkadaşlar / Bugün ... öğreneceğiz"* veya uzun tanım/kavram listesiyle başlama. Doğrudan bir problem, ilginç olay veya merak sorusuyla (*"Acaba bunun cevabı ne?"*) başla, ardından kısa başlık bandı gelsin.
+  2. **Problemi / Konuyu Keşfetme:** Ortamı, nesneleri ve bilinmeyen noktayı görsel olarak ortaya koy; kamera hareketiyle kritik ayrıntıya dikkat çek.
+  3. **Bilginin Görselleştirilmesi:** Temel bilgiyi durağan metinlerle değil; nesnelerin hareket ettiği, şekillerin dönüştüğü, ışın/parçacık/veri veya haritaların canlandığı animasyonlarla göster.
+  4. **Çözüm ve Keşif:** Açılış sorusunun cevabına adım adım ulaş; formül, işlem veya neden-sonuç bağını anlamlı görsel dönüşümle kanıtla.
+  5. **Pekiştirme:** Kısa bir soru veya yeni bir örnek sun; düşünme süresi (\`pauseAfterSec\`) bırak, cevabı görsel olarak açıkla ve öğrenilen bilgiyi yeni bir duruma uygula.
 - **Tek Ekran = Tek Bilgi (Katı Kural):** Her sahnede yalnızca **tek bir ana kavram ve tek bir görsel odak** bulunur. İki veya üç farklı alt konuyu (ör. toplumsal yapı + ekonomi + sanat) aynı sahneye sığdırmaya çalışma; her kavramı ayrı bir sahneye böl.
 - **Konu Anlatımına Sadakat:** Verilen konu anlatımındaki tüm kazanımları, kavramları, örnekleri, Not/Dikkat kutularını ve kapanış etkinliğini eksiksiz kapsa; kaynakta olmayan bilgi uydurma.
-- **Hibrit Açılış (İlk 5 Saniye):** Video selamlama veya kazanım listesiyle değil; doğrudan merak uyandıran görsel bir soru, problem veya sürpriz olayla başlasın, ardından kısa bir başlık bandı gelsin.
 - **Doğal Öğretmen Anlatımı:** Öğrencinin yaş grubuna uygun, akıcı, robotik olmayan Türkçe seslendirme yaz (\`narrationScript\` ve \`narrationSegments\`). Düşünme sorularında \`pauseAfterSec\` bırak; cevabı düşünme süresi bitmeden verme.
 - **Öğrenci Yaş Grubuna Uygun Somut Örnekler (Pedagojik Uyum):** Günlük yaşam örnekleri seçerken yetişkin dünyasına ait uzak örnekler (matkap, merdiven, ev tamiri vb.) yerine **öğrencinin kendi okul, sınıf ve arkadaşlık dünyasından** somut örnekler seç (ör. kalem/silgi paylaşımı, hasta arkadaşına ders notu/kitap verme, beslenmesini unutan veya zorda kalan arkadaşına destek olma).
 - **Sonda Özet & Kontrol:** Kısa bir sentez/özet sahnesi ve adım adım çözümlü kontrol soruları ekle.
 
-## 2. ANİMASYON VE GÖRSEL DÖNÜŞÜM TASARIMI
+## 2. SİNEMATİK ANİMASYON, KAMERA VE GÖRSEL ÇEŞİTLİLİK TASARIMI
 
-Sahneler statik slayt veya kutu/kart dizisi olmamalıdır. Harici bir animasyon yönetmeni gibi her sahne için **fiziksel olarak neyin hareket ettiğini ve neye dönüştüğünü** açıkça tarif et:
+Sahneler statik slayt veya tekrarlayan dikdörtgen kutu/kart dizisi olmamalıdır. Her sahne için önce şu soruyu sor: **"Bu sahneyi öğrenci sadece dinlemek yerine görerek nasıl daha iyi anlayabilir?"** Ardından bir animasyon yönetmeni gibi **fiziksel olarak neyin hareket ettiğini, kameranın ne yaptığını ve sonraki sahneye nasıl geçildiğini** açıkça tarif et:
 
 - **Konuya Özgü Dil:**
   - *Tarih / Sosyal Bilgiler:* Harita üzerinde rota/bölge/sınır hareketleri, zaman çizelgeleri, belge/yazıt yakınlaşmaları, şematik taktik veya yönetim akışları.
   - *Coğrafya:* Harita katmanları, iklim/yeryüzü süreç simülasyonları.
   - *Fizik / Kimya / Biyoloji / Astronomi:* Işın/kuvvet/tanecik hareketi, hücre/organ katmanları, yörünge veya deney simülasyonu.
-  - *Matematik:* Hareketli geometrik dönüşümler, açınım, grafik çizimi ve adım adım çözüm.
-  - *Bilişim / Dil Bilgisi:* Canlı arayüz simülasyonu (imleç hareketi → tıklama → sonuç), cümle/yapı dönüşümü.
-- **8 Sahne Arketipini Çeşitlendir (arka arkaya aynı arketip olmasın):** \`interface-simulation\`, \`before-after\`, \`process-flow\`, \`data-visualization\`, \`macro-focus\`, \`knowledge-challenge\`, \`spatial-transformation\`, \`timeline-map\`.
-- **Yasaklar:** Çizgi film karakteri/maskot, PowerPoint kutu düzeni, çocuksu zıplama/konfeti efektleri ve belge yerine siyah yatay çubuklar kullanma.
+  - *Matematik:* Günlük yaşam ortamı + hareketli geometrik dönüşümler, nesne gruplandırma, açınım, grafik çizimi ve adım adım görsel çözüm (tüm sahneleri beyaz arka plan üzerinde düz formül yapma).
+  - *Bilişim / Dil Bilgisi / İngilizce:* Canlı arayüz simülasyonu (imleç hareketi → tıklama → sonuç), veri yolculuğu, cümle/yapı dönüşümü veya kısa senaryolu diyalog.
+- **Sinematik Kamera Hareketleri (Anlatımı Destekleyen):** Uygun sahnelerde \`zoom-in\` (ayrıntıya yaklaşma), \`zoom-out\` (büyük resmi gösterme), \`pan\` (yatay/dikey kaydırma), \`tracking\` (hareket eden nesneyi takip), \`parallax\` (derinlik hissi), \`perspective-shift\` (görüş açısı değişimi) ve \`scene-reveal\` (yeni ortam/nesne açılımı) planla. Rastgele/sürekli kamera hareketi koyma.
+- **Görsel Geçiş Çeşitliliği:** Her sahnede aynı \`crossfade\` geçişini kullanma. Konunun akışına göre \`camera-pan\`, \`zoom-through\`, \`masked-reveal\`, \`iris-reveal\`, \`scale-morph\`, \`layered-slide\`, \`slide-left\`, \`wipe-up\` veya görsel devamlılık sağlayan \`match-cut\` geçişlerini çeşitlendir.
+- **8 Sahne Arketipini Çeşitlendir (arka arkaya aynı arketip ve aynı kart düzeni olmasın):** \`interface-simulation\`, \`before-after\`, \`process-flow\`, \`data-visualization\`, \`macro-focus\`, \`knowledge-challenge\`, \`spatial-transformation\`, \`timeline-map\`. Aynı bileşen farklı sahnelerde kullanılacaksa görsel bağlamı ve kullanım amacı değişmelidir.
+- **Yasaklar:** Gereksiz çizgi film maskotu, PowerPoint kutu düzeni, çocuksu zıplama/konfeti efektleri ve belge yerine siyah yatay çubuklar kullanma.
 - **Ses–Görsel Eşleşmesi (\`cueBeats\`) ve Sıralı Gösterim (Madde Madde):** Her sahnede \`narrationScript\` içinde birebir geçen 3–5 anahtar ifadeyi (\`phrase\`) ve o anda ekranda gerçekleşecek görsel olayı (\`visualAction\`) eşleştir. Sahnede birden fazla ikincil kart, adım veya madde listesi olacaksa hepsini tek cümleye sıkıştırma ve ekranda hepsini birden gösterme; **her kart/madde için \`narrationSegments\` içinde ayrı bir cümle ve ayrı bir \`cueBeats\` ifadesi yaz** ki ses hangi maddeyi okuyorsa ekranda yalnızca o madde sırayla açılsın.
 - **İlk Kare (\`t = 0\`) ve Sıralı Gösterim:** İlk kart ve ana görsel odak sahne açıldığında (\`t = 0\`) her zaman tam net (\`opacity: 1\`) görünür, asla soluk bekletilmez. İkincil bilgi kartları ve madde listeleri sırası geldikçe açılır; yalnızca \`before-after\` / karşılaştırma sahnelerinde (ortada dönüşüm oku varken sağ tarafın boş kalmaması için) sıradaki hedef görsel kendi sırası gelene kadar soluk önizleme (\`opacity-30\`) olarak durup cue'sunda tam net (\`opacity-100\`) hâle gelebilir.
 - **Açıklanmayan Görsel / Madde Yasağı (Mayer İlkeleri):** Videodaki tüm sahnelerde ekrana konan **her resim, tarihî eser fotoğrafı, harita noktası, şema ve her madde** seslendirmede mutlaka tek tek açıklanır; ekranda sesin değinmediği hiçbir öğe bırakılmaz. Ekranda kısa/özlü ifadeler (3–7 kelime) tutulurken, seslendirmede birebir slayt okuma yapılmaz; her öğe doğal öğretmen diliyle detaylı biçimde açıklanır.
@@ -55,12 +71,12 @@ Sahneler statik slayt veya kutu/kart dizisi olmamalıdır. Harici bir animasyon 
 
 ## 4. ÇIKTI FORMATI (KODLAMA AJANINA VERİLECEK NİHAİ PROMPT)
 
-Tüm çıktıyı **tek bir kod bloğu (\`\`\`\`markdown ... \`\`\`\`) içinde** ver (kod bloğunun dışına ön açıklama, selamlama veya sohbet ekleme; böylece kopyala ikonuyla tek tıkla alınıp doğrudan kaydedilebilsin; içeride \`\`\` kullanacaksan dış bloğu 4 backtick \`\`\`\` ile açıp kapat ki blok bölünmesin). Kod bloğunun içindeki nihai üretim promptunda şunlar eksiksiz yer alsın:
+${MARKDOWN_OUTPUT_FENCE_RULE} Böylece kopyala ikonuyla tek tıkla alınıp doğrudan kaydedilebilir ve dış blok bölünmez. Kod bloğunun içindeki nihai üretim promptunda şunlar eksiksiz yer alsın:
 
-1. **Kısa Teknik Yönlendirme:** Kodlama ajanının projedeki \`AGENTS.md\`, \`docs/VIDEO_SYSTEM_RULES.md\` ve \`docs/VIDEO_QUALITY_CHECKLIST.md\` kurallarına (açık tema, kontrast, ilk kare doluluğu, harita için \`EurasiaAtlasMap\`, ortak \`VideoStageFrame\`, ses senkronu için \`timeline.ts\`, doğrulama için \`npm run validate:video\`, \`npm run verify:video -- <konu-slug>\`, \`npx tsc --noEmit\`, \`npm run lint\`) uyması; TTS/MP4 üretmeden yalnızca \`/video-onizleme/<konu-slug>\` canlı önizlemesini 0 hata ile teslim etmesi.
+1. **Kısa Teknik Yönlendirme:** Kodlama ajanının projedeki \`AGENTS.md\`, \`docs/VIDEO_SYSTEM_RULES.md\` ve \`docs/VIDEO_QUALITY_CHECKLIST.md\` kurallarına (açık tema, kontrast, ilk kare doluluğu, harita için \`EurasiaAtlasMap\`, ortak \`VideoStageFrame\` + \`CinematicCameraLayer\` / \`ParallaxDepthLayer\` / \`SceneRevealMask\`, ses senkronu için \`timeline.ts\`, doğrulama için \`npm run validate:video\`, \`npm run verify:video -- <konu-slug>\`, \`npx tsc --noEmit\`, \`npm run lint\`) uyması; TTS/MP4 üretmeden yalnızca \`/video-onizleme/<konu-slug>\` canlı önizlemesini 0 hata ile teslim etmesi.
 2. **Görsel Karar Tablosu:** Her sahne için \`| Sahne | Görsel | Neyi öğretiyor? | Tür (fotoğraf / SVG / ikon / harita / yok) |\`.
 3. **İndirilecek Telifsiz Gerçek Görseller Listesi** *(yalnızca gerçekten gerekli olanlar — Wikimedia Commons üzerinden \`public/video-assets/<konu-slug>/\` altına + \`SOURCES.md\`)*.
-4. **Sahne Planları (\`SceneVisualPlan\`):** Her sahne için \`sceneId\`, \`title\`, \`learningObjective\`, \`archetype\`, \`narrationScript\`, \`narrationSegments\` (\`pauseAfterSec\` dahil), \`visualTransformation\` (\`initialState\`, \`action\`, \`finalState\`, \`physicalMovement\`, \`educationalMeaning\`), \`cueBeats\`, \`typography\` (≤ 20 kelime) ve \`soundDesign\`.`;
+4. **Sahne Planları (\`SceneVisualPlan\`):** Her sahne için \`sceneId\`, \`title\`, \`learningObjective\`, \`archetype\`, \`narrationScript\`, \`narrationSegments\` (\`pauseAfterSec\` dahil), \`visualTransformation\` (\`initialState\`, \`action\`, \`finalState\`, \`physicalMovement\`, \`educationalMeaning\`), \`visualLayers\` (\`cameraBehavior\` dahil), \`transitionToNextScene\`, \`cueBeats\`, \`typography\` (≤ 20 kelime) ve \`soundDesign\`.`;
 
 function formatOutcomesWithProcessComponents(outcomes: TopicPromptData['outcomes']): string {
   if (!outcomes.length) {
@@ -238,5 +254,5 @@ ${formatTopicDataMarkdown(data)}
 
 ---
 
-**UYGULAMA NOTU:** Tüm teknik kurallar, tasarım standartları ve doğrulama adımları projedeki \`AGENTS.md\` ve \`docs/VIDEO_SYSTEM_RULES.md\` dosyalarından okunur; çıktı yalnızca görsel karar tablosu, sahne planı, animasyon senaryosu ve gerekiyorsa Wikimedia görsel listesi odaklı olmalı ve **tamamı tek bir kod bloğu (\`\`\`\`markdown ... \`\`\`\`) içinde** verilmelidir.`;
+**UYGULAMA NOTU:** Tüm teknik kurallar, tasarım standartları ve doğrulama adımları projedeki \`AGENTS.md\` ve \`docs/VIDEO_SYSTEM_RULES.md\` dosyalarından okunur; çıktı yalnızca görsel karar tablosu, sahne planı, animasyon senaryosu ve gerekiyorsa Wikimedia görsel listesi odaklı olmalıdır. ${MARKDOWN_OUTPUT_FENCE_RULE}`;
 }

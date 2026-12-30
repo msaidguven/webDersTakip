@@ -7,11 +7,13 @@
 // kapalı tutulan 6. sınıf Türkçe'nin ünite sayfası doğrudan URL ile açılıyordu. Tek sorgu
 // (lesson_grades → grades + lessons inner join) eski iki ayrı sorgunun yerini de alıyor.
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { createAnonClient } from '@/utils/supabase/server-anon';
+import { CACHE_TAG_PUBLIC_CURRICULUM, isNextLookupCacheEnabled, runCachedLookup } from '@/app/src/lib/serverLookupCache';
 
 export type PublicGrade = { id: number; name: string; slug: string | null };
 export type PublicLesson = { id: number; name: string; slug: string | null };
 
-export async function resolvePublicGradeLesson(
+async function fetchPublicGradeLesson(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: SupabaseClient<any, any, any>,
   gradeSlug: string,
@@ -32,21 +34,48 @@ export async function resolvePublicGradeLesson(
   return grade && lesson ? { grade, lesson } : null;
 }
 
+export async function resolvePublicGradeLesson(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: SupabaseClient<any, any, any>,
+  gradeSlug: string,
+  lessonSlug: string,
+): Promise<{ grade: PublicGrade; lesson: PublicLesson } | null> {
+  if (!isNextLookupCacheEnabled()) return fetchPublicGradeLesson(supabase, gradeSlug, lessonSlug);
+  return runCachedLookup(
+    ['public-grade-lesson', gradeSlug, lessonSlug],
+    [CACHE_TAG_PUBLIC_CURRICULUM],
+    () => fetchPublicGradeLesson(createAnonClient(), gradeSlug, lessonSlug),
+  );
+}
+
 // Yayındaki tüm ders-sınıf eşleşmeleri ("lessonId:gradeId") — dersten bağımsız, karışık listeler
 // (anasayfa: günün sorusu, son eklenenler, okulda bu hafta) kapalı ders/sınıfın konusunu
 // göstermesin diye (2026-10-04: kapalı 6. sınıf Türkçe konuları anasayfada çıkıyordu — bu sorgular
 // yalnız konu/ünite/sınıf açıklığına bakıyordu). Tek küçük sorgu.
-export async function getPublishedLessonGradeKeys(
+async function fetchPublishedLessonGradeKeys(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: SupabaseClient<any, any, any>,
-): Promise<Set<string>> {
+): Promise<string[]> {
   const { data } = await supabase
     .from('lesson_grades')
     .select('lesson_id, grade_id, lessons!inner(is_active), grades!inner(is_active)')
     .eq('is_active', true)
     .eq('lessons.is_active', true)
     .eq('grades.is_active', true);
-  return new Set(((data as { lesson_id: number; grade_id: number }[] | null) || []).map((r) => `${r.lesson_id}:${r.grade_id}`));
+  return ((data as { lesson_id: number; grade_id: number }[] | null) || []).map((r) => `${r.lesson_id}:${r.grade_id}`);
+}
+
+export async function getPublishedLessonGradeKeys(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: SupabaseClient<any, any, any>,
+): Promise<Set<string>> {
+  if (!isNextLookupCacheEnabled()) return new Set(await fetchPublishedLessonGradeKeys(supabase));
+  const keys = await runCachedLookup(
+    ['published-lesson-grade-keys'],
+    [CACHE_TAG_PUBLIC_CURRICULUM],
+    () => fetchPublishedLessonGradeKeys(createAnonClient()),
+  );
+  return new Set(keys);
 }
 
 export const lessonGradeKey = (lessonId: number, gradeId: number) => `${lessonId}:${gradeId}`;

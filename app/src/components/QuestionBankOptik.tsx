@@ -28,8 +28,8 @@ function statusTone(status: OptikStatus): string {
     : status === 'incorrect'
       ? 'border-rose-500 bg-rose-500 text-white'
       : status === 'revealed'
-        ? 'border-indigo-300 bg-indigo-500/15 text-indigo-700 dark:border-indigo-400/50 dark:text-indigo-300'
-        : 'border-default bg-background text-muted-foreground hover:border-indigo-300 hover:text-default';
+        ? 'border-[var(--neon)]/40 bg-[color-mix(in_srgb,var(--neon)_12%,transparent)] text-[var(--neon)]'
+        : 'border-[var(--edge)] bg-[var(--panel-solid)] text-muted-foreground hover:border-[var(--neon)] hover:text-default';
 }
 
 // Ekranda görünen soruların id'leri + ekran ortasındaki soru. Kaydırmada rAF ile, yeniden
@@ -115,7 +115,7 @@ export function OptikRail({ items, statusOf, onJump }: { items: OptikItem[]; sta
                 onClick={() => onJump(id)}
                 aria-label={`Soru ${number}, ${statusLabel(status)}`}
                 aria-current={isCenter ? 'true' : undefined}
-                className={`flex h-8 w-full items-center justify-center rounded-lg border text-xs font-semibold tabular-nums transition-colors ${statusTone(status)} ${isCenter ? 'ring-2 ring-indigo-500' : visible && !status ? 'border-indigo-300 text-default dark:border-indigo-400/60' : ''
+                className={`flex h-8 w-full items-center justify-center rounded-lg border text-xs font-semibold tabular-nums transition-colors ${statusTone(status)} ${isCenter ? 'ring-2 ring-[var(--neon)] border-[var(--neon)]' : visible && !status ? 'border-[var(--neon)]/50 text-default' : ''
                   }`}
               >
                 {number}

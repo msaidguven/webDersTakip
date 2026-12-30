@@ -5,8 +5,31 @@ import { isR2Configured, listR2Prefix, uploadToR2 } from '../app/src/lib/r2Stora
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY!;
 
-const BUCKETS = ['topic-pdfs', 'interactive-lesson-voice', 'topic-narration'] as const;
+const ALL_BUCKETS = [
+  'topic-pdfs',
+  'interactive-lesson-voice',
+  'topic-narration',
+  'topic-content-images',
+  'topic-visuals',
+] as const;
+const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+const BUCKETS = onlyArg
+  ? onlyArg.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean)
+  : ALL_BUCKETS;
 const CONCURRENCY = 15;
+
+function detectContentType(filePath: string): string {
+  const lower = filePath.toLowerCase();
+  if (lower.endsWith('.pdf')) return 'application/pdf';
+  if (lower.endsWith('.mp3')) return 'audio/mpeg';
+  if (lower.endsWith('.json')) return 'application/json';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.svg')) return 'image/svg+xml';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  return 'application/octet-stream';
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function listAllFiles(supabase: SupabaseClient<any, any, any>, bucket: string, prefix = ''): Promise<string[]> {
@@ -63,13 +86,7 @@ async function main() {
           continue;
         }
         const buf = Buffer.from(await data.arrayBuffer());
-        const contentType = filePath.endsWith('.pdf')
-          ? 'application/pdf'
-          : filePath.endsWith('.mp3')
-            ? 'audio/mpeg'
-            : filePath.endsWith('.json')
-              ? 'application/json'
-              : 'application/octet-stream';
+        const contentType = detectContentType(filePath);
         const cacheControl = filePath.endsWith('.json')
           ? 'public, max-age=60'
           : 'public, max-age=31536000, immutable';

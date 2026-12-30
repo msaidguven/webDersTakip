@@ -1,0 +1,460 @@
+.root {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #060b14;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.12);
+}
+
+.root:fullscreen {
+  border-radius: 0;
+  width: 100vw;
+  height: 100vh;
+  justify-content: center;
+}
+
+.stageViewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #f4f8fc;
+  user-select: none;
+  cursor: pointer;
+}
+
+/* Ortadaki Play butonu (duraklatılmışken) */
+.centerPlayOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.14);
+  z-index: 30;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.bufferingOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.08);
+  z-index: 32;
+  pointer-events: none;
+}
+
+.bufferingPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(6, 11, 20, 0.9);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+.centerPlayBtn {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.88);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.16);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.stageViewport:hover .centerPlayBtn {
+  transform: scale(1.06);
+  background: rgba(15, 23, 42, 0.96);
+}
+
+/* Altyazı şeridi (sahneden ayrı) */
+.subtitleBar {
+  display: flex;
+  min-height: 2.6rem;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  background: #0f172a;
+  padding: 10px 14px;
+  color: #f1f5f9;
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+/* Alttaki birleşik koyu oynatıcı çubuğu */
+.controlsDeck {
+  background: #060b14;
+  padding: 8px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #f8fafc;
+}
+
+.timelineTrack {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  touch-action: none;
+  transition: height 0.12s ease;
+}
+
+.timelineTrack:hover {
+  height: 8px;
+}
+
+.timelineSegment {
+  position: relative;
+  height: 100%;
+  border-right: 3px solid #060b14;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.18);
+}
+
+.timelineSegment:first-child {
+  border-top-left-radius: 999px;
+  border-bottom-left-radius: 999px;
+}
+
+.timelineSegment:last-child {
+  border-top-right-radius: 999px;
+  border-bottom-right-radius: 999px;
+  border-right: none;
+}
+
+.timelineSegmentFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  height: 100%;
+  background: #38bdf8;
+}
+
+.timelineKnob {
+  position: absolute;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #38bdf8;
+  border: 2.5px solid #ffffff;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.controlsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.controlsGroup {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.playBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: #38bdf8;
+  color: #060b14;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.playBtn:hover {
+  background: #7dd3fc;
+}
+
+.playBtn:active {
+  transform: scale(0.95);
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(15, 23, 42, 0.85);
+  color: #cbd5e1;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.iconBtn:hover {
+  background: rgba(30, 41, 59, 0.95);
+  color: #ffffff;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.iconBtnActive {
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.volumeWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.volumeSlider {
+  width: 52px;
+  height: 4px;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+.timeReadout {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #e2e8f0;
+  margin-left: 2px;
+  white-space: nowrap;
+}
+
+/* Segmented hız seçici */
+.speedGroup {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 1px;
+}
+
+.speedBtn {
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.speedBtn:hover {
+  color: #ffffff;
+}
+
+.speedBtnActive {
+  background: #38bdf8;
+  color: #060b14;
+}
+
+.speedCycleBtn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  min-width: 42px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Admin alt şeridi */
+.adminStrip {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  flex-wrap: wrap;
+}
+
+.adminStripBetween {
+  justify-content: space-between;
+}
+
+.adminGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.adminSelect,
+.adminBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adminBtn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.adminBtnReady {
+  border-color: rgba(52, 211, 153, 0.5);
+  color: #6ee7b7;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.statusDraft {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.statusPublished {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.publishBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: none;
+  background: #10b981;
+  color: #052e16;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.publishBtn:hover {
+  background: #34d399;
+}
+
+.publishBtn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.errorBox {
+  background: rgba(159, 18, 57, 0.25);
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  color: #ffe4e6;
+  font-size: 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+
+.statusMsg {
+  color: #a7f3d0;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+@keyframes dtPlayerSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin {
+  animation: dtPlayerSpin 0.9s linear infinite;
+}
+
+@media (max-width: 900px) {
+  .volumeSlider {
+    display: none;
+  }
+
+  .speedGroup {
+    display: none;
+  }
+
+  .speedCycleBtn {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 640px) {
+  .root {
+    border-radius: 12px;
+  }
+
+  .hideSm {
+    display: none;
+  }
+
+  .centerPlayBtn {
+    width: 54px;
+    height: 54px;
+  }
+
+  .controlsDeck {
+    padding: 8px 10px 9px;
+    gap: 7px;
+  }
+
+  .timeReadout {
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,92 @@
+import type React from 'react';
+import type { PreviewSceneProps } from '../../types';
+import {
+  Scene01MeaningSearch,
+  Scene02Definition,
+  Scene03Revelation,
+  Scene04ReligionFeatures,
+  Scene05HumanNeed,
+  Scene06AbrahamSearch,
+  Scene07StablePrinciples,
+} from './Scene01To07';
+import {
+  Scene08ReligionDomains,
+  Scene09Tawhid,
+  Scene10ShirkComparison,
+  Scene11Prayer,
+  Scene12Fasting,
+  Scene13Zakat,
+  Scene14Hajj,
+  Scene15WorshipEffects,
+} from './Scene08To15';
+import {
+  Scene16Individual,
+  Scene17Society,
+  Scene18IndividualSocialImpact,
+  Scene19Family,
+  Scene20ValuesTransfer,
+  Scene21FamilyConflict,
+  Scene22HarmfulBehaviors,
+} from './Scene16To22';
+import {
+  Scene23HalalEarnings,
+  Scene24Work,
+  Scene25WorkerRights,
+  Scene26DebtorKindness,
+  Scene27HonestMeasurement,
+  Scene28UnlawfulEarnings,
+  Scene29BankruptcyAfterlife,
+  Scene30SocialTrust,
+} from './Scene23To30';
+import {
+  Scene31Summary,
+  Scene32Reflection,
+  Scene33QuestionReligion,
+  Scene34QuestionTawhid,
+  Scene35QuestionSociety,
+  Scene36QuestionHalal,
+  Scene37Final,
+} from './Scene31To37';
+
+export const DIN_BIREY_VE_TOPLUM_SCENE_COMPONENTS: Record<
+  string,
+  React.ComponentType<PreviewSceneProps>
+> = {
+  's01-meaning-search': Scene01MeaningSearch,
+  's02-definition': Scene02Definition,
+  's03-revelation': Scene03Revelation,
+  's04-religion-features': Scene04ReligionFeatures,
+  's05-human-need': Scene05HumanNeed,
+  's06-abraham-search': Scene06AbrahamSearch,
+  's07-stable-principles': Scene07StablePrinciples,
+  's08-religion-domains': Scene08ReligionDomains,
+  's09-tawhid': Scene09Tawhid,
+  's10-shirk-comparison': Scene10ShirkComparison,
+  's11-prayer': Scene11Prayer,
+  's12-fasting': Scene12Fasting,
+  's13-zakat': Scene13Zakat,
+  's14-hajj': Scene14Hajj,
+  's15-worship-effects': Scene15WorshipEffects,
+  's16-individual': Scene16Individual,
+  's17-society': Scene17Society,
+  's18-individual-social-impact': Scene18IndividualSocialImpact,
+  's19-family': Scene19Family,
+  's20-values-transfer': Scene20ValuesTransfer,
+  's21-family-conflict': Scene21FamilyConflict,
+  's22-harmful-behaviors': Scene22HarmfulBehaviors,
+  's23-halal-earnings': Scene23HalalEarnings,
+  's24-work': Scene24Work,
+  's25-worker-rights': Scene25WorkerRights,
+  's26-debtor-kindness': Scene26DebtorKindness,
+  's27-honest-measurement': Scene27HonestMeasurement,
+  's28-unlawful-earnings': Scene28UnlawfulEarnings,
+  's29-bankruptcy-afterlife': Scene29BankruptcyAfterlife,
+  's30-social-trust': Scene30SocialTrust,
+  's31-summary': Scene31Summary,
+  's32-reflection': Scene32Reflection,
+  's33-question-religion': Scene33QuestionReligion,
+  's34-question-tawhid': Scene34QuestionTawhid,
+  's35-question-society': Scene35QuestionSociety,
+  's36-question-halal': Scene36QuestionHalal,
+  's37-final': Scene37Final,
+};

@@ -37,6 +37,7 @@ import { StudentTopicScorecard, type StudentQuestionView } from '@/app/src/compo
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
 import { TeacherWhatsAppShare } from '@/app/src/components/teacher/TeacherWhatsAppShare';
 import { QuestionBoardModeModal } from '@/app/src/components/teacher/QuestionBoardModeModal';
+import r from '@/app/src/components/robotic/robotic.module.css';
 
 // Kapatma: X / Escape / backdrop tıklaması — bkz. QuizModal.tsx'teki aynı desen
 // (bu sayfada route değişmediği için o component'i doğrudan kullanamıyoruz, aynı
@@ -406,7 +407,9 @@ export default function QuestionBankBoard({
 
   const chipCls = (active: boolean) =>
     `inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-all active:scale-[0.98] ${
-      active ? 'border-transparent bg-cyan-600 text-white dark:bg-cyan-500 dark:text-slate-950' : 'border-default bg-background text-muted-foreground hover:text-default'
+      active
+        ? `border-transparent ${r.btnNeon}`
+        : 'border-[var(--edge)] bg-[var(--panel-solid)] text-muted-foreground hover:border-[var(--neon)] hover:text-default'
     }`;
 
   return (
@@ -427,7 +430,7 @@ export default function QuestionBankBoard({
       )}
 
       {listOpen && shownQuestions.length > 0 && (
-        <div className="mb-4 flex flex-col gap-3">
+        <div className={`${r.panel} mb-4 flex flex-col gap-3 p-3.5 sm:p-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             {studentMode ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -441,7 +444,7 @@ export default function QuestionBankBoard({
                 <button
                   type="button"
                   onClick={() => handleSelectStudentView('none')}
-                  className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-default px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-default"
+                  className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[var(--edge)] bg-[var(--panel-solid)] px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-[var(--neon)] hover:text-default"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" /> Gizle
                 </button>
@@ -460,7 +463,7 @@ export default function QuestionBankBoard({
                 <button
                   type="button"
                   onClick={() => setBoardModeOpen(true)}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-500/18 dark:text-indigo-300"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--neon)]/40 bg-[color-mix(in_srgb,var(--neon)_10%,transparent)] px-3 text-xs font-bold text-[var(--neon)] transition-colors hover:bg-[color-mix(in_srgb,var(--neon)_18%,transparent)]"
                   title="Soruları sınıfta tek tek, cevaplar gizli sun"
                 >
                   <Monitor className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -476,7 +479,7 @@ export default function QuestionBankBoard({
                   path={basePath}
                 />
               )}
-              <div className="hidden sm:flex items-center gap-0.5 rounded-lg border border-default bg-background" role="group" aria-label="Yazı boyutu">
+              <div className="hidden sm:flex items-center gap-0.5 rounded-lg border border-[var(--edge)] bg-[var(--panel-solid)]" role="group" aria-label="Yazı boyutu">
                 <button type="button" onClick={() => setScale((v) => Math.max(MIN_SCALE, Math.round((v - SCALE_STEP) * 100) / 100))} disabled={scale <= MIN_SCALE} aria-label="Yazıyı küçült" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-default disabled:opacity-40">
                   <Minus className="h-4 w-4" />
                 </button>
@@ -547,8 +550,8 @@ export default function QuestionBankBoard({
                 id={`soru-${q.id}`}
                 // Gizleme inline display:none + ayrı işaretleyici class — noscript override'ı SADECE
                 // soru kartlarını hedeflesin diye (bkz. [konu]/page.tsx).
-                className={`question-bank-item scroll-mt-24 rounded-[20px] border bg-background p-4 transition-shadow sm:p-5 ${
-                  focusedId === q.id ? 'border-indigo-400 ring-2 ring-indigo-500/30' : 'border-default'
+                className={`question-bank-item scroll-mt-24 ${r.panel} p-4 transition-shadow sm:p-5 ${
+                  focusedId === q.id ? `${r.neonBorder} ring-2 ring-[var(--neon)]/30` : ''
                 }`}
                 style={{ display: visibleIds.has(q.id) ? undefined : 'none' }}
               >
@@ -564,12 +567,12 @@ export default function QuestionBankBoard({
                 ) : (
                   <QuestionAnswerKeyItem question={q} fontScale={scale} interactive onAnswered={handleAnswered} />
                 )}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-default pt-3">
+                <div className={`mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3 ${r.divider}`}>
                   <div className="flex flex-wrap items-center gap-4">
                     <button
                       type="button"
                       onClick={() => setCommentsForId(q.id)}
-                      className="flex min-h-9 items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-indigo-600 dark:hover:text-indigo-400"
+                      className="flex min-h-9 items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-[var(--neon)]"
                     >
                       <MessageCircle className="h-4 w-4" aria-hidden="true" /> Yorumlar{commentCounts[q.id] ? ` (${commentCounts[q.id]})` : ''}
                     </button>
@@ -603,7 +606,7 @@ export default function QuestionBankBoard({
           <button
             type="button"
             onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-default bg-background font-semibold text-default transition-colors hover:border-indigo-300 hover:text-indigo-700 dark:hover:text-indigo-300"
+            className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 font-semibold ${r.btnGhost} ${r.btnText}`}
           >
             Sonraki {Math.min(PAGE_SIZE, hiddenCount)} soru <ChevronDown className="h-4 w-4" aria-hidden="true" />
           </button>

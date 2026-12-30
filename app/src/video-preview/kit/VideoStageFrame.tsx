@@ -180,42 +180,54 @@ export function VideoStageFrame({
           </div>
         )}
 
-        {/* Optional clean header inside safe zone y: 42..116 */}
-        {!thumbnail && title && (
-          <div className="absolute top-[40px] left-[56px] right-[56px] z-20 flex items-end justify-between pointer-events-none">
-            <div>
-              {eyebrow && (
-                <div
-                  className="text-[13px] font-extrabold uppercase tracking-[0.16em]"
-                  style={{ color: tokens.eyebrowColor }}
+        {/* Optional clean header inside safe zone y: 34..118 */}
+        {!thumbnail && title && (() => {
+          const titleFontSize =
+            title.length > 56 ? 28 : title.length > 44 ? 32 : title.length > 35 ? 36 : 42;
+          return (
+            <div className="absolute top-[34px] left-[56px] right-[56px] z-20 flex items-end justify-between gap-4 pointer-events-none max-h-[92px] overflow-hidden">
+              <div className="min-w-0 flex-1">
+                {eyebrow && (
+                  <div
+                    className="text-[16px] font-extrabold uppercase tracking-[0.14em] truncate"
+                    style={{ color: tokens.eyebrowColor }}
+                  >
+                    {eyebrow}
+                  </div>
+                )}
+                <h2
+                  className="font-black text-slate-900 tracking-tight leading-[1.12] mt-0.5 line-clamp-2 break-words"
+                  style={{ fontSize: `${titleFontSize}px` }}
                 >
-                  {eyebrow}
+                  {title}
+                </h2>
+              </div>
+              {rightTag && (
+                <div className="px-4 py-1.5 rounded-full bg-white/90 border border-slate-200/90 text-[18px] font-bold text-slate-600 shadow-sm shrink-0">
+                  {rightTag}
                 </div>
               )}
-              <h2 className="text-[34px] font-black text-slate-900 tracking-tight leading-tight mt-0.5">
-                {title}
-              </h2>
             </div>
-            {rightTag && (
-              <div className="px-4 py-1.5 rounded-full bg-white/90 border border-slate-200/90 text-[15px] font-bold text-slate-600 shadow-sm">
-                {rightTag}
-              </div>
-            )}
-          </div>
-        )}
+          );
+        })()}
 
         {/* Breathable Main Stage Content */}
         {children}
 
         {/* Optional safe caption strictly above y >= 635 subtitle zone */}
-        {!thumbnail && caption && (
-          <div
-            data-stage-caption="true"
-            className="absolute left-1/2 -translate-x-1/2 top-[590px] z-20 px-6 py-1.5 rounded-full bg-white/95 border border-slate-200/90 shadow-sm text-[18px] font-bold text-slate-700 whitespace-nowrap"
-          >
-            {caption}
-          </div>
-        )}
+        {!thumbnail && caption && (() => {
+          const captionFontSize =
+            caption.length > 96 ? 15 : caption.length > 78 ? 16 : caption.length > 58 ? 18 : 21;
+          return (
+            <div
+              data-stage-caption="true"
+              className="absolute left-1/2 -translate-x-1/2 top-[586px] z-20 max-w-[1160px] max-h-[44px] px-7 py-1 rounded-2xl bg-white/95 border border-slate-200/90 shadow-sm font-bold text-slate-700 leading-snug text-center line-clamp-2 break-words overflow-hidden"
+              style={{ fontSize: `${captionFontSize}px` }}
+            >
+              {caption}
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

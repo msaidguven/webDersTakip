@@ -24,6 +24,7 @@ import { useDisplayName } from '@/app/src/hooks/useDisplayName';
 import { useMyProfileBasics } from '@/app/src/hooks/useMyGradeSlug';
 import { useStudentToday } from '@/app/src/hooks/useStudentToday';
 import { useTopicMastery } from '@/app/src/hooks/useTopicMastery';
+import { MobileSidebarDrawer } from './MobileSidebarDrawer';
 import { roboticFontVars } from './robotic/fonts';
 import r from './robotic/robotic.module.css';
 
@@ -69,7 +70,7 @@ export function shouldShowStudentRail(pathname: string | null): boolean {
   return false;
 }
 
-export function StudentSidebarRail() {
+function StudentSidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname() ?? '/';
   const { user } = useAuth();
   const displayName = useDisplayName();
@@ -151,16 +152,7 @@ export function StudentSidebarRail() {
   ];
 
   return (
-    <aside
-      aria-label="Öğrenci menüsü"
-      className={`hidden lg:flex fixed left-0 top-[4.5rem] h-[calc(100vh-4.5rem)] w-[256px] flex-col border-r z-40 ${roboticFontVars} ${r.themeVars}`}
-      style={{
-        background: 'var(--panel-solid)',
-        borderColor: 'var(--edge)',
-        boxShadow: 'var(--shadow)',
-        color: 'var(--ink)',
-      }}
-    >
+    <>
       {/* Profil + Metrik Özeti */}
       <div
         className="p-3.5 border-b flex flex-col items-center text-center gap-2.5"
@@ -168,6 +160,7 @@ export function StudentSidebarRail() {
       >
         <Link
           href="/profil"
+          onClick={onNavigate}
           className="group relative flex flex-col items-center gap-2 focus:outline-none"
         >
           <div
@@ -236,6 +229,7 @@ export function StudentSidebarRail() {
           <Link
             key={href}
             href={href}
+            onClick={onNavigate}
             aria-current={active ? 'page' : undefined}
             className={`!flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13.5px] font-semibold transition-colors ${r.navLink} !normal-case !tracking-normal !whitespace-nowrap ${active ? r.navActive : ''}`}
             style={active ? undefined : { color: 'var(--ink)' }}
@@ -266,12 +260,44 @@ export function StudentSidebarRail() {
       <div className="p-2.5 border-t" style={{ borderColor: 'var(--edge)' }}>
         <Link
           href="/profil"
+          onClick={onNavigate}
           className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors ${r.item}`}
         >
           <Settings className="h-4 w-4 shrink-0" aria-hidden="true" style={{ color: 'var(--muted)' }} />
           <span className="truncate">{gradeLabel ? 'Profil ve Ayarlar' : 'Sınıf / Okul Seç'}</span>
         </Link>
       </div>
+    </>
+  );
+}
+
+export function StudentSidebarRail() {
+  return (
+    <aside
+      aria-label="Öğrenci menüsü"
+      className={`hidden lg:flex fixed left-0 top-[4.5rem] h-[calc(100vh-4.5rem)] w-[256px] flex-col border-r z-40 ${roboticFontVars} ${r.themeVars}`}
+      style={{
+        background: 'var(--panel-solid)',
+        borderColor: 'var(--edge)',
+        boxShadow: 'var(--shadow)',
+        color: 'var(--ink)',
+      }}
+    >
+      <StudentSidebarContent />
     </aside>
+  );
+}
+
+export function StudentSidebarDrawer({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <MobileSidebarDrawer open={open} onClose={onClose} ariaLabel="Öğrenci menüsü">
+      <StudentSidebarContent onNavigate={onClose} />
+    </MobileSidebarDrawer>
   );
 }

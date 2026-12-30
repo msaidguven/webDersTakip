@@ -19,8 +19,8 @@ import { ProfilePromptBanner } from './ProfilePromptBanner';
 import { AndroidUpdateBanner } from './AndroidUpdateBanner';
 import { MemberPromptModal } from './MemberPromptModal';
 import { DesktopNav, MobileTabBar, buildNavItems } from './SiteNav';
-import { StudentSidebarRail, shouldShowStudentRail } from './StudentSidebarRail';
-import { TeacherSidebarRail, shouldShowTeacherRail } from './TeacherSidebarRail';
+import { StudentSidebarDrawer, StudentSidebarRail, shouldShowStudentRail } from './StudentSidebarRail';
+import { TeacherSidebarDrawer, TeacherSidebarRail, shouldShowTeacherRail } from './TeacherSidebarRail';
 import { roboticFontVars } from './robotic/fonts';
 import r from './robotic/robotic.module.css';
 import { useMyGradeSlug } from '../hooks/useMyGradeSlug';
@@ -60,6 +60,7 @@ export function MainLayout({ children }: MainLayoutProps) {
   const pathname = usePathname();
   const gradeSlug = useMyGradeSlug();
   const [streakState, setStreakState] = React.useState<{ userId: string; value: number } | null>(null);
+  const [mobileDrawerOpenOn, setMobileDrawerOpenOn] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     const userId = user?.id;
@@ -120,6 +121,9 @@ export function MainLayout({ children }: MainLayoutProps) {
   const showStudentRail = !hideHeader && isAuthenticated && role !== null && !isTeacher && shouldShowStudentRail(pathname);
   const showTeacherRail = !hideHeader && isAuthenticated && isTeacher && shouldShowTeacherRail(pathname);
   const showSideRail = showStudentRail || showTeacherRail;
+  const canOpenMobileDrawer = showTabBar && isAuthenticated && role !== null;
+  const mobileDrawerOpen = canOpenMobileDrawer && mobileDrawerOpenOn === pathname;
+  const closeMobileDrawer = React.useCallback(() => setMobileDrawerOpenOn(null), []);
 
   return (
     <div className={`min-h-screen bg-default ${bottomInsetClass}`}>
@@ -225,7 +229,19 @@ export function MainLayout({ children }: MainLayoutProps) {
           <LegalFooter />
         </div>
       )}
-      {showTabBar && <MobileTabBar items={navItems} />}
+      {showTabBar && (
+        <MobileTabBar
+          items={navItems}
+          onOpenMenu={canOpenMobileDrawer ? () => setMobileDrawerOpenOn((prev) => (prev === pathname ? null : pathname)) : undefined}
+          menuOpen={mobileDrawerOpen}
+        />
+      )}
+      {canOpenMobileDrawer && !isTeacher && (
+        <StudentSidebarDrawer open={mobileDrawerOpen} onClose={closeMobileDrawer} />
+      )}
+      {canOpenMobileDrawer && isTeacher && (
+        <TeacherSidebarDrawer open={mobileDrawerOpen} onClose={closeMobileDrawer} />
+      )}
     </div>
   );
 }

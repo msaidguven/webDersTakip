@@ -27,7 +27,7 @@ export function buildPreviewTtsHashPayload(params: {
     joinedText
   );
   const hasOptionLetterCue =
-    /(?<![\p{L}\d])[BCD]:(?=\s|$)/u.test(joinedText) ||
+    /(?<![\p{L}\d])[BCD][:)](?=\s|$)/u.test(joinedText) ||
     /(?<![\p{L}\d])[BCD]\s+(?:seçene\p{L}+|şıkk\p{L}+)/u.test(joinedText) ||
     /cevap\s+[BCD](?=$|[\s.,;:!?])/iu.test(joinedText);
   const hasRomanOrdinal =
@@ -36,6 +36,12 @@ export function buildPreviewTtsHashPayload(params: {
     );
   const hasMalazgirt = /(?<![\p{L}])Malazgirt(?![\p{L}])/u.test(joinedText);
   const hasTanecik = /(?<![\p{L}])tanecik/iu.test(joinedText);
+  const hasPolygonAbcd = /(?<![\p{L}\d])ABCD(?![\p{L}\d])/u.test(joinedText);
+  const hasTurkishAcronym =
+    /(?<![\p{L}\d])(?:TBMM|BMM|KKTC|BTK|PDF|ODP|ETS|PCR|CD)(?![\p{L}\d])/u.test(joinedText) ||
+    /(?<![\p{L}\d])SI(?=\s+(?:birim|sistem))/u.test(joinedText) ||
+    /(?<![\p{L}\d])NH(?=\s+üç(?![\p{L}\d]))/u.test(joinedText) ||
+    /(?<![\p{L}\d])AB(?=\s+(?:ve|kan|grubu))/u.test(joinedText);
 
   const baseLexicon =
     hasHistoricalAbbrev && hasOptionLetterCue
@@ -55,11 +61,21 @@ export function buildPreviewTtsHashPayload(params: {
       ? `${withRoman.replace(/^v\d+/, 'v5')}-mlz`
       : 'v5-mlz'
     : withRoman;
-  const lexicon = hasTanecik
+  const withTanecik = hasTanecik
     ? withMalazgirt
       ? `${withMalazgirt.replace(/^v\d+/, 'v6')}-tnc`
       : 'v6-tnc'
     : withMalazgirt;
+  const withAbcd = hasPolygonAbcd
+    ? withTanecik
+      ? `${withTanecik.replace(/^v\d+/, 'v7')}-abcd`
+      : 'v7-abcd'
+    : withTanecik;
+  const lexicon = hasTurkishAcronym
+    ? withAbcd
+      ? `${withAbcd.replace(/^v\d+/, 'v8')}-acr`
+      : 'v8-acr'
+    : withAbcd;
 
   return JSON.stringify({
     v: 1,

@@ -32,6 +32,31 @@ function normalizeTopicPath(pathOrUrl: string): string {
 
 export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
   {
+    slug: 'dikdortgenin-cevre-uzunlugu-ve-alani',
+    topicRoute:
+      '/5-sinif/matematik/geometrik-nicelikler/dikdortgenin-cevre-uzunlugu-ve-alani',
+    title: 'Dikdörtgenin Çevre Uzunluğu ve Alanı',
+    durationSec: 550,
+    sceneCount: 26,
+    load: async () => {
+      const [
+        { dikdortgeninCevreUzunluguVeAlaniProject },
+        { DIKDORTGENIN_CEVRE_VE_ALANI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/dikdortgeninCevreUzunluguVeAlaniProject'),
+        import('./scenes/dikdortgenin-cevre-uzunlugu-ve-alani'),
+      ]);
+      return {
+        project: dikdortgeninCevreUzunluguVeAlaniProject,
+        sceneComponents: DIKDORTGENIN_CEVRE_VE_ALANI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
     slug: 'dogal-sayilarla-dort-islem-iceren-problem-cozme',
     topicRoute:
       '/5-sinif/matematik/sayilar-ve-nicelikler-1/dogal-sayilarla-dort-islem-iceren-problem-cozme',
@@ -149,11 +174,33 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
     },
   },
   {
+    slug: 'yapay-zeka-araclari-bty652',
+    topicRoute: '/6-sinif/bilisim-teknolojileri-ve-yazilim/yapay-zeka/yapay-zeka-araclari',
+    title: 'Yapay Zekâ Araçları',
+    durationSec: 516,
+    sceneCount: 27,
+    load: async () => ({
+      project: {
+        id: 'yapay-zeka-araclari-bty652',
+        slug: 'yapay-zeka-araclari-bty652',
+        title: 'Yapay Zekâ Araçları',
+        subtitle: 'BTY.6.5.2 Animasyonlu Eğitim Filmi',
+        totalDurationSec: 516,
+        scenes: [],
+      } as unknown as PreviewLessonProject,
+      sceneComponents: {},
+      hideStageCounter: true,
+      hideSyncBadge: true,
+      defaultVoice: 'tr-TR-Grant:MAI-Voice-2.1',
+      defaultShowSubtitles: false,
+    }),
+  },
+  {
     slug: 'yapay-zeka-araclari',
     topicRoute: '/6-sinif/bilisim-teknolojileri-ve-yazilim/yapay-zeka/yapay-zeka-araclari',
     title: 'Yapay Zekâ Araçları',
-    durationSec: 778,
-    sceneCount: 39,
+    durationSec: 758,
+    sceneCount: 38,
     load: async () => {
       const [{ yapayZekaAraclariProject }, { YAPAY_ZEKA_ARACLARI_SCENE_COMPONENTS }] =
         await Promise.all([
@@ -653,6 +700,31 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
     },
   },
   {
+    slug: 'kimyasal-tepkimeler',
+    topicRoute:
+      '/8-sinif/fen-bilimleri/madde-ve-endustri/kimyasal-tepkimeler',
+    title: 'Kimyasal Tepkimeler',
+    durationSec: 346,
+    sceneCount: 15,
+    load: async () => {
+      const [
+        { kimyasalTepkimelerProject },
+        { KIMYASAL_TEPKIMELER_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/kimyasalTepkimelerProject'),
+        import('./scenes/kimyasal-tepkimeler'),
+      ]);
+      return {
+        project: kimyasalTepkimelerProject,
+        sceneComponents: KIMYASAL_TEPKIMELER_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
     slug: 'dogu-ve-guney-cepheleri',
     topicRoute:
       '/8-sinif/t-c-inkilap-tarihi-ve-ataturkculuk/milli-bir-destan-ya-istiklal-ya-olum/dogu-ve-guney-cepheleri',
@@ -670,6 +742,31 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
       return {
         project: doguVeGuneyCepheleriProject,
         sceneComponents: DOGU_VE_GUNEY_CEPHELERI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'bati-cephesi',
+    topicRoute:
+      '/8-sinif/t-c-inkilap-tarihi-ve-ataturkculuk/milli-bir-destan-ya-istiklal-ya-olum/bati-cephesi',
+    title: 'Batı Cephesi',
+    durationSec: 1020,
+    sceneCount: 48,
+    load: async () => {
+      const [
+        { batiCephesiProject },
+        { BATI_CEPHESI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/batiCephesiProject'),
+        import('./scenes/bati-cephesi'),
+      ]);
+      return {
+        project: batiCephesiProject,
+        sceneComponents: BATI_CEPHESI_SCENE_COMPONENTS,
         hideStageCounter: true,
         hideSyncBadge: true,
         defaultShowSubtitles: true,
@@ -1254,6 +1351,31 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
     },
   },
   {
+    slug: 'bir-dua-ogreniyorum-tahiyyat-duasi',
+    topicRoute:
+      '/5-sinif/din-kulturu-ve-ahlak-bilgisi/namaz/bir-dua-ogreniyorum-tahiyyat-duasi',
+    title: 'Bir Dua Öğreniyorum: Tahiyyat Duası',
+    durationSec: 323,
+    sceneCount: 16,
+    load: async () => {
+      const [
+        { birDuaOgreniyorumTahiyyatDuasiProject },
+        { TAHIYYAT_DUASI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/birDuaOgreniyorumTahiyyatDuasiProject'),
+        import('./scenes/bir-dua-ogreniyorum-tahiyyat-duasi'),
+      ]);
+      return {
+        project: birDuaOgreniyorumTahiyyatDuasiProject,
+        sceneComponents: TAHIYYAT_DUASI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
     slug: 'uzunluk-olcme',
     topicRoute: '/6-sinif/matematik/sayilar-ve-nicelikler-2/uzunluk-olcme',
     title: 'Uzunluk Ölçme',
@@ -1293,6 +1415,277 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
       return {
         project: genetikSifreVeProteinSenteziProject,
         sceneComponents: GENETIK_SIFRE_VE_PROTEIN_SENTEZI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'unlu-ses-olaylari-unlu-dusmesi-daralmasi-ve-turemesi',
+    topicRoute:
+      '/6-sinif/turkce/farkli-dunyalar/unlu-ses-olaylari-unlu-dusmesi-daralmasi-ve-turemesi',
+    title: 'Ünlü Ses Olayları – Ünlü Düşmesi, Daralması ve Türemesi',
+    durationSec: 363,
+    sceneCount: 14,
+    load: async () => {
+      const [{ unluSesOlaylariProject }, { UNLU_SES_OLAYLARI_SCENE_COMPONENTS }] =
+        await Promise.all([
+          import('./data/unluSesOlaylariProject'),
+          import('./scenes/unlu-ses-olaylari-unlu-dusmesi-daralmasi-ve-turemesi'),
+        ]);
+      return {
+        project: unluSesOlaylariProject,
+        sceneComponents: UNLU_SES_OLAYLARI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'solunum-sistemi',
+    topicRoute:
+      '/7-sinif/fen-bilimleri/vucudumuzdaki-sistemler/solunum-sistemi',
+    title: 'Solunum Sistemi',
+    durationSec: 465,
+    sceneCount: 24,
+    load: async () => {
+      const [{ solunumSistemiProject }, { SOLUNUM_SISTEMI_SCENE_COMPONENTS }] =
+        await Promise.all([
+          import('./data/solunumSistemiProject'),
+          import('./scenes/solunum-sistemi'),
+        ]);
+      return {
+        project: solunumSistemiProject,
+        sceneComponents: SOLUNUM_SISTEMI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'din-anlayisindaki-yorum-farkliliklari',
+    topicRoute:
+      '/7-sinif/din-kulturu-ve-ahlak-bilgisi/islam-dusuncesinde-yorumlar/din-anlayisindaki-yorum-farkliliklari',
+    title: 'Din Anlayışındaki Yorum Farklılıkları',
+    durationSec: 509,
+    sceneCount: 20,
+    load: async () => {
+      const [
+        { dinAnlayisindakiYorumFarkliliklariProject },
+        { DIN_ANLAYISI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/dinAnlayisindakiYorumFarkliliklariProject'),
+        import('./scenes/din-anlayisindaki-yorum-farkliliklari'),
+      ]);
+      return {
+        project: dinAnlayisindakiYorumFarkliliklariProject,
+        sceneComponents: DIN_ANLAYISI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'din-birey-ve-toplum',
+    topicRoute:
+      '/8-sinif/din-kulturu-ve-ahlak-bilgisi/din-ve-hayat/din-birey-ve-toplum',
+    title: 'Din, Birey ve Toplum',
+    durationSec: 736,
+    sceneCount: 37,
+    load: async () => {
+      const [{ dinBireyVeToplumProject }, { DIN_BIREY_VE_TOPLUM_SCENE_COMPONENTS }] =
+        await Promise.all([
+          import('./data/dinBireyVeToplumProject'),
+          import('./scenes/din-birey-ve-toplum'),
+        ]);
+      return {
+        project: dinBireyVeToplumProject,
+        sceneComponents: DIN_BIREY_VE_TOPLUM_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'fermantasyon-ve-enerji-metabolizma-iliskisi',
+    topicRoute:
+      '/10-sinif/biyoloji/enerji/fermantasyon-ve-enerji-metabolizma-iliskisi',
+    title: 'Fermantasyon ve Enerji-Metabolizma İlişkisi',
+    durationSec: 495,
+    sceneCount: 22,
+    load: async () => {
+      const [
+        { fermantasyonVeEnerjiMetabolizmaProject },
+        { FERMANTASYON_VE_ENERJI_METABOLIZMA_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/fermantasyonVeEnerjiMetabolizmaProject'),
+        import('./scenes/fermantasyon-ve-enerji-metabolizma-iliskisi'),
+      ]);
+      return {
+        project: fermantasyonVeEnerjiMetabolizmaProject,
+        sceneComponents: FERMANTASYON_VE_ENERJI_METABOLIZMA_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'siir-bilgisi-dize-dortluk-ve-ahenk',
+    topicRoute:
+      '/6-sinif/turkce/farkli-dunyalar/siir-bilgisi-dize-dortluk-ve-ahenk',
+    title: 'Şiir Bilgisi: Dize, Dörtlük ve Ahenk',
+    durationSec: 230,
+    sceneCount: 13,
+    load: async () => {
+      const [
+        { siirBilgisiDizeDortlukVeAhenkProject },
+        { SIIR_BILGISI_DIZE_DORTLUK_VE_AHENK_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/siirBilgisiDizeDortlukVeAhenkProject'),
+        import('./scenes/siir-bilgisi-dize-dortluk-ve-ahenk'),
+      ]);
+      return {
+        project: siirBilgisiDizeDortlukVeAhenkProject,
+        sceneComponents: SIIR_BILGISI_DIZE_DORTLUK_VE_AHENK_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'basit-harmonik-hareket',
+    topicRoute: '/12-sinif/fizik/basit-harmonik-hareket/basit-harmonik-hareket',
+    title: 'Basit Harmonik Hareket',
+    durationSec: 506,
+    sceneCount: 15,
+    load: async () => {
+      const [
+        { basitHarmonikHareketProject },
+        { BASIT_HARMONIK_HAREKET_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/basitHarmonikHareketProject'),
+        import('./scenes/basit-harmonik-hareket'),
+      ]);
+      return {
+        project: basitHarmonikHareketProject,
+        sceneComponents: BASIT_HARMONIK_HAREKET_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'dalgalarda-kirinim-girisim-ve-doppler-olayi',
+    topicRoute:
+      '/12-sinif/fizik/dalga-mekanigi/dalgalarda-kirinim-girisim-ve-doppler-olayi',
+    title: 'Dalgalarda Kırınım, Girişim ve Doppler Olayı',
+    durationSec: 1120,
+    sceneCount: 44,
+    load: async () => {
+      const [
+        { dalgalardaKirinimGirisimVeDopplerOlayiProject },
+        { DALGALARDA_KIRINIM_GIRISIM_DOPPLER_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/dalgalardaKirinimGirisimVeDopplerOlayiProject'),
+        import('./scenes/dalgalarda-kirinim-girisim-ve-doppler-olayi'),
+      ]);
+      return {
+        project: dalgalardaKirinimGirisimVeDopplerOlayiProject,
+        sceneComponents: DALGALARDA_KIRINIM_GIRISIM_DOPPLER_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'yapay-zeka-araclari-ve-gelisimi',
+    topicRoute:
+      '/6-sinif/bilisim-teknolojileri-ve-yazilim/yapay-zeka/yapay-zeka-araclari',
+    title: 'Yapay Zekâ Araçları ve Gelişimi',
+    durationSec: 295,
+    sceneCount: 10,
+    sectionSlug: 'yapay-zeka-araclari-ve-gelisimi',
+    load: async () => {
+      const [
+        { yapayZekaAraclariVeGelisimiProject },
+        { YAPAY_ZEKA_ARACLARI_VE_GELISIMI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/yapayZekaAraclariVeGelisimiProject'),
+        import('./scenes/yapay-zeka-araclari-ve-gelisimi'),
+      ]);
+      return {
+        project: yapayZekaAraclariVeGelisimiProject,
+        sceneComponents: YAPAY_ZEKA_ARACLARI_VE_GELISIMI_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'amaca-uygun-yapay-zeka-aracini-belirleme',
+    topicRoute:
+      '/6-sinif/bilisim-teknolojileri-ve-yazilim/yapay-zeka/yapay-zeka-araclari',
+    title: 'Amaca Uygun Yapay Zekâ Aracını Belirleme',
+    durationSec: 305,
+    sceneCount: 14,
+    sectionSlug: 'amaca-uygun-yapay-zeka-aracini-belirleme',
+    load: async () => {
+      const [
+        { amacaUygunYapayZekaAraciniBelirlemeProject },
+        { AMACA_UYGUN_YAPAY_ZEKA_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/amacaUygunYapayZekaAraciniBelirlemeProject'),
+        import('./scenes/amaca-uygun-yapay-zeka-aracini-belirleme'),
+      ]);
+      return {
+        project: amacaUygunYapayZekaAraciniBelirlemeProject,
+        sceneComponents: AMACA_UYGUN_YAPAY_ZEKA_SCENE_COMPONENTS,
+        hideStageCounter: true,
+        hideSyncBadge: true,
+        defaultShowSubtitles: true,
+        enableTransitionSfx: true,
+      };
+    },
+  },
+  {
+    slug: 'yapay-zeka-araclarini-kullanma-ve-komut-prompt-yazimi',
+    topicRoute:
+      '/6-sinif/bilisim-teknolojileri-ve-yazilim/yapay-zeka/yapay-zeka-araclari',
+    title: 'Yapay Zekâ Araçlarını Kullanma ve Komut (Prompt) Yazımı',
+    durationSec: 280,
+    sceneCount: 14,
+    sectionSlug: 'yapay-zeka-araclarini-kullanma-ve-komut-prompt-yazimi',
+    load: async () => {
+      const [
+        { yapayZekaAraclariniKullanmaVeKomutPromptYazimiProject },
+        { PROMPT_YAZIMI_SCENE_COMPONENTS },
+      ] = await Promise.all([
+        import('./data/yapayZekaAraclariniKullanmaVeKomutPromptYazimiProject'),
+        import('./scenes/yapay-zeka-araclarini-kullanma-ve-komut-prompt-yazimi'),
+      ]);
+      return {
+        project: yapayZekaAraclariniKullanmaVeKomutPromptYazimiProject,
+        sceneComponents: PROMPT_YAZIMI_SCENE_COMPONENTS,
         hideStageCounter: true,
         hideSyncBadge: true,
         defaultShowSubtitles: true,

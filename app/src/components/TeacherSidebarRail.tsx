@@ -25,6 +25,7 @@ import { useDisplayName } from '@/app/src/hooks/useDisplayName';
 import { useMyProfileBasics } from '@/app/src/hooks/useMyGradeSlug';
 import { TeacherVerifiedBadge } from '@/app/src/components/teacher/TeacherVerifiedBadge';
 import type { TeacherDashboardSummary } from '@/app/api/ogretmen/ozet/route';
+import { MobileSidebarDrawer } from './MobileSidebarDrawer';
 import { roboticFontVars } from './robotic/fonts';
 import r from './robotic/robotic.module.css';
 
@@ -71,7 +72,13 @@ export function shouldShowTeacherRail(pathname: string | null): boolean {
   return false;
 }
 
-export function TeacherSidebarRail({ isVerified = false }: { isVerified?: boolean }) {
+function TeacherSidebarContent({
+  isVerified = false,
+  onNavigate,
+}: {
+  isVerified?: boolean;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname() ?? '/';
   const { user } = useAuth();
   const realRole = useRealProfileRole();
@@ -145,16 +152,7 @@ export function TeacherSidebarRail({ isVerified = false }: { isVerified?: boolea
   ];
 
   return (
-    <aside
-      aria-label="Öğretmen menüsü"
-      className={`hidden lg:flex fixed left-0 top-[4.5rem] h-[calc(100vh-4.5rem)] w-[256px] flex-col border-r z-40 ${roboticFontVars} ${r.themeVars}`}
-      style={{
-        background: 'var(--panel-solid)',
-        borderColor: 'var(--edge)',
-        boxShadow: 'var(--shadow)',
-        color: 'var(--ink)',
-      }}
-    >
+    <>
       {/* Profil + Metrik Özeti */}
       <div
         className="p-3.5 border-b flex flex-col items-center text-center gap-2.5"
@@ -162,6 +160,7 @@ export function TeacherSidebarRail({ isVerified = false }: { isVerified?: boolea
       >
         <Link
           href="/profil"
+          onClick={onNavigate}
           className="group relative flex flex-col items-center gap-2 focus:outline-none"
         >
           <div
@@ -233,6 +232,7 @@ export function TeacherSidebarRail({ isVerified = false }: { isVerified?: boolea
           <Link
             key={href}
             href={href}
+            onClick={onNavigate}
             aria-current={active ? 'page' : undefined}
             className={`!flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13.5px] font-semibold transition-colors ${r.navLink} !normal-case !tracking-normal !whitespace-nowrap ${active ? r.navActive : ''}`}
             style={active ? undefined : { color: 'var(--ink)' }}
@@ -263,12 +263,46 @@ export function TeacherSidebarRail({ isVerified = false }: { isVerified?: boolea
       <div className="p-2.5 border-t" style={{ borderColor: 'var(--edge)' }}>
         <Link
           href="/profil"
+          onClick={onNavigate}
           className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors ${r.item}`}
         >
           <Settings className="h-4 w-4 shrink-0" aria-hidden="true" style={{ color: 'var(--muted)' }} />
           <span className="truncate">Profil ve Derslerim</span>
         </Link>
       </div>
+    </>
+  );
+}
+
+export function TeacherSidebarRail({ isVerified = false }: { isVerified?: boolean }) {
+  return (
+    <aside
+      aria-label="Öğretmen menüsü"
+      className={`hidden lg:flex fixed left-0 top-[4.5rem] h-[calc(100vh-4.5rem)] w-[256px] flex-col border-r z-40 ${roboticFontVars} ${r.themeVars}`}
+      style={{
+        background: 'var(--panel-solid)',
+        borderColor: 'var(--edge)',
+        boxShadow: 'var(--shadow)',
+        color: 'var(--ink)',
+      }}
+    >
+      <TeacherSidebarContent isVerified={isVerified} />
     </aside>
+  );
+}
+
+export function TeacherSidebarDrawer({
+  open,
+  onClose,
+  isVerified = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  isVerified?: boolean;
+}) {
+  return (
+    <MobileSidebarDrawer open={open} onClose={onClose} ariaLabel="Öğretmen menüsü">
+      <TeacherSidebarContent isVerified={isVerified} onNavigate={onClose} />
+    </MobileSidebarDrawer>
   );
 }

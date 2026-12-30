@@ -210,6 +210,32 @@ function detectThinkTimerOverlap(body: string): Array<{ code: string; message: s
 }
 
 /**
+ * Detects ThinkTimer components fed by cueProgress() with default/short windowSec (< 2s),
+ * which causes the countdown to hit "Süre Doldu" in 0.65s instead of spanning pauseAfterSec.
+ */
+function detectThinkTimerShortWindow(body: string): string[] {
+  const findings: string[] = [];
+  if (!/<ThinkTimer\b/.test(body)) return findings;
+  if (/<ThinkTimer\b[^>]*\bremainingSec=\{/.test(body)) return findings;
+
+  const varRe = /(?:const|let)\s+(\w+)\s*=\s*cueProgress\s*\(([^)]+)\)/g;
+  for (const m of body.matchAll(varRe)) {
+    const varName = m[1];
+    const args = m[2].split(',').map((s) => s.trim());
+    const usedInTimer = new RegExp(`<ThinkTimer\\b[^>]*\\bprogress=\\{${varName}\\}`).test(body);
+    if (!usedInTimer) continue;
+
+    const winSec = args.length >= 5 ? Number(args[4]) : 0.65;
+    if (!Number.isFinite(winSec) || winSec < 2) {
+      findings.push(
+        `ThinkTimer progress={${varName}} varsayılan/kısa cueProgress penceresi (${winSec}sn) kullanıyor; düşünme süresi 1 sn dolmadan "Süre Doldu" olur. cueRemainingSec() ile remainingSec geç veya yeterli windowSec ver.`
+      );
+    }
+  }
+  return findings;
+}
+
+/**
  * Detects top-level absolute/translated sibling cards (<rect> with fixed x,y,width,height)
  * whose bounding boxes overlap inside a single SVG scene.
  */
@@ -581,6 +607,17 @@ async function main() {
         });
       }
 
+      for (const timerMsg of detectThinkTimerShortWindow(source.body)) {
+        issues.push({
+          slug: entry.slug,
+          sceneId: scene.id,
+          componentName: compName,
+          severity: 'ERROR',
+          code: 'THINK_TIMER_SHORT_WINDOW',
+          message: `${timerMsg} (${source.filePath}).`,
+        });
+      }
+
       for (const subMsg of detectBottomTextInSubtitleZone(source.body)) {
         issues.push({
           slug: entry.slug,
@@ -600,6 +637,37 @@ async function main() {
           severity: vq.severity,
           code: vq.code,
           message: `${vq.message} (${source.filePath}).`,
+        });
+      }
+    }
+
+    // Sinematik & hikâyeli anlatım uyarıları (mevcut videoları kırmaz, yeni videolarda kalite rehberi sunar)
+    if (loaded.project.scenes.length >= 5) {
+      const uniqueTransitions = new Set(loaded.project.scenes.map((s) => s.transition));
+      if (uniqueTransitions.size <= 1) {
+        const onlyTransition = loaded.project.scenes[0]?.transition ?? 'crossfade';
+        issues.push({
+          slug: entry.slug,
+          sceneId: 'project',
+          componentName: 'VideoPreviewPlayer',
+          severity: 'WARN',
+          code: 'MONOTONOUS_TRANSITIONS',
+          message: `Tüm sahneler aynı "${onlyTransition}" geçişini kullanıyor; anlatım akışına göre camera-pan, zoom-through, masked-reveal, iris-reveal veya scale-morph gibi geçişlerle çeşitlendirin.`,
+        });
+      }
+    }
+
+    const firstScene = loaded.project.scenes[0];
+    if (firstScene) {
+      const openingText = getSceneNarrationText(firstScene).slice(0, 140);
+      if (/(?:merhaba\s+arkadaşlar|dersine\s+hoş\s+geldiniz|bugün\s+[^.!?]{0,60}öğreneceğiz)/i.test(openingText)) {
+        issues.push({
+          slug: entry.slug,
+          sceneId: firstScene.id,
+          componentName: firstScene.id,
+          severity: 'WARN',
+          code: 'FORBIDDEN_GENERIC_OPENING',
+          message: `Açılış sahnesi yasaklı genel selamlama/duyuru kalıbıyla başlıyor; ilk 10-20 sn doğrudan merak uyandıran bir soru, olay veya problemle başlamalıdır.`,
         });
       }
     }

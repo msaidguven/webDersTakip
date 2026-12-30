@@ -2,6 +2,8 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateGeminiJson } from '@/app/src/lib/geminiJsonGen';
 import type { GeminiWorkerProfile } from '@/app/src/lib/geminiWorkerProfile';
+import { getPublicStorageUrl } from '@/app/src/lib/r2PublicUrl';
+import { isR2Configured, uploadToR2 } from '@/app/src/lib/r2Storage';
 import type { LessonDefinitionV3 } from './typesV3';
 
 // Supabase schema types are generated outside this package; keep this worker compatible with the existing service client.
@@ -66,11 +68,16 @@ ${beats.map(({ beat }) => `- ${beat.id} | ${beat.title} | görsel türü: ${beat
       const svg = byId.get(beat.id);
       if (!svg) continue;
       const path = `interactive-v33/${lesson.topicId}/${section.sectionId}-${beat.id}.svg`;
-      const { error } = await supabase.storage.from(BUCKET).upload(path, svg, {
-        contentType: 'image/svg+xml', cacheControl: '31536000', upsert: true,
-      });
-      if (error) continue;
-      beat.imageUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`;
+      if (isR2Configured()) {
+        await uploadToR2(`${BUCKET}/${path}`, Buffer.from(svg, 'utf8'), 'image/svg+xml', 'public, max-age=31536000, immutable');
+        beat.imageUrl = getPublicStorageUrl(BUCKET, path);
+      } else {
+        const { error } = await supabase.storage.from(BUCKET).upload(path, svg, {
+          contentType: 'image/svg+xml', cacheControl: '31536000', upsert: true,
+        });
+        if (error) continue;
+        beat.imageUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`;
+      }
       beat.imageAlt = beat.title;
     }
   }

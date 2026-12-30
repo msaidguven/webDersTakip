@@ -16,7 +16,8 @@
 // bu yüzden her fonksiyonun tek-id değil id LİSTESİ alan bir hâli var; tekli çağrılar da
 // aynı bulk mantığı (tek sorguda çözüp dedupe ederek) kullansın diye bulk sürüm üzerine
 // kuruldu.
-import { revalidatePath } from '@/app/src/lib/cacheInvalidation';
+import { expireTag, revalidatePath } from '@/app/src/lib/cacheInvalidation';
+import { topicPageTag } from '@/app/src/lib/serverLookupCache';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -81,7 +82,10 @@ async function resolveTopicPaths(supabase: Supabase, topicIds: number[]): Promis
 export async function revalidateTopicPages(supabase: Supabase, topicIds: number[]): Promise<void> {
   try {
     const paths = await resolveTopicPaths(supabase, topicIds);
-    paths.forEach((path) => revalidatePath(path));
+    paths.forEach((path) => {
+      revalidatePath(path);
+      expireTag(topicPageTag(path));
+    });
   } catch (error) {
     console.error('[revalidateTopicPages] revalidate başarısız:', error);
   }

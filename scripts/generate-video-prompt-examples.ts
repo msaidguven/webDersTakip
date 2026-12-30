@@ -6,6 +6,7 @@ import { getLessonWeekData } from '../app/src/lib/lessonWeekData';
 import { getCurriculumCalendar } from '../app/src/lib/curriculumCalendar';
 import { getCurrentCurriculumWeek } from '../app/src/lib/routeParsing';
 import { buildTopicPromptData } from '../app/studio/prompts/topicPromptData';
+import { validateMarkdownCodeBlock, wrapPromptInMarkdownCodeBlock } from '../app/studio/prompts/markdownCodeBlock';
 import { buildVideoPromptParts, buildVideoPromptTemplate, getPromptSceneCatalog } from '../app/studio/prompts/videoPromptTemplate';
 
 loadEnvConfig(process.cwd());
@@ -72,7 +73,12 @@ async function main() {
     const prompt = buildVideoPromptTemplate(input, { compactSchemas: true, includePerSceneExamples: false, dedupeTopic: true });
     const catalog = getPromptSceneCatalog(lesson.name);
     const outputPath = path.join(process.cwd(), 'docs', target.file);
-    await writeFile(outputPath, `# Video prompt: ${topic.title}\n\nVeri kaynağı: yayınlanmış konu sayfasının Supabase kayıtları (${topic.id}). Prompt boyutu: ${prompt.length.toLocaleString('tr-TR')} karakter.\n\n\`\`\`text\n${prompt}\n\`\`\`\n`, 'utf8');
+    const wrappedPrompt = wrapPromptInMarkdownCodeBlock(prompt, { language: 'text' });
+    const validation = validateMarkdownCodeBlock(wrappedPrompt, { expectedLanguage: 'text' });
+    if (!validation.valid) {
+      throw new Error(`Prompt kod bloğu doğrulaması başarısız (${target.file}): ${validation.errors.join(' | ')}`);
+    }
+    await writeFile(outputPath, `# Video prompt: ${topic.title}\n\nVeri kaynağı: yayınlanmış konu sayfasının Supabase kayıtları (${topic.id}). Prompt boyutu: ${prompt.length.toLocaleString('tr-TR')} karakter.\n\n${wrappedPrompt}\n`, 'utf8');
     sizes.push({ file: target.file, baseline: stages.baseline.total, compactSchemas: stages.compactSchemas.total, noPerSceneConfig: stages.noPerSceneConfig.total, deduplicated: prompt.length, sections: { fixedRules: stages.deduplicated.fixedRules, exampleJson: stages.deduplicated.exampleJson, scenesAndSchemas: stages.deduplicated.scenesAndSchemas, topicData: stages.deduplicated.topicData }, baselineSections: { fixedRules: stages.baseline.fixedRules, exampleJson: stages.baseline.exampleJson, scenesAndSchemas: stages.baseline.scenesAndSchemas, topicData: stages.baseline.topicData }, sceneCount: catalog.scenes.length, zodValidatedConfigCount: catalog.scenes.length, excluded: catalog.excluded });
   }
 

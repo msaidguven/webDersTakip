@@ -243,7 +243,7 @@ export function applyPronunciationRules(params: {
     D: 'de',
   };
   working = working
-    .replace(/(?<![\p{L}\d])([BCD]):(?=\s|$)/gu, (_m, letter: string) => `${optionLetterMap[letter]}:`)
+    .replace(/(?<![\p{L}\d])([BCD])[:)](?=\s|$)/gu, (_m, letter: string) => `${optionLetterMap[letter]}:`)
     .replace(
       /(?<![\p{L}\d])([BCD])\s+(seçene\p{L}+|şıkk\p{L}+)/gu,
       (_m, letter: string, noun: string) => `${optionLetterMap[letter]} ${noun}`
@@ -294,6 +294,26 @@ export function applyPronunciationRules(params: {
     /(?<![\p{L}\d.])(XX|XIX|XVIII|XVII|XVI|XV|XIV|XIII|XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I)\.(?=\s|$|[,;:!?)"'”’])/gu,
     (_m, numeral: string) => romanOrdinalMap[numeral] ?? _m
   );
+
+  // 0e. Geometri çokgen köşe harfleri ve sık yanlış okunan kısaltmalar:
+  // Ekran/altyazı metnini değiştirmeden yalnızca SSML içinde Türkçe okunuşlarına çeviriyoruz.
+  working = working
+    .replace(/(?<![\p{L}\d])ABCD(?![\p{L}\d])/gu, 'a, be, ce, de')
+    .replace(/(?<![\p{L}\d])TBMM(?![\p{L}\d])/gu, 'te be me me')
+    .replace(/(?<![\p{L}\d])BMM(?![\p{L}\d])/gu, 'be me me')
+    .replace(/(?<![\p{L}\d])KKTC(?![\p{L}\d])/gu, 'ke ke te ce')
+    .replace(/(?<![\p{L}\d])BTK(?![\p{L}\d])/gu, 'be te ke')
+    .replace(/(?<![\p{L}\d])PDF(?![\p{L}\d])/gu, 'pe de fe')
+    .replace(/(?<![\p{L}\d])ODP(?![\p{L}\d])/gu, 'o de pe')
+    .replace(/(?<![\p{L}\d])ATP(?![\p{L}\d])/gu, 'a te pe')
+    .replace(/(?<![\p{L}\d])ADP(?![\p{L}\d])/gu, 'a de pe')
+    .replace(/(?<![\p{L}\d])DNA(?![\p{L}\d])/gu, 'de ne a')
+    .replace(/(?<![\p{L}\d])ETS(?![\p{L}\d])/gu, 'e te se')
+    .replace(/(?<![\p{L}\d])PCR(?![\p{L}\d])/gu, 'pe ce re')
+    .replace(/(?<![\p{L}\d])CD(?![\p{L}\d])/gu, 'si di')
+    .replace(/(?<![\p{L}\d])SI(?=\s+(?:birim|sistem))/gu, 'es ay')
+    .replace(/(?<![\p{L}\d])NH(?=\s+üç(?![\p{L}\d]))/gu, 'en haş')
+    .replace(/(?<![\p{L}\d])AB(?=\s+(?:ve|kan|grubu))/gu, 'a be');
 
   // 1. Sözlükteki terimleri uzunluktan kısaya eşleştir
   for (const key of SORTED_LEXICON_KEYS) {

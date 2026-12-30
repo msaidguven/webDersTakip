@@ -37,8 +37,16 @@ const SUPPORTED_PLAN_VISUAL_TYPES = new Set<SceneVisualType>([
   'concept_card', 'comparison', 'summary_recap', 'quiz_check',
 ]);
 
-function fallbackVisualDirection(title: string, focus: string, technique: string): string {
-  return `${title}: Kadrajın ana odağında ${focus}; ${technique} hareketiyle kavram görünür hâle gelir. Ekran yazısını tek kısa vurgu ile sınırla.`.slice(0, 500);
+const CAMERA_SHOT_PROGRESSION = [
+  'Geniş plandan ana nesneye yavaş zoom-in ile odaklan',
+  'Yatay pan ile parçalar arasındaki neden-sonuç ilişkisini takip et',
+  'Yakın plan (detail zoom) ile kritik değişim anını görünür kıl',
+  'Hafif zoom-out ile büyük resmi ve kavramsal bütünü ortaya çıkar',
+] as const;
+
+function fallbackVisualDirection(title: string, focus: string, technique: string, shotIndex = 0): string {
+  const shot = CAMERA_SHOT_PROGRESSION[shotIndex % CAMERA_SHOT_PROGRESSION.length];
+  return `${title}: ${shot}. Kadrajın ana odağında ${focus}; ${technique} hareketiyle kavram fiziksel olarak dönüşür. Ekran yazısını tek kısa vurgu ile sınırla.`.slice(0, 500);
 }
 
 function buildSceneSequence(
@@ -67,13 +75,18 @@ function buildSceneSequence(
   const sequence: NarrativePlanSceneOutline[] = [
     {
       order: 1,
-      title: `${focusTopic} — Giriş ve Merak`,
+      title: `${focusTopic} — Merak Kancası`,
       role: 'intro',
       narrativeStyle: primary,
       visualType: 'intro_title',
-      animationTechnique: primaryDef.animationTechniques[0] || 'Giriş sahnesi odak açılımı',
-      focus: `${focusTopic} konusunun ana fikri ve öğrenme hedefi`,
-      visualDirection: fallbackVisualDirection(focusTopic, `${focusTopic} ile ilgili somut bir nesne veya olay`, primaryDef.animationTechniques[0] || 'odak açılımı'),
+      animationTechnique: primaryDef.animationTechniques[0] || 'Merak uyandıran sahne açılımı (scene-reveal)',
+      focus: `${focusTopic} konusunu günlük yaşamdan somut bir problem veya ilginç bir soruyla açma`,
+      visualDirection: fallbackVisualDirection(
+        `${focusTopic} Açılış`,
+        `${focusTopic} ile ilgili merak uyandıran somut olay veya problem anı ("Acaba cevabı ne?" hissi)`,
+        primaryDef.animationTechniques[0] || 'sahne açılımı ve odak yaklaşması',
+        0
+      ),
     },
   ];
 
@@ -101,19 +114,29 @@ function buildSceneSequence(
       visualType: pickVisualTypeForStyle(chosenStyle, role),
       animationTechnique: styleDef.animationTechniques[idx % styleDef.animationTechniques.length] || styleDef.animationTechniques[0],
       focus: seg.slice(0, 110),
-      visualDirection: fallbackVisualDirection(snippetTitle, seg.slice(0, 100), styleDef.animationTechniques[idx % styleDef.animationTechniques.length] || 'kademeli görsel dönüşüm'),
+      visualDirection: fallbackVisualDirection(
+        snippetTitle,
+        seg.slice(0, 100),
+        styleDef.animationTechniques[idx % styleDef.animationTechniques.length] || 'kademeli görsel dönüşüm',
+        idx + 1
+      ),
     });
   });
 
   sequence.push({
     order: sequence.length + 1,
-    title: `${focusTopic} — Özet`,
+    title: `${focusTopic} — Çözüm ve Keşif Özeti`,
     role: 'summary',
     narrativeStyle: primary,
     visualType: 'summary_recap',
-    animationTechnique: 'Özet kavram birleştirme',
-    focus: 'Konunun anahtar kavramlarını ve aralarındaki bağlantıları pekiştirme',
-    visualDirection: fallbackVisualDirection(`${focusTopic} özeti`, 'öğrenilen kavramlar ve aralarındaki ilişki', 'parçaların tek bir görsel modelde birleşmesi'),
+    animationTechnique: 'Zoom-out ile parçaların bütünde birleşmesi',
+    focus: 'Açılış sorusunun cevabını ve anahtar kavramların bağını görsel olarak birleştirme',
+    visualDirection: fallbackVisualDirection(
+      `${focusTopic} Çözüm Özeti`,
+      'öğrenilen kavramlar ve açılış sorusunun net görsel yanıtı',
+      'parçaların tek bir görsel modelde birleşmesi',
+      3
+    ),
   });
 
   sequence.push({
@@ -122,9 +145,14 @@ function buildSceneSequence(
     role: 'quiz',
     narrativeStyle: 'interactive-problem-solving',
     visualType: 'quiz_check',
-    animationTechnique: 'Etkileşimli soru ve çözüm açıklaması',
-    focus: 'Öğrenme kazanımını ölçen kısa çoktan seçmeli soru',
-    visualDirection: fallbackVisualDirection(`${focusTopic} sorusu`, 'tek soru ve gerekli görsel ipucu', 'seçeneklerin sırayla açılıp çözümün sonradan görünmesi'),
+    animationTechnique: 'Etkileşimli soru, düşünme duraklaması ve görsel çözüm',
+    focus: 'Öğrenme kazanımını yeni bir örnek veya kısa soruyla pekiştirme',
+    visualDirection: fallbackVisualDirection(
+      `${focusTopic} Pekiştirme`,
+      'tek soru ve gerekli görsel ipucu',
+      'seçeneklerin sırayla açılıp düşünme süresi sonrası çözümün görünmesi',
+      2
+    ),
   });
 
   return sequence;
@@ -262,10 +290,12 @@ export async function analyzeTopicNarrativeWithAI(
 GÖREV:
 Aşağıdaki ders konusunu ve kaynak metni pedagojik + görsel açıdan analiz et. Sahne üretimine geçmeden önce konuya EN UYGUN ana anlatım türünü ve onu güçlendirecek destekleyici anlatım türlerini seç; yapılandırılmış bir anlatım planı üret.
 
-KESİN İLKELER:
-1. Tek anlatım türüne zorlama! Bir konu birden fazla anlatım biçimi gerektirebilir (ör. Kurtuluş Savaşı = Ana: historical-documentary, Destekleyici: map-animation + timeline-chronology; Lisans Türleri = Ana: concept-explanation, Destekleyici: daily-life-scenario + comparative-explanation; Işığın Yansıması = Ana: scientific-animation, Destekleyici: experiment-demonstration).
-2. Her konuyu aynı kalıba sokma. Konunun doğasına göre görsel dili, kamera ve animasyon tekniklerini gerçekten farklılaştır. Her sahne için visualDirection alanında kadrajı, ana nesneyi ve en az iki ardışık hareket anını somut biçimde tarif et. "kart göster", "metin belirir" gibi tek başına yeterli olmayan tarifler yazma.
-3. Sadece aşağıdaki kütüphane ID'lerini kullan (veya gerekirse açıkça yeni bir kebab-case ID önerebilirsin ama öncelik kütüphanededir):
+KESİN İLKELER (HİKÂYELİ, HAREKETLİ VE SİNEMATİK ANLATIM STANDARDI):
+1. Videoyu durağan bir PowerPoint sunumu gibi değil, konunun doğasına uygun küçük bir hikâye, somut problem veya keşif süreci olarak kurgula (Matematik: günlük yaşam problemi ve keşif; Fen: deney/doğa olayı; Sosyal/Tarih: tarihî canlandırma/coğrafi keşif; Türkçe: hikâye/diyalog/metin keşfi; Bilişim: dijital ortam ve veri yolculuğu; İngilizce: günlük yaşam diyaloğu). Zorlama karakter ekleme; hikâye asla MEB kazanımının önüne geçmesin.
+2. 5 aşamalı esnek akışı gözet: (A) İlk 10–20 sn merak uyandıran açılış ("Acaba bunun cevabı ne?" hissi; uzun tanım veya "Merhaba arkadaşlar" yok) → (B) Problemi/konuyu görsel keşfetme → (C) Bilginin hareketli nesne/süreç animasyonuyla görselleştirilmesi → (D) Çözüm ve keşif → (E) Kısa soru veya yeni örnekle pekiştirme.
+3. Tek anlatım türüne zorlama! Bir konu birden fazla anlatım biçimi gerektirebilir (ör. Kurtuluş Savaşı = Ana: historical-documentary, Destekleyici: map-animation + timeline-chronology; Lisans Türleri = Ana: concept-explanation, Destekleyici: daily-life-scenario + comparative-explanation; Işığın Yansıması = Ana: scientific-animation, Destekleyici: experiment-demonstration).
+4. Her sahne için "Bu sahneyi öğrenci sadece dinlemek yerine görerek nasıl daha iyi anlayabilir?" sorusunu yanıtla. visualDirection alanında kadrajı, kamera hareketini (zoom-in, zoom-out, pan, tracking, parallax, scene-reveal), ana nesneyi ve en az iki ardışık fiziksel hareket anını somut biçimde tarif et. "kart göster", "metin belirir" gibi tek başına yeterli olmayan tarifler yazma ve arka arkaya aynı kadrajı/düzeni tekrarlama.
+5. Sadece aşağıdaki kütüphane ID'lerini kullan (veya gerekirse açıkça yeni bir kebab-case ID önerebilirsin ama öncelik kütüphanededir):
 
 ANLATIM TÜRLERİ KÜTÜPHANESİ:
 ${stylesCatalog}

@@ -1,10 +1,13 @@
 // 6. Sınıf Bilişim Teknolojileri ve Yazılım · İnternette İleri Düzey Arama (Konu #577)
 // v3.3 Resimli, Sade ve Anlaşılır Etkileşimli Ders Pilotu.
 // Canlı cron worker'ın üzerine yazmasını önlemek için elle yazılmış dersler listesinde (registry.ts) tutulur.
+import { getPublicStorageUrl } from '@/app/src/lib/r2PublicUrl';
 import type { LessonDefinitionV3 } from '../typesV3';
 
-const BASE_IMG =
-  'https://pwzbjhgrhkcdyowknmhe.supabase.co/storage/v1/object/public/topic-content-images/6-sinif/bilisim-teknolojileri-ve-yazilim/bilgisayar-aglari-ve-iletisim';
+const BASE_IMG = getPublicStorageUrl(
+  'topic-content-images',
+  '6-sinif/bilisim-teknolojileri-ve-yazilim/bilgisayar-aglari-ve-iletisim',
+);
 
 const BEAT_IMG = (name: string) => `${BASE_IMG}/interactive-577/${name}`;
 

@@ -1,4 +1,14 @@
-export type SceneTransitionType = 'crossfade' | 'slide-left' | 'zoom-through' | 'wipe-up' | 'fade';
+export type SceneTransitionType =
+  | 'crossfade'
+  | 'slide-left'
+  | 'zoom-through'
+  | 'wipe-up'
+  | 'fade'
+  | 'camera-pan'
+  | 'masked-reveal'
+  | 'iris-reveal'
+  | 'scale-morph'
+  | 'layered-slide';
 
 export type PedagogicalPhase =
   | 'giris'
@@ -129,6 +139,12 @@ export interface PreviewChapterDefinition {
   id: string;
   title: string;
   subtitle?: string;
+  /** Optional explicit 1-based playback order for chapters */
+  order?: number;
+  /** Optional subtopic ID from topic_content_sections for stable 1:1 mapping */
+  sectionId?: string | number;
+  /** Optional subtopic anchor slug for matching topic sections */
+  sectionSlug?: string;
   /** Inclusive scene IDs that belong to this chapter in project order */
   sceneIds: string[];
 }

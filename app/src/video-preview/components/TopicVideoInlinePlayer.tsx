@@ -5,7 +5,13 @@ import { CheckCircle2, Loader2, Play, Sparkles, Video, Volume2 } from 'lucide-re
 import type { LoadedTopicVideoPreview, TopicVideoPreviewMeta } from '../topicVideoRegistry';
 import type { PreviewNarrationSegment } from '../types';
 import { buildPreviewTtsHashPayload } from '../ttsHashPayload';
+import dynamic from 'next/dynamic';
 import { VideoPreviewPlayer } from './VideoPreviewPlayer';
+
+const YzAraclariBty652Player = dynamic(
+  () => import('../custom/yapay-zeka-araclari-bty652/YzAraclariBty652Player'),
+  { ssr: false }
+);
 
 const R2_PUBLIC_BASE_URL = (process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL || '')
   .trim()
@@ -200,15 +206,24 @@ export default function TopicVideoInlinePlayer({
     );
   }
 
+  if (meta.slug === 'yapay-zeka-araclari-bty652') {
+    return (
+      <YzAraclariBty652Player
+        playSignal={playSignal}
+        isAdmin={isAdmin}
+      />
+    );
+  }
+
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-800/80 bg-[#020617] text-white shadow-xl">
+    <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-500/35 bg-[#303B4B] text-white shadow-xl">
       {/* Subtle grid & radial glow backdrop */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 22% 20%, rgba(56, 189, 248, 0.22), transparent 52%), radial-gradient(circle at 82% 80%, rgba(99, 102, 241, 0.22), transparent 55%), linear-gradient(135deg, #020617 0%, #0f172a 55%, #1e1b4b 100%)',
+            'radial-gradient(circle at 22% 20%, rgba(56, 189, 248, 0.22), transparent 52%), radial-gradient(circle at 82% 80%, rgba(129, 140, 248, 0.20), transparent 55%), linear-gradient(135deg, #263140 0%, #303B4B 55%, #3C4B60 100%)',
         }}
       />
       <div

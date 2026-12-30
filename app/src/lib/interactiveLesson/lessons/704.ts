@@ -1,11 +1,12 @@
 // 6. sınıf Fen · Güneş Sistemi (konu 704) — etkileşimli dersin elle yazılmış altın örneği.
 // Bloklar konu içeriğinin 4 bölümüne (1227–1230) karşılık gelir; soru/klasik id'leri havuzdan.
+import { getPublicStorageUrl } from '@/app/src/lib/r2PublicUrl';
 import { termSlug, type LessonDefinition, type LessonTerm } from '../types';
 
 const TEXT = '#e2e8f0';
 // Sesli anlatım için üretilmiş görseller (topic_narration_visuals); yalnız yazısız/Türkçe olanlar kullanılır —
 // gezegen ve model görsellerinde İngilizce yazı ve Plüton var.
-const VISUALS = 'https://pwzbjhgrhkcdyowknmhe.supabase.co/storage/v1/object/public/topic-visuals/visuals/704';
+const VISUALS = getPublicStorageUrl('topic-visuals', 'visuals/704');
 const MUTED = '#94a3b8';
 
 type Planet = { name: string; x: number; r: number; fill: string; ring?: boolean };

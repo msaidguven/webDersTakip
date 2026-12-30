@@ -36,7 +36,7 @@ export default function TopicVideoPreviewModal({ meta, onClose }: TopicVideoPrev
 
   return (
     <div
-      className="fixed inset-0 z-[100] overflow-y-auto bg-[#020617]"
+      className="fixed inset-0 z-[100] overflow-y-auto bg-[#303B4B]"
       role="dialog"
       aria-modal="true"
       aria-label={`${meta.title} Video Ders`}
