@@ -7,6 +7,7 @@ import { createAnonClient } from '@/utils/supabase/server-anon';
 import { getQuestionCountsByLessonGrade, getQuestionCountsByTopicId } from '@/app/src/lib/questionCounts';
 import { getPublishedLessonGradeKeys, lessonGradeKey } from '@/app/src/lib/publicGradeLesson';
 import { getCurriculumCalendar } from '@/app/src/lib/curriculumCalendar';
+import { CACHE_TAG_PUBLIC_CURRICULUM, CACHE_TAG_QUESTION_COUNTS, runCachedLookup } from '@/app/src/lib/serverLookupCache';
 import { getCurrentCurriculumWeek } from '@/app/src/lib/routeParsing';
 import { getDailyQuestionSetsByGrade, type DailyQuestionSet } from '@/app/src/lib/homeHighlights';
 import {
@@ -68,7 +69,11 @@ export interface SoruBankasiHubData {
 }
 
 export const getSoruBankasiHubData = cache(async function getSoruBankasiHubData(): Promise<SoruBankasiHubData> {
-  const supabase = createAnonClient();
+  return runCachedLookup(
+    ['soru-bankasi-hub-data'],
+    [CACHE_TAG_PUBLIC_CURRICULUM, CACHE_TAG_QUESTION_COUNTS],
+    async (): Promise<SoruBankasiHubData> => {
+      const supabase = createAnonClient();
 
   // 1) Aktif sınıflar ve temel soru sayıları
   const [gradesIndex, { data: gradeRows }, publishedKeys, calendar, dailyQuestionSets] = await Promise.all([
@@ -312,6 +317,8 @@ export const getSoruBankasiHubData = cache(async function getSoruBankasiHubData(
     recentByGrade,
     totalQuestions: grades.reduce((sum, g) => sum + g.questionCount, 0),
   };
+    },
+  );
 });
 
 export interface SoruBankasiGradeHighlights {

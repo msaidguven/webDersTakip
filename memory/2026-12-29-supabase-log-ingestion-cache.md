@@ -34,3 +34,38 @@
 - DB URL güncellemesi tamamlandı: `topic_contents.hero_image_url` (`152` R2, `0` Supabase), `topic_content_sections.image_url` (`17` R2, `0` Supabase).
 - Kod: `contentImageStorage.ts` (`extractStoragePath` hem Supabase hem R2), `svgVisuals.ts` (R2'ye yükler), `lessons/577.ts` ve `lessons/704.ts` (`getPublicStorageUrl`). `tsc` + `eslint` 0 hata.
 - **Kalan adım:** Push/deploy ve canlı doğrulama sonrası kullanıcı onayıyla Supabase'deki `topic-pdfs`, `topic-content-images` ve `topic-visuals` kopyaları silinebilir.
+
+## Kapanış — R2 Tam Geçiş & Supabase Temizliği (2026-12-31)
+- `8a753eaa` canlıya alındı (`buildId: 2026-12-30T08:40:39.101Z`, `purge-cloudflare`: `success`).
+- Ek yakalanıp düzeltilenler: `topic-pdf/[topicId]/route.ts` R2 okuma (`HEAD` + `302`), admin `hero-image` / `section/[sectionId]/image` / `image-gallery` R2 geçişi, DB `topic_narration_visuals.image_url` (`8`) ve `topic_content_slides.slides` (`8`).
+- Supabase Storage temizliği tamamlandı: `topic-pdfs` (`88/88`), `topic-content-images` (`310/310`), `topic-visuals` (`8/8`) silindi (`Kalan: 0`). Korunanlar: `yazili-answers` (`2,62 MB`) + `profiles` (`0,62 MB`).
+- İlk gün etkisi (`usage.api-counts`): Storage istekleri `29 Ara: 7.295` → `30 Ara: 2.024` (-%72); `31 Ara` (kısmi) `86`. REST istekleri (`30 Ara: 122.327`, `31 Ara` ilk ~6,5 sa: `9.133`) izlenmeye devam edecek.
+
+## Log Volume Control & Dalga 3 Önbellek (2026-12-31)
+- **Servis bazlı 24sa `edge_logs`:** API Gateway `edge_logs` `%93,45` (`120.165 / 128.591`), `auth_logs` `%2,77`, `postgrest_logs` `%1,82`, `postgres_logs` `%0,83`, `storage_logs` `%0,60`, Edge Functions `0`.
+- **Supabase `Log Volume Control`:** Feature preview açıldı ve `Project Settings → General` altında **`Errors Only`** (`{"debug_mode":"errors_only"}`, `200 OK`) kaydedilip yenileme sonrası doğrulandı.
+- **Dalga 3 (push bekliyor; `tsc` + `eslint` 0 hata):**
+  - `app/src/lib/soruBankasiHubData.ts`: `getSoruBankasiHubData` → `unstable_cache` (7 gün, `public-curriculum` + `question-counts`).
+  - `app/src/lib/soruBankasiPageData.ts`: `getSoruBankasiGradesIndexData`, `getSoruBankasiGradeData`, `getSoruBankasiLessonData`, `getSoruBankasiUnitData` → `unstable_cache` (7 gün).
+  - `app/src/lib/unitOverviewPageData.ts`: `getUnitOverviewData` → `unstable_cache` (7 gün, `public-curriculum` + `topic-page`).
+
+## Dalga 3 Doğrulama, Invalidation Düzeltmesi & `pg_stat_statements` Başlangıç Ölçümü (2026-12-31)
+- **Invalidation düzeltmesi (`app/src/lib/topicPageRevalidation.ts`):**
+  - `revalidateGradeLessonPagesForUnits` ve `revalidateGradeLessonPage` → `expireTag('public-curriculum')` eklendi.
+  - `revalidateUnitPages` → `expireTag('question-counts')` ve `expireTag('public-curriculum')` eklendi.
+  - `revalidateHomepage` → `expireTag('public-curriculum')`, `expireTag('question-counts')`, `expireTag('topic-page')` eklendi.
+- **Storage taraması (salt okunur, 353 DB kolonu + `app/`):**
+  - `topic-pdfs`, `topic-content-images`, `topic-visuals` için kalan URL: **`0`** (yalnız kodda bucket sabitleri).
+  - Korunanlar: `profiles.avatar_url` (`29` satır).
+- **`pg_stat_statements` başlangıç değerleri (`2026-12-31 06:47:37 UTC`, sıfırlanmadı):**
+  - `count_questions_by_topic` RPC: **`448.777`** (`7.638,2 sn`)
+  - `lesson_grades`: `227.923` | `grades`: `214.221` | `topic_contents`: `190.382` | `lessons`: `177.135`
+  - `special_week_events`: `119.936` | `curriculum_calendar_settings`: `119.912` | `units`: `111.186`
+  - `profiles.role`: `107.191` | `profiles.is_banned`: `104.433` | `questions`: `101.756` | `notifications`: `101.418`
+- **Build doğrulaması:** `npx tsc --noEmit` (**OK**), `eslint` (**OK**), `npm run build` (**OK**).
+- **Kalan düşük öncelikli notlar:**
+  - `bulk-delete`, `outcomes`, `outcomes/move`, `outcome-weeks`, `ai-content-drafts/[draftId]`, `ai-question-drafts/[draftId]` rotalarında tag temizleme yok (haftalık yenilemede düzelir; sonraki turda eklenebilir).
+  - `soruBankasiHubData.ts` / `soruBankasiPageData.ts` / `unitOverviewPageData.ts` doğrudan `error` fırlatmıyor; geçici DB hatasında boş sonuç önbelleğe girebilir (düşük olasılık, izlenecek).
+- **Sonraki Kontrol Listesi:**
+  - [ ] **1–2 gün sonra (2027-01-01 / 02):** `Log Ingestion` (hedef: günde **`< 33 MB`**), `REST Egress`, `Disk IO Budget` ve `pg_stat_statements` `calls` farkı.
+  - [ ] **10–13 Ocak 2027 (yeni dönem 9 Ocak sıfırlaması sonrası):** `Log Ingestion` günlük hız (`< 33 MB/gün`), `REST Egress`, `Disk IO Budget` ve `pg_stat_statements` karşılaştırması.

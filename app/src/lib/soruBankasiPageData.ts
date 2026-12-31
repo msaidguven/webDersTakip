@@ -11,6 +11,7 @@ import { createAnonClient } from '@/utils/supabase/server-anon';
 import { SITE_URL } from '@/app/src/lib/site';
 import { getQuestionCountsByLessonGrade, getQuestionCountsByUnitId, getQuestionCountsByTopicId } from '@/app/src/lib/questionCounts';
 import { resolvePublicGradeLesson } from '@/app/src/lib/publicGradeLesson';
+import { CACHE_TAG_PUBLIC_CURRICULUM, CACHE_TAG_QUESTION_COUNTS, runCachedLookup } from '@/app/src/lib/serverLookupCache';
 
 type GradeRow = { id: number; name: string; slug: string | null };
 type LessonRow = { id: number; name: string; slug: string | null };
@@ -36,7 +37,11 @@ export function buildSoruBankasiBreadcrumbJsonLd(items: { name: string; path: st
 // buraya, buradan da sınıflara gitsin"). Soru sayısı her sınıf için lesson_grades üzerinden
 // toplanıyor — [sinif]/page.tsx'teki ders bazlı sayımın sınıf düzeyine toplanmış hali.
 export const getSoruBankasiGradesIndexData = cache(async function getSoruBankasiGradesIndexData() {
-  const supabase = createAnonClient();
+  return runCachedLookup(
+    ['soru-bankasi-grades-index'],
+    [CACHE_TAG_PUBLIC_CURRICULUM, CACHE_TAG_QUESTION_COUNTS],
+    async () => {
+      const supabase = createAnonClient();
 
   const { data: gradeRows } = await supabase
     .from('grades')
@@ -77,13 +82,19 @@ export const getSoruBankasiGradesIndexData = cache(async function getSoruBankasi
     grades: gradeList,
     hasQuestions: gradeList.some((g) => g.questionCount > 0),
   };
+    },
+  );
 });
 
 export type SoruBankasiGradesIndexData = Awaited<ReturnType<typeof getSoruBankasiGradesIndexData>>;
 
 export const getSoruBankasiGradeData = cache(async function getSoruBankasiGradeData(gradeSlug: string) {
-  const supabase = createAnonClient();
   const decodedGradeSlug = decodeURIComponent(gradeSlug || '').trim();
+  return runCachedLookup(
+    ['soru-bankasi-grade', decodedGradeSlug],
+    [CACHE_TAG_PUBLIC_CURRICULUM, CACHE_TAG_QUESTION_COUNTS],
+    async () => {
+      const supabase = createAnonClient();
 
   const { data: gradeData } = await supabase.from('grades').select('id, name, slug').eq('slug', decodedGradeSlug).maybeSingle();
   const grade = gradeData as GradeRow | null;
@@ -122,14 +133,20 @@ export const getSoruBankasiGradeData = cache(async function getSoruBankasiGradeD
     lessons,
     hasQuestions: lessons.some((l) => l.questionCount > 0),
   };
+    },
+  );
 });
 
 export type SoruBankasiGradeData = NonNullable<Awaited<ReturnType<typeof getSoruBankasiGradeData>>>;
 
 export const getSoruBankasiLessonData = cache(async function getSoruBankasiLessonData(gradeSlug: string, lessonSlug: string) {
-  const supabase = createAnonClient();
   const decodedGradeSlug = decodeURIComponent(gradeSlug || '').trim();
   const decodedLessonSlug = decodeURIComponent(lessonSlug || '').trim();
+  return runCachedLookup(
+    ['soru-bankasi-lesson', decodedGradeSlug, decodedLessonSlug],
+    [CACHE_TAG_PUBLIC_CURRICULUM, CACHE_TAG_QUESTION_COUNTS],
+    async () => {
+      const supabase = createAnonClient();
 
   const [{ data: gradeData }, { data: lessonData }] = await Promise.all([
     supabase.from('grades').select('id, name, slug').eq('slug', decodedGradeSlug).maybeSingle(),
@@ -217,15 +234,21 @@ export const getSoruBankasiLessonData = cache(async function getSoruBankasiLesso
     }));
 
   return { ...base, units: unitList, hasQuestions: unitList.some((u) => u.questionCount > 0) };
+    },
+  );
 });
 
 export type SoruBankasiLessonData = NonNullable<Awaited<ReturnType<typeof getSoruBankasiLessonData>>>;
 
 export const getSoruBankasiUnitData = cache(async function getSoruBankasiUnitData(gradeSlug: string, lessonSlug: string, unitSlug: string) {
-  const supabase = createAnonClient();
   const decodedGradeSlug = decodeURIComponent(gradeSlug || '').trim();
   const decodedLessonSlug = decodeURIComponent(lessonSlug || '').trim();
   const decodedUnitSlug = decodeURIComponent(unitSlug || '').trim();
+  return runCachedLookup(
+    ['soru-bankasi-unit', decodedGradeSlug, decodedLessonSlug, decodedUnitSlug],
+    [CACHE_TAG_PUBLIC_CURRICULUM, CACHE_TAG_QUESTION_COUNTS],
+    async () => {
+      const supabase = createAnonClient();
 
   // Kapalı ders/sınıf doğrudan URL ile de açılmasın (bkz. publicGradeLesson.ts).
   const resolved = await resolvePublicGradeLesson(supabase, decodedGradeSlug, decodedLessonSlug);
@@ -294,6 +317,8 @@ export const getSoruBankasiUnitData = cache(async function getSoruBankasiUnitDat
   const bannerImageUrl = topicList.find((t) => t.questionCount > 0)?.heroImageUrl ?? null;
 
   return { ...base, topics: topicList, bannerImageUrl, hasQuestions: topicList.some((t) => t.questionCount > 0) };
+    },
+  );
 });
 
 export type SoruBankasiUnitData = NonNullable<Awaited<ReturnType<typeof getSoruBankasiUnitData>>>;

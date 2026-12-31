@@ -9,12 +9,17 @@
 import { cache } from 'react';
 import { createAnonClient } from '@/utils/supabase/server-anon';
 import { resolvePublicGradeLesson } from '@/app/src/lib/publicGradeLesson';
+import { CACHE_TAG_PUBLIC_CURRICULUM, CACHE_TAG_TOPIC_PAGE, runCachedLookup } from '@/app/src/lib/serverLookupCache';
 
 export const getUnitOverviewData = cache(async function getUnitOverviewData(gradeSlug: string, lessonSlug: string, unitSlug: string) {
-  const supabase = createAnonClient();
   const decodedGradeSlug = decodeURIComponent(gradeSlug || '').trim();
   const decodedLessonSlug = decodeURIComponent(lessonSlug || '').trim();
   const decodedUnitSlug = decodeURIComponent(unitSlug || '').trim();
+  return runCachedLookup(
+    ['unit-overview', decodedGradeSlug, decodedLessonSlug, decodedUnitSlug],
+    [CACHE_TAG_PUBLIC_CURRICULUM, CACHE_TAG_TOPIC_PAGE],
+    async () => {
+      const supabase = createAnonClient();
 
   // Kapalı ders/sınıf doğrudan URL ile de açılmasın (bkz. publicGradeLesson.ts).
   const resolved = await resolvePublicGradeLesson(supabase, decodedGradeSlug, decodedLessonSlug);
@@ -128,6 +133,8 @@ export const getUnitOverviewData = cache(async function getUnitOverviewData(grad
     gradeLessons,
     siblingUnits,
   };
+    },
+  );
 });
 
 export type UnitOverviewData = NonNullable<Awaited<ReturnType<typeof getUnitOverviewData>>>;

@@ -17,7 +17,12 @@
 // aynı bulk mantığı (tek sorguda çözüp dedupe ederek) kullansın diye bulk sürüm üzerine
 // kuruldu.
 import { expireTag, revalidatePath } from '@/app/src/lib/cacheInvalidation';
-import { topicPageTag } from '@/app/src/lib/serverLookupCache';
+import {
+  CACHE_TAG_PUBLIC_CURRICULUM,
+  CACHE_TAG_QUESTION_COUNTS,
+  CACHE_TAG_TOPIC_PAGE,
+  topicPageTag,
+} from '@/app/src/lib/serverLookupCache';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -146,6 +151,7 @@ export async function revalidateGradeLessonPagesForUnits(supabase: Supabase, uni
       .map((u) => ({ gradeId: u.grade_id, lessonId: u.lesson_id, unitSlug: u.slug }));
     const paths = await resolveGradeLessonPaths(supabase, pairs);
     paths.forEach((p) => revalidatePath(p));
+    expireTag(CACHE_TAG_PUBLIC_CURRICULUM);
   } catch (error) {
     console.error('[revalidateGradeLessonPagesForUnits] revalidate başarısız:', error);
   }
@@ -158,6 +164,7 @@ export async function revalidateGradeLessonPage(supabase: Supabase, gradeId: num
   try {
     const paths = await resolveGradeLessonPaths(supabase, [{ gradeId, lessonId }]);
     paths.forEach((p) => revalidatePath(p));
+    expireTag(CACHE_TAG_PUBLIC_CURRICULUM);
   } catch (error) {
     console.error('[revalidateGradeLessonPage] revalidate başarısız:', error);
   }
@@ -172,6 +179,8 @@ export async function revalidateUnitPages(supabase: Supabase, unitIds: number[])
     if (!uniqueUnitIds.length) return;
     const { data: topics } = await supabase.from('topics').select('id').in('unit_id', uniqueUnitIds);
     const topicIds = ((topics as { id: number }[] | null) || []).map((t) => t.id);
+    expireTag(CACHE_TAG_QUESTION_COUNTS);
+    expireTag(CACHE_TAG_PUBLIC_CURRICULUM);
     await Promise.all([
       revalidateTopicPages(supabase, topicIds),
       revalidateGradeLessonPagesForUnits(supabase, uniqueUnitIds),
@@ -254,6 +263,9 @@ export function revalidateHomepage(): void {
   try {
     revalidatePath('/');
     revalidatePath('/soru-bankasi');
+    expireTag(CACHE_TAG_PUBLIC_CURRICULUM);
+    expireTag(CACHE_TAG_QUESTION_COUNTS);
+    expireTag(CACHE_TAG_TOPIC_PAGE);
   } catch (error) {
     console.error('[revalidateHomepage] revalidate başarısız:', error);
   }
