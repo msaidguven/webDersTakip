@@ -18,7 +18,7 @@ import {
 import { StudyNotesCard } from '@/app/src/components/StudyNotesCard';
 import { AuthPrompt } from '@/app/src/components/AuthPrompt';
 import { safeRedirectPath } from '@/app/src/lib/safeRedirect';
-import { LogOut, Camera, Flag, BarChart3, Bookmark, MessageSquare, BookMarked, AlertTriangle, UserRound, School, Bell, Shield, ChevronRight, type LucideIcon } from 'lucide-react';
+import { LogOut, Camera, Flag, BarChart3, Bookmark, MessageSquare, BookMarked, AlertTriangle, UserRound, School, Bell, Shield, ChevronRight, Flame, Award, ClipboardCheck, CheckCircle2, XCircle, Layers, type LucideIcon } from 'lucide-react';
 import { roboticFontVars } from '@/app/src/components/robotic/fonts';
 import r from '@/app/src/components/robotic/robotic.module.css';
 import { clearMyProfileCache } from '@/app/src/lib/myProfileClient';
@@ -91,33 +91,91 @@ function StatRing({
 }) {
   const pct = Math.max(0, Math.min(100, value));
   return (
-    <div className={`flex flex-col items-center gap-3 p-5 text-center ${r.panel}`}>
+    <div className={`flex flex-col items-center gap-2 p-3 text-center sm:gap-3 sm:p-5 ${r.panel}`}>
       <div
-        className="relative grid h-24 w-24 place-items-center rounded-full"
+        className="relative grid h-16 w-16 place-items-center rounded-full sm:h-24 sm:w-24"
         style={{ background: `conic-gradient(var(--neon) 0 ${pct}%, var(--track) 0 100%)` }}
         role="img"
         aria-label={`${title}: %${pct}${sublabel ? ` ${sublabel}` : ''}`}
       >
-        <span className="absolute inset-[7px] rounded-full" style={{ background: 'var(--panel-solid)' }} />
-        <span className={`relative text-xl ${r.statValue}`}>%{pct}</span>
+        <span className="absolute inset-[5px] rounded-full sm:inset-[7px]" style={{ background: 'var(--panel-solid)' }} />
+        <span className={`relative text-base sm:text-xl ${r.statValue}`}>%{pct}</span>
       </div>
-      <div>
-        <p className={`text-sm font-bold uppercase text-default ${r.display}`}>
+      <div className="min-w-0">
+        <p className={`text-xs font-bold uppercase text-default sm:text-sm ${r.display}`}>
           {title}
-          {sublabel && <span className="ml-1 font-sans text-xs font-medium normal-case text-muted-foreground">{sublabel}</span>}
+          {sublabel && <span className="ml-1 hidden font-sans text-xs font-medium normal-case text-muted-foreground sm:inline">{sublabel}</span>}
         </p>
-        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{description}</p>
-        {note && <p className="mt-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">{note}</p>}
+        <p className="mt-1 hidden text-[11px] leading-snug text-muted-foreground sm:block">{description}</p>
+        {note && <p className="mt-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400 sm:mt-1 sm:text-[11px]">{note}</p>}
       </div>
     </div>
   );
 }
 
-function MiniStat({ value, label, className = '' }: { value: string | number; label: string; className?: string }) {
+type StatTone = 'fire' | 'neon' | 'indigo' | 'emerald' | 'rose' | 'slate';
+
+const STAT_TONE_STYLES: Record<StatTone, { card: string; chip: string; value: string }> = {
+  fire: {
+    card: 'border-amber-500/35 bg-gradient-to-br from-amber-500/10 via-transparent to-transparent',
+    chip: 'border-amber-500/30 bg-amber-500/15 text-amber-500',
+    value: 'text-amber-600 dark:text-amber-400',
+  },
+  neon: {
+    card: 'border-cyan-500/35 bg-gradient-to-br from-cyan-500/10 via-transparent to-transparent',
+    chip: 'border-cyan-500/30 bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
+    value: 'text-cyan-600 dark:text-cyan-400',
+  },
+  indigo: {
+    card: '',
+    chip: 'border-indigo-500/25 bg-indigo-500/10 text-indigo-500 dark:text-indigo-400',
+    value: '',
+  },
+  emerald: {
+    card: '',
+    chip: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+    value: 'text-emerald-600 dark:text-emerald-400',
+  },
+  rose: {
+    card: '',
+    chip: 'border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400',
+    value: 'text-rose-600 dark:text-rose-400',
+  },
+  slate: {
+    card: '',
+    chip: 'border-[var(--edge)] bg-[var(--track)]/60 text-muted-foreground',
+    value: '',
+  },
+};
+
+function MiniStat({
+  value,
+  label,
+  Icon,
+  tone = 'slate',
+  hint,
+  className = '',
+}: {
+  value: string | number;
+  label: string;
+  Icon: LucideIcon;
+  tone?: StatTone;
+  hint?: string;
+  className?: string;
+}) {
+  const s = STAT_TONE_STYLES[tone];
   return (
-    <div className={`flex flex-col gap-1 px-4 py-3 ${r.stat} ${className}`}>
-      <span className={r.label}>{label}</span>
-      <span className={`text-xl ${r.statValue}`}>{value}</span>
+    <div className={`flex items-center gap-2.5 px-3 py-2.5 sm:gap-3 sm:px-3.5 sm:py-3 ${r.stat} ${s.card} ${className}`}>
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl border sm:h-9 sm:w-9 ${s.chip}`} aria-hidden="true">
+        <Icon className="h-4 w-4" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <span className={`block truncate !tracking-[0.07em] sm:!tracking-[0.18em] ${r.label}`}>{label}</span>
+        <div className="mt-0.5 flex items-baseline gap-1.5">
+          <span className={`text-lg sm:text-xl ${r.statValue} ${s.value}`}>{value}</span>
+          {hint && <span className="truncate text-[11px] font-medium text-muted-foreground">{hint}</span>}
+        </div>
+      </div>
     </div>
   );
 }
@@ -609,30 +667,30 @@ export default function ProfilClient() {
         <div aria-busy="true" aria-label="Profil içeriği yükleniyor" className={`h-56 animate-pulse rounded-[18px] ${r.panel}`} />
       ) : (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-          {/* SOL SIDEBAR */}
-          <nav aria-label="Profil bölümleri" className={`p-2 lg:!sticky lg:top-24 ${r.panel}`}>
-            <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:flex lg:flex-col lg:gap-1">
+          {/* SOL SIDEBAR (mobilde yatay kaydırılabilir hap şeridi) */}
+          <nav aria-label="Profil bölümleri" className={`p-1.5 lg:!sticky lg:top-24 lg:p-2 ${r.panel}`}>
+            <ul className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-col lg:items-stretch lg:gap-1 lg:overflow-visible">
               {sidebarItems.map(({ id, label, hint, Icon, count }) => {
                 const on = id === effectiveTab;
                 return (
-                  <li key={id} className="min-w-0">
+                  <li key={id} className="shrink-0 lg:min-w-0 lg:shrink">
                     <button
                       type="button"
                       onClick={() => selectTab(id)}
                       aria-current={on ? 'page' : undefined}
-                      className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${
+                      className={`flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-left transition-colors lg:min-h-11 lg:w-full lg:gap-2.5 lg:whitespace-normal lg:rounded-xl lg:px-3 lg:py-2 ${
                         on
                           ? `${r.neonBorder} ${r.tint}`
                           : 'border-transparent hover:bg-[color-mix(in_srgb,var(--neon)_8%,transparent)]'
                       }`}
                     >
-                      <Icon className={`h-[18px] w-[18px] shrink-0 ${on ? r.accent : 'text-muted-foreground'}`} aria-hidden="true" />
-                      <span className="min-w-0 flex-1">
-                        <span className={`block truncate text-sm font-semibold ${on ? r.accent : 'text-default'}`}>{label}</span>
+                      <Icon className={`h-4 w-4 shrink-0 lg:h-[18px] lg:w-[18px] ${on ? r.accent : 'text-muted-foreground'}`} aria-hidden="true" />
+                      <span className="min-w-0 lg:flex-1">
+                        <span className={`block truncate text-xs font-semibold sm:text-sm ${on ? r.accent : 'text-default'}`}>{label}</span>
                         <span className="hidden truncate text-xs text-muted-foreground lg:block">{hint}</span>
                       </span>
                       {count !== undefined && count !== null && (
-                        <span className="shrink-0 rounded-full bg-[var(--track)] px-2 py-0.5 text-[11px] font-bold text-default">
+                        <span className="shrink-0 rounded-full bg-[var(--track)] px-1.5 py-0.5 text-[10px] font-bold text-default lg:px-2 lg:text-[11px]">
                           {count}
                         </span>
                       )}
@@ -640,9 +698,18 @@ export default function ProfilClient() {
                   </li>
                 );
               })}
+              <li className="shrink-0 lg:hidden">
+                <Link
+                  href="/profil/bildirdigim-sorular"
+                  className="flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent px-3.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-[color-mix(in_srgb,var(--neon)_8%,transparent)] hover:text-default sm:text-sm"
+                >
+                  <Flag className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Bildirdiklerim</span>
+                </Link>
+              </li>
             </ul>
 
-            <div className="mt-1.5 border-t border-[var(--edge)] pt-1.5">
+            <div className="mt-1.5 hidden border-t border-[var(--edge)] pt-1.5 lg:block">
               <Link
                 href="/profil/bildirdigim-sorular"
                 className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-muted-foreground transition-colors hover:bg-[color-mix(in_srgb,var(--neon)_8%,transparent)] hover:text-default"
@@ -728,7 +795,7 @@ export default function ProfilClient() {
                   <h2 id="performans" className={r.label}>Genel performans</h2>
                   {stats ? (
                     <>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="grid grid-cols-3 gap-2 sm:gap-3">
                         {STAT_RINGS.map((ring) => (
                           <StatRing
                             key={ring.key}
@@ -748,12 +815,44 @@ export default function ProfilClient() {
                           />
                         ))}
                       </div>
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                        <MiniStat value={stats.totalTests} label="Toplam test" />
-                        <MiniStat value={stats.totalQuestions} label="Çözülen soru" />
-                        <MiniStat value={stats.correctAnswers} label="Doğru cevap" />
-                        <MiniStat value={wrongAnswers} label="Yanlış cevap" />
-                        <MiniStat value={`%${stats.averageScore}`} label="Ortalama puan" className="col-span-2 sm:col-span-1" />
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+                        <MiniStat
+                          value={stats.streakDays}
+                          hint="gün"
+                          label="Günlük seri"
+                          Icon={Flame}
+                          tone={stats.streakDays > 0 ? 'fire' : 'slate'}
+                        />
+                        <MiniStat
+                          value={`%${stats.averageScore}`}
+                          label="Ortalama puan"
+                          Icon={Award}
+                          tone="neon"
+                        />
+                        <MiniStat
+                          value={stats.totalQuestions}
+                          label="Çözülen soru"
+                          Icon={Layers}
+                          tone="indigo"
+                        />
+                        <MiniStat
+                          value={stats.totalTests}
+                          label="Toplam test"
+                          Icon={ClipboardCheck}
+                          tone="slate"
+                        />
+                        <MiniStat
+                          value={stats.correctAnswers}
+                          label="Doğru cevap"
+                          Icon={CheckCircle2}
+                          tone="emerald"
+                        />
+                        <MiniStat
+                          value={wrongAnswers}
+                          label="Yanlış cevap"
+                          Icon={XCircle}
+                          tone="rose"
+                        />
                       </div>
                     </>
                   ) : (

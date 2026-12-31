@@ -1,5 +1,3 @@
-import type { Badge } from '@/app/src/lib/badges';
-
 export interface ShareCardData {
   displayName: string;
   avatarUrl: string | null;
@@ -10,7 +8,6 @@ export interface ShareCardData {
   totalQuestions: number;
   weekActiveDays: boolean[];
   favoriteLesson: string | null;
-  earnedBadges: Badge[];
   theme?: 'light' | 'dark';
 }
 
@@ -87,8 +84,6 @@ export async function renderProfileCardBlob(data: ShareCardData): Promise<Blob> 
         dayOffBg: '#2C374C',
         dayOffBorder: '#3E4D67',
         dayOffText: '#94A3B8',
-        badgePillBg: 'rgba(56, 189, 248, 0.14)',
-        badgePillBorder: 'rgba(56, 189, 248, 0.42)',
       }
     : {
         bg0: '#EEF2F7',
@@ -113,12 +108,10 @@ export async function renderProfileCardBlob(data: ShareCardData): Promise<Blob> 
         dayOffBg: '#EEF2F7',
         dayOffBorder: '#CBD5E1',
         dayOffText: '#64748B',
-        badgePillBg: 'rgba(8, 145, 178, 0.09)',
-        badgePillBorder: 'rgba(8, 145, 178, 0.38)',
       };
 
   const W = 1080;
-  const H = 1350;
+  const H = 1150;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -344,53 +337,8 @@ export async function renderProfileCardBlob(data: ShareCardData): Promise<Blob> 
     ctx.fillText(lbl, cx, cy + 1);
   });
 
-  // Kazanılan Rozetler Vitrini
-  const badgeBoxY = 966;
-  const badgeBoxH = 166;
-  roundRect(ctx, statX0, badgeBoxY, totalStatsW, badgeBoxH, 26);
-  ctx.fillStyle = p.boxBg;
-  ctx.fill();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = p.boxBorder;
-  ctx.stroke();
-
-  ctx.textAlign = 'left';
-  ctx.fillStyle = p.neon;
-  ctx.font = '700 20px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText('KAZANILAN ROZETLER', statX0 + 32, badgeBoxY + 40);
-
-  ctx.textAlign = 'right';
-  ctx.fillStyle = p.ink;
-  ctx.font = '700 20px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText(`${data.earnedBadges.length} rozet`, statX0 + totalStatsW - 32, badgeBoxY + 40);
-
-  ctx.textAlign = 'center';
-  const topBadges = data.earnedBadges.slice(-4).reverse();
-  if (topBadges.length === 0) {
-    ctx.fillStyle = p.subInk;
-    ctx.font = '600 24px system-ui, -apple-system, Segoe UI, sans-serif';
-    ctx.fillText('İlk rozet için yolculuk başladı! 🚀', W / 2, badgeBoxY + 106);
-  } else {
-    const bGap = 16;
-    const bW = (totalStatsW - 64 - bGap * (topBadges.length - 1)) / topBadges.length;
-    topBadges.forEach((b, idx) => {
-      const bx = statX0 + 32 + idx * (bW + bGap);
-      const by = badgeBoxY + 68;
-      roundRect(ctx, bx, by, bW, 70, 18);
-      ctx.fillStyle = p.badgePillBg;
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = p.badgePillBorder;
-      ctx.stroke();
-
-      ctx.fillStyle = p.ink;
-      ctx.font = '700 22px system-ui, -apple-system, Segoe UI, sans-serif';
-      ctx.fillText(truncateText(ctx, `🏅 ${b.title}`, bW - 24), bx + bW / 2, by + 36);
-    });
-  }
-
   // Alt Çağrı Şeridi
-  const ctaY = 1170;
+  const ctaY = 970;
   const ctaGrad = ctx.createLinearGradient(statX0, ctaY, statX0 + totalStatsW, ctaY + 86);
   ctaGrad.addColorStop(0, '#3B5BFD');
   ctaGrad.addColorStop(1, '#06B6D4');

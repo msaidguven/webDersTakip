@@ -50,6 +50,7 @@ export function shouldShowTeacherRail(pathname: string | null): boolean {
   if (parts.length === 0) return true; // Anasayfa
   const first = parts[0];
   if (
+    first === 'dersler' ||
     first === 'ogretmen' ||
     first === 'profil' ||
     first === 'yillik-plan' ||

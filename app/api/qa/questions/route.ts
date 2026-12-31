@@ -76,12 +76,27 @@ export async function GET(request: NextRequest) {
   const { data, error } = await query.order('created_at', { ascending: false }).limit(limit);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
+  const questionIds = (data || []).map((row) => row.id as number);
+  const actualAnswerCounts = new Map<number, number>();
+  if (questionIds.length > 0) {
+    const { data: ansRows } = await service
+      .from('qa_answers')
+      .select('question_id')
+      .in('question_id', questionIds)
+      .eq('status', 'published');
+    for (const a of ansRows || []) {
+      const qid = a.question_id as number;
+      actualAnswerCounts.set(qid, (actualAnswerCounts.get(qid) ?? 0) + 1);
+    }
+  }
+
   const items = (data || []).map((row) => {
     const profile = pickOne(row.profiles as JoinedProfile | JoinedProfile[]);
     const grade = pickOne(row.grades as JoinedRef | JoinedRef[]);
     const lesson = pickOne(row.lessons as JoinedRef | JoinedRef[]);
+    const qid = row.id as number;
     return {
-      id: row.id as number,
+      id: qid,
       authorId: row.author_id as string,
       authorName: displayNameOf(profile),
       authorAvatarUrl: profile?.avatar_url ?? null,
@@ -94,7 +109,7 @@ export async function GET(request: NextRequest) {
       body: row.body as string,
       imageUrl: (row.image_url as string | null) ?? null,
       acceptedAnswerId: (row.accepted_answer_id as number | null) ?? null,
-      answerCount: (row.answer_count as number) ?? 0,
+      answerCount: actualAnswerCounts.get(qid) ?? 0,
       adminApproved: Boolean(row.admin_approved),
       createdAt: row.created_at as string,
     };

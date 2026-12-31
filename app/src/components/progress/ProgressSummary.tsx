@@ -4,12 +4,11 @@
 // KAYAN 7 gün: pazartesi sabahı "geçen haftadan az çözdün" demek yanıltıcı olurdu. Takvim
 // haftası yalnızca "Son 4 hafta" tablosunda.
 import { useMemo } from 'react';
-import { ArrowDown, Flame, Target, Trophy, BookOpen, type LucideIcon } from 'lucide-react';
+import { Flame, Target, BookOpen, type LucideIcon } from 'lucide-react';
 import { useProgressActivity } from '@/app/src/hooks/useProgressActivity';
 import { useTopicMastery } from '@/app/src/hooks/useTopicMastery';
 import { useMyProfileBasics } from '@/app/src/hooks/useMyGradeSlug';
 import { addDays, istanbulToday, summarizeActivity, type ProgressSummary as Summary } from '@/app/src/lib/progressActivity';
-import { badgeHighlight, type BadgeHighlight } from '@/app/src/lib/badges';
 import r from '../robotic/robotic.module.css';
 
 // Başlık cümlesi (2026-10-20): sayıyı haftalık hedefe (günlük hedef × 7) ve çalışılan gün sayısına göre
@@ -47,7 +46,6 @@ function Tile({ icon: Icon, label, value, note }: { icon: LucideIcon; label: str
 export function ProgressSummary() {
   const { data, error } = useProgressActivity();
   const summary = useMemo(() => (data ? summarizeActivity(data) : null), [data]);
-  const highlight = useMemo(() => (data ? badgeHighlight(data) : null), [data]);
   const activeDays7 = useMemo(() => {
     const from = addDays(istanbulToday(), -6);
     return (data ?? []).filter((d) => d.day >= from && d.answered > 0).length;
@@ -100,28 +98,6 @@ export function ProgressSummary() {
           )}
         </div>
       </div>
-      {highlight && <BadgeLine highlight={highlight} />}
     </section>
-  );
-}
-
-// Rozet motivasyonu tek satırda (2026-09-29): öğrenci bir sonraki hedefini burada görsün.
-function BadgeLine({ highlight }: { highlight: NonNullable<BadgeHighlight> }) {
-  const { badge } = highlight;
-  return (
-    <a href="#rozetlerim" className={`flex items-center gap-2 border-t pt-2 text-xs text-default sm:text-sm ${r.divider}`}>
-      <Trophy className={`h-4 w-4 shrink-0 ${r.accent}`} aria-hidden="true" />
-      {highlight.kind === 'recent' ? (
-        <span className="min-w-0 flex-1 truncate">Bu hafta <b>{badge.title}</b> rozetini kazandın!</span>
-      ) : (
-        <>
-          <span className="min-w-0 truncate">Sıradaki rozet: <b>{badge.title}</b> · {badge.remainingLabel} kaldı</span>
-          <span className={`block h-1.5 w-24 shrink-0 sm:w-40 ${r.track}`} role="img" aria-label={`İlerleme: ${badge.progressLabel}`}>
-            <span className={`block ${r.fill}`} style={{ width: `${badge.progress}%` }} />
-          </span>
-        </>
-      )}
-      <ArrowDown className="ml-auto h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-    </a>
   );
 }

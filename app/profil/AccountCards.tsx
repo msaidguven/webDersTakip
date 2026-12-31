@@ -216,6 +216,31 @@ const SCHOOL_TYPE_LABELS: Record<string, string> = {
   lise: 'Lise',
 };
 
+type SchoolLevel = 'ilkokul' | 'ortaokul' | 'lise';
+
+const SCHOOL_LEVEL_OPTIONS: readonly { value: SchoolLevel; label: string }[] = [
+  { value: 'ilkokul', label: 'İlkokul' },
+  { value: 'ortaokul', label: 'Ortaokul' },
+  { value: 'lise', label: 'Lise' },
+] as const;
+
+function inferLevelFromGradeOrder(orderNo: number | null | undefined): SchoolLevel | '' {
+  if (typeof orderNo !== 'number') return '';
+  if (orderNo >= 1 && orderNo <= 4) return 'ilkokul';
+  if (orderNo >= 5 && orderNo <= 8) return 'ortaokul';
+  if (orderNo >= 9 && orderNo <= 12) return 'lise';
+  return '';
+}
+
+function inferLevelFromSchoolName(name: string | null | undefined): SchoolLevel | '' {
+  if (!name) return '';
+  const n = trFold(name);
+  if (n.includes('lise') || n.includes('aihl') || n.includes('mtal')) return 'lise';
+  if (n.includes('ortaokul') || n.includes('iho')) return 'ortaokul';
+  if (n.includes('ilkokul')) return 'ilkokul';
+  return '';
+}
+
 function trFold(s: string) {
   return s
     .toLocaleLowerCase('tr-TR')
@@ -247,13 +272,19 @@ export function SchoolInfoCard({
   const [schoolQuery, setSchoolQuery] = useState(initialProfile?.school_name || '');
   const [schoolResults, setSchoolResults] = useState<SchoolResult[]>([]);
   const [highSchoolType, setHighSchoolType] = useState<HighSchoolType | ''>(initialProfile?.high_school_type || '');
+  const [schoolLevel, setSchoolLevel] = useState<SchoolLevel | ''>(() => {
+    const fromName = inferLevelFromSchoolName(initialProfile?.school_name);
+    if (fromName) return fromName;
+    if (initialProfile?.high_school_type) return 'lise';
+    return '';
+  });
 
   const visibleDistricts = cityId ? districts : [];
   const visibleSchoolResults = schoolQuery.trim().length < 1 ? [] : schoolResults;
 
   const currentGrade = grades.find((g) => String(g.id) === gradeId);
   const currentGradeName = currentGrade?.label;
-  const isHighSchoolSelected = isHighSchoolGrade(currentGrade?.orderNo);
+  const isHighSchoolSelected = schoolLevel === 'lise' || (!schoolLevel && isHighSchoolGrade(currentGrade?.orderNo));
   const currentCityName = cities.find((c) => String(c.id) === cityId)?.label;
   const currentDistrictName = visibleDistricts.find((d) => String(d.id) === districtId)?.label;
 
@@ -263,7 +294,13 @@ export function SchoolInfoCard({
     (async () => {
       const { data: gradesData } = await supabase.from('grades').select('id, name, order_no').order('order_no');
       if (cancelled) return;
-      setGrades(((gradesData as { id: number; name: string; order_no: number | null }[] | null) || []).map((g) => ({ id: g.id, label: g.name, orderNo: g.order_no })));
+      const loadedGrades = ((gradesData as { id: number; name: string; order_no: number | null }[] | null) || []).map((g) => ({ id: g.id, label: g.name, orderNo: g.order_no }));
+      setGrades(loadedGrades);
+      if (initialProfile?.grade_id) {
+        const g = loadedGrades.find((row) => row.id === initialProfile.grade_id);
+        const inferred = inferLevelFromGradeOrder(g?.orderNo);
+        if (inferred) setSchoolLevel((cur) => cur || inferred);
+      }
       const { data: citiesData } = await supabase.from('cities').select('id, name').order('name');
       if (cancelled) return;
       const loadedCities = ((citiesData as { id: number; name: string }[] | null) || []).map((c) => ({ id: c.id, label: c.name }));
@@ -276,7 +313,7 @@ export function SchoolInfoCard({
     return () => {
       cancelled = true;
     };
-  }, [initialProfile?.city_id]);
+  }, [initialProfile?.city_id, initialProfile?.grade_id]);
 
   useEffect(() => {
     if (!cityId) return;
@@ -305,6 +342,7 @@ export function SchoolInfoCard({
         const params = new URLSearchParams({ q: schoolQuery.trim() });
         if (cityId) params.set('cityId', cityId);
         if (districtId) params.set('districtId', districtId);
+        if (schoolLevel) params.set('schoolType', schoolLevel);
         const res = await fetch(`/api/schools/search?${params.toString()}`, { signal: controller.signal });
         const data = await res.json();
         setSchoolResults(data.items || []);
@@ -316,7 +354,7 @@ export function SchoolInfoCard({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [schoolQuery, cityId, districtId]);
+  }, [schoolQuery, cityId, districtId, schoolLevel]);
 
   const filteredCities = cityQuery.trim()
     ? cities.filter((c) => trFold(c.label).includes(trFold(cityQuery.trim())))
@@ -340,8 +378,30 @@ export function SchoolInfoCard({
   function pickSchool(school: SchoolResult) {
     setSchoolId(school.id);
     setSchoolQuery(school.name);
+    if (school.school_type === 'ilkokul' || school.school_type === 'ortaokul' || school.school_type === 'lise') {
+      setSchoolLevel(school.school_type);
+    }
     if (school.school_type === 'lise') {
       setHighSchoolType(inferHighSchoolTypeFromSchoolName(school.name));
+    } else {
+      setHighSchoolType('');
+    }
+  }
+
+  function handleSelectSchoolLevel(next: SchoolLevel) {
+    const toggled = schoolLevel === next ? '' : next;
+    setSchoolLevel(toggled);
+    if (toggled !== 'lise') {
+      setHighSchoolType('');
+    }
+    // Kademe değiştiyse uyumsuz seçili okulu sıfırla ki yeni kademeye göre aranabilsin.
+    if (toggled && schoolQuery) {
+      const currentInferred = inferLevelFromSchoolName(schoolQuery);
+      if (currentInferred && currentInferred !== toggled) {
+        setSchoolId(null);
+        setSchoolQuery('');
+        setSchoolResults([]);
+      }
     }
   }
 
@@ -359,7 +419,7 @@ export function SchoolInfoCard({
       district_id: districtId ? Number(districtId) : null,
       school_id: schoolId,
       school_name: schoolQuery.trim() || null,
-      high_school_type: (highSchoolType || null) as HighSchoolType | null,
+      high_school_type: (isHighSchoolSelected && highSchoolType ? highSchoolType : null) as HighSchoolType | null,
     };
     const res = await fetch('/api/profile/update', {
       method: 'PATCH',
@@ -404,11 +464,48 @@ export function SchoolInfoCard({
       )}
 
       <div className="space-y-4">
+          <div>
+            <label className="block text-muted-foreground text-xs font-medium mb-1.5">Okul Kademesi</label>
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Okul Kademesi">
+              {SCHOOL_LEVEL_OPTIONS.map(({ value, label }) => {
+                const active = schoolLevel === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleSelectSchoolLevel(value)}
+                    className={`min-h-10 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+                      active
+                        ? `${r.neonBorder} ${r.tint}`
+                        : 'border-default bg-surface text-muted-foreground hover:border-[var(--neon)] hover:text-default'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className={`grid grid-cols-1 gap-3 ${isTeacher ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
             {!isTeacher && (
               <div>
                 <label className="block text-muted-foreground text-xs font-medium mb-1.5">Sınıf</label>
-                <select value={gradeId} onChange={(e) => setGradeId(e.target.value)} className="w-full min-h-11 px-3 py-2 rounded-xl bg-surface border border-default text-default text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-shadow">
+                <select
+                  value={gradeId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setGradeId(nextId);
+                    const g = grades.find((row) => String(row.id) === nextId);
+                    const inferred = inferLevelFromGradeOrder(g?.orderNo);
+                    if (inferred) {
+                      setSchoolLevel(inferred);
+                      if (inferred !== 'lise') setHighSchoolType('');
+                    }
+                  }}
+                  className="w-full min-h-11 px-3 py-2 rounded-xl bg-surface border border-default text-default text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-shadow"
+                >
                   <option value="">Seçiniz</option>
                   {grades.map((g) => (
                     <option key={g.id} value={g.id}>{g.label}</option>
@@ -458,7 +555,7 @@ export function SchoolInfoCard({
             </p>
           </div>
 
-          {(isHighSchoolSelected || isTeacher) && (
+          {isHighSchoolSelected && (
             <div>
               <label className="block text-muted-foreground text-xs font-medium mb-1.5">Lise Türü</label>
               <select

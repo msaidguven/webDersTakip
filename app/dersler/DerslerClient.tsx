@@ -1,0 +1,183 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import Link from '@/app/src/components/AppLink';
+import { BookOpen, ChevronRight } from 'lucide-react';
+import type { Grade } from '@/app/src/models/homeTypes';
+import type { HomeGradeSection } from '@/app/src/lib/homeStats';
+import { SubjectIcon } from '@/app/src/components/home/SubjectIcon';
+import { roboticFontVars } from '@/app/src/components/robotic/fonts';
+import r from '@/app/src/components/robotic/robotic.module.css';
+
+export function DerslerClient({
+  grades,
+  gradeSections,
+}: {
+  grades: Grade[];
+  gradeSections: Record<string, HomeGradeSection>;
+}) {
+  const [selectedGradeId, setSelectedGradeId] = useState<string>('all');
+
+  const visibleGrades = useMemo(
+    () => (selectedGradeId === 'all' ? grades : grades.filter((g) => g.id === selectedGradeId)),
+    [grades, selectedGradeId]
+  );
+
+  const groups = useMemo(() => {
+    const ortaokul = visibleGrades.filter((g) => g.level <= 8);
+    const lise = visibleGrades.filter((g) => g.level > 8);
+    return [
+      { key: 'ortaokul', label: 'Ortaokul', items: ortaokul },
+      { key: 'lise', label: 'Lise', items: lise },
+    ].filter((group) => group.items.length > 0);
+  }, [visibleGrades]);
+
+  return (
+    <div className={`${roboticFontVars} ${r.root}`}>
+      <main className="px-4 pb-12 pt-5 sm:px-8 sm:pb-16 sm:pt-8">
+        <div className="mx-auto flex max-w-6xl flex-col gap-5">
+          {/* Üst Başlık & Sınıf Filtresi */}
+          <header className={`${r.panel} ${r.hero} flex flex-col gap-4 p-5 sm:p-6`}>
+            <span className={r.scan} aria-hidden="true" />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <span className={`h-11 w-11 shrink-0 ${r.chipBox}`} aria-hidden="true">
+                  <BookOpen className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <h1 className={`text-xl leading-tight sm:text-2xl ${r.chrome}`}>
+                    Dersler
+                  </h1>
+                  <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                    Tüm sınıflara ait derslere, ünitelere ve konu anlatımlarına tek yerden ulaşın.
+                  </p>
+                </div>
+              </div>
+              <span className={`shrink-0 ${r.badge}`}>
+                {grades.length} sınıf
+              </span>
+            </div>
+
+            {grades.length >= 2 && (
+              <div
+                role="tablist"
+                aria-label="Sınıf filtresi"
+                className={`w-fit max-w-full ${r.tabs}`}
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedGradeId === 'all'}
+                  onClick={() => setSelectedGradeId('all')}
+                  className={`${r.tab} whitespace-nowrap ${selectedGradeId === 'all' ? r.tabActive : ''}`}
+                >
+                  Tümü
+                </button>
+                {grades.map((grade) => (
+                  <button
+                    key={grade.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedGradeId === grade.id}
+                    onClick={() => setSelectedGradeId(grade.id)}
+                    className={`${r.tab} whitespace-nowrap ${selectedGradeId === grade.id ? r.tabActive : ''}`}
+                  >
+                    {grade.level}. Sınıf
+                  </button>
+                ))}
+              </div>
+            )}
+          </header>
+
+          {/* Sınıf & Ders Kartları */}
+          {groups.length === 0 ? (
+            <div className={`${r.panel} p-6 text-center text-sm text-muted-foreground`}>
+              Şu anda listelenecek aktif sınıf veya ders bulunmuyor.
+            </div>
+          ) : (
+            <div className="flex flex-col gap-6">
+              {groups.map((group) => (
+                <div key={group.key} className="flex flex-col gap-4">
+                  {selectedGradeId === 'all' && (
+                    <div className="flex items-center gap-3 px-1">
+                      <h2 className={`shrink-0 ${r.label}`}>{group.label}</h2>
+                      <span className={`h-px flex-1 border-t ${r.divider}`} aria-hidden="true" />
+                    </div>
+                  )}
+
+                  {group.items.map((grade) => {
+                    const gradeSlug = grade.slug || `${grade.level}-sinif`;
+                    const lessons = gradeSections[grade.id]?.lessons ?? [];
+                    const totalUnits = lessons.reduce((sum, l) => sum + l.unitCount, 0);
+                    const totalQuestions = lessons.reduce((sum, l) => sum + l.questionCount, 0);
+
+                    return (
+                      <section
+                        key={grade.id}
+                        aria-label={`${grade.name} dersleri`}
+                        className={`${r.panel} flex flex-col gap-3.5 p-4 sm:p-5`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <h3 className={`text-base font-extrabold leading-tight sm:text-lg ${r.ink}`}>
+                              {grade.name}
+                            </h3>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              {lessons.length} ders · {totalUnits} ünite
+                              {totalQuestions > 0 ? ` · ${totalQuestions.toLocaleString('tr-TR')} soru` : ''}
+                            </p>
+                          </div>
+                          <Link
+                            href={`/${gradeSlug}`}
+                            className={`inline-flex shrink-0 items-center gap-1 text-xs font-bold hover:underline ${r.accent}`}
+                          >
+                            Sınıf sayfası
+                            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        </div>
+
+                        {lessons.length === 0 ? (
+                          <div className={`rounded-xl px-4 py-3 text-xs text-muted-foreground ${r.item}`}>
+                            Bu sınıf için henüz aktif ders bulunmuyor.
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                            {lessons.map((lesson) => {
+                              const href = lesson.slug ? `/${gradeSlug}/${lesson.slug}` : `/${gradeSlug}`;
+                              return (
+                                <Link
+                                  key={`${grade.id}-${lesson.id}`}
+                                  href={href}
+                                  className={`group flex min-h-[76px] items-center gap-3.5 rounded-[18px] p-3.5 transition duration-200 hover:-translate-y-0.5 ${r.item} ${r.itemHover}`}
+                                >
+                                  <SubjectIcon lessonName={lesson.name} variant="solid" size="md" />
+                                  <div className="min-w-0 flex-1">
+                                    <div className={`truncate text-[14.5px] font-extrabold leading-tight ${r.ink} ${r.groupHoverAccent}`}>
+                                      {lesson.name}
+                                    </div>
+                                    <div className="mt-0.5 truncate text-xs font-medium text-muted-foreground">
+                                      {lesson.unitCount} ünite
+                                      {lesson.questionCount > 0 ? ` · ${lesson.questionCount.toLocaleString('tr-TR')} soru` : ''}
+                                    </div>
+                                  </div>
+                                  <ChevronRight
+                                    className={`h-4 w-4 shrink-0 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100 ${r.accent}`}
+                                    aria-hidden="true"
+                                  />
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </section>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

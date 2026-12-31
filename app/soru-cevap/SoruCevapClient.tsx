@@ -1,16 +1,18 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import useSWR from 'swr';
 import {
   CheckCircle2,
-  Clock,
+  ChevronDown,
+  ChevronUp,
   Flag,
   ImagePlus,
   Loader2,
   Lock,
-  MessageSquare,
+  MessageCircle,
+  MoreHorizontal,
   Send,
   ShieldCheck,
   Trash2,
@@ -74,6 +76,147 @@ function initialsOf(name: string): string {
   return parts.slice(0, 2).map((p) => p[0].toLocaleUpperCase('tr-TR')).join('');
 }
 
+const AVATAR_TONES = [
+  'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/25',
+  'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/25',
+  'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
+  'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25',
+  'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/25',
+  'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/25',
+];
+
+function avatarToneOf(seed: string): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+  }
+  return AVATAR_TONES[Math.abs(hash) % AVATAR_TONES.length];
+}
+
+function ChatAvatar({
+  name,
+  avatarUrl,
+  seed,
+  size = 'md',
+}: {
+  name: string;
+  avatarUrl?: string | null;
+  seed: string;
+  size?: 'sm' | 'md';
+}) {
+  const sizeClass = size === 'sm' ? 'h-7 w-7 text-[10.5px]' : 'h-9 w-9 text-xs';
+  if (avatarUrl) {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img
+        src={avatarUrl}
+        alt={name}
+        className={`${sizeClass} shrink-0 rounded-full border object-cover`}
+        style={{ borderColor: 'var(--edge)' }}
+      />
+    );
+  }
+  return (
+    <span
+      className={`inline-flex ${sizeClass} shrink-0 items-center justify-center rounded-full border font-bold select-none ${avatarToneOf(seed)}`}
+      aria-hidden="true"
+    >
+      {initialsOf(name)}
+    </span>
+  );
+}
+
+type ActionMenuItem = {
+  label: string;
+  icon: React.ReactNode;
+  onClick: () => void;
+  tone?: 'default' | 'danger' | 'success';
+};
+
+function ActionMenu({
+  items,
+  align = 'right',
+  label = 'Seçenekler',
+}: {
+  items: ActionMenuItem[];
+  align?: 'left' | 'right';
+  label?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onDocClick(e: MouseEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  if (items.length === 0) return null;
+
+  return (
+    <div ref={wrapRef} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-label={label}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-cyan-500/10 hover:text-[var(--ink)]"
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className={`absolute z-30 mt-1 min-w-[148px] rounded-xl border p-1 shadow-lg ${
+            align === 'right' ? 'right-0' : 'left-0'
+          }`}
+          style={{
+            background: 'var(--panel-solid)',
+            borderColor: 'var(--edge)',
+          }}
+        >
+          {items.map((item) => {
+            const toneClass =
+              item.tone === 'danger'
+                ? 'text-rose-600 hover:bg-rose-500/10 dark:text-rose-400'
+                : item.tone === 'success'
+                  ? 'text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400'
+                  : `${r.ink} hover:bg-cyan-500/10`;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  item.onClick();
+                }}
+                className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold transition-colors ${toneClass}`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function QuestionDetail({
   question,
   currentUserId,
@@ -97,8 +240,17 @@ function QuestionDetail({
   const answers = answersData?.answers ?? null;
   const [answerBody, setAnswerBody] = useState('');
   const [answerFile, setAnswerFile] = useState<File | null>(null);
+  const [answerPreviewUrl, setAnswerPreviewUrl] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleAnswerFileChange = (file: File | null) => {
+    setAnswerPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return file ? URL.createObjectURL(file) : null;
+    });
+    setAnswerFile(file);
+  };
 
   async function submitAnswer(e: React.FormEvent) {
     e.preventDefault();
@@ -123,7 +275,7 @@ function QuestionDetail({
         return;
       }
       setAnswerBody('');
-      setAnswerFile(null);
+      handleAnswerFileChange(null);
       await mutateAnswers();
       onChanged();
     } finally {
@@ -154,162 +306,229 @@ function QuestionDetail({
   const canAccept = Boolean(currentUserId && (currentUserId === question.authorId || isAdmin));
 
   return (
-    <div className="mt-3 space-y-3 border-t pt-3" style={{ borderColor: 'var(--edge)' }}>
+    <div className="mt-3 space-y-2.5 border-t pt-3" style={{ borderColor: 'var(--edge)' }}>
       {answers === null ? (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 py-4 text-xs text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Cevaplar yükleniyor…
         </div>
       ) : answers.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Henüz cevap yok. İlk çözümü sen yazabilirsin.</p>
+        <div
+          className="flex flex-col items-center gap-1 rounded-2xl border border-dashed px-4 py-5 text-center"
+          style={{ borderColor: 'var(--edge)' }}
+        >
+          <MessageCircle className="h-5 w-5 text-muted-foreground/70" />
+          <p className="text-xs font-medium text-muted-foreground">
+            Henüz cevap yok. İlk cevabı sen yazabilirsin!
+          </p>
+        </div>
       ) : (
         <ul className="space-y-2.5">
-          {answers.map((a) => (
-            <li
-              key={a.id}
-              className="rounded-xl border p-3"
-              style={{
-                borderColor: a.isAccepted ? '#10B981' : 'var(--edge)',
-                background: a.isAccepted
-                  ? 'color-mix(in srgb, #10B981 7%, var(--panel-solid))'
-                  : 'color-mix(in srgb, var(--panel-solid) 75%, transparent)',
-              }}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${r.tint}`}>
-                    {initialsOf(a.authorName)}
-                  </span>
-                  <span className={`truncate text-xs font-bold ${r.ink}`}>{a.authorName}</span>
-                  <span className="text-[11px] text-muted-foreground">{timeAgo(a.createdAt)}</span>
-                  {a.isAccepted && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                      <CheckCircle2 className="h-3 w-3" /> En İyi Cevap
-                    </span>
-                  )}
+          {answers.map((a) => {
+            const isMine = Boolean(currentUserId && currentUserId === a.authorId);
+            const isQuestionAuthor = a.authorId === question.authorId;
+            return (
+              <li
+                key={a.id}
+                className="rounded-2xl border p-3.5 sm:p-4 transition-colors"
+                style={{
+                  borderColor: a.isAccepted
+                    ? '#10B981'
+                    : isMine
+                      ? 'color-mix(in srgb, var(--neon) 35%, var(--edge))'
+                      : 'var(--edge)',
+                  background: a.isAccepted
+                    ? 'color-mix(in srgb, #10B981 7%, var(--panel-solid))'
+                    : isMine
+                      ? 'color-mix(in srgb, var(--neon) 6%, var(--panel-solid))'
+                      : 'var(--panel-solid)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <ChatAvatar
+                      name={a.authorName}
+                      avatarUrl={a.authorAvatarUrl}
+                      seed={a.authorId || a.authorName}
+                      size="sm"
+                    />
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className={`truncate text-[13px] font-bold ${r.ink}`}>
+                        {isMine ? 'Sen' : a.authorName}
+                      </span>
+                      {isQuestionAuthor && (
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                          style={{
+                            background: 'color-mix(in srgb, var(--neon) 12%, transparent)',
+                            color: 'var(--neon)',
+                          }}
+                        >
+                          Soran
+                        </span>
+                      )}
+                      {a.isAccepted && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                          <CheckCircle2 className="h-3 w-3" /> En İyi Cevap
+                        </span>
+                      )}
+                      <span className="text-[11px] text-muted-foreground">{timeAgo(a.createdAt)}</span>
+                    </div>
+                  </div>
+
+                  <ActionMenu
+                    align="right"
+                    label="Cevap seçenekleri"
+                    items={[
+                      ...(isAdmin && !a.adminApproved
+                        ? [
+                            {
+                              label: 'Onayla',
+                              icon: <ShieldCheck className="h-3.5 w-3.5" />,
+                              tone: 'success' as const,
+                              onClick: () => {
+                                void fetch('/api/qa/moderate', {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ targetType: 'answer', targetId: a.id, action: 'approve' }),
+                                }).then(() => {
+                                  void mutateAnswers();
+                                  onChanged();
+                                });
+                              },
+                            },
+                            {
+                              label: 'Sil & Bildir',
+                              icon: <Trash2 className="h-3.5 w-3.5" />,
+                              tone: 'danger' as const,
+                              onClick: () => {
+                                void fetch('/api/qa/moderate', {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ targetType: 'answer', targetId: a.id, action: 'reject' }),
+                                }).then(() => {
+                                  void mutateAnswers();
+                                  onChanged();
+                                });
+                              },
+                            },
+                          ]
+                        : []),
+                      ...(canAccept && !a.isAccepted
+                        ? [
+                            {
+                              label: 'En İyi Seç',
+                              icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+                              tone: 'success' as const,
+                              onClick: () => void acceptAnswer(a.id),
+                            },
+                          ]
+                        : []),
+                      ...(Boolean(currentUserId && (currentUserId === a.authorId || currentUserId === question.authorId || isAdmin))
+                        ? [
+                            {
+                              label: 'Sil',
+                              icon: <Trash2 className="h-3.5 w-3.5" />,
+                              tone: 'danger' as const,
+                              onClick: () => void deleteAnswer(a.id),
+                            },
+                          ]
+                        : []),
+                      {
+                        label: 'Bildir',
+                        icon: <Flag className="h-3.5 w-3.5" />,
+                        onClick: () => onReport('answer', a.id),
+                      },
+                    ]}
+                  />
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {isAdmin && !a.adminApproved && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void fetch('/api/qa/moderate', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ targetType: 'answer', targetId: a.id, action: 'approve' }),
-                          }).then(() => {
-                            void mutateAnswers();
-                            onChanged();
-                          });
-                        }}
-                        className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400"
-                      >
-                        Onayla
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void fetch('/api/qa/moderate', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ targetType: 'answer', targetId: a.id, action: 'reject' }),
-                          }).then(() => {
-                            void mutateAnswers();
-                            onChanged();
-                          });
-                        }}
-                        className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[10.5px] font-bold text-rose-600 dark:text-rose-400"
-                      >
-                        Sil &amp; Bildir
-                      </button>
-                    </>
-                  )}
-                  {canAccept && !a.isAccepted && (
+
+                <p className={`mt-2.5 pl-[38px] whitespace-pre-wrap text-[14px] leading-relaxed ${r.ink}`}>
+                  {a.body}
+                </p>
+
+                {a.imageUrl && (
+                  <div className="mt-2.5 pl-[38px]">
                     <button
                       type="button"
-                      onClick={() => void acceptAnswer(a.id)}
-                      className="rounded-lg border px-2 py-1 text-[10.5px] font-bold text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
+                      onClick={() => onOpenImage(a.imageUrl!)}
+                      className="block overflow-hidden rounded-xl border"
                       style={{ borderColor: 'var(--edge)' }}
                     >
-                      Seç
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={a.imageUrl} alt="Çözüm görseli" className="max-h-60 w-auto object-contain" />
                     </button>
-                  )}
-                  {Boolean(currentUserId && (currentUserId === a.authorId || currentUserId === question.authorId || isAdmin)) && (
-                    <button
-                      type="button"
-                      onClick={() => void deleteAnswer(a.id)}
-                      title="Cevabı sil"
-                      className="rounded-lg p-1 text-muted-foreground hover:text-rose-500"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => onReport('answer', a.id)}
-                    title="Bildir"
-                    className="rounded-lg p-1 text-muted-foreground hover:text-rose-500"
-                  >
-                    <Flag className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-              <p className={`mt-2 whitespace-pre-wrap text-sm leading-relaxed ${r.ink}`}>{a.body}</p>
-              {a.imageUrl && (
-                <button
-                  type="button"
-                  onClick={() => onOpenImage(a.imageUrl!)}
-                  className="mt-2 block overflow-hidden rounded-xl border"
-                  style={{ borderColor: 'var(--edge)' }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={a.imageUrl} alt="Çözüm görseli" className="max-h-60 w-auto object-contain" />
-                </button>
-              )}
-            </li>
-          ))}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
 
       {currentUserId ? (
-        <form onSubmit={(e) => void submitAnswer(e)} className="space-y-2">
-          <textarea
-            value={answerBody}
-            onChange={(e) => setAnswerBody(e.target.value)}
-            rows={2}
-            maxLength={1000}
-            placeholder="Çözümünü veya ipucunu açıkla…"
-            className="w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/40"
+        <form onSubmit={(e) => void submitAnswer(e)} className="pt-1 space-y-2">
+          {answerPreviewUrl && (
+            <div className="relative inline-block overflow-hidden rounded-xl border" style={{ borderColor: 'var(--edge)' }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={answerPreviewUrl} alt="Seçilen görsel" className="max-h-24 w-auto object-contain" />
+              <button
+                type="button"
+                onClick={() => handleAnswerFileChange(null)}
+                aria-label="Görseli kaldır"
+                className="absolute right-1 top-1 rounded-full bg-black/70 p-0.5 text-white"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          )}
+          <div
+            className="flex items-end gap-2 rounded-2xl border p-1.5 pl-2 focus-within:ring-2 focus-within:ring-cyan-500/35"
             style={{
               background: 'var(--panel-solid)',
               borderColor: 'var(--edge)',
-              color: 'var(--ink)',
             }}
-          />
-          {error && <p className="text-xs font-semibold text-rose-500">{error}</p>}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-[var(--neon)]" style={{ borderColor: 'var(--edge)' }}>
-              <ImagePlus className="h-3.5 w-3.5" />
-              <span>{answerFile ? answerFile.name.slice(0, 20) : 'Fotoğraf ekle'}</span>
+          >
+            <label
+              title="Fotoğraf ekle"
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-cyan-500/10 hover:text-[var(--neon)]"
+            >
+              <ImagePlus className="h-4 w-4" />
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
                 className="hidden"
-                onChange={(e) => setAnswerFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => handleAnswerFileChange(e.target.files?.[0] ?? null)}
               />
             </label>
+            <textarea
+              value={answerBody}
+              onChange={(e) => setAnswerBody(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && answerBody.trim().length >= 2 && !submitting) {
+                  e.preventDefault();
+                  void submitAnswer(e);
+                }
+              }}
+              rows={1}
+              maxLength={1000}
+              placeholder="Cevabını yaz…"
+              className="max-h-32 min-h-[36px] flex-1 resize-y bg-transparent py-2 text-sm leading-snug focus:outline-none"
+              style={{ color: 'var(--ink)' }}
+            />
             <button
               type="submit"
               disabled={submitting || answerBody.trim().length < 2}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white disabled:opacity-50 ${r.btnNeon} ${r.btnText}`}
+              aria-label="Gönder"
+              className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white disabled:opacity-45 ${r.btnNeon} ${r.btnText}`}
             >
               {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-              Gönder
+              <span className="hidden sm:inline">Gönder</span>
             </button>
           </div>
+          {error && <p className="px-1 text-xs font-semibold text-rose-500">{error}</p>}
         </form>
       ) : (
-        <p className="text-xs text-muted-foreground">Cevap yazmak için giriş yapmalısın.</p>
+        <p className="pt-1 text-xs text-muted-foreground">Cevap yazmak için giriş yapmalısın.</p>
       )}
     </div>
   );
@@ -667,29 +886,74 @@ export default function SoruCevapClient({
                 const isExpanded = expandedId === q.id;
                 const canDelete = Boolean(user && (user.id === q.authorId || isAdmin));
                 return (
-                  <article key={q.id} className={`rounded-[20px] p-4 ${r.panel}`}>
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className={r.badge}>
-                          {q.gradeName} · {q.lessonName}
-                        </span>
-                        {q.acceptedAnswerId && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400">
-                            <CheckCircle2 className="h-3 w-3" /> Çözüldü
-                          </span>
-                        )}
+                  <article key={q.id} className={`rounded-[22px] p-4 sm:p-5 ${r.panel}`}>
+                    {/* Üst satır: avatar + yazar + zaman | rozet + seçenekler */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <ChatAvatar
+                          name={q.authorName}
+                          avatarUrl={q.authorAvatarUrl}
+                          seed={q.authorId || q.authorName}
+                        />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className={`truncate text-sm font-bold ${r.ink}`}>{q.authorName}</span>
+                            <span className="text-[11px] text-muted-foreground">{timeAgo(q.createdAt)}</span>
+                          </div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                            <span className={r.badge}>
+                              {q.gradeName} · {q.lessonName}
+                            </span>
+                            {q.acceptedAnswerId && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                                <CheckCircle2 className="h-3 w-3" /> Çözüldü
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-3 text-muted-foreground">
-                        <span className="inline-flex items-center gap-1">
-                          <MessageSquare className="h-3.5 w-3.5" /> {q.answerCount} cevap
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5" /> {timeAgo(q.createdAt)}
-                        </span>
-                      </div>
+
+                      <ActionMenu
+                        align="right"
+                        label="Soru seçenekleri"
+                        items={[
+                          ...(isAdmin && !q.adminApproved
+                            ? [
+                                {
+                                  label: 'Onayla',
+                                  icon: <ShieldCheck className="h-3.5 w-3.5" />,
+                                  tone: 'success' as const,
+                                  onClick: () => void handleModerate('question', q.id, 'approve'),
+                                },
+                                {
+                                  label: 'Reddet & Sil',
+                                  icon: <Trash2 className="h-3.5 w-3.5" />,
+                                  tone: 'danger' as const,
+                                  onClick: () => void handleModerate('question', q.id, 'reject'),
+                                },
+                              ]
+                            : []),
+                          ...(canDelete
+                            ? [
+                                {
+                                  label: 'Sil',
+                                  icon: <Trash2 className="h-3.5 w-3.5" />,
+                                  tone: 'danger' as const,
+                                  onClick: () => void handleDelete(q.id),
+                                },
+                              ]
+                            : []),
+                          {
+                            label: 'Bildir',
+                            icon: <Flag className="h-3.5 w-3.5" />,
+                            onClick: () => void handleReport('question', q.id),
+                          },
+                        ]}
+                      />
                     </div>
 
-                    <p className={`mt-2.5 whitespace-pre-wrap text-[14.5px] font-semibold leading-relaxed ${r.ink}`}>
+                    {/* Soru metni ve görseli — tam genişlikte ferah */}
+                    <p className={`mt-3 whitespace-pre-wrap text-[15px] font-medium leading-relaxed ${r.ink}`}>
                       {q.body}
                     </p>
 
@@ -705,60 +969,26 @@ export default function SoruCevapClient({
                       </button>
                     )}
 
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t" style={{ borderColor: 'var(--edge)' }}>
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${r.tint}`}>
-                          {initialsOf(q.authorName)}
-                        </span>
-                        <span className={`truncate text-xs font-bold ${r.ink}`}>{q.authorName}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {isAdmin && !q.adminApproved && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => void handleModerate('question', q.id, 'approve')}
-                              className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400"
-                            >
-                              Onayla
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleModerate('question', q.id, 'reject')}
-                              className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-400"
-                            >
-                              Reddet &amp; Sil
-                            </button>
-                          </>
-                        )}
-                        {canDelete && (
-                          <button
-                            type="button"
-                            onClick={() => void handleDelete(q.id)}
-                            title="Sil"
-                            className="rounded-lg p-1.5 text-muted-foreground hover:text-rose-500"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => void handleReport('question', q.id)}
-                          title="Bildir"
-                          className="rounded-lg p-1.5 text-muted-foreground hover:text-rose-500"
-                        >
-                          <Flag className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setExpandedId(isExpanded ? null : q.id)}
-                          className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold ${
-                            isExpanded ? r.btnGhost : `${r.btnNeon} text-white`
-                          }`}
-                        >
-                          {isExpanded ? 'Gizle' : q.answerCount > 0 ? 'Cevapları Gör' : 'Cevapla'}
-                        </button>
-                      </div>
+                    {/* Alt şerit: cevap sayısı | Cevapları Gör / Gizle */}
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedId(isExpanded ? null : q.id)}
+                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-cyan-500/10 hover:text-[var(--neon)]"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>{q.answerCount > 0 ? `${q.answerCount} cevap` : 'Henüz cevap yok'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedId(isExpanded ? null : q.id)}
+                        className={`inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
+                          isExpanded ? r.btnGhost : `${r.btnNeon} text-white`
+                        }`}
+                      >
+                        <span>{isExpanded ? 'Gizle' : q.answerCount > 0 ? 'Cevapları Gör' : 'Cevapla'}</span>
+                        {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                      </button>
                     </div>
 
                     {isExpanded && (

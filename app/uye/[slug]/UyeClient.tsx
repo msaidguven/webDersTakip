@@ -1,13 +1,12 @@
 'use client';
 
 // Üye profil ve başarı kartı (sadeleştirilmiş tek kart + sekmeli görünüm).
-// Rozetler için BadgesList, ders notları/soru/konu paylaşımları için StudyNotesCard ortak bileşenleri kullanılır.
+// Ders notları/soru/konu paylaşımları için StudyNotesCard ortak bileşeni kullanılır.
 import Link from "@/app/src/components/AppLink";
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Award,
   BookOpen,
   Check,
   CheckCircle2,
@@ -23,10 +22,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { AuthPrompt } from '@/app/src/components/AuthPrompt';
-import { BadgesList } from '@/app/src/components/progress/Badges';
 import { StudyNotesCard } from '@/app/src/components/StudyNotesCard';
 import { useMyGradeSlug } from '@/app/src/hooks/useMyGradeSlug';
-import { computeBadges } from '@/app/src/lib/badges';
 import {
   deleteStudyItem,
   fetchPublicSavedItems,
@@ -38,7 +35,7 @@ import r from '@/app/src/components/robotic/robotic.module.css';
 import { renderProfileCardBlob, triggerBlobDownload } from './shareProfileCard';
 
 type ReactionKey = 'clap' | 'fire' | 'rival';
-type ProfileTab = 'badges' | 'shares' | 'qa';
+type ProfileTab = 'shares' | 'qa';
 type QaSubTab = 'questions' | 'answers';
 
 type QaQuestionSummary = {
@@ -211,32 +208,9 @@ export default function UyeClient({ slug }: { slug: string }) {
     };
   }, [shareMenuOpen]);
 
-  const podiumStats = useMemo(
-    () =>
-      card && card !== 'auth_required'
-        ? { podiumCount: card.weekly_podium_count ?? 0, top10Count: card.weekly_top10_count ?? 0 }
-        : null,
-    [card]
-  );
-
-  const badges = useMemo(() => {
-    if (!card || card === 'auth_required') return null;
-    return computeBadges(
-      {
-        last7: { answered: 0, accuracy: null },
-        prev7: { answered: 0, accuracy: null },
-        totalAnswered: card.total_questions,
-        activeDays: card.active_days ?? (card.total_questions > 0 ? 1 : 0),
-        currentStreak: card.current_streak,
-        longestStreak: Math.max(card.longest_streak ?? 0, card.current_streak),
-      },
-      podiumStats
-    );
-  }, [card, podiumStats]);
-
   const qaTotalCount = qaActivity ? qaActivity.questions.length + qaActivity.answers.length : null;
   const activeTab: ProfileTab =
-    selectedTab ?? (savedItems && savedItems.length > 0 ? 'shares' : qaTotalCount && qaTotalCount > 0 ? 'qa' : 'badges');
+    selectedTab ?? (savedItems && savedItems.length > 0 ? 'shares' : qaTotalCount && qaTotalCount > 0 ? 'qa' : 'shares');
 
   const shell = (body: React.ReactNode) => (
     <div className={`${roboticFontVars} ${r.root}`}>
@@ -287,7 +261,6 @@ export default function UyeClient({ slug }: { slug: string }) {
     (card.is_me ? ((user?.user_metadata?.avatar_url as string | undefined)?.trim() ?? null) : null);
   const showAvatarImg = !!avatarUrl && failedAvatarUrl !== avatarUrl;
   const since = memberSinceLabel(card.member_since);
-  const earnedBadges = badges?.filter((b) => b.earned) ?? [];
   const weekDays = Array.isArray(card.week_active_days) && card.week_active_days.length === 7 ? card.week_active_days : null;
   const activeWeekCount = weekDays ? weekDays.filter(Boolean).length : 0;
   const totalReactions = reactions.clap + reactions.fire + reactions.rival;
@@ -321,7 +294,6 @@ export default function UyeClient({ slug }: { slug: string }) {
       totalQuestions: card.total_questions,
       weekActiveDays: weekDays ?? [false, false, false, false, false, false, false],
       favoriteLesson: null,
-      earnedBadges,
     });
 
   const handleShareCard = async () => {
@@ -757,7 +729,7 @@ export default function UyeClient({ slug }: { slug: string }) {
               Sen de {card.display_name} ile yarış
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-              Ücretsiz katıl, haftalık sıralamaya gir ve rozetleri topla.
+              Ücretsiz katıl, soru çöz ve haftalık sıralamaya gir.
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -778,35 +750,13 @@ export default function UyeClient({ slug }: { slug: string }) {
         </section>
       )}
 
-      {/* SEKMELİ İÇERİK: Rozetler / Paylaşımlar / Soru-Cevap */}
+      {/* SEKMELİ İÇERİK: Paylaşımlar / Soru-Cevap */}
       <div className="flex flex-col gap-4">
         <div
           role="tablist"
           aria-label="Profil bölümleri"
           className="flex gap-1 rounded-xl border border-[var(--edge)] bg-[var(--panel-solid)] p-1"
         >
-          <button
-            type="button"
-            role="tab"
-            id="tab-badges"
-            aria-selected={activeTab === 'badges'}
-            aria-controls="panel-badges"
-            onClick={() => setSelectedTab('badges')}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition-colors sm:px-3 sm:text-sm ${
-              activeTab === 'badges'
-                ? `${r.tint} ${r.accent}`
-                : 'text-muted-foreground hover:text-default'
-            }`}
-          >
-            <Award className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Rozetler</span>
-            {badges && (
-              <span className="hidden text-[11px] opacity-80 tabular-nums sm:inline">
-                {earnedBadges.length}/{badges.length}
-              </span>
-            )}
-          </button>
-
           <button
             type="button"
             role="tab"
@@ -848,17 +798,7 @@ export default function UyeClient({ slug }: { slug: string }) {
           </button>
         </div>
 
-        {activeTab === 'badges' ? (
-          <div role="tabpanel" id="panel-badges" aria-labelledby="tab-badges">
-            <BadgesList
-              badges={badges}
-              title={card.is_me ? 'Rozetlerim' : 'Rozetler'}
-              headingId="uye-rozetler"
-              hideLockedProgress={!card.is_me}
-              podiumStats={podiumStats}
-            />
-          </div>
-        ) : activeTab === 'shares' ? (
+        {activeTab === 'shares' ? (
           <div role="tabpanel" id="panel-shares" aria-labelledby="tab-shares">
             <StudyNotesCard
               items={savedItems}

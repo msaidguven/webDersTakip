@@ -8,7 +8,7 @@
 // Sıra (2026-10-12, Sınav Hazırlık projesindeki tasarımdan — taslak https://claude.ai/artifact/BhprJ2kq1N4gouA6tRTmkH):
 // Son 7 gün çizelgesi (2026-10-20, "bu hafta önceliğin"in yerine) |
 // ders raporları (her ders /ilerlemem/[ders]: ünite başarı grafiği, zorlandığın konular, tüm konular) →
-// rozetler → sıralama / çizelge; günlük hedef seçimi başlıkta. Son 7 gün özet kartı, yarım testler ve
+// sıralama / çizelge; günlük hedef seçimi başlıkta. Son 7 gün özet kartı, yarım testler ve
 // "Tüm testlerim" kısayolu 2026-11-17'de kaldırıldı (sayfa kalabalıktı; konu/ünite raporu yeterli). Her bölüm kendi verisini SWR ile çeker;
 // aynı veriyi kullananlar önbelleği paylaşır (konu ustalığı: öncelikler + ders listesi + özet).
 import { useEffect } from 'react';
@@ -23,7 +23,6 @@ import { AuthPrompt } from '../src/components/AuthPrompt';
 import { WeeklyChart } from '../src/components/progress/WeeklyChart';
 import { WeeklyStudyPlanCard } from '../src/components/progress/WeeklyStudyPlanCard';
 import { LessonList } from '../src/components/progress/LessonList';
-import { Badges } from '../src/components/progress/Badges';
 import { DailyGoalPicker } from '../src/components/progress/DailyGoalPicker';
 import { roboticFontVars } from '../src/components/robotic/fonts';
 import r from '../src/components/robotic/robotic.module.css';
@@ -102,8 +101,6 @@ export default function IlerlememPage() {
                 <LessonList />
               </div>
             </div>
-
-            <Badges />
 
             <nav aria-label="Diğer sayfalar" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {SHORTCUTS.map(({ href, label, hint, Icon }) => (

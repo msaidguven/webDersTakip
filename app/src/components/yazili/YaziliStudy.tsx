@@ -233,9 +233,7 @@ export function YaziliStudy({
   const selectableTopics = useMemo(() => topics.filter((t) => t.count > 0), [topics]);
   const inScopeTopics = useMemo(() => selectableTopics.filter((t) => t.inScope !== false), [selectableTopics]);
 
-  const [selected, setSelected] = useState<Set<number>>(
-    () => new Set(inScopeTopics.map((t) => t.id))
-  );
+  const [selected, setSelected] = useState<Set<number>>(() => new Set());
   const [bands, setBands] = useState<Set<DifficultyBand>>(() => new Set<DifficultyBand>(['kolay']));
   const [selectedLoCodes, setSelectedLoCodes] = useState<Set<string> | null>(null);
   const [onlyReview, setOnlyReview] = useState(false);
@@ -396,16 +394,14 @@ export function YaziliStudy({
     [filteredItems, startIdx, endIdx]
   );
 
-  const allSelected = selectableTopics.length > 0 && selectableTopics.every((t) => selected.has(t.id));
-  const allInScopeSelected = inScopeTopics.length > 0 && inScopeTopics.every((t) => selected.has(t.id));
+  const selectedTopicTitle = useMemo(
+    () => (selected.size === 1 ? topics.find((t) => selected.has(t.id))?.title ?? null : null),
+    [topics, selected]
+  );
   const summary = [
     selected.size === 0
       ? 'Konu seçilmedi'
-      : allSelected
-        ? 'Tüm konular'
-        : allInScopeSelected && selected.size === inScopeTopics.length
-          ? 'Dönem kapsamı'
-          : `${selected.size} konu`,
+      : selectedTopicTitle ?? `${selected.size} konu`,
     effectiveSelectedLoCodes ? `${effectiveSelectedLoCodes.size} kazanım` : null,
     bands.size < BANDS.length
       ? BANDS.filter((b) => bands.has(b)).map((b) => DIFFICULTY_BAND_LABEL[b]).join(', ') || 'Zorluk seçilmedi'
@@ -428,30 +424,16 @@ export function YaziliStudy({
     setPage(1);
   };
 
-  const toggleTopic = (id: number) => {
-    setSelected((s) => toggleIn(s, id));
+  const selectSingleTopic = (id: number) => {
+    setSelected(new Set([id]));
     setPage(1);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setShowList(true);
+      requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
   };
   const toggleBand = (b: DifficultyBand) => {
     setBands((s) => toggleIn(s, b));
-    setPage(1);
-  };
-  const toggleAllTopics = () => {
-    setSelected(allSelected ? new Set() : new Set(selectableTopics.map((t) => t.id)));
-    setPage(1);
-  };
-  const toggleUnit = (group: UnitGroup) => {
-    const unitSelectable = group.topics.filter((t) => t.count > 0);
-    if (!unitSelectable.length) return;
-    const allInUnit = unitSelectable.every((t) => selected.has(t.id));
-    setSelected((prev) => {
-      const next = new Set(prev);
-      for (const t of unitSelectable) {
-        if (allInUnit) next.delete(t.id);
-        else next.add(t.id);
-      }
-      return next;
-    });
     setPage(1);
   };
   const openList = () => {
@@ -476,15 +458,8 @@ export function YaziliStudy({
       <div className="flex items-center justify-between gap-2">
         <h2 id="calis-baslik" className="flex items-center gap-2 text-sm font-bold text-default sm:text-base">
           {!isTeacher && <span className={`h-6 w-6 shrink-0 text-xs sm:h-7 sm:w-7 ${r.chipBox}`} aria-hidden="true">1</span>}
-          {isTeacher ? 'Ünite ve Konular' : 'Hangi konulara çalışacaksın?'}
+          {isTeacher ? 'Ünite ve Konular' : 'Hangi konuya çalışacaksın?'}
         </h2>
-        <button
-          type="button"
-          onClick={toggleAllTopics}
-          className={`shrink-0 text-xs font-semibold sm:text-sm ${r.accent} hover:underline`}
-        >
-          {allSelected ? 'Temizle' : 'Tümünü seç'}
-        </button>
       </div>
 
       {sidebarUnits.length > 0 && hasMultipleUnits ? (
@@ -492,25 +467,12 @@ export function YaziliStudy({
           {sidebarUnits.map(({ key, unitNo, group }) => {
             const unitSelectable = group.topics.filter((t) => t.count > 0);
             const hasQuestions = unitSelectable.length > 0;
-            const checkedCount = unitSelectable.filter((t) => selected.has(t.id)).length;
-            const unitAll = hasQuestions && checkedCount === unitSelectable.length;
-            const unitSome = checkedCount > 0 && !unitAll;
+            const hasSelectedInUnit = unitSelectable.some((t) => selected.has(t.id));
             const open = key === activeUnitKeyResolved;
 
             return (
               <div key={key} className="transition-colors">
                 <div className={`flex items-center gap-2.5 px-3 py-2.5 ${open ? 'bg-[color-mix(in_srgb,var(--neon)_6%,transparent)]' : 'hover:bg-[color-mix(in_srgb,var(--neon)_4%,transparent)]'}`}>
-                  <input
-                    type="checkbox"
-                    checked={unitAll}
-                    disabled={!hasQuestions}
-                    aria-label={`${unitNo}. Ünite: ${group.unitTitle} ünitesinin tümünü seç`}
-                    ref={(el) => {
-                      if (el) el.indeterminate = unitSome;
-                    }}
-                    onChange={() => toggleUnit(group)}
-                    className="h-4 w-4 shrink-0 accent-[var(--neon)] disabled:cursor-not-allowed disabled:opacity-40"
-                  />
                   <button
                     type="button"
                     aria-expanded={open}
@@ -528,10 +490,10 @@ export function YaziliStudy({
                     <span className="flex shrink-0 items-center gap-1.5">
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
-                          checkedCount > 0 ? 'bg-[var(--neon)]/15 text-[var(--neon)]' : 'bg-[var(--track)] text-muted-foreground'
+                          hasSelectedInUnit ? 'bg-[var(--neon)]/15 text-[var(--neon)]' : 'bg-[var(--track)] text-muted-foreground'
                         }`}
                       >
-                        {hasQuestions ? `${checkedCount}/${group.topics.length}` : '0 soru'}
+                        {hasSelectedInUnit ? 'Seçili' : hasQuestions ? `${group.totalQuestions} soru` : '0 soru'}
                       </span>
                       <ChevronDown
                         className={`h-4 w-4 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`}
@@ -542,29 +504,22 @@ export function YaziliStudy({
                 </div>
 
                 {open && (
-                  <ul className="border-t border-[var(--edge)] bg-[var(--bg)]/40 py-1 pl-7 pr-2">
-                    {group.topics.map((t) => {
-                      const topicDisabled = t.count === 0;
-                      return (
-                        <li key={t.id}>
-                          <label className={`flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors ${topicDisabled ? 'cursor-default opacity-65' : 'cursor-pointer hover:bg-[color-mix(in_srgb,var(--neon)_7%,transparent)]'}`}>
-                            <input
-                              type="checkbox"
-                              checked={selected.has(t.id)}
-                              disabled={topicDisabled}
-                              onChange={() => toggleTopic(t.id)}
-                              className="h-4 w-4 shrink-0 accent-[var(--neon)] disabled:cursor-not-allowed disabled:opacity-50"
-                            />
-                            <span className={`min-w-0 flex-1 text-xs font-medium leading-snug sm:text-[13px] ${topicDisabled ? 'text-muted-foreground' : 'text-default'}`}>
-                              {t.title}
-                            </span>
-                            <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
-                              {t.count} soru
-                            </span>
-                          </label>
-                        </li>
-                      );
-                    })}
+                  <ul
+                    role="radiogroup"
+                    aria-label={`${unitNo}. Ünite konuları`}
+                    className="border-t border-[var(--edge)] bg-[var(--bg)]/40 py-1.5 pl-4 pr-2"
+                  >
+                    {group.topics.map((t) => (
+                      <li key={t.id} className="py-0.5">
+                        <TopicRadioButton
+                          title={t.title}
+                          count={t.count}
+                          selected={selected.has(t.id)}
+                          disabled={t.count === 0}
+                          onSelect={() => selectSingleTopic(t.id)}
+                        />
+                      </li>
+                    ))}
                   </ul>
                 )}
               </div>
@@ -572,19 +527,20 @@ export function YaziliStudy({
           })}
         </div>
       ) : (
-        <ul className="mt-2.5 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1">
+        <ul
+          role="radiogroup"
+          aria-label="Konular"
+          className="mt-2.5 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1"
+        >
           {inScopeTopics.map((t) => (
             <li key={t.id}>
-              <label className={`flex min-h-9 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-1.5 ${r.item} ${r.itemHover}`}>
-                <input
-                  type="checkbox"
-                  checked={selected.has(t.id)}
-                  onChange={() => toggleTopic(t.id)}
-                  className="h-4 w-4 shrink-0 accent-[var(--neon)]"
-                />
-                <span className="min-w-0 flex-1 text-xs font-medium text-default sm:text-sm">{t.title}</span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">{t.count}</span>
-              </label>
+              <TopicRadioButton
+                title={t.title}
+                count={t.count}
+                selected={selected.has(t.id)}
+                disabled={t.count === 0}
+                onSelect={() => selectSingleTopic(t.id)}
+              />
             </li>
           ))}
         </ul>
@@ -697,10 +653,7 @@ export function YaziliStudy({
             unitGroups={allUnitGroups}
             hasMultipleUnits={allUnitGroups.length > 1 || hasMultipleUnits}
             selected={selected}
-            allSelected={allSelected}
-            onToggleAll={toggleAllTopics}
-            onToggleUnit={toggleUnit}
-            onToggleTopic={toggleTopic}
+            onSelectTopic={selectSingleTopic}
             bands={bands}
             onToggleBand={toggleBand}
             loOptions={isTeacher ? loOptions : []}
@@ -745,7 +698,9 @@ export function YaziliStudy({
           {onlyReview
             ? 'Bu seçimde "Tekrar çöz" olarak işaretlediğin soru yok.'
             : selected.size === 0
-              ? 'Soruları görmek için en az bir ünite veya konu seç.'
+              ? hasMultipleUnits
+                ? 'Yazılı sorularını görmek için soldan bir ünite açıp konu seç.'
+                : 'Yazılı sorularını görmek için soldan bir konu seç.'
               : bands.size === 0
                 ? 'Soruları görmek için en az bir zorluk seç.'
                 : 'Bu seçimde soru yok. Farklı bir konu ya da zorluk seç.'}
@@ -1231,15 +1186,57 @@ export function YaziliStudy({
   );
 }
 
-// Filtre düğmesi: zorluk + ünite/konu + (öğretmen için) kazanım çoklu seçimi.
+// Öğrenci konu seçimi için tek-seçimli radio görünümlü buton.
+function TopicRadioButton({
+  title,
+  count,
+  selected,
+  disabled,
+  onSelect,
+}: {
+  title: string;
+  count: number;
+  selected: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      disabled={disabled}
+      onClick={onSelect}
+      className={`flex min-h-10 w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${
+        selected
+          ? `${r.neonBorder} ${r.tint}`
+          : 'border-transparent hover:bg-[color-mix(in_srgb,var(--neon)_7%,transparent)]'
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border transition-colors ${
+          selected ? 'border-[var(--neon)] bg-[var(--neon)]/15' : 'border-[var(--edge)] bg-transparent'
+        }`}
+      >
+        {selected && <span className="h-2 w-2 rounded-full bg-[var(--neon)]" />}
+      </span>
+      <span className={`min-w-0 flex-1 text-xs leading-snug sm:text-[13px] ${selected ? `font-bold ${r.accent}` : disabled ? 'font-medium text-muted-foreground' : 'font-medium text-default'}`}>
+        {title}
+      </span>
+      <span className={`shrink-0 text-[11px] tabular-nums ${selected ? `${r.accent} font-semibold` : 'text-muted-foreground'}`}>
+        {count} soru
+      </span>
+    </button>
+  );
+}
+
+// Filtre düğmesi: zorluk + ünite/konu + (öğretmen için) kazanım seçimi.
 function FilterMenu({
   unitGroups,
   hasMultipleUnits,
   selected,
-  allSelected,
-  onToggleAll,
-  onToggleUnit,
-  onToggleTopic,
+  onSelectTopic,
   bands,
   onToggleBand,
   loOptions,
@@ -1250,10 +1247,7 @@ function FilterMenu({
   unitGroups: UnitGroup[];
   hasMultipleUnits: boolean;
   selected: Set<number>;
-  allSelected: boolean;
-  onToggleAll: () => void;
-  onToggleUnit: (group: UnitGroup) => void;
-  onToggleTopic: (id: number) => void;
+  onSelectTopic: (id: number) => void;
   bands: Set<DifficultyBand>;
   onToggleBand: (b: DifficultyBand) => void;
   loOptions: LoOption[];
@@ -1291,46 +1285,30 @@ function FilterMenu({
           ))}
         </div>
       </div>
-      <div role="group" aria-labelledby="filtre-konu" className="mt-3 border-t border-[var(--edge)] pt-3">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <p id="filtre-konu" className={r.label}>Ünite ve Konu</p>
-          <button type="button" onClick={onToggleAll} className={`text-xs font-semibold ${r.accent} hover:underline`}>
-            {allSelected ? 'Temizle' : 'Tümünü seç'}
-          </button>
-        </div>
+      <div role="radiogroup" aria-labelledby="filtre-konu" className="mt-3 border-t border-[var(--edge)] pt-3">
+        <p id="filtre-konu" className={`mb-1.5 ${r.label}`}>Ünite ve Konu</p>
         <div className="flex max-h-72 flex-col gap-2 overflow-y-auto sm:max-h-72">
           {unitGroups.map((group, idx) => {
             const unitNo = group.unitOrder > 0 ? group.unitOrder : idx + 1;
             const unitSelectable = group.topics.filter((t) => t.count > 0);
             const hasQuestions = unitSelectable.length > 0;
-            const checkedCount = unitSelectable.filter((t) => selected.has(t.id)).length;
-            const unitAll = hasQuestions && checkedCount === unitSelectable.length;
-            const unitSome = checkedCount > 0 && !unitAll;
             return (
               <div key={group.unitTitle}>
                 {hasMultipleUnits && (
-                  <label className={`${row} font-semibold ${!hasQuestions ? 'cursor-default opacity-65' : ''}`}>
-                    <input
-                      type="checkbox"
-                      className={box}
-                      checked={unitAll}
-                      disabled={!hasQuestions}
-                      ref={(el) => {
-                        if (el) el.indeterminate = unitSome;
-                      }}
-                      onChange={() => onToggleUnit(group)}
-                    />
-                    <span className={`min-w-0 flex-1 text-xs uppercase ${r.accent}`}>
-                      {unitNo}. Ünite · {group.unitTitle}
-                    </span>
-                  </label>
+                  <p className={`px-2 py-1 text-xs font-bold uppercase ${r.accent} ${!hasQuestions ? 'opacity-65' : ''}`}>
+                    {unitNo}. Ünite · {group.unitTitle}
+                  </p>
                 )}
-                <div className={hasMultipleUnits ? 'pl-4' : ''}>
+                <div className={hasMultipleUnits ? 'pl-2' : ''}>
                   {group.topics.map((t) => (
-                    <label key={t.id} className={`${row} ${t.count === 0 ? 'cursor-default opacity-60' : ''}`}>
-                      <input type="checkbox" className={box} checked={selected.has(t.id)} disabled={t.count === 0} onChange={() => onToggleTopic(t.id)} />
-                      <span className="min-w-0 flex-1">{t.title}</span>
-                    </label>
+                    <TopicRadioButton
+                      key={t.id}
+                      title={t.title}
+                      count={t.count}
+                      selected={selected.has(t.id)}
+                      disabled={t.count === 0}
+                      onSelect={() => onSelectTopic(t.id)}
+                    />
                   ))}
                 </div>
               </div>
