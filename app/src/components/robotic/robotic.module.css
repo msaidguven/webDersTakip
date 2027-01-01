@@ -20,7 +20,8 @@
 .root {
   composes: themeVars;
   position: relative;
-  min-height: 100vh;
+  flex: 1 0 auto;
+  min-height: 0;
   background:
     radial-gradient(900px 500px at 85% -10%, rgba(59, 91, 253, .12), transparent 60%),
     radial-gradient(700px 400px at -10% 30%, rgba(8, 145, 178, .1), transparent 60%),

@@ -100,7 +100,7 @@ export function DerslerClient({
     <div className={`${roboticFontVars} ${r.root}`}>
       {/* Giriş yapmış kullanıcılar için mobilde sade uygulama ekranı: sadece sınıflar */}
       {isAuthenticated && (
-        <section className="px-4 pb-10 pt-4 lg:hidden" aria-label="Sınıflar">
+        <section className="px-4 pb-4 pt-4 lg:hidden" aria-label="Sınıflar">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h1 className={`text-xl font-extrabold leading-tight ${r.chrome}`}>

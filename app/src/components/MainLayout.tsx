@@ -149,7 +149,7 @@ export function MainLayout({ children }: MainLayoutProps) {
   );
 
   return (
-    <div className={`min-h-screen bg-default ${bottomInsetClass}`}>
+    <div className={`flex min-h-screen flex-col bg-default ${bottomInsetClass}`}>
       {/* Header — her zaman sabit, scroll yönüne göre gizlenmez */}
       {!hideHeader && (
       <nav
@@ -258,7 +258,7 @@ export function MainLayout({ children }: MainLayoutProps) {
       {showTeacherRail && <TeacherSidebarRail />}
 
       {/* Ana İçerik */}
-      <main className={`${hideHeader ? '' : hideMobileGlobalHeader ? 'pt-0 lg:pt-[4.5rem]' : 'pt-14 sm:pt-[4.5rem]'} ${showSideRail ? 'lg:pl-[256px]' : ''}`}>
+      <main className={`flex flex-1 flex-col [&>*]:w-full ${hideHeader ? '' : hideMobileGlobalHeader ? 'pt-0 lg:pt-[4.5rem]' : 'pt-14 sm:pt-[4.5rem]'} ${showSideRail ? 'lg:pl-[256px]' : ''}`}>
         {!hideHeader && <AndroidUpdateBanner />}
         {!hideHeader && <ProfilePromptBanner />}
         {!hideHeader && <MemberPromptModal />}

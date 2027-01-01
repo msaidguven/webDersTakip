@@ -11,7 +11,7 @@ export function StaticPageLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex-1 bg-background">
       <div className="max-w-3xl mx-auto px-4 sm:px-8 py-8 sm:py-14">
         <Link
           href="/"

@@ -27,7 +27,7 @@ export default function GradeLessonsClient({ grade, lessons, gradeSlug }: GradeL
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex-1 bg-background">
       {/* Header */}
       <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
         <div className="max-w-6xl mx-auto px-4 py-8 sm:py-12">
