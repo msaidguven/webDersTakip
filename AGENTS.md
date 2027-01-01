@@ -59,6 +59,7 @@ Her yeni görevde kod yazmaya başlamadan **önce** bağlamı buradan yükle:
     - **Eşzamanlılık Kilidi (`inFlight` Deduplication):** Aynı kaynağın/hash'in paralel isteklerle birden fazla kez pahalı harici API'ye (Azure TTS, Gemini, vb.) gitmesini önlemek için bellek içi tekilleştirme kilidi kullan.
     - **Cache-Miss Kota / Rate Limit:** Maliyet doğuran harici çağrılarda istemci IP/kullanıcı bazlı hız sınırı (`429`) uygula; R2/önbellek hit'lerini hız sınırından muaf tut.
 11. **Cache / ISR Süresi Koruma Kuralı (ZORUNLU):** Kullanıcıdan **açık onay almadan** hiçbir sayfanın, API rotasının veya Cloudflare kuralının `revalidate`, `s-maxage`, `max-age` veya `edge_ttl` süresi **7 günün altına (`3600` / 1 saat, `86400` / 1 gün vb.) ASLA düşürülmez.** Haftalık değişim veya bayat cache sorunları kısa TTL ile değil, `weekly-cache-refresh` + `warmupCriticalPages` + Cloudflare purge ile çözülür.
+12. **Rapor Çıktı Formatı (Markdown Kod Bloğu):** Kullanıcı ayrıca istemese bile çok bölümlü analiz, denetim, karşılaştırma ve plan raporlarını doğrudan kopyalanabilir tek bir fenced ````markdown ... ```` kod bloğu içinde ver.
 
 ---
 

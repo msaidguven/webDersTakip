@@ -2225,7 +2225,7 @@ export function VideoPreviewPlayer({
                 isFullscreen
                   ? 'px-3 py-1.5 sm:px-4 sm:py-2.5'
                   : inlineMode
-                    ? 'px-2.5 py-2.5 sm:px-3'
+                    ? 'px-2 py-2 sm:px-3 sm:py-2.5'
                     : 'px-4 py-2.5'
               }`}
             >
@@ -2272,29 +2272,29 @@ export function VideoPreviewPlayer({
               </div>
 
               {/* Control buttons row */}
-              <div className={`flex items-center justify-between gap-1.5 ${isFullscreen ? 'flex-nowrap overflow-x-auto sm:flex-wrap sm:gap-2' : inlineMode ? 'flex-nowrap overflow-x-auto' : 'flex-wrap gap-2'}`}>
-                <div className="flex flex-wrap items-center gap-1">
+              <div className={`flex items-center justify-between gap-1 sm:gap-1.5 ${isFullscreen ? 'flex-nowrap overflow-x-auto sm:flex-wrap sm:gap-2' : inlineMode ? 'flex-nowrap overflow-x-auto' : 'flex-wrap gap-2'}`}>
+                <div className={`flex items-center gap-1 ${inlineMode || isFullscreen ? 'shrink-0 flex-nowrap sm:flex-wrap' : 'flex-wrap'}`}>
                   <button
                     type="button"
                     onClick={togglePlay}
-                    className={`inline-flex items-center justify-center rounded-lg bg-sky-500 text-slate-950 transition hover:bg-sky-400 ${inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'}`}
+                    className={`inline-flex shrink-0 items-center justify-center rounded-lg bg-sky-500 text-slate-950 transition hover:bg-sky-400 ${inlineMode && !isFullscreen ? 'h-7 w-7 sm:h-8 sm:w-8' : 'h-9 w-9'}`}
                     title={isPlaying ? 'Durdur (Space)' : 'Oynat (Space)'}
                   >
-                    {isPlaying ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
+                    {isPlaying ? <Pause className="h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" /> : <Play className="ml-0.5 h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" />}
                   </button>
                   <button
                     type="button"
                     onClick={() => jumpToScene(active.span.index - 1)}
                     disabled={active.span.index === 0}
-                    className={`inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 disabled:opacity-40 ${inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'}`}
+                    className={`inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 disabled:opacity-40 ${inlineMode && !isFullscreen ? 'h-7 w-7 sm:h-8 sm:w-8' : 'h-9 w-9'}`}
                     title="Önceki sahne"
                   >
-                    <SkipBack className="h-4 w-4" />
+                    <SkipBack className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => seekTo(currentTime - 5)}
-                    className={`items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 ${inlineMode && !isFullscreen ? 'hidden h-8 w-8 sm:inline-flex' : 'inline-flex h-9 w-9'}`}
+                    className={`shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 ${inlineMode && !isFullscreen ? 'hidden h-8 w-8 sm:inline-flex' : 'inline-flex h-9 w-9'}`}
                     title="5 sn geri"
                   >
                     <RotateCcw className="h-4 w-4" />
@@ -2302,7 +2302,7 @@ export function VideoPreviewPlayer({
                   <button
                     type="button"
                     onClick={() => seekTo(currentTime + 5)}
-                    className={`items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 ${inlineMode && !isFullscreen ? 'hidden h-8 w-8 sm:inline-flex' : 'inline-flex h-9 w-9'}`}
+                    className={`shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 ${inlineMode && !isFullscreen ? 'hidden h-8 w-8 sm:inline-flex' : 'inline-flex h-9 w-9'}`}
                     title="5 sn ileri"
                   >
                     <RotateCw className="h-4 w-4" />
@@ -2311,20 +2311,20 @@ export function VideoPreviewPlayer({
                     type="button"
                     onClick={() => jumpToScene(active.span.index + 1)}
                     disabled={active.span.index === spans.length - 1}
-                    className={`inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 disabled:opacity-40 ${inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'}`}
+                    className={`inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 disabled:opacity-40 ${inlineMode && !isFullscreen ? 'h-7 w-7 sm:h-8 sm:w-8' : 'h-9 w-9'}`}
                     title="Sonraki sahne"
                   >
-                    <SkipForward className="h-4 w-4" />
+                    <SkipForward className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </button>
 
                   {/* Volume control */}
                   <button
                     type="button"
                     onClick={() => setIsMuted((m) => !m)}
-                    className={`inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 ${inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'}`}
+                    className={`inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 ${inlineMode && !isFullscreen ? 'h-7 w-7 sm:h-8 sm:w-8' : 'h-9 w-9'}`}
                     title={isMuted ? 'Sesi aç' : 'Sesi kapat'}
                   >
-                    {isMuted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                    {isMuted || volume === 0 ? <VolumeX className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Volume2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
                   </button>
                   {(!inlineMode || isFullscreen) && (
                     <input
@@ -2343,12 +2343,12 @@ export function VideoPreviewPlayer({
                     />
                   )}
 
-                  <span className="ml-1 whitespace-nowrap font-mono text-[11px] tabular-nums text-slate-300 sm:text-xs">
-                    {formatTime(currentTime)} <span className="text-slate-600">/</span> {formatTime(totalDurationSec)}
+                  <span className="ml-0.5 whitespace-nowrap font-mono text-[10.5px] tabular-nums text-slate-300 sm:ml-1 sm:text-xs">
+                    {formatTime(currentTime)}<span className="mx-0.5 text-slate-500 sm:mx-1">/</span>{formatTime(totalDurationSec)}
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1">
+                <div className={`flex items-center gap-1 ${inlineMode || isFullscreen ? 'shrink-0 flex-nowrap sm:flex-wrap' : 'flex-wrap'}`}>
                   {/* Synthesize current scene button */}
                   {!studentMode && (
                     <button
@@ -2361,7 +2361,7 @@ export function VideoPreviewPlayer({
                         )
                       }
                       disabled={activeIsLoading}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
                       title="Aktif sahneyi Azure Speech ile seslendir"
                     >
                       {activeIsLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mic className="h-3.5 w-3.5" />}
@@ -2377,13 +2377,13 @@ export function VideoPreviewPlayer({
                         const idx = SPEED_OPTIONS.indexOf(playbackRate);
                         setPlaybackRate(SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length]);
                       }}
-                      className="inline-flex h-8 min-w-[42px] items-center justify-center rounded-lg border border-slate-800 bg-slate-900 px-2 text-xs font-bold text-sky-300 transition hover:border-slate-700 hover:text-white"
+                      className="inline-flex h-7 min-w-[34px] shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 px-1.5 text-[11px] font-bold text-sky-300 transition hover:border-slate-700 hover:text-white sm:h-8 sm:min-w-[42px] sm:px-2 sm:text-xs"
                       title="Oynatma hızını değiştir"
                     >
                       {playbackRate}x
                     </button>
                   ) : (
-                    <div className="flex items-center rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-[11px]">
+                    <div className="flex shrink-0 items-center rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-[11px]">
                       {SPEED_OPTIONS.map((spd) => (
                         <button
                           key={spd}
@@ -2402,8 +2402,8 @@ export function VideoPreviewPlayer({
                   <button
                     type="button"
                     onClick={() => setShowSubtitles((s) => !s)}
-                    className={`inline-flex items-center justify-center rounded-lg border transition ${
-                      inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'
+                    className={`inline-flex shrink-0 items-center justify-center rounded-lg border transition ${
+                      inlineMode && !isFullscreen ? 'h-7 w-7 sm:h-8 sm:w-8' : 'h-9 w-9'
                     } ${
                       showSubtitles
                         ? 'border-sky-500/50 bg-sky-500/15 text-sky-300'
@@ -2411,18 +2411,18 @@ export function VideoPreviewPlayer({
                     }`}
                     title="Anlatım altyazısını göster/gizle"
                   >
-                    <Captions className="h-4 w-4" />
+                    <Captions className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </button>
 
                   <button
                     type="button"
                     onClick={toggleFullscreen}
-                    className={`inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 ${
-                      inlineMode && !isFullscreen ? 'h-8 w-8' : 'h-9 w-9'
+                    className={`inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 transition hover:bg-slate-800 ${
+                      inlineMode && !isFullscreen ? 'h-7 w-7 sm:h-8 sm:w-8' : 'h-9 w-9'
                     }`}
                     title="Tam ekran (F)"
                   >
-                    {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                    {isFullscreen ? <Minimize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Maximize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
                   </button>
                 </div>
               </div>

@@ -12,6 +12,7 @@ import { SITE_URL } from '@/app/src/lib/site';
 import { renderPlainTextMath } from '@/app/src/lib/topicContentV11';
 import { buildSoruBankasiBreadcrumbJsonLd } from '@/app/src/lib/soruBankasiPageData';
 import { getYaziliExam, getYaziliLesson, YAZILI_INDEX_PATH } from '@/app/src/lib/yazili/publicData';
+import { splitAnswerLines } from '@/app/src/lib/yazili/formatAnswer';
 import { difficultyBand } from '@/app/src/lib/yazili/papers';
 import { joinTr, pageShellCls, SoruBankasiMobileBar } from '@/app/src/components/SoruBankasiHeader';
 import { YaziliSvg } from '@/app/src/components/yazili/YaziliSvg';
@@ -39,6 +40,43 @@ export async function generateStaticParams(): Promise<Params[]> {
 
 function MathHtml({ text, className }: { text: string; className?: string }) {
   return <span className={className} dangerouslySetInnerHTML={{ __html: renderPlainTextMath(text) }} />;
+}
+
+function AnswerBody({ text }: { text: string }) {
+  const lines = splitAnswerLines(text);
+  if (lines.length <= 1) {
+    return (
+      <p>
+        <b className="text-default">Cevap:</b> <MathHtml text={text} className="text-default" />
+      </p>
+    );
+  }
+  const hasExplicitIndex = lines.every((l) => l.explicitIndex);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="font-bold text-default">Cevap:</p>
+      <ul
+        className={
+          hasExplicitIndex
+            ? 'flex list-none flex-col gap-1 pl-0 text-default'
+            : 'flex list-disc flex-col gap-1 pl-4 text-default marker:text-[var(--neon)]'
+        }
+      >
+        {lines.map((line, idx) => (
+          <li key={idx} className="leading-relaxed">
+            {line.label ? (
+              <>
+                <b className="text-default">{line.label}</b>{' '}
+                <MathHtml text={line.rest} className="text-default" />
+              </>
+            ) : (
+              <MathHtml text={line.text} className="text-default" />
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 export default async function YaziliExamPage({ params }: { params: Promise<Params> }) {
@@ -110,7 +148,7 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
                   <details className="group mt-3">
                     <summary className={`cursor-pointer select-none text-sm font-semibold ${r.accent}`}>Cevabı göster</summary>
                     <div className="mt-2 flex flex-col gap-2 rounded-xl border border-[var(--edge)] p-3 text-sm">
-                      <p><b className="text-default">Cevap:</b> <MathHtml text={q.modelAnswer} className="text-default" /></p>
+                      <AnswerBody text={q.modelAnswer} />
                       {q.answerSvgContent && <YaziliSvg svgContent={q.answerSvgContent} label={`Soru ${n} cevap görseli`} />}
                     </div>
                   </details>

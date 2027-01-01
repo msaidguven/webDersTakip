@@ -59,7 +59,6 @@ export function buildPaperHtml(opts: {
         <p><b>Cevap:</b> ${renderPlainTextMath(q.modelAnswer)}</p>
         ${answerSvg}
         ${q.rubric ? `<p class="rubric"><b>Puanlama:</b> ${escapeHtml(q.rubric).replace(/\n/g, '<br>')}</p>` : ''}
-        ${q.keyTerms.length ? `<p class="terms"><b>Anahtar kavramlar:</b> ${escapeHtml(q.keyTerms.join(', '))}</p>` : ''}
       </section>`;
     })
     .join('');

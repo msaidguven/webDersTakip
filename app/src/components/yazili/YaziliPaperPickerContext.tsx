@@ -367,6 +367,11 @@ export function YaziliPaperPickerProvider({
     <PickerContext.Provider value={value}>
       {children}
 
+      {/* Mobilde sabit alt seçim çubuğu açıkken son ünitenin/kartın üstüne binmemesi için kaydırma boşluğu */}
+      {enabled && selectedIds.length > 0 && (
+        <div className="h-36 shrink-0 sm:h-24 lg:hidden" aria-hidden="true" />
+      )}
+
       {/* Öğretmen sabit alt araç çubuğu: mobilde (< lg) el altında; masaüstünde sağ sidebar kartı gösterilir */}
       {enabled && selectedIds.length > 0 && (
         <div

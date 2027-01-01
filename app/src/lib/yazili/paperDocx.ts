@@ -55,14 +55,23 @@ function answerImageParagraph(svg: string | null): Paragraph[] {
 
 function keyParagraphs(item: PaperRequest['items'][number], no: number): Paragraph[] {
   const { question: q, points } = item;
+  const answerLines = q.modelAnswer.replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
+  const answerParagraphs =
+    answerLines.length > 1
+      ? [
+          new Paragraph({ spacing: { before: 60 }, keepNext: true, children: [run('Cevap:', { bold: true })] }),
+          ...answerLines.map(
+            (line) => new Paragraph({ spacing: { before: 30 }, indent: { left: 260 }, children: [run(latexToPlain(line))] })
+          ),
+        ]
+      : [new Paragraph({ spacing: { before: 60 }, children: [run('Cevap: ', { bold: true }), run(latexToPlain(q.modelAnswer))] })];
   return [
     new Paragraph({ spacing: { before: 220 }, keepNext: true, children: [run(`${no}. `, { bold: true }), run(latexToPlain(q.text), { bold: true }), run(`  (${points} puan)`, { size: 19 })] }),
-    new Paragraph({ spacing: { before: 60 }, children: [run('Cevap: ', { bold: true }), run(latexToPlain(q.modelAnswer))] }),
+    ...answerParagraphs,
     ...answerImageParagraph(q.answerSvgContent),
     ...(q.rubric
       ? q.rubric.split('\n').filter(Boolean).map((line, i) => new Paragraph({ spacing: { before: 40 }, children: [...(i === 0 ? [run('Puanlama: ', { bold: true, size: 20 })] : []), run(latexToPlain(line), { size: 20 })] }))
       : []),
-    ...(q.keyTerms.length ? [new Paragraph({ spacing: { before: 40 }, children: [run('Anahtar kavramlar: ', { bold: true, size: 20 }), run(q.keyTerms.join(', '), { italics: true, size: 20 })] })] : []),
   ];
 }
 

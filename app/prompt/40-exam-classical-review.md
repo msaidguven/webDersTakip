@@ -4,7 +4,7 @@ Standart:
 {yazili_question_standard}
 
 Her soruyu sırayla denetle:
-1. Doğruluk: soru ve model_answer konu bakımından doğru mu, cevap anahtarı soruyu tam karşılıyor mu? Yanlışsa düzelt.
+1. Doğruluk: soru ve model_answer konu bakımından doğru mu, cevap anahtarı soruyu tam karşılıyor mu? Yanlışsa düzelt. Çok parçalı cevaplar tek satırda yan yana dizilmişse her ögeyi `\n` ile ayrı satıra al.
 2. Değer: soru yukarıdaki değerli bilgi kuralına uyuyor mu? Tarih/yıl/ad/sayı gibi ezber ayrıntısı soruyorsa aynı kazanımın özündeki bir bilgiyi soran bir soruyla DEĞİŞTİR (çıkarma, değiştir; model_answer, key_terms ve rubric'i de yeni soruya göre yaz).
 3. Netlik: yukarıdaki net soru kurallarına uyuyor mu? Uymuyorsa soruyu daraltarak yeniden yaz (beklenen cevabın sayısını ve biçimini söyle); rubric ve model_answer'ı yeni soruya göre güncelle.
 4. Seviye: ortalama bir {grade} öğrencisi soruyu ilk okuyuşta anlayabilir mi? Uzun senaryoyu kısalt, ikiden fazla istek varsa azalt.

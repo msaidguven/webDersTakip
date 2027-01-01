@@ -1123,7 +1123,7 @@ export default function QuizClient({
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [shareState, setShareState] = useState<'idle' | 'copied'>('idle');
+  const [shareState, setShareState] = useState<'idle' | 'copied' | 'error'>('idle');
   const [savedQuestionIds, setSavedQuestionIds] = useState<Set<number>>(() => new Set());
   const [savingQuestionId, setSavingQuestionId] = useState<number | null>(null);
 
@@ -1584,25 +1584,56 @@ export default function QuizClient({
     }
   }
 
+  function copyTextFallback(text: string): boolean {
+    if (typeof document === 'undefined') return false;
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.left = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    } finally {
+      document.body.removeChild(textarea);
+    }
+    return ok;
+  }
+
   async function handleShare(q: QuizQuestion) {
     const url = questionBankPathBase
       ? `${window.location.origin}${questionBankPathBase}?soru=${q.id}`
       : `${window.location.origin}/soru/${q.id}`;
-    if (typeof navigator !== 'undefined' && navigator.share) {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({ title: 'Ders Takip - Soru', text: shareTextFor(q), url });
-      } catch {
-        // kullanıcı paylaşım penceresini iptal etti — sessizce geç
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+        // Desteklenmeyen / engellenen paylaşım durumunda panoya kopyalamaya düş
       }
-      return;
     }
-    try {
-      await navigator.clipboard.writeText(url);
-      setShareState('copied');
-      setTimeout(() => setShareState('idle'), 2000);
-    } catch {
-      // Clipboard API yoksa (çok eski tarayıcı) sessizce yok say
+    let copied = false;
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      } catch {
+        copied = copyTextFallback(url);
+      }
+    } else {
+      copied = copyTextFallback(url);
     }
+    setShareState(copied ? 'copied' : 'error');
+    setTimeout(() => setShareState('idle'), 2500);
   }
 
   // ---- Oynatıcı (presentation='player') ----
@@ -2244,6 +2275,7 @@ export default function QuizClient({
         <div key={current.id} className="relative flex flex-1 min-h-0 flex-col overflow-y-auto bg-white px-4 py-3 sm:bg-slate-50 sm:px-[clamp(16px,2.5vw,64px)] sm:py-3">
           <div className="relative z-[1] mt-0 mb-auto w-full bg-white sm:my-auto sm:rounded-2xl sm:border sm:border-slate-200 sm:p-5 sm:shadow-sm">
             {shareState === 'copied' && <p className="mb-2 text-xs font-bold text-emerald-600">Bağlantı kopyalandı!</p>}
+            {shareState === 'error' && <p className="mb-2 text-xs font-bold text-rose-600">Bağlantı kopyalanamadı.</p>}
             {editSaved && <p className="mb-2 text-xs font-bold text-emerald-600">Kaydedildi — güncel hâli sayfa yenilenince görünür.</p>}
 
             <QuestionAnswerKeyItem
@@ -2500,6 +2532,7 @@ export default function QuizClient({
           )}
         </div>
         {shareState === 'copied' && <p className="mb-2 text-xs font-bold text-emerald-500">Bağlantı kopyalandı!</p>}
+        {shareState === 'error' && <p className="mb-2 text-xs font-bold text-rose-500">Bağlantı kopyalanamadı.</p>}
         {editSaved && <p className="mb-2 text-xs font-bold text-emerald-500">Kaydedildi — güncel hâli sayfa yenilenince görünür.</p>}
 
         <QuestionAnswerKeyItem

@@ -21,5 +21,6 @@ Net soru kuralları (EN ÖNEMLİ):
 - Denetim: öğretmen cevaba bakıp birkaç saniyede doğru/yanlış diyebilmeli, iki farklı öğretmen aynı puanı vermeli. Diyemiyorsa soru belirsizdir; daraltarak yeniden yaz.
 - Cevabı sınırsız kökler YASAK: "… hakkında ne gösterir?", "… önemini açıklayınız", "… nasıl değerlendirirsiniz?", "… nasıl güçlendirilebilir?", "… ilişkisini tartışınız". Yorum sorusunda bile beklenen cevabı daralt (ör. "…bir nedenini yazınız", "…bir farkını yazınız").
 - Bir soruda en fazla iki istek olsun; üç ayrı şey isteyen birleşik soru yazma.
+- Soru birden fazla alt parça/örnek/eşleştirme istiyorsa `model_answer` içinde her parçayı ayrı satırda (`\n`) yaz (`Başlık: cevap\nBaşlık: cevap`, `a) …\nb) …` veya `1. …\n2. …`). Tek cümlelik cevaplar tek satırda kalır.
 - Soru kökü kısa olsun: gerekmedikçe senaryo kurma; senaryo gerekiyorsa iki cümleyi geçmesin.
 - Soru metninde öğrencinin görmediği kaynağa atıf yapma ("ders notundaki", "metne göre", "yukarıdaki bilgilerden"); soru metnine numara ("7.") yazma.
