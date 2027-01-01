@@ -1163,7 +1163,6 @@ a.kickerUnitName:hover { color: var(--accent); }
     height: 100%;
     background: var(--grad);
     transform-origin: left center;
-    transition: transform .12s linear;
   }
   .readerBtn {
     flex: 1;

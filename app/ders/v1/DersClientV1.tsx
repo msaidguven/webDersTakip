@@ -664,15 +664,17 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
   }, [switcherOpen, heroZoomed, unitTopicsOpen, tocOpen, toolsOpen]);
 
   const [showToTop, setShowToTop] = useState(false);
-  const [readProgress, setReadProgress] = useState(0);
+  const readProgressRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     let frame = 0;
     const update = () => {
       frame = 0;
       setShowToTop(window.scrollY > 360);
+      const bar = readProgressRef.current;
+      if (!bar) return;
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
       const ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
-      setReadProgress(ratio);
+      bar.style.transform = `scaleX(${ratio})`;
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
     onScroll();
@@ -1618,7 +1620,7 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
       {/* Mobil sabit okuma çubuğu (< 1024px): üstte ince okuma ilerlemesi, altta tek satır dengeli erişim */}
       <nav aria-label="Konu hızlı erişim" className={s.readerBar}>
         <span className={s.readerProgress} aria-hidden="true">
-          <span className={s.readerProgressFill} style={{ transform: `scaleX(${readProgress})` }} />
+          <span ref={readProgressRef} className={s.readerProgressFill} style={{ transform: 'scaleX(0)' }} />
         </span>
         {(highlights.length > 0 || sections.length > 0 || hasSummary) && (
           <>
