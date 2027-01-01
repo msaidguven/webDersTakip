@@ -6,7 +6,7 @@
 // (geniş ekran; dar ekranda hero altındaki araç çubuğu). Konu değişimi gerçek sayfa geçişiyle (her
 // konu ISR ile önbellekli ayrı bir sayfa).
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react';
 import { createPortal } from 'react-dom';
 import Link from "@/app/src/components/AppLink";
 import dynamic from 'next/dynamic';
@@ -60,13 +60,13 @@ const TopicVideoPreviewModal = dynamic(() => import('@/app/src/video-preview/com
 import { findTopicSlidePreview } from '@/app/src/slide-preview/topicSlideRegistry';
 const CustomSlideDeckPlayer = dynamic(() => import('@/app/src/slide-preview/components/CustomSlideDeckPlayer'), { ssr: false });
 const UnitDiscussion = dynamic(() => import('@/app/src/components/UnitDiscussion'));
-import QuizWithAsk from '@/app/src/components/QuizWithAsk';
+const QuizWithAsk = dynamic(() => import('@/app/src/components/QuizWithAsk'), { ssr: false });
 import { useAuth } from '@/app/src/context/AuthContext';
 import { lessonSound } from '@/app/src/lib/interactiveLesson/sound';
 import { useIsAdmin, useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import { outcomeLetterAt } from '@/app/src/lib/outcomeCodes';
 import { buildSoruBankasiTopicPath, buildSoruBankasiUnitPath } from '@/app/src/lib/soruBankasiPaths';
-import TopicSwitcher from './TopicSwitcher';
+const TopicSwitcher = dynamic(() => import('./TopicSwitcher'), { ssr: false });
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
 import type { TopicYaziliMeta } from '@/app/src/lib/yazili/publicData';
 import s from './DersClientV1.module.css';
@@ -115,8 +115,20 @@ export interface DersClientProps {
 
 const NarrationPlayer = dynamic(() => import('@/app/src/components/narration/NarrationPlayer'), { ssr: false });
 const InteractiveLessonPlayer = dynamic(() => import('@/app/src/components/interactive/InteractiveLessonPlayer'), { ssr: false });
-const VideoInteractiveLessonPlayer = dynamic(() => import('@/app/src/components/interactive/v2-video/VideoInteractiveLessonPlayer'), { ssr: false });
-import { BASIT_OLAYLAR_V2_STEPS } from '@/app/src/components/interactive/v2-video/basitOlaylarV2Data';
+const VideoInteractiveLessonPlayer = dynamic(
+  async () => {
+    const [{ default: Player }, { BASIT_OLAYLAR_V2_STEPS }] = await Promise.all([
+      import('@/app/src/components/interactive/v2-video/VideoInteractiveLessonPlayer'),
+      import('@/app/src/components/interactive/v2-video/basitOlaylarV2Data'),
+    ]);
+    return function VideoInteractiveLessonPlayerWithSteps(
+      props: Omit<ComponentProps<typeof Player>, 'steps'>,
+    ) {
+      return <Player {...props} steps={BASIT_OLAYLAR_V2_STEPS} />;
+    };
+  },
+  { ssr: false },
+);
 const GuestTopicTest = dynamic(() => import('@/app/src/components/questionPlayer/GuestTopicTest'), { ssr: false });
 const SimulationModal = dynamic(() => import('@/app/src/components/SimulationModal'), { ssr: false });
 const TopicYaziliModal = dynamic(() => import('./TopicYaziliModal'), { ssr: false });
@@ -1941,7 +1953,6 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
           topicTitle={topic.title}
           topicPath={currentTopicPath}
           eyebrowText={`${gradeName} · ${lessonName}`}
-          steps={BASIT_OLAYLAR_V2_STEPS}
           onClose={() => setInteractiveV2Open(false)}
         />,
         document.body
