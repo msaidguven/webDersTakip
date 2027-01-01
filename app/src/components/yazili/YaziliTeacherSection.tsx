@@ -68,3 +68,73 @@ export function HideForAuthenticated({ children }: { children: ReactNode }) {
   if (isAuthenticated) return null;
   return <>{children}</>;
 }
+
+// Ders yazılıları sayfası (/yazili-sorulari/[sinif]/[ders]) başlığı:
+// öğrenci/misafir için mevcut SEO metni korunur, öğretmen görünümünde öğretmen dili gösterilir.
+export function YaziliLessonHeading({ id }: { id: string }) {
+  const role = useProfileRole();
+  const isTeacher = role === 'teacher';
+  return (
+    <h2 id={id} className="text-base font-bold text-default">
+      {isTeacher ? 'Yazılı dönemleri' : 'Hangi yazılıya çalışacaksın?'}
+    </h2>
+  );
+}
+
+// Ders yazılıları sayfası iki sütunlu düzeni:
+// - Öğretmende branş dışı "diğer dersler" sütunu hem masaüstünde hem mobilde tamamen gizlenir.
+// - Öğrenci/misafirde "diğer dersler" yalnız masaüstü sidebar'ında görünür; mobilde sadece ilgili dersin yazılıları kalır.
+export function YaziliLessonGrid({
+  main,
+  sidebar,
+}: {
+  main: ReactNode;
+  sidebar: ReactNode | null;
+}) {
+  const role = useProfileRole();
+  const showSidebar = Boolean(sidebar) && role !== 'teacher';
+  return (
+    <div
+      className={`mt-5 grid grid-cols-1 items-start gap-6 sm:mt-8 lg:mt-10 lg:gap-x-8 ${showSidebar ? 'lg:grid-cols-[minmax(0,1fr)_350px]' : ''}`}
+    >
+      <div className="flex min-w-0 flex-col gap-6 sm:gap-8">{main}</div>
+      {showSidebar && (
+        <aside className="hidden flex-col gap-4 lg:sticky lg:top-24 lg:flex" aria-label="Diğer dersler">
+          {sidebar}
+        </aside>
+      )}
+    </div>
+  );
+}
+
+// /yazili-sorulari dizin sayfasının üst başlığını öğretmen görünümünde öğretmen diline çevirir.
+// Sunucu HTML'inde öğrenci/SEO içeriği (children) korunur.
+export function YaziliIndexHeader({
+  teacherHeader,
+  children,
+}: {
+  teacherHeader: ReactNode;
+  children: ReactNode;
+}) {
+  const role = useProfileRole();
+  return <>{role === 'teacher' ? teacherHeader : children}</>;
+}
+
+// Yalnızca öğretmen görünümünde gizlenecek alanlar için (ör. branş dışı "sınıfın dersleri" sidebar kutusu).
+export function HideForTeacherOnly({ children }: { children: ReactNode }) {
+  const role = useProfileRole();
+  if (role === 'teacher') return null;
+  return <>{children}</>;
+}
+
+// Öğrenci/misafir için mevcut SEO metnini koruyup öğretmen görünümünde öğretmen metnini gösterir.
+export function RoleAwareText({
+  student,
+  teacher,
+}: {
+  student: string;
+  teacher: string;
+}) {
+  const role = useProfileRole();
+  return <>{role === 'teacher' ? teacher : student}</>;
+}

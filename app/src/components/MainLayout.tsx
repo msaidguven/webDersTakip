@@ -87,8 +87,11 @@ export function MainLayout({ children }: MainLayoutProps) {
   const isTopicContentRoute = pathSegments.length === 4 && GRADE_SEGMENT.test(pathSegments[0]);
   const isGradeLessonsRoute = pathSegments.length === 1 && GRADE_SEGMENT.test(pathSegments[0]);
   const isLessonOverviewRoute = pathSegments.length === 2 && GRADE_SEGMENT.test(pathSegments[0]);
+  const isUnitOverviewRoute = pathSegments.length === 3 && GRADE_SEGMENT.test(pathSegments[0]);
   const isSoruBankasiSubRoute = pathSegments[0] === 'soru-bankasi' && pathSegments.length >= 3;
-  const hideMobileGlobalHeader = isGradeLessonsRoute || isLessonOverviewRoute || isSoruBankasiSubRoute;
+  const isYaziliSubRoute = pathSegments[0] === 'yazili-sorulari' && pathSegments.length >= 3;
+  const hideMobileGlobalHeader =
+    isGradeLessonsRoute || isLessonOverviewRoute || isUnitOverviewRoute || isSoruBankasiSubRoute || isYaziliSubRoute;
   const isDersRoute = isTopicContentRoute;
   const isAdminRoute = pathname === '/admin' || pathname?.startsWith('/admin/');
   const isProgressRoute = pathname === '/ilerlemem' || pathname?.startsWith('/ilerlemem/');

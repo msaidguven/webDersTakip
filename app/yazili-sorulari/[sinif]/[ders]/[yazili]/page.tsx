@@ -8,13 +8,12 @@ import type { Metadata } from 'next';
 import 'katex/dist/katex.min.css';
 import Link from "@/app/src/components/AppLink";
 import { notFound } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
 import { SITE_URL } from '@/app/src/lib/site';
 import { renderPlainTextMath } from '@/app/src/lib/topicContentV11';
 import { buildSoruBankasiBreadcrumbJsonLd } from '@/app/src/lib/soruBankasiPageData';
 import { getYaziliExam, getYaziliLesson, YAZILI_INDEX_PATH } from '@/app/src/lib/yazili/publicData';
 import { difficultyBand } from '@/app/src/lib/yazili/papers';
-import { joinTr, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
+import { joinTr, pageShellCls, SoruBankasiMobileBar } from '@/app/src/components/SoruBankasiHeader';
 import { YaziliSvg } from '@/app/src/components/yazili/YaziliSvg';
 import { YaziliStudy, YAZILI_LIST_CLASS, type StudyQuestionItem } from '@/app/src/components/yazili/YaziliStudy';
 import { HideForAuthenticated } from '@/app/src/components/yazili/YaziliTeacherSection';
@@ -130,22 +129,13 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
 
   return (
     <div className={`${pageShellCls} lg:!min-h-[calc(100dvh-4.5rem)]`}>
-      {/* Mobil uygulama üst çubuğu (< 1024px): !sticky (.root > * { position: relative } kuralını geçer) */}
-      <div className={`!sticky top-14 z-30 flex items-center gap-3 border-b bg-[color-mix(in_srgb,var(--panel-solid)_90%,transparent)] px-4 py-2.5 backdrop-blur-md sm:top-[4.5rem] sm:px-6 lg:hidden ${r.divider}`}>
-        <Link
-          href={lessonHubPath}
-          aria-label={`${lessonHubName} yazılılarına dön`}
-          className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-transform active:scale-95 ${r.iconBtn}`}
-        >
-          <ArrowLeft className="h-[18px] w-[18px]" aria-hidden="true" />
-        </Link>
-        <span className={`min-w-0 flex-1 truncate text-sm font-bold text-default ${r.display}`}>
-          {data.gradeName} {data.lessonName}
-        </span>
-        <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold text-muted-foreground ${r.divider}`}>
-          {exam.questionCount} soru
-        </span>
-      </div>
+      {/* Mobil uygulama üst çubuğu (< 1024px): global mobil header gizli olduğu için en üstte tek temiz bar */}
+      <SoruBankasiMobileBar
+        backHref={lessonHubPath}
+        backLabel={`${lessonHubName} yazılılarına dön`}
+        title={`${data.gradeName} ${data.lessonName}`}
+        badge={`${exam.questionCount} soru`}
+      />
 
       <div className="mx-auto max-w-7xl px-4 pb-6 pt-2 sm:px-6 lg:pb-3 lg:pt-3">
         <noscript>

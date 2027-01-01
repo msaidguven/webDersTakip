@@ -2,11 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import Link from '@/app/src/components/AppLink';
+import useSWR from 'swr';
 import { BookOpen, ChevronRight, GraduationCap } from 'lucide-react';
 import type { Grade } from '@/app/src/models/homeTypes';
 import type { HomeGradeSection } from '@/app/src/lib/homeStats';
 import { SubjectIcon } from '@/app/src/components/home/SubjectIcon';
 import { useAuth } from '@/app/src/context/AuthContext';
+import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import { roboticFontVars } from '@/app/src/components/robotic/fonts';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
@@ -17,22 +19,73 @@ export function DerslerClient({
   grades: Grade[];
   gradeSections: Record<string, HomeGradeSection>;
 }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user, supabase } = useAuth();
+  const role = useProfileRole();
+  const isTeacher = role === 'teacher';
   const [selectedGradeId, setSelectedGradeId] = useState<string>('all');
 
+  const { data: myTeacherLessons } = useSWR<{ name: string; gradeIds: number[] | null }[]>(
+    isTeacher && user ? ['teacher-dersler-lessons', user.id] : null,
+    async () => {
+      const { data: rows } = await supabase
+        .from('teacher_lessons')
+        .select('grade_ids, lessons(name)')
+        .eq('teacher_id', user!.id);
+      return ((rows as { grade_ids: number[] | null; lessons: { name: string } | null }[] | null) ?? [])
+        .flatMap((row) =>
+          row.lessons?.name
+            ? [
+                {
+                  name: row.lessons.name,
+                  gradeIds: Array.isArray(row.grade_ids) && row.grade_ids.length > 0 ? row.grade_ids.map(Number) : null,
+                },
+              ]
+            : []
+        );
+    },
+    { revalidateOnFocus: false }
+  );
+
+  const filteredGradeSections = useMemo(() => {
+    if (!isTeacher || !myTeacherLessons || myTeacherLessons.length === 0) return gradeSections;
+    const allowedMap = new Map<string, Set<number> | null>();
+    for (const item of myTeacherLessons) {
+      allowedMap.set(item.name, item.gradeIds ? new Set(item.gradeIds) : null);
+    }
+    const next: Record<string, HomeGradeSection> = {};
+    for (const grade of grades) {
+      const gradeIdNum = Number(grade.id);
+      const section = gradeSections[grade.id];
+      if (!section) continue;
+      const lessons = section.lessons.filter((lesson) => {
+        if (!allowedMap.has(lesson.name)) return false;
+        const allowedGrades = allowedMap.get(lesson.name);
+        return !allowedGrades || allowedGrades.has(gradeIdNum);
+      });
+      if (lessons.length > 0) next[grade.id] = { ...section, lessons };
+    }
+    return Object.keys(next).length > 0 ? next : gradeSections;
+  }, [isTeacher, myTeacherLessons, gradeSections, grades]);
+
+  const effectiveGrades = useMemo(() => {
+    if (!isTeacher || !myTeacherLessons || myTeacherLessons.length === 0) return grades;
+    const matched = grades.filter((g) => (filteredGradeSections[g.id]?.lessons.length ?? 0) > 0);
+    return matched.length > 0 ? matched : grades;
+  }, [isTeacher, myTeacherLessons, grades, filteredGradeSections]);
+
   const visibleGrades = useMemo(
-    () => (selectedGradeId === 'all' ? grades : grades.filter((g) => g.id === selectedGradeId)),
-    [grades, selectedGradeId]
+    () => (selectedGradeId === 'all' ? effectiveGrades : effectiveGrades.filter((g) => g.id === selectedGradeId)),
+    [effectiveGrades, selectedGradeId]
   );
 
   const allGroups = useMemo(() => {
-    const ortaokul = grades.filter((g) => g.level <= 8);
-    const lise = grades.filter((g) => g.level > 8);
+    const ortaokul = effectiveGrades.filter((g) => g.level <= 8);
+    const lise = effectiveGrades.filter((g) => g.level > 8);
     return [
       { key: 'ortaokul', label: 'Ortaokul', items: ortaokul },
       { key: 'lise', label: 'Lise', items: lise },
     ].filter((group) => group.items.length > 0);
-  }, [grades]);
+  }, [effectiveGrades]);
 
   const groups = useMemo(() => {
     const ortaokul = visibleGrades.filter((g) => g.level <= 8);
@@ -54,10 +107,10 @@ export function DerslerClient({
                 Sınıflar
               </h1>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Sınıfını seç, derslere ve konulara ulaş.
+                {isTeacher ? 'Sınıfınızı seçerek derslerinize ve konularınıza ulaşın.' : 'Sınıfını seç, derslere ve konulara ulaş.'}
               </p>
             </div>
-            <span className={`shrink-0 ${r.badge}`}>{grades.length} sınıf</span>
+            <span className={`shrink-0 ${r.badge}`}>{effectiveGrades.length} sınıf</span>
           </div>
 
           {allGroups.length === 0 ? (
@@ -75,7 +128,7 @@ export function DerslerClient({
                   <div className="grid grid-cols-2 gap-2.5">
                     {group.items.map((grade) => {
                       const gradeSlug = grade.slug || `${grade.level}-sinif`;
-                      const lessons = gradeSections[grade.id]?.lessons ?? [];
+                      const lessons = filteredGradeSections[grade.id]?.lessons ?? [];
                       const totalUnits = lessons.reduce((sum, l) => sum + l.unitCount, 0);
                       return (
                         <Link
@@ -127,16 +180,18 @@ export function DerslerClient({
                     Dersler
                   </h1>
                   <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                    Tüm sınıflara ait derslere, ünitelere ve konu anlatımlarına tek yerden ulaşın.
+                    {isTeacher
+                      ? 'Derslerinize, ünitelerinize ve konu anlatımlarına tek yerden ulaşın.'
+                      : 'Tüm sınıflara ait derslere, ünitelere ve konu anlatımlarına tek yerden ulaşın.'}
                   </p>
                 </div>
               </div>
               <span className={`shrink-0 ${r.badge}`}>
-                {grades.length} sınıf
+                {effectiveGrades.length} sınıf
               </span>
             </div>
 
-            {grades.length >= 2 && (
+            {effectiveGrades.length >= 2 && (
               <div
                 role="tablist"
                 aria-label="Sınıf filtresi"
@@ -151,7 +206,7 @@ export function DerslerClient({
                 >
                   Tümü
                 </button>
-                {grades.map((grade) => (
+                {effectiveGrades.map((grade) => (
                   <button
                     key={grade.id}
                     type="button"
@@ -185,7 +240,7 @@ export function DerslerClient({
 
                   {group.items.map((grade) => {
                     const gradeSlug = grade.slug || `${grade.level}-sinif`;
-                    const lessons = gradeSections[grade.id]?.lessons ?? [];
+                    const lessons = filteredGradeSections[grade.id]?.lessons ?? [];
                     const totalUnits = lessons.reduce((sum, l) => sum + l.unitCount, 0);
                     const totalQuestions = lessons.reduce((sum, l) => sum + l.questionCount, 0);
 

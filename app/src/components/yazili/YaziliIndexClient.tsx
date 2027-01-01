@@ -123,26 +123,38 @@ export function YaziliIndexClient({ grades }: { grades: YaziliIndexGrade[] }) {
         : null;
 
     return (
-      <section aria-labelledby="ogretmen-ders-yazililari" className="mt-6 flex flex-col gap-4 sm:mt-7 sm:gap-5">
-        <div className={`flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${r.panel}`}>
-          <div>
-            <h2
-              id="ogretmen-ders-yazililari"
-              className={`text-lg font-black uppercase tracking-tight text-default sm:text-xl ${r.display}`}
-            >
-              {selectedLesson ? `${selectedLesson.name} · Sınıflar` : 'Derslerim'}
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-              {selectedLesson
-                ? `${selectedLesson.grades.length} sınıf · Yazılılarını görmek istediğiniz sınıfı seçin.`
-                : `${visibleTeacherLessons.length} ders · Önce dersinizi seçin, ardından sınıflar listelensin.`}
-            </p>
+      <section aria-labelledby="ogretmen-ders-yazililari" className="mt-5 flex flex-col gap-4 sm:mt-7 sm:gap-5">
+        <div className={`flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${r.panel}`}>
+          <div className="flex items-center gap-3">
+            {selectedLesson && !singleLessonOnly && (
+              <button
+                type="button"
+                onClick={() => setPickedTeacherLesson(null)}
+                aria-label="Derslerime dön"
+                className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-transform active:scale-95 sm:hidden ${r.iconBtn}`}
+              >
+                <ArrowLeft className="h-[18px] w-[18px]" aria-hidden="true" />
+              </button>
+            )}
+            <div className="min-w-0">
+              <h2
+                id="ogretmen-ders-yazililari"
+                className={`truncate text-lg font-black uppercase tracking-tight text-default sm:text-xl ${r.display}`}
+              >
+                {selectedLesson ? `${selectedLesson.name} · Sınıflar` : 'Derslerim'}
+              </h2>
+              <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                {selectedLesson
+                  ? `${selectedLesson.grades.length} sınıf · Yazılılarını görmek istediğiniz sınıfı seçin.`
+                  : `${visibleTeacherLessons.length} ders · Önce dersinizi seçin, ardından sınıflar listelensin.`}
+              </p>
+            </div>
           </div>
           {selectedLesson && !singleLessonOnly && (
             <button
               type="button"
               onClick={() => setPickedTeacherLesson(null)}
-              className={`inline-flex min-h-10 w-fit items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+              className={`hidden min-h-10 w-fit items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold sm:inline-flex ${r.btnGhost} ${r.btnText}`}
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Derslerime dön
             </button>

@@ -7,6 +7,7 @@ import { buildSoruBankasiBreadcrumbJsonLd } from '@/app/src/lib/soruBankasiPageD
 import { getYaziliIndex, YAZILI_INDEX_PATH } from '@/app/src/lib/yazili/publicData';
 import { SoruBankasiAbout, SoruBankasiHeader, pageInnerCls, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
 import { YaziliIndexClient } from '@/app/src/components/yazili/YaziliIndexClient';
+import { YaziliIndexHeader } from '@/app/src/components/yazili/YaziliTeacherSection';
 import { OfficialSourceNotice } from '@/app/src/components/OfficialSourceNotice';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
@@ -59,14 +60,27 @@ export default async function YaziliIndexPage() {
             __html: JSON.stringify(buildSoruBankasiBreadcrumbJsonLd([{ name: 'Yazılı Soruları', path: YAZILI_INDEX_PATH }])).replace(/</g, '\\u003c'),
           }}
         />
-        <SoruBankasiHeader
-          crumbs={[]}
-          eyebrow="2026-2027 · MEB müfredatına uygun"
-          title="Yazılıya Hazırlık Merkezi"
-          intro="Sınıfını ve dersini seç, yazılı sorularını çözerek sınavlara hazırlan."
-          pills={['Açık uçlu sorular', 'Cevap anahtarlı', 'Ücretsiz']}
-          aside={heroStats}
-        />
+        <YaziliIndexHeader
+          teacherHeader={
+            <SoruBankasiHeader
+              crumbs={[]}
+              eyebrow="2026-2027 · MEB senaryolarına uygun"
+              title="Yazılı Havuzu ve Kâğıt Hazırlama"
+              intro="Dersinizi ve sınıfınızı seçerek soru havuzunu inceleyin, PDF veya Word sınav kâğıdı oluşturun."
+              pills={['Açık uçlu havuz', 'PDF / Word kâğıt', 'MEB senaryolu']}
+              aside={heroStats}
+            />
+          }
+        >
+          <SoruBankasiHeader
+            crumbs={[]}
+            eyebrow="2026-2027 · MEB müfredatına uygun"
+            title="Yazılıya Hazırlık Merkezi"
+            intro="Sınıfını ve dersini seç, yazılı sorularını çözerek sınavlara hazırlan."
+            pills={['Açık uçlu sorular', 'Cevap anahtarlı', 'Ücretsiz']}
+            aside={heroStats}
+          />
+        </YaziliIndexHeader>
 
         <YaziliIndexClient grades={grades} />
 

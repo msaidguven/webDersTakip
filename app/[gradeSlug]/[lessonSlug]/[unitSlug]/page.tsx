@@ -13,6 +13,7 @@ import { getUnitOverviewData } from '@/app/src/lib/unitOverviewPageData';
 import { getSoruBankasiLessonData, getSoruBankasiUnitData, buildSoruBankasiUnitPath } from '@/app/src/lib/soruBankasiPageData';
 import { SoruBankasiAbout, SoruBankasiHeader, SoruBankasiMobileBar, joinTr, pageInnerCls, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
 import { SoruBankasiNavList } from '@/app/src/components/SoruBankasiNavList';
+import { HideForTeacherOnly } from '@/app/src/components/yazili/YaziliTeacherSection';
 import { SubjectIcon } from '@/app/src/components/home/SubjectIcon';
 import { subjectStyle } from '@/app/src/lib/subjectStyle';
 import r from '@/app/src/components/robotic/robotic.module.css';
@@ -178,7 +179,7 @@ export default async function UnitOverviewPage({ params }: { params: Promise<Par
             )}
           </section>
 
-          <aside className="flex flex-col gap-4" aria-label="Ders gezinmesi">
+          <aside className="hidden flex-col gap-4 lg:flex" aria-label="Ders gezinmesi">
             <SoruBankasiNavList
               id="dersin-uniteleri"
               title={`${data.lessonName} üniteleri`}
@@ -197,18 +198,20 @@ export default async function UnitOverviewPage({ params }: { params: Promise<Par
                 };
               })}
             />
-            <SoruBankasiNavList
-              id="sinifin-dersleri"
-              title={`${data.gradeName} dersleri`}
-              items={data.gradeLessons.map((l) => ({
-                key: l.slug,
-                href: `/${data.gradeSlug}/${l.slug}`,
-                label: l.name,
-                meta: 'Konu anlatımları',
-                lessonName: l.name,
-                current: l.slug === data.lessonSlug,
-              }))}
-            />
+            <HideForTeacherOnly>
+              <SoruBankasiNavList
+                id="sinifin-dersleri"
+                title={`${data.gradeName} dersleri`}
+                items={data.gradeLessons.map((l) => ({
+                  key: l.slug,
+                  href: `/${data.gradeSlug}/${l.slug}`,
+                  label: l.name,
+                  meta: 'Konu anlatımları',
+                  lessonName: l.name,
+                  current: l.slug === data.lessonSlug,
+                }))}
+              />
+            </HideForTeacherOnly>
           </aside>
         </div>
 

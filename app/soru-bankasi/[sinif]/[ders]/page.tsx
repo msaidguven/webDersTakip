@@ -16,6 +16,7 @@ import {
 import SoruBankasiLessonUnits from '@/app/src/components/SoruBankasiLessonUnits';
 import { SoruBankasiAbout, SoruBankasiHeader, SoruBankasiMobileBar, joinTr, pageInnerCls, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
 import { SoruBankasiNavList } from '@/app/src/components/SoruBankasiNavList';
+import { RoleAwareText } from '@/app/src/components/yazili/YaziliTeacherSection';
 import r from '../../../src/components/robotic/robotic.module.css';
 
 // Taslak/admin önizlemesi göstermiyor (public + is_active/soru>0 filtreli), bu yüzden
@@ -107,7 +108,12 @@ export default async function SoruBankasiLessonPage({ params }: { params: Promis
         <div className="mt-4 sm:mt-6 lg:mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-x-8">
           <section aria-labelledby="uniteler" className="min-w-0">
             <h2 id="uniteler" className={`text-xl font-bold tracking-tight text-default uppercase sm:text-2xl ${r.display}`}>Üniteler ve konular</h2>
-            <p className="mb-4 mt-1 text-sm text-muted-foreground">Ünitenin tamamından test çözmek için üniteyi, tek bir konu için konuyu seç.</p>
+            <p className="mb-4 mt-1 text-sm text-muted-foreground">
+              <RoleAwareText
+                student="Ünitenin tamamından test çözmek için üniteyi, tek bir konu için konuyu seç."
+                teacher="Ünite veya konu seçerek soruları inceleyin."
+              />
+            </p>
             <SoruBankasiLessonUnits units={data.units} lessonName={data.lessonName} gradeSlug={data.gradeSlug} lessonSlug={data.lessonSlug} />
           </section>
 
