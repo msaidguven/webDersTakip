@@ -41,13 +41,13 @@ Bunun yerine:
 - Bilgi gerektiğinde metin maddeleri yerine **canlı görsel karşılaştırma, süreç akışı veya dönüşümle** anlatılır.
 - Konunun tonuna göre sahneler arasında **atmosfer ve görsel dil değişebilir** (ör. merak açılışı, keşif/deney sahnesi, uyarı/etik/problem sahnesinde daha ciddi ton, kapanışta büyük resme dönüş).
 
-### 4. Serbest Hibrit Sahne ve Opsiyonel Sinematik Kit
+### 4. Serbest Hibrit Sahne ve Zorunlu Sinematik Hareket Çıtası
 
 - Sahneler saf SVG olmak zorunda değildir; konuya göre **tam ekran SVG, HTML/Tailwind + SVG hibriti, 2.5D derinlik katmanları ve izinli gerçek fotoğraf/harita** bir arada kullanılabilir.
-- İsteğe bağlı olarak `app/src/video-core/motion/` içindeki şu yardımcılar kullanılabilir:
-  - **Kamera & Derinlik:** `CinematicCameraLayer`, `ParallaxDepthLayer`, `SceneRevealMask`, `CueReveal`.
-  - **Sahne Geçişleri:** `VideoSentence.transition` (`crossfade`, `camera-pan`, `masked-reveal`, `iris-reveal`, `scale-morph`, `layered-slide`, `slide-left`, `wipe-up`, `zoom-through`).
-  - **Kelime Bazlı Mikro Senkron:** `VideoFrameContext.wordTimings` ile çalışan `hasReachedPhrase` ve `phraseProgress` (anlatıcı cümle içinde tam ilgili kavramı söylerken görsel olayı tetiklemek için).
+- Yeni üretilen her videoda "slayt hissi" yerine gerçek film akışı kurmak için `app/src/video-core/motion/` yeteneklerinin kullanımı **zorunludur**:
+  - **Kamera & Derinlik (`CinematicCameraLayer`, `ParallaxDepthLayer`, `SceneRevealMask`, `CueReveal`):** Ana anlatım/deney/süreç sahnelerinde sahne sabit dondurulmaz; anlatımın odağına göre yumuşak yaklaşma, kayma, takip veya derinlik paralaksı uygulanır *(özet ve soru sahnelerinde okunabilirlik öncelikli olduğu için kamera sarsılmaz)*.
+  - **Sahne Geçişleri (`VideoSentence.transition`):** Bölüm ve sahne geçişlerinde anlatımın ritmine uygun **en az 3 farklı geçiş türü** (`camera-pan`, `masked-reveal`, `iris-reveal`, `scale-morph`, `layered-slide`, `slide-left`, `wipe-up`, `zoom-through`, `crossfade`) dengeli kullanılır; tüm video tek tip geçişle veya geçişsiz bırakılmaz.
+  - **Kelime Bazlı Mikro Senkron (`hasReachedPhrase`, `phraseProgress`):** `VideoFrameContext.wordTimings` ile çalışan bu yardımcılar kritik kavram sahnelerinde kullanılır; anlatıcı cümle içinde ilgili terimi/olayı tam söylediği anda görsel vurgu veya dönüşüm tetiklenir.
 
 ### 5. Seslendirme ve Eğitim Dili
 

@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { NEW_VIDEO_REGISTRY } from '../app/src/videos/registry';
 import {
   applyPronunciationRules,
@@ -184,11 +186,19 @@ function validateDefinition(def: VideoLessonDefinition): ValidationIssue[] {
     }
   }
 
-  // 4. Geçiş çeşitliliği kontrolü (transition alanı kullanılıyorsa)
+  // 4. Geçiş çeşitliliği kontrolü (VIDEO_KURALLARI.md Madde 4 — en az 3 farklı geçiş)
   const usedTransitions = sentences
     .map((s) => s.transition)
     .filter((t): t is NonNullable<typeof t> => Boolean(t && t !== 'none'));
-  if (usedTransitions.length >= 4) {
+  const distinctTransitions = new Set(usedTransitions);
+  if (usedTransitions.length < 4 || distinctTransitions.size < 3) {
+    issues.push({
+      slug,
+      severity: 'WARN',
+      code: 'LOW_TRANSITION_VARIETY',
+      message: `Sahne geçişi çeşitliliği yetersiz (${distinctTransitions.size} farklı tür, ${usedTransitions.length} geçiş). Yeni videolarda en az 3 farklı VideoSentence.transition türü kullanılmalıdır.`,
+    });
+  } else {
     const counts = new Map<string, number>();
     for (const tr of usedTransitions) {
       counts.set(tr, (counts.get(tr) ?? 0) + 1);
@@ -200,6 +210,41 @@ function validateDefinition(def: VideoLessonDefinition): ValidationIssue[] {
         severity: 'WARN',
         code: 'MONOTONOUS_TRANSITIONS',
         message: `Sahne geçişlerinin %75'inden fazlası aynı türde (${usedTransitions.length} geçiş). Çeşitlendirme önerilir.`,
+      });
+    }
+  }
+
+  // 4b. Sinematik hareket kiti & kelime senkronu kullanım kontrolü (app/src/videos/<slug>/)
+  const videoDir = path.resolve(process.cwd(), 'app', 'src', 'videos', slug);
+  if (fs.existsSync(videoDir)) {
+    const collectSource = (dir: string): string => {
+      let buf = '';
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) buf += collectSource(full);
+        else if (entry.name.endsWith('.tsx') || entry.name.endsWith('.ts')) {
+          buf += '\n' + fs.readFileSync(full, 'utf8');
+        }
+      }
+      return buf;
+    };
+    const src = collectSource(videoDir);
+    const hasCameraOrParallax = /\b(CinematicCameraLayer|ParallaxDepthLayer|SceneRevealMask)\b/.test(src);
+    const hasPhraseSync = /\b(phraseProgress|hasReachedPhrase)\b/.test(src);
+    if (!hasCameraOrParallax) {
+      issues.push({
+        slug,
+        severity: 'WARN',
+        code: 'MISSING_CINEMATIC_MOTION',
+        message: `Sinematik kamera/derinlik kiti (CinematicCameraLayer / ParallaxDepthLayer) kullanılmamış (VIDEO_KURALLARI.md Madde 4).`,
+      });
+    }
+    if (!hasPhraseSync) {
+      issues.push({
+        slug,
+        severity: 'WARN',
+        code: 'MISSING_PHRASE_SYNC',
+        message: `Kelime bazlı mikro senkron (phraseProgress / hasReachedPhrase) kullanılmamış (VIDEO_KURALLARI.md Madde 4).`,
       });
     }
   }
