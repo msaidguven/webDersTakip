@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default async function SoruCevapPage() {
   const supabase = createAnonClient();
   const [{ data: grades }, { data: lessons }, { data: lessonGrades }] = await Promise.all([
-    supabase.from('grades').select('id, name, order_no').order('order_no'),
+    supabase.from('grades').select('id, name, order_no').eq('is_active', true).order('order_no'),
     supabase.from('lessons').select('id, name, order_no').eq('is_active', true).order('order_no'),
     supabase.from('lesson_grades').select('grade_id, lesson_id').eq('is_active', true),
   ]);

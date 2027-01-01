@@ -1,5 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { toDateString, todayDateString } from './dashboardDate';
+
+// Türkiye takvim günü (YYYY-MM-DD). DailyQuestionCard, get_my_daily_activity ve liderlik RPC'leri
+// ile aynı saat dilimini (Europe/Istanbul) kullanır; cihaz saat dilimi farklı olsa da gün kaymaz.
+const ISTANBUL_DATE_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' });
+function istanbulDateString(date: Date): string {
+  return ISTANBUL_DATE_FMT.format(date);
+}
 
 // Günlük hedef öğrencinin seçimi: profiles.daily_goal — 5–100 arası, 5'er adım (2026-10-02,
 // önceden yalnız 10/20/40; bkz. profiles_daily_goal_flexible.sql). DAILY_GOAL_QUESTIONS varsayılan —
@@ -45,19 +51,17 @@ async function getAnswerDatesSince(
       .gte('created_at', sinceIso),
     supabase
       .from('daily_question_answers')
-      .select('created_at')
+      .select('question_date')
       .eq('user_id', userId)
-      .gte('created_at', sinceIso),
+      .gte('question_date', istanbulDateString(new Date(sinceIso))),
   ]);
 
-  // new Date(iso) tarayıcının yerel saat dilimine (Türkiye) göre yıl/ay/gün bileşenlerini
-  // verir — todayDateString()'in de kullandığı aynı yerel-gün mantığı, sunucu tarafında
-  // ayrıca bir 'Europe/Istanbul' dönüşümüne gerek kalmıyor.
-  const rows = [
-    ...((sessionData as { created_at: string }[] | null) || []),
-    ...((dailyData as { created_at: string }[] | null) || []),
-  ];
-  return rows.map((r) => toDateString(new Date(r.created_at)));
+  const sessionDates = ((sessionData as { created_at: string }[] | null) || []).map((r) =>
+    istanbulDateString(new Date(r.created_at))
+  );
+  // daily_question_answers.question_date zaten sunucuda Europe/Istanbul takvim günü olarak saklanır.
+  const dailyDates = ((dailyData as { question_date: string }[] | null) || []).map((r) => r.question_date);
+  return [...sessionDates, ...dailyDates];
 }
 
 export async function getTodayQuestionCount(
@@ -65,13 +69,13 @@ export async function getTodayQuestionCount(
   supabase: SupabaseClient<any, any, any>,
   userId: string
 ): Promise<number> {
-  // Yerel gece yarısından 1 gün öncesinden çekip JS'de tam tarihe göre filtreliyoruz —
-  // DB UTC sakladığı için "bugün" sınırı UTC'de biraz kayar, bu marj onu güvenle kapsar.
+  // Gece yarısından 1 gün öncesinden çekip Europe/Istanbul tarihine göre tam filtreliyoruz —
+  // DB UTC sakladığı için "bugün" sınırı UTC'de kayabilir, bu marj onu güvenle kapsar.
   const since = new Date();
   since.setHours(0, 0, 0, 0);
   since.setDate(since.getDate() - 1);
   const dates = await getAnswerDatesSince(supabase, userId, since.toISOString());
-  const today = todayDateString();
+  const today = istanbulDateString(new Date());
   return dates.filter((d) => d === today).length;
 }
 
@@ -91,13 +95,13 @@ export async function getCurrentStreak(
   if (activeDates.size === 0) return 0;
 
   const cursor = new Date();
-  if (!activeDates.has(toDateString(cursor))) {
+  if (!activeDates.has(istanbulDateString(cursor))) {
     cursor.setDate(cursor.getDate() - 1);
-    if (!activeDates.has(toDateString(cursor))) return 0;
+    if (!activeDates.has(istanbulDateString(cursor))) return 0;
   }
 
   let streak = 0;
-  while (activeDates.has(toDateString(cursor))) {
+  while (activeDates.has(istanbulDateString(cursor))) {
     streak++;
     cursor.setDate(cursor.getDate() - 1);
   }
@@ -120,7 +124,7 @@ export async function getWeeklyActiveDays(
   monday.setDate(now.getDate() + diffToMonday);
   monday.setHours(0, 0, 0, 0);
 
-  // UTC kayması için bir gün marj bırakıp tam eşleşmeyi toDateString ile yapıyoruz —
+  // UTC kayması için bir gün marj bırakıp tam eşleşmeyi istanbulDateString ile yapıyoruz —
   // getTodayQuestionCount'taki aynı desen.
   const since = new Date(monday);
   since.setDate(since.getDate() - 1);
@@ -131,6 +135,6 @@ export async function getWeeklyActiveDays(
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
-    return activeDates.has(toDateString(d));
+    return activeDates.has(istanbulDateString(d));
   });
 }

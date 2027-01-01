@@ -192,6 +192,14 @@ export default function TestStatusCard({ scope, gradeSlug, lessonSlug, unitSlug,
 
   const resumable = status?.resumable ?? null;
 
+  // Konu sayfasında girişli öğrenci için "Konu Gelişimin" karnesindeki Çözmediklerim/Tamamlandı
+  // kartı zaten aynı testi başlatıyor. Çift aksiyon ve mobilde halkanın aşağı itilmesini önlemek
+  // için normal durumda kartı gizle; yarım kalan test, çakışma veya hata varsa göster.
+  // Oynatıcı (player) ve START_TOPIC_TEST_EVENT dinleyicisi arka planda mounted kalır.
+  if (hideRedundantStats && (!status || (status.loggedIn && !resumable && !conflictInfo && !testError))) {
+    return <>{player}</>;
+  }
+
   return (
     // Robotik tema (2026-10-19): metal panel + teknik başlık.
     <div className={`flex flex-col gap-4 p-5 ${r.panel}`}>

@@ -45,6 +45,9 @@ export async function findResumableSession(
 
   query = unitId != null ? query.eq('unit_id', unitId) : query.is('unit_id', null);
   query = topicId != null ? query.eq('settings->>topic_id', String(topicId)) : query.is('settings->>topic_id', null);
+  // Anasayfadaki "Karışık 5 Soru" (random_mix) oturumları SRS tekrar/sıralı test resume
+  // sorgularına hiç karışmamalı.
+  query = query.or('settings->>type.is.null,settings->>type.neq.random_mix');
   if (unitId == null && lessonId !== undefined) {
     query = lessonId != null ? query.eq('lesson_id', lessonId) : query.is('lesson_id', null);
   }

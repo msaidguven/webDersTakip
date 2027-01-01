@@ -35,11 +35,39 @@ function hashString(str: string): number {
   return h >>> 0;
 }
 
+async function getEligibleTopicIdsUpToWeek(supabase: AnySupabaseClient, maxWeek: number): Promise<Set<number>> {
+  const PAGE = 1000;
+  const ids = new Set<number>();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from('outcome_weeks')
+      .select('outcomes!inner(topic_id, is_current)')
+      .lte('start_week', maxWeek)
+      .eq('outcomes.is_current', true)
+      .order('id', { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error || !data?.length) break;
+    for (const row of data as { outcomes: Rel<{ topic_id: number }> }[]) {
+      const outcome = one(row.outcomes);
+      if (outcome?.topic_id != null) ids.add(outcome.topic_id);
+    }
+    if (data.length < PAGE) break;
+  }
+  return ids;
+}
+
+async function getCurrentWeekTopicIds(supabase: AnySupabaseClient): Promise<Set<number>> {
+  const calendar = await getCurriculumCalendar(supabase);
+  const week = getCurrentCurriculumWeek(38, calendar.termStartDate, calendar.breaks);
+  return getEligibleTopicIdsUpToWeek(supabase, week);
+}
+
 // ---------------------------------------------------------------------------------------
-// Günün Sorusu: yayınlanmış bir konudaki, görselsiz, çoktan seçmeli sorulardan gün tarihine
-// göre DETERMİNİSTİK seçim — aynı gün herkes aynı soruyu görür (paylaşılabilir, "bugünün
-// sorusunu çözdün mü?" sohbeti), ertesi gün değişir. Görselli (SVG) ve okuma metinli (passage_id)
-// sorular anasayfa kartında dar kalacağı için dışarıda.
+// Günün Sorusu: yayınlanmış ve mevcut hafta veya önceki haftalara ait bir konudaki,
+// görselsiz, çoktan seçmeli sorulardan gün tarihine göre DETERMİNİSTİK seçim — aynı gün
+// herkes aynı soruyu görür (paylaşılabilir, "bugünün sorusunu çözdün mü?" sohbeti), ertesi
+// gün değişir. Görselli (SVG) ve okuma metinli (passage_id) sorular anasayfa kartında dar
+// kalacağı için dışarıda.
 // ---------------------------------------------------------------------------------------
 export interface DailyQuestion {
   question: MultipleChoiceQuestion;
@@ -50,33 +78,42 @@ export interface DailyQuestion {
 }
 
 export async function getDailyQuestion(supabase: AnySupabaseClient): Promise<DailyQuestion | null> {
-  const { data: rows } = await supabase
-    .from('questions')
-    .select('id, topics!inner(title, slug, is_active, is_archived, topic_contents!inner(is_published), units!inner(slug, is_active, lesson_id, grade_id, grades(name, slug), lessons!inner(name, slug, is_active)))')
-    .eq('is_active', true)
-    .is('svg_content', null)
-    .is('passage_id', null)
-    .neq('question_type_id', 4)
-    .eq('topics.is_active', true)
-    .eq('topics.is_archived', false)
-    .eq('topics.topic_contents.is_published', true)
-    .eq('topics.units.is_active', true)
-    .eq('topics.units.lessons.is_active', true)
-    .order('id', { ascending: true });
-  const published = await getPublishedLessonGradeKeys(supabase);
+  const [{ data: rows }, published, eligibleTopicIds] = await Promise.all([
+    supabase
+      .from('questions')
+      .select('id, topics!inner(id, title, slug, is_active, is_archived, topic_contents!inner(is_published), units!inner(slug, is_active, lesson_id, grade_id, grades(name, slug), lessons!inner(name, slug, is_active)))')
+      .eq('is_active', true)
+      .is('svg_content', null)
+      .is('passage_id', null)
+      .neq('question_type_id', 4)
+      .eq('topics.is_active', true)
+      .eq('topics.is_archived', false)
+      .eq('topics.topic_contents.is_published', true)
+      .eq('topics.units.is_active', true)
+      .eq('topics.units.lessons.is_active', true)
+      .order('id', { ascending: true }),
+    getPublishedLessonGradeKeys(supabase),
+    getCurrentWeekTopicIds(supabase),
+  ]);
 
   type Row = {
     id: number;
     topics: Rel<{
+      id: number;
       title: string;
       slug: string | null;
       units: Rel<{ slug: string | null; lesson_id: number; grade_id: number; grades: Rel<{ name: string; slug: string | null }>; lessons: Rel<{ name: string; slug: string | null }> }>;
     }>;
   };
-  const candidates = ((rows as Row[] | null) || []).filter((r) => {
+  const allCandidates = ((rows as Row[] | null) || []).filter((r) => {
     const unit = one(one(r.topics)?.units ?? null);
     return !!unit && published.has(lessonGradeKey(unit.lesson_id, unit.grade_id));
   });
+  const weekFiltered = allCandidates.filter((r) => {
+    const topic = one(r.topics);
+    return !!topic && eligibleTopicIds.has(topic.id);
+  });
+  const candidates = weekFiltered.length ? weekFiltered : allCandidates;
   if (!candidates.length) return null;
 
   const { data: choiceRows } = await supabase
@@ -126,7 +163,7 @@ export async function getDailyQuestionSetsByGrade(supabase: AnySupabaseClient, c
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from('questions')
-      .select('id, topics!inner(title, slug, is_active, is_archived, topic_contents!inner(is_published), units!inner(slug, is_active, lesson_id, grade_id, grades(name, slug), lessons!inner(name, slug, is_active)))')
+      .select('id, topics!inner(id, title, slug, is_active, is_archived, topic_contents!inner(is_published), units!inner(slug, is_active, lesson_id, grade_id, grades(name, slug), lessons!inner(name, slug, is_active)))')
       .eq('is_active', true)
       .is('svg_content', null)
       .is('passage_id', null)
@@ -142,11 +179,15 @@ export async function getDailyQuestionSetsByGrade(supabase: AnySupabaseClient, c
     rows.push(...data);
     if (data.length < PAGE) break;
   }
-  const published = await getPublishedLessonGradeKeys(supabase);
+  const [published, eligibleTopicIds] = await Promise.all([
+    getPublishedLessonGradeKeys(supabase),
+    getCurrentWeekTopicIds(supabase),
+  ]);
 
   type Row = {
     id: number;
     topics: Rel<{
+      id: number;
       title: string;
       slug: string | null;
       units: Rel<{ slug: string | null; lesson_id: number; grade_id: number; grades: Rel<{ name: string; slug: string | null }>; lessons: Rel<{ name: string; slug: string | null }> }>;
@@ -160,19 +201,29 @@ export async function getDailyQuestionSetsByGrade(supabase: AnySupabaseClient, c
   if (!candidates.length) return {};
 
   const poolByGrade = new Map<number, Row[]>();
+  const weekPoolByGrade = new Map<number, Row[]>();
   for (const c of candidates) {
     const gradeId = unitOf(c)!.grade_id;
     const list = poolByGrade.get(gradeId) ?? [];
     list.push(c);
     poolByGrade.set(gradeId, list);
+    const topic = one(c.topics);
+    if (topic && eligibleTopicIds.has(topic.id)) {
+      const weekList = weekPoolByGrade.get(gradeId) ?? [];
+      weekList.push(c);
+      weekPoolByGrade.set(gradeId, weekList);
+    }
   }
 
   // Şıkkı olmayan soru ancak soru yüklenince anlaşılır (binlerce id ile ayrı şık sorgusu yerine) —
   // sınıf başına yedekli aday seçilir, şıklı ilk `count` tanesi kullanılır.
+  // Öncelik: mevcut hafta ve önceki haftalar; o sınıfta henüz hafta eşleşmesi yoksa tüm havuz.
   const want = count * 2;
   const startKey = istanbulDateKey();
   const pickedByGrade = new Map<number, Row[]>();
-  for (const [gradeId, pool] of poolByGrade) {
+  for (const [gradeId, fallbackPool] of poolByGrade) {
+    const weekPool = weekPoolByGrade.get(gradeId);
+    const pool = weekPool?.length ? weekPool : fallbackPool;
     const pickedIdx: number[] = [];
     for (let i = 0; pickedIdx.length < Math.min(want, pool.length) && i < want * 20; i++) {
       const idx = hashString(`${startKey}#${gradeId}#${i}`) % pool.length;

@@ -1,24 +1,21 @@
 'use client';
 
-// Öğretmen anasayfası (2026-12-28): öğrencinin yeni kontrol paneli (StudentToday) ile
-// aynı görsel dili ve kart iskeletini kullanır; öğretmen iş akışına (yazılı taslağı,
-// seçili dersler, yaklaşan yazılılar ve okulda bu hafta) odaklanır.
+// Öğretmen anasayfası: sade, tekrarsız ve ilk ekrana sığan 2 sütunlu çalışma masası.
+// Sol sütun: Tek sınıf sekmesiyle birleşik Derslerim & Bu Haftaki Konularım.
+// Sağ sütun: Yazılı Kağıtlarım, varsa Yaklaşan Yazılılar ve Son İndirilenler.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from '@/app/src/components/AppLink';
 import useSWR from 'swr';
 import {
+  BookOpen,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Clock,
   Download,
   FilePenLine,
-  FileText,
-  FlaskConical,
   MessageSquareHeart,
-  PieChart,
   Plus,
-  Table2,
 } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { TeacherVerifiedBadge } from '@/app/src/components/teacher/TeacherVerifiedBadge';
@@ -38,7 +35,6 @@ const MIN_WEEK = 1;
 const MAX_WEEK = 38;
 const WEEK_PREFETCH_RADIUS = 5;
 
-const DONUT_COLORS = ['#0891B2', '#3B5BFD', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6', '#F97316', '#14B8A6'];
 const card = r.panel;
 const noopSubscribe = () => () => {};
 
@@ -91,99 +87,6 @@ type MatchedLessonCard = HomeLessonCard & {
   gradeSlug: string;
 };
 
-function PreparedQuestionsDonut({ summary }: { summary: TeacherDashboardSummary | undefined }) {
-  const segments = useMemo(() => {
-    if (!summary) return [];
-    const byLesson = new Map<string, number>();
-    for (const d of summary.drafts) {
-      const key = `${d.gradeName} ${d.lessonName}`.trim();
-      byLesson.set(key, (byLesson.get(key) ?? 0) + d.itemCount);
-    }
-    return [...byLesson.entries()]
-      .filter(([, count]) => count > 0)
-      .sort((a, b) => b[1] - a[1])
-      .map(([name, count], idx) => ({
-        name,
-        count,
-        color: DONUT_COLORS[idx % DONUT_COLORS.length],
-      }));
-  }, [summary]);
-
-  const total = useMemo(() => segments.reduce((sum, s) => sum + s.count, 0), [segments]);
-  const radius = 58;
-  const strokeWidth = 20;
-  const circumference = 2 * Math.PI * radius;
-
-  const chartArcs = useMemo(() => {
-    if (total <= 0) return [];
-    const arcs: { name: string; color: string; segLength: number; dashOffset: number }[] = [];
-    let offset = 0;
-    for (const seg of segments) {
-      const segLength = (seg.count / total) * circumference;
-      arcs.push({ name: seg.name, color: seg.color, segLength, dashOffset: -offset });
-      offset += segLength;
-    }
-    return arcs;
-  }, [segments, total, circumference]);
-
-  if (total === 0) return null;
-
-  return (
-    <section className={`${card} flex flex-col gap-3 p-4`}>
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <PieChart className={`h-4 w-4 shrink-0 ${r.accent}`} aria-hidden="true" />
-          <h2 className={`text-sm font-extrabold ${r.ink}`}>Soru Dağılımınız</h2>
-        </div>
-        <span className="text-[11px] font-medium text-muted-foreground">Taslak</span>
-      </div>
-
-      <div className="relative mx-auto flex h-40 w-40 items-center justify-center">
-        <svg viewBox="0 0 156 156" className="h-full w-full -rotate-90" role="img" aria-label={`Toplam ${total} hazırlanmış soru dağılımı`}>
-          <circle cx="78" cy="78" r={radius} fill="none" stroke="var(--track)" strokeWidth={strokeWidth} />
-          {chartArcs.map((arc) => (
-            <circle
-              key={arc.name}
-              cx="78"
-              cy="78"
-              r={radius}
-              fill="none"
-              stroke={arc.color}
-              strokeWidth={strokeWidth}
-              strokeDasharray={`${Math.max(arc.segLength - (chartArcs.length > 1 ? 2 : 0), 1)} ${circumference}`}
-              strokeDashoffset={arc.dashOffset}
-            />
-          ))}
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-[11px] font-semibold text-muted-foreground">Toplam</span>
-          <span className={`text-2xl font-extrabold leading-tight tabular-nums ${r.statValue} ${r.accent}`}>
-            {total.toLocaleString('tr-TR')}
-          </span>
-          <span className="text-[11px] font-semibold text-muted-foreground">Soru</span>
-        </div>
-      </div>
-
-      <ul className="space-y-1.5 border-t pt-3" style={{ borderColor: 'var(--edge)' }}>
-        {segments.slice(0, 6).map((seg) => {
-          const pct = Math.round((seg.count / total) * 100);
-          return (
-            <li key={seg.name} className="flex items-center justify-between gap-2 text-xs">
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} aria-hidden="true" />
-                <span className={`truncate font-semibold ${r.ink}`}>{seg.name}</span>
-              </span>
-              <span className="shrink-0 tabular-nums font-bold text-muted-foreground">
-                {seg.count} <span className="font-medium opacity-75">(%{pct})</span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 function UpcomingExamsCard({
   exams,
   today,
@@ -230,37 +133,38 @@ function UpcomingExamsCard({
   );
 }
 
-function RecentActivitiesCard({ activities }: { activities: TeacherDashboardSummary['activities'] }) {
-  if (activities.length === 0) return null;
+function RecentDownloadsCard({ activities }: { activities: TeacherDashboardSummary['activities'] }) {
+  const downloads = useMemo(
+    () => activities.filter((act) => act.kind === 'download').slice(0, 4),
+    [activities]
+  );
+  if (downloads.length === 0) return null;
   return (
     <section className={`${card} flex flex-col gap-2.5 p-4`}>
       <div className="flex items-center gap-2">
-        <FileText className={`h-4 w-4 shrink-0 ${r.accent}`} aria-hidden="true" />
-        <h2 className={`text-sm font-extrabold ${r.ink}`}>Son İşlemler</h2>
+        <Download className={`h-4 w-4 shrink-0 ${r.accent}`} aria-hidden="true" />
+        <h2 className={`text-sm font-extrabold ${r.ink}`}>Son İndirilenler</h2>
       </div>
       <ul className="space-y-1.5">
-        {activities.slice(0, 5).map((act) => {
-          const Icon = act.kind === 'download' ? Download : FilePenLine;
-          return (
-            <li key={act.id}>
-              <Link
-                href={act.href}
-                className={`group flex items-start gap-2.5 rounded-xl px-2.5 py-2 transition-colors ${r.item} ${r.itemHover}`}
-              >
-                <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${r.chipBox}`}>
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className={`truncate text-xs font-bold ${r.ink} ${r.groupHoverAccent}`}>{act.title}</div>
-                  <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                    <span className="truncate">{act.subtitle}</span>
-                    <span className="shrink-0">{relativeTimeTr(act.at)}</span>
-                  </div>
+        {downloads.map((act) => (
+          <li key={act.id}>
+            <Link
+              href={act.href}
+              className={`group flex items-start gap-2.5 rounded-xl px-2.5 py-2 transition-colors ${r.item} ${r.itemHover}`}
+            >
+              <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${r.chipBox}`}>
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className={`truncate text-xs font-bold ${r.ink} ${r.groupHoverAccent}`}>{act.title}</div>
+                <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                  <span className="truncate">{act.subtitle}</span>
+                  <span className="shrink-0">{relativeTimeTr(act.at)}</span>
                 </div>
-              </Link>
-            </li>
-          );
-        })}
+              </div>
+            </Link>
+          </li>
+        ))}
       </ul>
     </section>
   );
@@ -306,12 +210,10 @@ function ExamPapersCard({
           <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${r.chipBox}`} aria-hidden="true">
             <FilePenLine className="h-3.5 w-3.5" />
           </span>
-          <h2 className={`text-sm font-extrabold ${r.ink}`}>
-            Yazılı Kağıtlarım
-          </h2>
+          <h2 className={`text-sm font-extrabold ${r.ink}`}>Yazılı Kağıtlarım</h2>
           {drafts.length > 0 && (
             <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums ${r.tint}`}>
-              {drafts.length} kağıt
+              {drafts.length}
             </span>
           )}
         </div>
@@ -325,16 +227,16 @@ function ExamPapersCard({
           Yazılı kağıtlarınız yükleniyor...
         </div>
       ) : drafts.length === 0 ? (
-        <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3.5 ${r.item}`}>
-          <div className="min-w-0 flex-1">
-            <div className={`text-[13px] font-extrabold ${r.ink}`}>Hiç soru seçilmedi</div>
+        <div className={`flex flex-col gap-2.5 rounded-2xl px-3.5 py-3.5 ${r.item}`}>
+          <div className="min-w-0">
+            <div className={`text-[13px] font-extrabold ${r.ink}`}>Henüz yazılı taslağınız yok</div>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Hazır havuzdan soru seçerek PDF veya Word yazılı kağıdı oluşturabilirsiniz.
             </p>
           </div>
           <Link
             href="/yazili-sorulari"
-            className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-xl px-3 text-xs font-bold text-white transition active:scale-[0.98] ${r.btnNeon}`}
+            className={`inline-flex min-h-8 w-fit items-center gap-1 rounded-xl px-3 text-xs font-bold text-white transition active:scale-[0.98] ${r.btnNeon}`}
           >
             Yazılı hazırla
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -346,7 +248,7 @@ function ExamPapersCard({
             <div
               role="tablist"
               aria-label="Yazılı kağıtları için sınıf filtresi"
-              className={`w-fit ${r.tabs}`}
+              className={`w-fit max-w-full overflow-x-auto ${r.tabs}`}
             >
               <button
                 type="button"
@@ -372,15 +274,22 @@ function ExamPapersCard({
             </div>
           )}
 
-          <div className={`grid gap-2.5 ${shown.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
+          <div
+            className={
+              shown.length === 1
+                ? 'flex flex-col gap-2'
+                : 'grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1'
+            }
+          >
             {shown.map((d, idx) => {
-              const isOrphanLast = shown.length > 2 && shown.length % 2 === 1 && idx === shown.length - 1;
+              const isOrphanLast =
+                shown.length > 2 && shown.length % 2 === 1 && idx === shown.length - 1;
               return (
                 <Link
                   key={d.examId}
                   href={d.href}
-                  className={`group flex h-full items-center gap-3 rounded-2xl p-3 transition duration-200 hover:-translate-y-0.5 ${r.item} ${r.itemHover} ${
-                    isOrphanLast ? 'sm:col-span-2' : ''
+                  className={`group flex items-center gap-3 rounded-2xl p-3 transition duration-200 hover:-translate-y-0.5 ${r.item} ${r.itemHover} ${
+                    isOrphanLast ? 'sm:col-span-2 lg:col-span-1' : ''
                   }`}
                 >
                   <SubjectIcon lessonName={d.lessonName} variant="solid" size="sm" />
@@ -421,41 +330,6 @@ function ExamPapersCard({
           </div>
         </>
       )}
-    </section>
-  );
-}
-
-function QuickStartCard() {
-  const steps = [
-    { href: '/profil', title: 'Derslerinizi seçin', desc: 'Size özel ders ve hafta görünümü' },
-    { href: '/yazili-sorulari', title: 'İlk yazılınızı hazırlayın', desc: 'Hazır havuzdan seçip PDF/Word indirin' },
-    { href: '/simulasyonlar', title: 'Simülasyonları açın', desc: 'Akıllı tahtada etkileşimli anlatım' },
-  ];
-  return (
-    <section className={`${card} flex flex-col gap-2.5 p-4`}>
-      <h2 className={`text-sm font-extrabold ${r.ink}`}>Hızlı Başlangıç</h2>
-      <ol className="space-y-2">
-        {steps.map((step, i) => (
-          <li key={step.href}>
-            <Link
-              href={step.href}
-              className={`group flex items-center gap-2.5 rounded-xl px-3 py-2.5 transition-colors ${r.item} ${r.itemHover}`}
-            >
-              <span
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white"
-                style={{ background: 'linear-gradient(135deg, var(--neon-2), var(--neon))' }}
-              >
-                {i + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className={`truncate text-xs font-bold ${r.ink} ${r.groupHoverAccent}`}>{step.title}</div>
-                <div className="truncate text-[11px] text-muted-foreground">{step.desc}</div>
-              </div>
-              <ChevronRight className={`h-3.5 w-3.5 shrink-0 opacity-50 ${r.accent}`} aria-hidden="true" />
-            </Link>
-          </li>
-        ))}
-      </ol>
     </section>
   );
 }
@@ -619,420 +493,255 @@ export function TeacherHome({
   const isCurrentWeekSelected = selectedWeek === currentWeek;
   const drafts = summary?.drafts ?? [];
   const primaryDraft = drafts[0] ?? null;
-  const nextExam = summary?.upcomingExams[0] ?? null;
-  const nextExamDays = nextExam ? daysUntil(nextExam.examDate, today) : null;
-  const totalPrepared = drafts.reduce((sum, d) => sum + d.itemCount, 0);
-  const hasAnyRightData = totalPrepared > 0 || (summary?.upcomingExams.length ?? 0) > 0;
 
   const primaryCtaHref = primaryDraft ? primaryDraft.href : '/yazili-sorulari';
-  const primaryCtaLabel = primaryDraft ? 'Yazılı kağıdına git' : 'Yazılı hazırla';
-  const avatarLetter = (firstName?.charAt(0) || 'Ö').toLocaleUpperCase('tr-TR');
+  const primaryCtaLabel = primaryDraft ? 'Taslağa Devam Et' : 'Yazılı Hazırla';
 
-  const mobileTileCls = `group flex flex-col justify-between gap-2.5 rounded-[18px] p-3.5 text-left transition duration-200 active:scale-[0.98] ${r.item} ${r.itemHover}`;
-
-  const lessonsSection = (
-    <section aria-label="Dersleriniz" className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <span className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
-          {matchedLessons.length > 0 ? 'Seçili Dersleriniz' : 'Müfredat Dersleri'}
-        </span>
-        <Link
-          href="/profil"
-          className={`inline-flex items-center gap-1 text-[11px] font-bold hover:underline ${r.accent}`}
-        >
-          <Plus className="h-3 w-3" aria-hidden="true" />
-          {matchedLessons.length > 0 ? 'Düzenle' : 'Derslerimi seç'}
-        </Link>
-      </div>
-
-      {activeWeekGrade && weekTabGrades.length >= 2 && (
-        <GradeTabs
-          grades={weekTabGrades}
-          activeId={activeWeekGrade.id}
-          onSelect={setSelectedGradeId}
-          label="Dersleriniz için sınıf seçimi"
-          compact
-        />
-      )}
-
-      {displayedLessons.length > 0 && (
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:gap-3">
-          {displayedLessons.map((lesson) => {
-            const href = lesson.slug ? `/${lesson.gradeSlug}/${lesson.slug}` : `/${lesson.gradeSlug}`;
-            return (
-              <Link
-                key={`${lesson.gradeId}-${lesson.id}`}
-                href={href}
-                className={`group flex min-h-[74px] items-center gap-3.5 rounded-[18px] p-3.5 transition duration-200 hover:-translate-y-0.5 lg:min-h-[78px] ${r.item} ${r.itemHover}`}
-              >
-                <SubjectIcon lessonName={lesson.name} variant="solid" size="md" />
-                <div className="min-w-0 flex-1">
-                  <div className={`truncate text-[15px] font-extrabold leading-tight ${r.ink} ${r.groupHoverAccent}`}>
-                    {lesson.name}
-                  </div>
-                  <div className="mt-0.5 truncate text-xs font-medium text-muted-foreground">
-                    {lesson.unitCount} ünite
-                    {lesson.questionCount > 0 ? ` · ${lesson.questionCount.toLocaleString('tr-TR')} soru` : ''}
-                  </div>
-                </div>
-                <ChevronRight
-                  className={`h-4 w-4 shrink-0 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100 ${r.accent}`}
-                  aria-hidden="true"
-                />
-              </Link>
-            );
-          })}
-        </div>
-      )}
-    </section>
-  );
-
-  const weeklyTopicsSection = (matchedLessons.length > 0 || activeGrade) ? (
+  const lessonsAndWeekSection = (matchedLessons.length > 0 || activeGrade) ? (
     <section
-      aria-label="Haftalık müfredat konuları"
-      className={`p-4 sm:p-5 ${r.panel}`}
+      aria-label="Derslerim ve haftalık konularım"
+      className={`flex flex-col gap-4 p-4 sm:p-5 ${r.panel}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className={`h-11 w-11 shrink-0 ${r.chipBox}`} aria-hidden="true">
-            <CalendarDays className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-bold text-default">
-                {isCurrentWeekSelected
-                  ? matchedLessons.length > 0
-                    ? 'Bu haftaki konularım'
-                    : 'Okulda bu hafta'
-                  : `${selectedWeek}. hafta konuları`}
-              </h2>
-              {!isCurrentWeekSelected && (
-                <button
-                  type="button"
-                  onClick={() => handleWeekChange(currentWeek)}
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold leading-tight whitespace-nowrap transition-colors ${r.btnGhost}`}
-                >
-                  Bu hafta
-                </button>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {matchedLessons.length > 0
-                ? 'Seçili derslerinize göre · müfredat takvimi'
-                : `${activeGrade?.name ?? ''} · müfredat takvimine göre`}
-            </p>
+      {/* Üst başlık + tek sınıf sekmesi */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${r.chipBox}`} aria-hidden="true">
+              <BookOpen className="h-3.5 w-3.5" />
+            </span>
+            <h2 className={`text-sm font-extrabold ${r.ink}`}>
+              {matchedLessons.length > 0 ? 'Derslerim' : 'Müfredat Dersleri'}
+            </h2>
           </div>
+          <Link
+            href="/profil"
+            className={`inline-flex items-center gap-1 text-[11px] font-bold hover:underline ${r.accent}`}
+          >
+            <Plus className="h-3 w-3" aria-hidden="true" />
+            {matchedLessons.length > 0 ? 'Dersleri düzenle' : 'Derslerimi seç'}
+          </Link>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled={selectedWeek <= MIN_WEEK || weekLoading}
-            onClick={() => handleWeekChange(selectedWeek - 1)}
-            aria-label="Önceki hafta"
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg disabled:opacity-40 ${r.iconBtn}`}
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <span className={`shrink-0 tabular-nums ${r.badge}`}>{selectedWeek}. hafta</span>
-          <button
-            type="button"
-            disabled={selectedWeek >= MAX_WEEK || weekLoading}
-            onClick={() => handleWeekChange(selectedWeek + 1)}
-            aria-label="Sonraki hafta"
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg disabled:opacity-40 ${r.iconBtn}`}
-          >
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-
-      {activeWeekGrade && weekTabGrades.length >= 2 && (
-        <div className="mt-3.5">
+        {activeWeekGrade && weekTabGrades.length >= 2 && (
           <GradeTabs
             grades={weekTabGrades}
             activeId={activeWeekGrade.id}
             onSelect={setSelectedGradeId}
-            label="Haftalık konular için sınıf"
+            label="Dersleriniz ve haftalık konular için sınıf seçimi"
             compact
           />
-        </div>
-      )}
+        )}
 
-      <div className={`mt-4 transition-opacity duration-200 ${weekLoading ? 'opacity-60' : 'opacity-100'}`}>
-        {weekError ? (
-          <p className="rounded-xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-3 text-xs font-medium text-rose-700 dark:text-rose-300">
-            {weekError}
-          </p>
-        ) : teacherWeekTopics.length === 0 ? (
-          <div className={`rounded-xl px-4 py-4 text-center text-xs text-muted-foreground ${r.item}`}>
-            {weekLoading
-              ? 'Konular yükleniyor...'
-              : matchedLessons.length > 0
-                ? `Bu hafta ${activeWeekGrade?.name ?? ''} için seçili derslerinizde kayıtlı konu bulunmuyor.`
-                : 'Bu hafta için kayıtlı konu bulunmuyor.'}
-          </div>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {teacherWeekTopics.map((t) => {
-              const body = (
-                <>
-                  {t.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={t.imageUrl}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="h-12 w-16 shrink-0 rounded-lg bg-surface-elevated object-cover"
-                    />
-                  ) : (
-                    <span
-                      className={`flex h-12 w-16 shrink-0 items-center justify-center rounded-lg border ${subjectStyle(t.lessonName).tint}`}
-                      aria-hidden="true"
-                    >
-                      <SubjectIcon lessonName={t.lessonName} size="sm" variant="solid" />
-                    </span>
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-bold leading-snug text-default">{t.lessonName}</span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">{t.title}</span>
-                  </span>
-                  {t.href && (
-                    <ChevronRight
-                      className={`h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 ${r.accent}`}
-                      aria-hidden="true"
-                    />
-                  )}
-                </>
-              );
-              const cls = `group flex items-center gap-3 rounded-xl px-3 py-2.5 active:scale-[0.99] ${r.item}`;
+        {displayedLessons.length > 0 && (
+          <div
+            className={`grid gap-2.5 ${
+              displayedLessons.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+            }`}
+          >
+            {displayedLessons.map((lesson) => {
+              const href = lesson.slug ? `/${lesson.gradeSlug}/${lesson.slug}` : `/${lesson.gradeSlug}`;
               return (
-                <li key={t.id}>
-                  {t.href ? (
-                    <Link href={t.href} className={cls}>
-                      {body}
-                    </Link>
-                  ) : (
-                    <div className={cls}>{body}</div>
-                  )}
-                </li>
+                <Link
+                  key={`${lesson.gradeId}-${lesson.id}`}
+                  href={href}
+                  className={`group flex min-h-[68px] items-center gap-3 rounded-2xl p-3 transition duration-200 hover:-translate-y-0.5 ${r.item} ${r.itemHover}`}
+                >
+                  <SubjectIcon lessonName={lesson.name} variant="solid" size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <div className={`truncate text-[14px] font-extrabold leading-tight ${r.ink} ${r.groupHoverAccent}`}>
+                      {lesson.name}
+                    </div>
+                    <div className="mt-0.5 truncate text-xs font-medium text-muted-foreground">
+                      {lesson.unitCount} ünite
+                      {lesson.questionCount > 0 ? ` · ${lesson.questionCount.toLocaleString('tr-TR')} soru` : ''}
+                    </div>
+                  </div>
+                  <ChevronRight
+                    className={`h-4 w-4 shrink-0 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100 ${r.accent}`}
+                    aria-hidden="true"
+                  />
+                </Link>
               );
             })}
-          </ul>
+          </div>
         )}
+      </div>
+
+      {/* Ayırıcı + Bu Haftaki Konularım */}
+      <div className="border-t pt-4" style={{ borderColor: 'var(--edge)' }}>
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${r.chipBox}`} aria-hidden="true">
+              <CalendarDays className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className={`text-sm font-extrabold ${r.ink}`}>
+                  {isCurrentWeekSelected
+                    ? matchedLessons.length > 0
+                      ? 'Bu haftaki konularım'
+                      : 'Okulda bu hafta'
+                    : `${selectedWeek}. hafta konuları`}
+                </h3>
+                {!isCurrentWeekSelected && (
+                  <button
+                    type="button"
+                    onClick={() => handleWeekChange(currentWeek)}
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold leading-tight whitespace-nowrap transition-colors ${r.btnGhost}`}
+                  >
+                    Bu hafta
+                  </button>
+                )}
+              </div>
+              <p className="text-[11.5px] text-muted-foreground">
+                {activeWeekGrade ? `${activeWeekGrade.name} · müfredat takvimi` : 'Müfredat takvimi'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={selectedWeek <= MIN_WEEK || weekLoading}
+              onClick={() => handleWeekChange(selectedWeek - 1)}
+              aria-label="Önceki hafta"
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg disabled:opacity-40 ${r.iconBtn}`}
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <span className={`shrink-0 tabular-nums ${r.badge}`}>{selectedWeek}. hafta</span>
+            <button
+              type="button"
+              disabled={selectedWeek >= MAX_WEEK || weekLoading}
+              onClick={() => handleWeekChange(selectedWeek + 1)}
+              aria-label="Sonraki hafta"
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg disabled:opacity-40 ${r.iconBtn}`}
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div className={`mt-3 transition-opacity duration-200 ${weekLoading ? 'opacity-60' : 'opacity-100'}`}>
+          {weekError ? (
+            <p className="rounded-xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-3 text-xs font-medium text-rose-700 dark:text-rose-300">
+              {weekError}
+            </p>
+          ) : teacherWeekTopics.length === 0 ? (
+            <div className={`rounded-xl px-4 py-3.5 text-center text-xs text-muted-foreground ${r.item}`}>
+              {weekLoading
+                ? 'Konular yükleniyor...'
+                : matchedLessons.length > 0
+                  ? `Bu hafta ${activeWeekGrade?.name ?? ''} için seçili derslerinizde kayıtlı konu bulunmuyor.`
+                  : 'Bu hafta için kayıtlı konu bulunmuyor.'}
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {teacherWeekTopics.map((t) => {
+                const body = (
+                  <>
+                    {t.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={t.imageUrl}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="h-11 w-14 shrink-0 rounded-lg bg-surface-elevated object-cover"
+                      />
+                    ) : (
+                      <span
+                        className={`flex h-11 w-14 shrink-0 items-center justify-center rounded-lg border ${subjectStyle(t.lessonName).tint}`}
+                        aria-hidden="true"
+                      >
+                        <SubjectIcon lessonName={t.lessonName} size="sm" variant="solid" />
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-bold leading-snug text-default">{t.lessonName}</span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">{t.title}</span>
+                    </span>
+                    {t.href && (
+                      <ChevronRight
+                        className={`h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 ${r.accent}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </>
+                );
+                const cls = `group flex items-center gap-3 rounded-xl px-3 py-2.5 active:scale-[0.99] ${r.item} ${r.itemHover}`;
+                return (
+                  <li key={t.id}>
+                    {t.href ? (
+                      <Link href={t.href} className={cls}>
+                        {body}
+                      </Link>
+                    ) : (
+                      <div className={cls}>{body}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </div>
     </section>
   ) : null;
 
   return (
     <section aria-labelledby="ogretmen-baslik" className="flex flex-col gap-4">
-      {/* MOBİL GÖRÜNÜM (< lg) */}
-      <div className="flex flex-col gap-3 lg:hidden">
-        <div className={`rounded-[20px] p-4 ${r.panel} ${r.hero}`}>
-          <span className={r.scan} aria-hidden="true" />
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <span
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base font-extrabold text-white"
-                style={{
-                  background: 'linear-gradient(135deg, var(--neon-2), var(--neon))',
-                  boxShadow: '0 0 14px -4px var(--glow)',
-                }}
-                aria-hidden="true"
-              >
-                {avatarLetter}
-              </span>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <h1 id="ogretmen-baslik-mobil" className={`truncate text-lg leading-tight ${r.chrome}`}>
-                    {firstName ? `Merhaba, ${firstName} Hocam` : 'Merhaba Hocam'}
-                  </h1>
-                  {isVerified && <TeacherVerifiedBadge verified />}
-                </div>
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                  {week}. hafta{summary?.schoolName ? ` · ${summary.schoolName}` : ''}
-                </p>
-              </div>
-            </div>
+      {/* İnce Karşılama Şeridi (Mobil + Masaüstü ortak) */}
+      <header className={`flex flex-col gap-3 rounded-[20px] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${r.panel}`}>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 id="ogretmen-baslik" className={`text-lg leading-tight sm:text-xl ${r.chrome}`}>
+              {firstName ? `Hoş geldiniz, ${firstName} Hocam` : 'Hoş geldiniz Hocam'}
+            </h1>
+            {isVerified && <TeacherVerifiedBadge verified />}
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Link
-              href={primaryCtaHref}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white active:scale-[0.98] ${r.btnNeon} ${r.btnText}`}
-            >
-              {primaryCtaLabel}
-              <ChevronRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-            </Link>
-            <button
-              type="button"
-              onClick={() => setFeedbackOpen(true)}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold ${r.btnGhost}`}
-            >
-              <MessageSquareHeart className="h-3.5 w-3.5" aria-hidden="true" />
-              Görüş
-            </button>
-          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            <span className="font-semibold text-default">{week}. Hafta</span>
+            {today ? ` · ${formatTodayTr(today)}` : ''}
+            {summary?.schoolName ? ` · ${summary.schoolName}` : ''}
+          </p>
         </div>
 
-        <nav aria-label="Öğretmen hızlı işlemleri" className="grid grid-cols-2 gap-2.5">
-          <Link href="/yazili-sorulari" className={mobileTileCls}>
-            <div className="flex w-full items-center justify-between gap-2">
-              <span className={`h-10 w-10 shrink-0 ${r.chipBox}`}>
-                <FilePenLine className="h-5 w-5" aria-hidden="true" />
-              </span>
-              {drafts.length > 0 && <span className={r.badge}>{drafts.length}</span>}
-            </div>
-            <div>
-              <div className="text-[14px] font-extrabold leading-tight text-default">Yazılı Hazırla</div>
-              <div className="mt-0.5 text-xs text-muted-foreground">PDF ve Word çıktı</div>
-            </div>
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+          <button
+            type="button"
+            onClick={() => setFeedbackOpen(true)}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold ${r.btnGhost}`}
+          >
+            <MessageSquareHeart className="h-3.5 w-3.5" aria-hidden="true" />
+            Görüş / Öneri
+          </button>
+          <Link
+            href={primaryCtaHref}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white transition duration-200 active:scale-[0.98] ${r.btnNeon} ${r.btnText}`}
+          >
+            {primaryCtaLabel}
+            <ChevronRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
           </Link>
-          <Link href="/simulasyonlar" className={mobileTileCls}>
-            <span className={`h-10 w-10 shrink-0 ${r.chipBox}`}>
-              <FlaskConical className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <div className="text-[14px] font-extrabold leading-tight text-default">Simülasyonlar</div>
-              <div className="mt-0.5 text-xs text-muted-foreground">Etkileşimli anlatım</div>
-            </div>
-          </Link>
-          <Link href="/yillik-plan" className={mobileTileCls}>
-            <span className={`h-10 w-10 shrink-0 ${r.chipBox}`}>
-              <CalendarDays className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <div className="text-[14px] font-extrabold leading-tight text-default">Yıllık Plan</div>
-              <div className="mt-0.5 text-xs text-muted-foreground">Haftalık kazanımlar</div>
-            </div>
-          </Link>
-          <Link href="/ders-takip-cizelgesi" className={mobileTileCls}>
-            <span className={`h-10 w-10 shrink-0 ${r.chipBox}`}>
-              <Table2 className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <div className="text-[14px] font-extrabold leading-tight text-default">Takip Çizelgesi</div>
-              <div className="mt-0.5 text-xs text-muted-foreground">Öğrenciler için boş PDF çizelge</div>
-            </div>
-          </Link>
-        </nav>
+        </div>
+      </header>
 
-        <ExamPapersCard
-          drafts={drafts}
-          loading={summaryLoading}
-          selectedGrade={selectedDraftGrade}
-          onSelectGrade={setSelectedDraftGrade}
-        />
-
-        {summary && <UpcomingExamsCard exams={summary.upcomingExams} today={today} />}
-        {weeklyTopicsSection}
-        {lessonsSection}
-        <PreparedQuestionsDonut summary={summary} />
-        {summary && <RecentActivitiesCard activities={summary.activities} />}
-        {!hasAnyRightData && <QuickStartCard />}
-      </div>
-
-      {/* MASAÜSTÜ GÖRÜNÜM (lg+) */}
-      <div className="hidden flex-col gap-4 lg:flex">
-        {/* Hero Karşılama Kartı */}
-        <div className={`flex items-center justify-between gap-4 rounded-[20px] p-4 ${r.panel} ${r.hero}`}>
-          <span className={r.scan} aria-hidden="true" />
-          <div className="flex min-w-0 items-center gap-3.5">
-            <span
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-extrabold text-white"
-              style={{
-                background: 'linear-gradient(135deg, var(--neon-2), var(--neon))',
-                boxShadow: '0 0 18px -4px var(--glow)',
-              }}
-              aria-hidden="true"
-            >
-              {avatarLetter}
-            </span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 id="ogretmen-baslik" className={`text-xl leading-tight sm:text-2xl ${r.chrome}`}>
-                  {firstName ? `Hoş geldiniz, ${firstName} Hocam` : 'Hoş geldiniz Hocam'}
-                </h1>
-                {isVerified && <TeacherVerifiedBadge verified />}
-              </div>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                <span className="font-semibold text-default">{week}. Hafta</span>
-                {today ? ` · ${formatTodayTr(today)}` : ''}
-                {summary?.schoolName ? ` · ${summary.schoolName}` : ''}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Link
-                  href={primaryCtaHref}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white transition duration-200 active:scale-[0.98] ${r.btnNeon} ${r.btnText}`}
-                >
-                  {primaryCtaLabel}
-                  <ChevronRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setFeedbackOpen(true)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold ${r.btnGhost}`}
-                >
-                  <MessageSquareHeart className="h-3.5 w-3.5" aria-hidden="true" />
-                  Görüş / Öneri
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className={`flex shrink-0 flex-col items-end rounded-2xl px-3.5 py-2 ${r.metalChip}`}>
-            <span className="text-[10.5px] font-bold uppercase tracking-wider opacity-75">
-              {nextExam ? 'Yaklaşan yazılı' : 'Haftalık durum'}
-            </span>
-            {nextExam ? (
-              <>
-                <span className="mt-0.5 text-base font-extrabold leading-tight text-default">
-                  {nextExam.gradeName} {nextExam.lessonName}
-                </span>
-                <span className="mt-0.5 text-[11px] font-semibold">
-                  {nextExamDays != null && nextExamDays >= 0
-                    ? nextExamDays === 0
-                      ? 'Bugün'
-                      : `${nextExamDays} gün kaldı`
-                    : formatExamDateTr(nextExam.examDate)}
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="mt-0.5 text-lg font-extrabold leading-tight tabular-nums text-default">
-                  {summary ? summary.stats.downloadCount : '—'} <span className="text-sm font-semibold text-muted-foreground">indirme</span>
-                </span>
-                <span className="mt-0.5 text-[11px] font-semibold">
-                  {drafts.length > 0 ? `${drafts.length} aktif taslak` : `${week}. hafta aktif`}
-                </span>
-              </>
-            )}
-          </div>
+      {/* Ana Çalışma Masası: Masaüstünde 2 sütun, mobilde aynı kartlar alt alta */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {lessonsAndWeekSection}
         </div>
 
-        {/* Ana 2 Sütunlu Grid (öğrenci ile aynı 1fr + 316px oran) */}
-        <div className="grid grid-cols-[minmax(0,1fr)_316px] items-start gap-4">
-          <div className="flex min-w-0 flex-col gap-4">
-            {/* Yazılı Kağıtlarım (boşsa "Hiç soru seçilmedi" yönlendirmesiyle) */}
-            <ExamPapersCard
-              drafts={drafts}
-              loading={summaryLoading}
-              selectedGrade={selectedDraftGrade}
-              onSelectGrade={setSelectedDraftGrade}
-            />
-
-            {lessonsSection}
-            {weeklyTopicsSection}
-          </div>
-
-          {/* Sağ Özet Sütunu */}
-          <aside className="flex flex-col gap-4" aria-label="Öğretmen özeti">
-            <PreparedQuestionsDonut summary={summary} />
-            {summary && <UpcomingExamsCard exams={summary.upcomingExams} today={today} />}
-            {summary && <RecentActivitiesCard activities={summary.activities} />}
-            {!hasAnyRightData && <QuickStartCard />}
-          </aside>
-        </div>
+        <aside className="flex flex-col gap-4" aria-label="Yazılı işlerim">
+          <ExamPapersCard
+            drafts={drafts}
+            loading={summaryLoading}
+            selectedGrade={selectedDraftGrade}
+            onSelectGrade={setSelectedDraftGrade}
+          />
+          {summary && <UpcomingExamsCard exams={summary.upcomingExams} today={today} />}
+          {summary && <RecentDownloadsCard activities={summary.activities} />}
+        </aside>
       </div>
 
       <FeedbackSheet

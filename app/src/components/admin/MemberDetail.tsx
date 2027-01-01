@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Lock } from 'lucide-react';
 import { MonthlySummary } from '@/app/src/components/progress/MonthlySummary';
 import { MonthlyTable } from '@/app/src/components/progress/MonthlyTable';
 import { istanbulToday } from '@/app/src/lib/progressActivity';
@@ -26,6 +26,8 @@ type MemberDetailData = {
     signup_method: 'email' | 'google' | null;
     acquisition: Acquisition | null;
     last_device_type?: Acquisition['device_type'] | null;
+    public_slug?: string | null;
+    public_profile?: boolean | null;
     checklist: ChecklistItem[];
   };
   period: { days: number; active_days: number; answered: number; correct: number; views: number; pages: number };
@@ -123,13 +125,28 @@ export default function MemberDetail({ userId, days, periodLabel, onClose }: Pro
               {profile.branch && ` · ${profile.branch}`}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg bg-secondary px-2.5 py-1 text-xs text-secondary-foreground hover:bg-secondary/80"
-          >
-            × Kapat
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {profile.public_slug && (
+              <a
+                href={`/uye/${encodeURIComponent(profile.public_slug)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={profile.public_profile ? 'Herkese açık öğrenci profilini aç' : 'Gizli profil — yalnızca admin olarak görebilirsin'}
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground hover:bg-secondary/80"
+              >
+                {!profile.public_profile && <Lock className="h-3 w-3 text-amber-500" aria-hidden="true" />}
+                Profil
+                <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg bg-secondary px-2.5 py-1 text-xs text-secondary-foreground hover:bg-secondary/80"
+            >
+              × Kapat
+            </button>
+          </div>
         </header>
 
         <div className="grid gap-4 p-4 sm:grid-cols-2">

@@ -115,6 +115,9 @@ export const FOREIGN_TERM_LEXICON: Record<string, PronunciationEntry> = {
   micrographia: { trAlias: 'mikrografiya', lang: 'la' },
 
   // Bilim İnsanları (DB taramasından)
+  priestley: { trAlias: 'pristli', lang: 'en-GB' },
+  calvin: { trAlias: 'kalvin', lang: 'en-US' },
+  melvin: { trAlias: 'melvin', lang: 'en-US' },
   newton: { trAlias: 'nivtın', lang: 'en-GB' },
   maxwell: { trAlias: 'meksvell', lang: 'en-GB' },
   lewis: { trAlias: 'lüis', lang: 'en-US' },
@@ -138,6 +141,8 @@ export const FOREIGN_TERM_LEXICON: Record<string, PronunciationEntry> = {
   wright: { trAlias: 'rayt', lang: 'en-US' },
   planck: { trAlias: 'plank', lang: 'de-DE' },
   thomson: { trAlias: 'tomsın', lang: 'en-GB' },
+  coulomb: { trAlias: 'kulomb', lang: 'fr-FR' },
+  faraday: { trAlias: 'faradey', lang: 'en-GB' },
   rutherford: { trAlias: 'radırford', lang: 'en-GB' },
   hooke: { trAlias: 'huk', lang: 'en-GB' },
   griffith: { trAlias: 'grifit', lang: 'en-GB' },
@@ -307,7 +312,12 @@ export function applyPronunciationRules(params: {
     .replace(/(?<![\p{L}\d])ODP(?![\p{L}\d])/gu, 'o de pe')
     .replace(/(?<![\p{L}\d])ATP(?![\p{L}\d])/gu, 'a te pe')
     .replace(/(?<![\p{L}\d])ADP(?![\p{L}\d])/gu, 'a de pe')
+    .replace(/(?<![\p{L}\d])NADPH(?![\p{L}\d])/gu, 'en a de pe haş')
+    .replace(/(?<![\p{L}\d])NADP(?![\p{L}\d])/gu, 'en a de pe')
+    .replace(/(?<![\p{L}\d])PGAL(?![\p{L}\d])/gu, 'pe ge a le')
     .replace(/(?<![\p{L}\d])DNA(?![\p{L}\d])/gu, 'de ne a')
+    .replace(/(?<![\p{L}\d])LCD(?![\p{L}\d])/gu, 'el si di')
+    .replace(/(?<![\p{L}\d])MRG(?![\p{L}\d])/gu, 'em er ge')
     .replace(/(?<![\p{L}\d])ETS(?![\p{L}\d])/gu, 'e te se')
     .replace(/(?<![\p{L}\d])PCR(?![\p{L}\d])/gu, 'pe ce re')
     .replace(/(?<![\p{L}\d])CD(?![\p{L}\d])/gu, 'si di')

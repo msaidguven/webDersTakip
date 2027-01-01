@@ -2,7 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
 import { createServerClient as createServiceClient } from '@/utils/supabase/server-public';
 
-type JoinedProfile = { username: string | null; full_name: string | null; avatar_url: string | null } | null;
+type JoinedProfile = {
+  username: string | null;
+  full_name: string | null;
+  avatar_url: string | null;
+  public_profile?: boolean | null;
+  public_slug?: string | null;
+} | null;
 type JoinedRef = { id: number; name: string } | null;
 
 function pickOne<T>(val: T | T[] | null | undefined): T | null {
@@ -12,6 +18,19 @@ function pickOne<T>(val: T | T[] | null | undefined): T | null {
 
 function displayNameOf(profile: JoinedProfile): string {
   return profile?.username?.trim() || profile?.full_name?.trim() || 'Öğrenci';
+}
+
+function publicSlugOf(
+  profile: JoinedProfile,
+  authorId: string,
+  viewerId: string,
+  viewerIsAdmin: boolean
+): string | null {
+  if (!profile?.public_slug) return null;
+  if (profile.public_profile || authorId === viewerId || viewerIsAdmin) {
+    return profile.public_slug;
+  }
+  return null;
 }
 
 export async function GET(
@@ -33,12 +52,13 @@ export async function GET(
   }
 
   const service = createServiceClient();
-  const [{ data: q, error: qErr }, { data: answers, error: aErr }] = await Promise.all([
+  const [{ data: viewerProfile }, { data: q, error: qErr }, { data: answers, error: aErr }] = await Promise.all([
+    service.from('profiles').select('role, is_banned').eq('id', user.id).maybeSingle(),
     service
       .from('qa_questions')
       .select(
         `id, author_id, grade_id, lesson_id, category, body, image_url, admin_approved, accepted_answer_id, answer_count, created_at,
-         profiles!qa_questions_author_id_fkey(username, full_name, avatar_url),
+         profiles!qa_questions_author_id_fkey(username, full_name, avatar_url, public_profile, public_slug),
          grades!qa_questions_grade_id_fkey(id, name),
          lessons!qa_questions_lesson_id_fkey(id, name)`
       )
@@ -49,7 +69,7 @@ export async function GET(
       .from('qa_answers')
       .select(
         `id, question_id, author_id, body, image_url, admin_approved, is_accepted, created_at,
-         profiles!qa_answers_author_id_fkey(username, full_name, avatar_url)`
+         profiles!qa_answers_author_id_fkey(username, full_name, avatar_url, public_profile, public_slug)`
       )
       .eq('question_id', questionId)
       .eq('status', 'published')
@@ -61,16 +81,19 @@ export async function GET(
   if (aErr) return NextResponse.json({ error: aErr.message }, { status: 500 });
   if (!q) return NextResponse.json({ error: 'Soru bulunamadı.' }, { status: 404 });
 
+  const isAdmin = viewerProfile?.role === 'admin' && !viewerProfile?.is_banned;
   const qp = pickOne(q.profiles as JoinedProfile | JoinedProfile[]);
   const grade = pickOne(q.grades as JoinedRef | JoinedRef[]);
   const lesson = pickOne(q.lessons as JoinedRef | JoinedRef[]);
+  const qAuthorId = q.author_id as string;
 
   return NextResponse.json({
     question: {
       id: q.id as number,
-      authorId: q.author_id as string,
+      authorId: qAuthorId,
       authorName: displayNameOf(qp),
       authorAvatarUrl: qp?.avatar_url ?? null,
+      authorPublicSlug: publicSlugOf(qp, qAuthorId, user.id, isAdmin),
       gradeId: q.grade_id as number,
       gradeName: grade?.name ?? '',
       lessonId: (q.lesson_id as number | null) ?? null,
@@ -84,11 +107,13 @@ export async function GET(
     },
     answers: (answers || []).map((a) => {
       const ap = pickOne(a.profiles as JoinedProfile | JoinedProfile[]);
+      const aAuthorId = a.author_id as string;
       return {
         id: a.id as number,
-        authorId: a.author_id as string,
+        authorId: aAuthorId,
         authorName: displayNameOf(ap),
         authorAvatarUrl: ap?.avatar_url ?? null,
+        authorPublicSlug: publicSlugOf(ap, aAuthorId, user.id, isAdmin),
         body: a.body as string,
         imageUrl: (a.image_url as string | null) ?? null,
         isAccepted: Boolean(a.is_accepted),

@@ -1333,7 +1333,8 @@ export default function UnitDiscussion({
       {expanded && questionContext && (
         <p className="mt-3 text-xs text-gray-400 dark:text-muted-foreground">
           <Sparkles className="inline h-3 w-3 mr-1" />
-          Sadece bu soru hakkında AI&apos;ye sormak için <span className="font-mono">{HOCAM_TAG}</span> yaz — örn. &quot;{HOCAM_TAG} neden A doğru?&quot;
+          Sadece bu soru hakkında ders notuna göre sormak için <span className="font-mono">{HOCAM_TAG}</span>, serbest bir şey sormak için{' '}
+          <span className="font-mono">{KANKA_TAG}</span> yaz — örn. &quot;{HOCAM_TAG} neden A doğru?&quot;
         </p>
       )}
     </div>

@@ -16,6 +16,7 @@ import { AdminInteractiveLessons } from './AdminInteractiveLessons';
 import { GradeSelectSection, ThisWeekByGradeSection } from './GradeSelectPanel';
 import { ADMIN_WEEK_CACHE_STORAGE_KEY, clearAdminWeekCache, getTopicsForWeekByGrade } from '@/app/src/lib/weekTopics';
 import { findTopicVideoPreview } from '@/app/src/video-preview/topicVideoRegistry';
+import { findNewVideoEntryByTopicRoute } from '@/app/src/videos/registry';
 import type { Grade } from '@/app/src/models/homeTypes';
 import type { HomeGradeSection } from '@/app/src/lib/homeStats';
 import type { ThisWeekTopicItem } from '@/app/src/lib/homeHighlights';
@@ -297,17 +298,20 @@ function AdminWeekTopicsCard({
   const handleRefreshWeek = useCallback((target: number) => loadWeek(target, true), [loadWeek]);
 
   // Sadece admin görünümünde 3 durumlu rozet:
-  // - Yeşil: Canlıda video var (bölüm video_url veya TOPIC_VIDEO_PREVIEW_REGISTRY)
-  // - Sarı/Kehribar: Yerelde hazır (has_local_video=true), henüz push/deploy edilmedi
+  // - Yeşil: Canlıda video var (yayınlanmış yeni video_lessons, bölüm video_url veya eski registry)
+  // - Sarı/Kehribar: Yeni sistemde taslak (draft) veya yerelde hazır (has_local_video=true)
   // - Kırmızı: Video yok
   const renderVideoBadge = useCallback((topic: ThisWeekTopicItem) => {
     const isLiveVideo = Boolean(topic.hasVideo || findTopicVideoPreview(topic.href));
-    const isLocalReady = !isLiveVideo && Boolean(topic.hasLocalVideo);
+    const hasNewDraft = !isLiveVideo && Boolean(topic.href && findNewVideoEntryByTopicRoute(topic.href));
+    const isLocalReady = !isLiveVideo && (Boolean(topic.hasLocalVideo) || hasNewDraft);
     const label = isLiveVideo
       ? 'Video var (canlıda)'
-      : isLocalReady
-        ? 'Video hazır (push bekliyor)'
-        : 'Video yok';
+      : hasNewDraft
+        ? 'Yeni video taslakta (yayın bekliyor)'
+        : isLocalReady
+          ? 'Video hazır (push bekliyor)'
+          : 'Video yok';
     const tone = isLiveVideo
       ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
       : isLocalReady

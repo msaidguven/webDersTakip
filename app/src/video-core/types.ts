@@ -2,6 +2,25 @@ import type React from 'react';
 
 export type VideoLessonStatus = 'draft' | 'published';
 
+export type VideoTransitionType =
+  | 'none'
+  | 'crossfade'
+  | 'fade'
+  | 'slide-left'
+  | 'camera-pan'
+  | 'zoom-through'
+  | 'scale-morph'
+  | 'wipe-up'
+  | 'layered-slide'
+  | 'masked-reveal'
+  | 'iris-reveal';
+
+export interface VideoWordTiming {
+  word: string;
+  startSec: number;
+  endSec: number;
+}
+
 export interface VideoChapterMeta {
   id: number;
   title: string;
@@ -15,6 +34,8 @@ export interface VideoSentence {
   pauseAfterSec?: number;
   /** Soru sonrası cevap açılışını işaretlemek gibi sahne içi ipuçları. */
   cue?: string;
+  /** Opsiyonel sahne/cue giriş geçiş efekti (belirtilmezse mevcut videolar etkilenmez). */
+  transition?: VideoTransitionType;
 }
 
 export interface VideoFrameContext {
@@ -26,12 +47,20 @@ export interface VideoFrameContext {
   chapterId: number;
   /** Aktif cümle */
   sentence: VideoSentence | null;
+  /** Aktif cümlenin kendi başlangıcına göre geçen süre (saniye) */
+  sentenceTimeSec: number;
   /** Aktif cümlenin kendi başlangıcına göre ilerlemesi (0..1) */
   sentenceProgress: number;
   /** Aktif cümlenin kendi süresi (saniye) */
   sentenceDurationSec: number;
   /** Aktif bölümün başından bu yana geçen oran (0..1) */
   chapterProgress: number;
+  /** Aktif cue bloğundan bir önceki cue (yumuşak geçişler için) */
+  previousCue: string | null;
+  /** Aktif cue bloğunun başından bu yana geçen süre (saniye) */
+  cueElapsedSec: number;
+  /** Aktif cümle için kelime zamanlamaları (R2'den veya metinden deterministik tahmin) */
+  wordTimings: VideoWordTiming[];
   /** Videonun oynatılıp oynatılmadığı */
   isPlaying: boolean;
 }

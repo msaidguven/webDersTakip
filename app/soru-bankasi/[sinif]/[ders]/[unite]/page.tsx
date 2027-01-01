@@ -148,7 +148,7 @@ export default async function SoruBankasiUnitPage({ params }: { params: Promise<
           </section>
 
           {/* İç linkleme (2026-09-10 kullanıcı talebi): dersin diğer üniteleri + ders/sınıf hub'ları. */}
-          <aside className="flex flex-col gap-4 lg:col-start-2 lg:row-start-2" aria-label="Soru bankası gezinmesi">
+          <aside className="hidden flex-col gap-4 lg:col-start-2 lg:row-start-2 lg:flex" aria-label="Soru bankası gezinmesi">
             <SoruBankasiNavList
               id="dersin-uniteleri"
               title={`${data.lessonName} üniteleri`}

@@ -8,7 +8,13 @@ const DAILY_QUESTION_LIMIT = 5;
 const MIN_BODY_LEN = 5;
 const MAX_BODY_LEN = 600;
 
-type JoinedProfile = { username: string | null; full_name: string | null; avatar_url: string | null } | null;
+type JoinedProfile = {
+  username: string | null;
+  full_name: string | null;
+  avatar_url: string | null;
+  public_profile?: boolean | null;
+  public_slug?: string | null;
+} | null;
 type JoinedRef = { id: number; name: string; slug: string | null } | null;
 
 function pickOne<T>(val: T | T[] | null | undefined): T | null {
@@ -18,6 +24,19 @@ function pickOne<T>(val: T | T[] | null | undefined): T | null {
 
 function displayNameOf(profile: JoinedProfile): string {
   return profile?.username?.trim() || profile?.full_name?.trim() || 'Öğrenci';
+}
+
+function publicSlugOf(
+  profile: JoinedProfile,
+  authorId: string,
+  viewerId: string,
+  viewerIsAdmin: boolean
+): string | null {
+  if (!profile?.public_slug) return null;
+  if (profile.public_profile || authorId === viewerId || viewerIsAdmin) {
+    return profile.public_slug;
+  }
+  return null;
 }
 
 export async function GET(request: NextRequest) {
@@ -39,18 +58,22 @@ export async function GET(request: NextRequest) {
   const service = createServiceClient();
 
   const userId = user.id;
-  if (tab === 'pending_review') {
-    const { data: p } = await service.from('profiles').select('role').eq('id', user.id).maybeSingle();
-    if (p?.role !== 'admin') {
-      return NextResponse.json({ error: 'Bu liste için admin yetkisi gerekli.' }, { status: 403 });
-    }
+  const { data: viewerProfile } = await service
+    .from('profiles')
+    .select('role, is_banned')
+    .eq('id', user.id)
+    .maybeSingle();
+  const isAdmin = viewerProfile?.role === 'admin' && !viewerProfile?.is_banned;
+
+  if (tab === 'pending_review' && !isAdmin) {
+    return NextResponse.json({ error: 'Bu liste için admin yetkisi gerekli.' }, { status: 403 });
   }
 
   let query = service
     .from('qa_questions')
     .select(
       `id, author_id, grade_id, lesson_id, topic_id, category, body, image_url, status, admin_approved, accepted_answer_id, answer_count, created_at,
-       profiles!qa_questions_author_id_fkey(username, full_name, avatar_url),
+       profiles!qa_questions_author_id_fkey(username, full_name, avatar_url, public_profile, public_slug),
        grades!qa_questions_grade_id_fkey(id, name, slug),
        lessons!qa_questions_lesson_id_fkey(id, name, slug)`
     )
@@ -95,11 +118,13 @@ export async function GET(request: NextRequest) {
     const grade = pickOne(row.grades as JoinedRef | JoinedRef[]);
     const lesson = pickOne(row.lessons as JoinedRef | JoinedRef[]);
     const qid = row.id as number;
+    const authorId = row.author_id as string;
     return {
       id: qid,
-      authorId: row.author_id as string,
+      authorId,
       authorName: displayNameOf(profile),
       authorAvatarUrl: profile?.avatar_url ?? null,
+      authorPublicSlug: publicSlugOf(profile, authorId, userId, isAdmin),
       gradeId: row.grade_id as number,
       gradeName: grade?.name ?? '',
       lessonId: (row.lesson_id as number | null) ?? null,

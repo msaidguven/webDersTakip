@@ -60,10 +60,10 @@ export default function VideoPreviewClient({
   }
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">{definition.title}</h1>
-        <p className="mt-1 text-sm text-slate-600">
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+        <h1 className="text-lg font-bold text-slate-900 sm:text-xl">{definition.title}</h1>
+        <p className="text-xs text-slate-600 sm:text-sm">
           {definition.grade} · {definition.lesson}
           {definition.outcome ? ` · ${definition.outcome}` : ''}
         </p>

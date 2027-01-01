@@ -14,6 +14,7 @@ import {
   ClipboardList,
   GraduationCap,
   Home,
+  ListChecks,
   MessageSquare,
   RotateCcw,
   Search,
@@ -86,6 +87,9 @@ function StudentSidebarContent({
   const { data: mastery } = useTopicMastery();
 
   const name = displayName || profile?.fullName || user?.email?.split('@')[0] || 'Öğrenci';
+  const avatarUrl = profile?.avatarUrl?.trim() || null;
+  const [failedAvatarUrl, setFailedAvatarUrl] = React.useState<string | null>(null);
+  const showAvatarImg = !!avatarUrl && failedAvatarUrl !== avatarUrl;
   const gradeSlug = profile?.gradeSlug ?? null;
   const gradeLabel = profile?.gradeName ?? today?.gradeName ?? null;
 
@@ -112,6 +116,12 @@ function StudentSidebarContent({
       label: 'Dersler',
       Icon: BookOpen,
       active: GRADE_SEGMENT.test(first) && parts.length <= 2,
+    },
+    {
+      href: gradeSlug ? `/soru-bankasi/${gradeSlug}` : '/soru-bankasi',
+      label: 'Soru Bankası',
+      Icon: ListChecks,
+      active: first === 'soru-bankasi',
     },
     {
       href: '/ilerlemem',
@@ -162,29 +172,41 @@ function StudentSidebarContent({
     <>
       {/* Profil + Metrik Özeti */}
       <div
-        className="p-3.5 border-b flex flex-col items-center text-center gap-2.5"
+        className="p-2.5 border-b flex flex-col items-center text-center gap-2"
         style={{ borderColor: 'var(--edge)' }}
       >
         <Link
           href="/profil"
           onClick={onNavigate}
-          className="group relative flex flex-col items-center gap-2 focus:outline-none"
+          className="group relative flex flex-col items-center gap-1.5 focus:outline-none"
         >
           <div
-            className="w-16 h-16 rounded-full p-[2.5px] transition-transform group-hover:scale-[1.03]"
+            className="w-12 h-12 rounded-full p-[2px] transition-transform group-hover:scale-[1.03]"
             style={{
               background: 'linear-gradient(135deg, var(--neon-2), var(--neon))',
               boxShadow: '0 0 16px -4px var(--glow)',
             }}
           >
             <div
-              className="w-full h-full rounded-full flex items-center justify-center text-lg font-extrabold tracking-wide"
+              className="w-full h-full rounded-full overflow-hidden flex items-center justify-center text-lg font-extrabold tracking-wide"
               style={{
                 background: 'var(--panel-solid)',
                 color: 'var(--neon)',
               }}
             >
-              {getInitials(name)}
+              {showAvatarImg ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={avatarUrl}
+                  alt={name}
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={() => setFailedAvatarUrl(avatarUrl)}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                getInitials(name)
+              )}
             </div>
           </div>
           <div className="min-w-0 max-w-[216px]">
@@ -200,7 +222,7 @@ function StudentSidebarContent({
 
         {/* 3 kompakt metrik */}
         <div
-          className="grid w-full grid-cols-3 gap-1 rounded-xl border p-2"
+          className="grid w-full grid-cols-3 gap-1 rounded-xl border p-1.5"
           style={{
             borderColor: 'var(--edge)',
             background: 'color-mix(in srgb, var(--neon) 5%, var(--panel-solid))',
@@ -248,14 +270,14 @@ function StudentSidebarContent({
       )}
 
       {/* Gezinme */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-2.5 space-y-0.5">
+      <nav className="flex-1 overflow-y-auto px-2.5 py-1.5 space-y-0">
         {navItems.map(({ href, label, Icon, active, badge }) => (
           <Link
             key={href}
             href={href}
             onClick={onNavigate}
             aria-current={active ? 'page' : undefined}
-            className={`!flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13.5px] font-semibold transition-colors ${r.navLink} !normal-case !tracking-normal !whitespace-nowrap ${active ? r.navActive : ''}`}
+            className={`!flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-[13px] font-semibold transition-colors ${r.navLink} !normal-case !tracking-normal !whitespace-nowrap ${active ? r.navActive : ''}`}
             style={active ? undefined : { color: 'var(--ink)' }}
           >
             <Icon
@@ -281,7 +303,7 @@ function StudentSidebarContent({
       </nav>
 
       {/* Alt profil/ayar bağlantısı */}
-      <div className="p-2.5 border-t" style={{ borderColor: 'var(--edge)' }}>
+      <div className="p-2 border-t" style={{ borderColor: 'var(--edge)' }}>
         <Link
           href="/profil"
           onClick={onNavigate}

@@ -235,7 +235,7 @@ export function FontScaleControl({
   );
 }
 
-const ICON_BTN = 'flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full transition-colors bg-slate-900/60 text-white hover:bg-slate-900/80 active:scale-95 shadow-sm';
+const ICON_BTN = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 active:scale-95';
 
 export function OverlayWindowButtons({
   isFullscreen,
@@ -357,18 +357,18 @@ export function QuestionPills({
 
 // Üst kontrol çubuğu / alt gezinme satırı — mobilde çentik ve ana ekran çubuğu (safe-area) payı dahil.
 export const PLAYER_TOP_BAR_CLASS =
-  'relative z-10 flex shrink-0 flex-col gap-2 border-b border-slate-200/80 bg-white/90 px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-3.5';
+  'relative z-10 flex shrink-0 flex-col gap-1.5 border-b border-slate-200/80 bg-white/95 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-6 sm:py-3';
 export const PLAYER_NAV_ROW_CLASS =
-  'relative z-10 flex shrink-0 items-center justify-between sm:justify-center gap-2 sm:gap-4 border-t border-slate-200/80 bg-white/90 px-3 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:px-6 sm:py-3';
-// Üst çubuktaki küçük rozetlerin (sayaç, D/Y) ortak tabanı — eskiden mobilde 9px'ti.
-export const PLAYER_BADGE_CLASS = 'rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1 text-[0.6875rem] sm:text-xs font-black shadow-sm tabular-nums';
+  'relative z-10 flex shrink-0 items-center justify-between sm:justify-center gap-2 sm:gap-4 border-t border-slate-200/80 bg-white/95 px-3 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:px-6 sm:py-3';
+// Üst çubuktaki küçük rozetlerin (sayaç, D/Y) ortak tabanı.
+export const PLAYER_BADGE_CLASS = 'rounded-full bg-slate-100 px-2.5 py-1 text-[0.6875rem] sm:text-xs font-bold tabular-nums';
 
 // "6. SINIF · DERS · ÜNİTE" rozeti. Mobilde tek satırda temizce kırpılır (üst başlık çubuğunu
 // şişirip soru kartını aşağı itmesin diye); geniş ekranda ve yazı büyütmeyle okunaklı kalır.
 export function PlayerEyebrow({ text, accent, fontScale = 1 }: { text: string; accent: SlideAccent; fontScale?: number }) {
   return (
     <div
-      className="inline-flex max-w-full items-center rounded-xl px-2.5 py-1.5 text-[0.6875rem] leading-tight sm:px-3 sm:py-1.5 sm:text-xs font-black uppercase tracking-wide text-white shadow-sm"
+      className="inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-[0.6875rem] leading-tight sm:px-3 sm:py-1.5 sm:text-xs font-extrabold uppercase tracking-wide text-white shadow-sm"
       style={{
         background: `linear-gradient(90deg, ${accent.from}, ${accent.to})`,
         ...(fontScale !== 1 ? { fontSize: `${0.75 * Math.min(fontScale, 1.8)}rem` } : undefined),
@@ -380,7 +380,7 @@ export function PlayerEyebrow({ text, accent, fontScale = 1 }: { text: string; a
 }
 
 export const NAV_BTN_CLASS =
-  'flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full disabled:opacity-30 disabled:cursor-not-allowed transition-all bg-slate-900/70 text-white hover:bg-slate-900/90 active:scale-95 shadow-sm';
+  'flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full disabled:opacity-30 disabled:cursor-not-allowed transition-all bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95';
 
 // Parmakla yatay kaydırma → ileri/geri. Dikey kaydırmayla (soru içinde scroll) karışmasın diye
 // yatay mesafe dikeyden belirgin büyük olmalı.

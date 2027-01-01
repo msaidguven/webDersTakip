@@ -18,6 +18,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Clock,
   Eye,
@@ -1116,7 +1117,10 @@ export function StudyNotesCard({
                 const KindIcon = meta.Icon;
                 const subj = subjectStyle(it.lessonName ?? '');
                 const SubjIcon = subj.Icon;
-                const subPath = [it.unitTitle, it.topicTitle].filter(Boolean).join(' › ');
+                const isTopic = it.kind === 'topic';
+                const subPath = isTopic
+                  ? it.unitTitle ?? ''
+                  : [it.unitTitle, it.topicTitle].filter(Boolean).join(' › ');
                 const displayHeading =
                   it.sectionHeading && it.sectionHeading !== it.topicTitle ? it.sectionHeading : it.topicTitle;
                 const relTime = formatRelativeTime(it.createdAt);
@@ -1217,90 +1221,112 @@ export function StudyNotesCard({
                       </div>
 
                       {/* 2. GÖMÜLÜ KAYNAK KARTI (DersTakip içeriği — asıl kaynak net görünür) */}
-                      <div className="relative overflow-hidden rounded-2xl border border-[var(--edge)] bg-white/95 dark:bg-[#1B2434]">
-                        {/* Dersin kimlik renginde ince üst vurgu */}
-                        <span className={`pointer-events-none absolute inset-x-0 top-0 h-[3px] ${subj.bar}`} aria-hidden="true" />
+                      {isTopic ? (
+                        <Link
+                          href={it.href}
+                          className="group flex items-center gap-3 rounded-2xl border border-[var(--edge)] bg-[var(--bg)]/60 px-3.5 py-3 transition-colors hover:border-[color-mix(in_srgb,var(--neon)_50%,var(--edge))] hover:bg-[color-mix(in_srgb,var(--neon)_4%,var(--panel-solid))] sm:gap-3.5 sm:px-4 sm:py-3.5"
+                        >
+                          <span
+                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${subj.chip}`}
+                            aria-hidden="true"
+                          >
+                            <SubjIcon className="h-5 w-5" />
+                          </span>
 
-                        <div className="flex flex-col gap-3 p-3.5 pt-4 sm:p-4 sm:pt-4.5">
-                          {/* Kaynak Meta Satırı: Ders İkonu + Ders · Sınıf + Tür */}
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex min-w-0 items-center gap-2.5">
-                              <span
-                                className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${subj.chip}`}
-                                aria-hidden="true"
+                          <div className="min-w-0 flex-1">
+                            {(it.lessonName || it.gradeName || subPath) && (
+                              <p
+                                className="truncate text-[11.5px] font-medium text-muted-foreground"
+                                title={[it.lessonName, it.gradeName, subPath].filter(Boolean).join(' · ')}
                               >
-                                <SubjIcon className="h-4 w-4" />
-                              </span>
-                              <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-bold text-default">
-                                  {it.lessonName && <span className="truncate">{it.lessonName}</span>}
-                                  {it.lessonName && it.gradeName && (
-                                    <span className="text-muted-foreground" aria-hidden="true">
-                                      ·
-                                    </span>
-                                  )}
-                                  {it.gradeName && <span className="font-semibold text-muted-foreground">{it.gradeName}</span>}
-                                </div>
-                                {subPath && (
-                                  <p className="truncate text-[11px] font-medium text-muted-foreground" title={subPath}>
-                                    {subPath}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-
-                            <span
-                              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${meta.badgeCls}`}
-                            >
-                              <KindIcon className="h-3 w-3" aria-hidden="true" />
-                              {it.kind === 'question' && it.question?.questionType === 'classical'
-                                ? 'Klasik Soru'
-                                : meta.label}
-                            </span>
+                                {[it.lessonName, it.gradeName, subPath].filter(Boolean).join(' · ')}
+                              </p>
+                            )}
+                            {displayHeading && (
+                              <h3
+                                className={`mt-0.5 text-[15px] font-bold leading-snug text-default sm:text-[15.5px] ${r.display}`}
+                              >
+                                {displayHeading}
+                              </h3>
+                            )}
                           </div>
 
-                          {/* Türe Göre İçerik Gövdesi */}
-                          {it.kind === 'note' ? (
-                            <div className="flex flex-col gap-2.5">
-                              {displayHeading && (
-                                <h3
-                                  className={`text-[15px] font-extrabold leading-snug text-[#1E3A8A] dark:text-[#C7D2FE] sm:text-base ${r.display}`}
+                          <ChevronRight
+                            className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-default"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      ) : (
+                        <div className="relative overflow-hidden rounded-2xl border border-[var(--edge)] bg-white/95 dark:bg-[#1B2434]">
+                          {/* Dersin kimlik renginde ince üst vurgu */}
+                          <span className={`pointer-events-none absolute inset-x-0 top-0 h-[3px] ${subj.bar}`} aria-hidden="true" />
+
+                          <div className="flex flex-col gap-3 p-3.5 pt-4 sm:p-4 sm:pt-4.5">
+                            {/* Kaynak Meta Satırı: Ders İkonu + Ders · Sınıf + Tür */}
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <span
+                                  className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${subj.chip}`}
+                                  aria-hidden="true"
                                 >
-                                  {displayHeading}
-                                </h3>
-                              )}
-                              {it.excerpt && (
-                                <FormattedNoteBody
-                                  text={it.excerpt}
-                                  expanded={isExpanded}
-                                  onToggleExpand={() => toggleExpand(it.id)}
-                                />
-                              )}
+                                  <SubjIcon className="h-4 w-4" />
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-bold text-default">
+                                    {it.lessonName && <span className="truncate">{it.lessonName}</span>}
+                                    {it.lessonName && it.gradeName && (
+                                      <span className="text-muted-foreground" aria-hidden="true">
+                                        ·
+                                      </span>
+                                    )}
+                                    {it.gradeName && <span className="font-semibold text-muted-foreground">{it.gradeName}</span>}
+                                  </div>
+                                  {subPath && (
+                                    <p className="truncate text-[11px] font-medium text-muted-foreground" title={subPath}>
+                                      {subPath}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+
+                              <span
+                                className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${meta.badgeCls}`}
+                              >
+                                <KindIcon className="h-3 w-3" aria-hidden="true" />
+                                {it.kind === 'question' && it.question?.questionType === 'classical'
+                                  ? 'Klasik Soru'
+                                  : meta.label}
+                              </span>
                             </div>
-                          ) : it.kind === 'question' ? (
-                            <InlineQuestionBody
-                              question={it.question}
-                              fallbackExcerpt={it.excerpt}
-                              displayHeading={displayHeading}
-                            />
-                          ) : (
-                            <div className="flex flex-col gap-1.5">
-                              {displayHeading && (
-                                <h3
-                                  className={`text-[15.5px] font-extrabold leading-snug text-[#1E3A8A] dark:text-[#C7D2FE] sm:text-[16.5px] ${r.display}`}
-                                >
-                                  {displayHeading}
-                                </h3>
-                              )}
-                              {it.excerpt && (
-                                <p className="line-clamp-3 text-[13.5px] leading-relaxed text-muted-foreground sm:text-sm">
-                                  {renderRichInline(it.excerpt)}
-                                </p>
-                              )}
-                            </div>
-                          )}
+
+                            {/* Türe Göre İçerik Gövdesi */}
+                            {it.kind === 'note' ? (
+                              <div className="flex flex-col gap-2.5">
+                                {displayHeading && (
+                                  <h3
+                                    className={`text-[15px] font-extrabold leading-snug text-[#1E3A8A] dark:text-[#C7D2FE] sm:text-base ${r.display}`}
+                                  >
+                                    {displayHeading}
+                                  </h3>
+                                )}
+                                {it.excerpt && (
+                                  <FormattedNoteBody
+                                    text={it.excerpt}
+                                    expanded={isExpanded}
+                                    onToggleExpand={() => toggleExpand(it.id)}
+                                  />
+                                )}
+                              </div>
+                            ) : (
+                              <InlineQuestionBody
+                                question={it.question}
+                                fallbackExcerpt={it.excerpt}
+                                displayHeading={displayHeading}
+                              />
+                            )}
+                          </div>
                         </div>
-                      </div>
+                      )}
 
                       {/* 3. SADE SOSYAL AKSİYON ÇUBUĞU (Footer) */}
                       {(() => {

@@ -292,7 +292,7 @@ export function SchoolInfoCard({
     let cancelled = false;
     const supabase = createClient();
     (async () => {
-      const { data: gradesData } = await supabase.from('grades').select('id, name, order_no').order('order_no');
+      const { data: gradesData } = await supabase.from('grades').select('id, name, order_no').eq('is_active', true).order('order_no');
       if (cancelled) return;
       const loadedGrades = ((gradesData as { id: number; name: string; order_no: number | null }[] | null) || []).map((g) => ({ id: g.id, label: g.name, orderNo: g.order_no }));
       setGrades(loadedGrades);

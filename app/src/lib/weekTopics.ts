@@ -52,12 +52,36 @@ export function clearAdminWeekCache(): void {
   }
 }
 
+function normalizeVideoRoute(route: string | null | undefined): string {
+  if (!route) return '';
+  const clean = route.replace(/^https?:\/\/[^/]+/i, '').split(/[?#]/)[0] || '';
+  return clean.replace(/\/+$/, '');
+}
+
+async function getPublishedNewVideoRoutes(supabase: AnySupabaseClient): Promise<Set<string>> {
+  try {
+    const { data, error } = await supabase
+      .from('video_lessons')
+      .select('topic_route')
+      .eq('status', 'published');
+    if (error || !Array.isArray(data)) return new Set();
+    const set = new Set<string>();
+    for (const row of data as { topic_route?: string | null }[]) {
+      const normalized = normalizeVideoRoute(row?.topic_route);
+      if (normalized) set.add(normalized);
+    }
+    return set;
+  } catch {
+    return new Set();
+  }
+}
+
 export async function getTopicsForWeekByGrade(
   supabase: AnySupabaseClient,
   week: number,
   cachedPublishedKeys?: Set<string> | null,
 ): Promise<{ byGradeId: Record<string, ThisWeekTopicItem[]>; publishedKeys: Set<string> }> {
-  const [{ data }, publishedKeys] = await Promise.all([
+  const [{ data }, publishedKeys, publishedNewVideoRoutes] = await Promise.all([
     supabase
       .from('outcome_weeks')
       .select(
@@ -71,6 +95,7 @@ export async function getTopicsForWeekByGrade(
       .eq('outcomes.topics.units.is_active', true)
       .eq('outcomes.topics.units.lessons.is_active', true),
     cachedPublishedKeys ? Promise.resolve(cachedPublishedKeys) : getPublishedLessonGradeKeys(supabase),
+    getPublishedNewVideoRoutes(supabase),
   ]);
 
   type Row = {
@@ -116,13 +141,16 @@ export async function getTopicsForWeekByGrade(
       : content?.topic_content_sections
         ? [content.topic_content_sections]
         : [];
-    const hasVideo = contentSections.some((s) => Boolean(s?.video_url));
+    const href = topicHref(grade?.slug, lesson?.slug, unit.slug, topic.slug);
+    const hasVideo =
+      contentSections.some((s) => Boolean(s?.video_url)) ||
+      publishedNewVideoRoutes.has(normalizeVideoRoute(href));
     (byGradeId[String(unit.grade_id)] ||= []).push({
       id: topic.id,
       title: topic.title,
       lessonId: unit.lesson_id,
       lessonName: lesson?.name ?? '',
-      href: topicHref(grade?.slug, lesson?.slug, unit.slug, topic.slug),
+      href,
       imageUrl: content?.hero_image_url ?? null,
       subtitle: content?.subtitle ?? null,
       unitTitle: unit.title ?? null,
@@ -152,7 +180,7 @@ export async function getTopicsForWeekRangeByGrade(
   const from = Math.max(1, Math.min(startWeek, endWeek));
   const to = Math.max(from, Math.max(startWeek, endWeek));
 
-  const [{ data }, publishedKeys] = await Promise.all([
+  const [{ data }, publishedKeys, publishedNewVideoRoutes] = await Promise.all([
     supabase
       .from('outcome_weeks')
       .select(
@@ -167,6 +195,7 @@ export async function getTopicsForWeekRangeByGrade(
       .eq('outcomes.topics.units.is_active', true)
       .eq('outcomes.topics.units.lessons.is_active', true),
     cachedPublishedKeys ? Promise.resolve(cachedPublishedKeys) : getPublishedLessonGradeKeys(supabase),
+    getPublishedNewVideoRoutes(supabase),
   ]);
 
   type Row = {
@@ -221,13 +250,16 @@ export async function getTopicsForWeekRangeByGrade(
       : content?.topic_content_sections
         ? [content.topic_content_sections]
         : [];
-    const hasVideo = contentSections.some((s) => Boolean(s?.video_url));
+    const href = topicHref(grade?.slug, lesson?.slug, unit.slug, topic.slug);
+    const hasVideo =
+      contentSections.some((s) => Boolean(s?.video_url)) ||
+      publishedNewVideoRoutes.has(normalizeVideoRoute(href));
     const item: ThisWeekTopicItem = {
       id: topic.id,
       title: topic.title,
       lessonId: unit.lesson_id,
       lessonName: lesson?.name ?? '',
-      href: topicHref(grade?.slug, lesson?.slug, unit.slug, topic.slug),
+      href,
       imageUrl: content?.hero_image_url ?? null,
       subtitle: content?.subtitle ?? null,
       unitTitle: unit.title ?? null,

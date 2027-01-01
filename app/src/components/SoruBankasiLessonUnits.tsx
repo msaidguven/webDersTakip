@@ -90,54 +90,56 @@ export default function SoruBankasiLessonUnits({
         const showProgress = !!status && status.solved > 0;
         const percent = status && status.poolSize > 0 ? Math.min(100, Math.round((status.solved / status.poolSize) * 100)) : 0;
         const available = unit.questionCount > 0;
-        const body = (
-          <>
-            {unit.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={unit.imageUrl} alt="" loading="lazy" decoding="async" className="h-16 w-24 shrink-0 rounded-xl bg-surface-elevated object-cover sm:h-20 sm:w-32" />
-            ) : (
-              <NeonSubjectIcon lessonName={lessonName} className="h-16 w-24 sm:h-20 sm:w-32" iconClassName="h-7 w-7" />
-            )}
-            <span className="min-w-0 flex-1">
-              <span className={`text-xs font-semibold ${r.accent}`}>{unit.number}. ünite</span>
-              <span className={`mt-0.5 block text-lg font-bold leading-snug text-default transition-colors ${r.display} ${r.groupHoverAccent}`}>{unit.title}</span>
-              {!available ? (
-                <span className="mt-1 block text-sm text-muted-foreground">Sorular yakında eklenecek</span>
-              ) : showProgress ? (
-                <span className="mt-2 block">
-                  <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span>
-                      <span className="font-semibold text-default">{status.solved}/{status.poolSize}</span> soru çözüldü
-                    </span>
-                    <span>%{Math.round((status.correct / status.solved) * 100)} doğruluk</span>
-                  </span>
-                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-surface-elevated" aria-hidden="true">
-                    <span className={`block h-full rounded-full ${r.btnNeon}`} style={{ width: `${percent}%` }} />
-                  </span>
-                </span>
-              ) : (
-                <span className="mt-1.5 flex flex-wrap items-center gap-3">
-                  <NeonCount value={unit.topics.length} unit="konu" />
-                  <NeonCount value={unit.questionCount} unit="soru" />
-                </span>
-              )}
-            </span>
-            {available && <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />}
-          </>
-        );
         return (
           <li key={unit.slug} className={`overflow-hidden rounded-[20px] ${r.panel}`}>
-            {available ? (
-              <Link href={unitHref} className="group flex items-center gap-4 p-3 transition-colors hover:bg-surface-elevated/60 sm:p-4">
-                {body}
-              </Link>
-            ) : (
-              <div className="group flex items-center gap-4 p-3 opacity-70 sm:p-4">{body}</div>
-            )}
+            <div className={`flex items-center gap-2.5 p-2.5 sm:gap-4 sm:p-4 ${available ? '' : 'opacity-70'}`}>
+              {unit.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={unit.imageUrl} alt="" loading="lazy" decoding="async" className="h-14 w-[72px] shrink-0 rounded-xl bg-surface-elevated object-cover sm:h-20 sm:w-32" />
+              ) : (
+                <NeonSubjectIcon lessonName={lessonName} className="h-14 w-[72px] sm:h-20 sm:w-32" iconClassName="h-6 w-6 sm:h-7 sm:w-7" />
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`truncate text-[11px] font-semibold sm:text-xs ${r.accent}`}>{unit.number}. ünite</span>
+                  {available && (
+                    <Link
+                      href={unitHref}
+                      aria-label={`${unit.title} ünite testi`}
+                      className={`inline-flex min-h-7 shrink-0 items-center gap-0.5 rounded-lg px-2 text-[10px] font-bold whitespace-nowrap transition-colors sm:min-h-8 sm:gap-1 sm:rounded-xl sm:px-3 sm:text-xs ${r.btnGhost} ${r.btnText}`}
+                    >
+                      Ünite testi
+                      <ChevronRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                    </Link>
+                  )}
+                </div>
+                <h3 className={`mt-0.5 text-[15px] font-bold leading-snug text-default sm:text-lg ${r.display}`}>{unit.title}</h3>
+                {!available ? (
+                  <span className="mt-0.5 block text-xs text-muted-foreground sm:mt-1 sm:text-sm">Sorular yakında eklenecek</span>
+                ) : showProgress ? (
+                  <span className="mt-1.5 block sm:mt-2">
+                    <span className="flex items-center justify-between gap-2 text-[10.5px] text-muted-foreground sm:text-xs">
+                      <span className="truncate">
+                        <span className="font-semibold text-default">{status.solved}/{status.poolSize}</span> çözüldü
+                      </span>
+                      <span className="shrink-0">%{Math.round((status.correct / status.solved) * 100)} doğruluk</span>
+                    </span>
+                    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-surface-elevated" aria-hidden="true">
+                      <span className={`block h-full rounded-full ${r.btnNeon}`} style={{ width: `${percent}%` }} />
+                    </span>
+                  </span>
+                ) : (
+                  <span className="mt-1 flex flex-wrap items-center gap-2.5 sm:mt-1.5 sm:gap-3">
+                    <NeonCount value={unit.topics.length} unit="konu" />
+                    <NeonCount value={unit.questionCount} unit="soru" />
+                  </span>
+                )}
+              </div>
+            </div>
             {unit.topics.length > 0 && (
               isStudent ? (
                 <ul
-                  className="grid grid-cols-1 gap-2.5 border-t border-default p-3 sm:grid-cols-2 sm:p-3.5"
+                  className="grid grid-cols-1 gap-2 border-t border-default bg-zinc-100/80 p-2.5 dark:bg-black/20 sm:grid-cols-2 sm:gap-2.5 sm:p-3.5"
                   aria-label={`${unit.title} konuları`}
                 >
                   {unit.topics.map((topic) => {
@@ -148,15 +150,17 @@ export default function SoruBankasiLessonUnits({
                       solved > 0 && mt?.correct != null
                         ? Math.round((mt.correct / solved) * 100)
                         : mt?.accuracy ?? null;
-                    const completionPct = totalQ > 0 ? Math.min(100, Math.round((solved / totalQ) * 100)) : 0;
-                    const accuracyBarClass =
-                      accuracyPct == null
-                        ? 'bg-transparent'
-                        : accuracyPct >= 80
-                          ? 'bg-emerald-500'
-                          : accuracyPct >= 60
-                            ? 'bg-amber-500'
-                            : 'bg-rose-500';
+                    const correctCount =
+                      solved > 0
+                        ? mt?.correct != null
+                          ? Math.min(solved, Math.max(0, mt.correct))
+                          : mt?.accuracy != null
+                            ? Math.round((mt.accuracy / 100) * solved)
+                            : 0
+                        : 0;
+                    const wrongCount = Math.max(0, solved - correctCount);
+                    const correctPct = totalQ > 0 ? Math.min(100, (correctCount / totalQ) * 100) : 0;
+                    const wrongPct = totalQ > 0 ? Math.min(100 - correctPct, (wrongCount / totalQ) * 100) : 0;
                     const accuracyTextClass =
                       accuracyPct == null
                         ? r.muted
@@ -188,45 +192,51 @@ export default function SoruBankasiLessonUnits({
                           </div>
                         </div>
 
-                        <p className={`mt-1.5 min-h-[2.5rem] line-clamp-2 text-[14px] font-bold leading-snug ${r.ink} ${topic.questionCount > 0 ? 'transition-colors group-hover:text-[var(--neon)]' : 'opacity-75'}`}>
+                        <p className={`mt-0.5 line-clamp-2 text-[13.5px] font-bold leading-snug sm:mt-1.5 sm:min-h-[2.5rem] sm:text-[14px] ${r.ink} ${topic.questionCount > 0 ? 'transition-colors group-hover:text-[var(--neon)]' : 'opacity-75'}`}>
                           {topic.title}
                         </p>
 
-                        <div className="mt-2.5 space-y-1.5 border-t pt-2.5" style={{ borderColor: 'var(--edge)' }}>
-                          <div className="flex items-center gap-2">
-                            <span className="w-[74px] shrink-0 text-[10.5px] font-semibold text-muted-foreground">
-                              Başarı Oranı
+                        <div className="mt-2 sm:mt-2.5">
+                          <div className="mb-1 flex items-center justify-between gap-2 text-[10px] sm:mb-1.5 sm:text-[10.5px]">
+                            <span className="font-semibold text-muted-foreground tabular-nums">
+                              {solved > 0 ? `${solved}/${totalQ} çözüldü` : 'Henüz çözülmedi'}
                             </span>
-                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
-                              <div
-                                className={`h-full rounded-full transition-all duration-300 ${accuracyBarClass}`}
-                                style={{ width: `${accuracyPct ?? 0}%` }}
-                              />
-                            </div>
-                            <span className={`w-9 shrink-0 text-right text-[10.5px] font-bold tabular-nums ${r.mono} ${accuracyTextClass}`}>
-                              {accuracyPct == null ? '%0' : `%${accuracyPct}`}
-                            </span>
+                            {solved > 0 && (
+                              <span className={`flex items-center gap-1.5 font-bold tabular-nums ${r.mono}`}>
+                                <span className="text-emerald-600 dark:text-emerald-400" title="Doğru">{correctCount}D</span>
+                                <span className="text-rose-600 dark:text-rose-400" title="Yanlış">{wrongCount}Y</span>
+                                {accuracyPct != null && (
+                                  <span className={accuracyTextClass}>%{accuracyPct}</span>
+                                )}
+                              </span>
+                            )}
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="w-[74px] shrink-0 text-[10.5px] font-semibold text-muted-foreground">
-                              Tamamlama
-                            </span>
-                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
+                          <div
+                            className="flex h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10 sm:h-2"
+                            role="img"
+                            aria-label={solved > 0 ? `${correctCount} doğru, ${wrongCount} yanlış, ${Math.max(0, totalQ - solved)} çözülmemiş` : 'Henüz soru çözülmedi'}
+                          >
+                            {correctPct > 0 && (
                               <div
-                                className={`h-full rounded-full transition-all duration-300 ${r.fill}`}
-                                style={{ width: `${completionPct}%` }}
+                                className="h-full bg-emerald-500 transition-all duration-300"
+                                style={{ width: `${correctPct}%` }}
                               />
-                            </div>
-                            <span className={`w-9 shrink-0 text-right text-[10.5px] font-bold tabular-nums ${r.mono} ${completionPct > 0 ? r.accent : r.muted}`}>
-                              %{completionPct}
-                            </span>
+                            )}
+                            {wrongPct > 0 && (
+                              <div
+                                className="h-full bg-rose-500 transition-all duration-300"
+                                style={{ width: `${wrongPct}%` }}
+                              />
+                            )}
                           </div>
                         </div>
                       </>
                     );
 
-                    const cardCls = `group flex flex-col justify-between rounded-2xl border p-3.5 transition-all ${
-                      topic.questionCount > 0 ? 'hover:-translate-y-0.5 hover:border-[var(--neon)]/50' : 'opacity-70'
+                    const cardCls = `group flex flex-col justify-between rounded-xl border border-zinc-200 bg-[var(--panel-solid)] p-2.5 shadow-sm shadow-zinc-900/[0.04] transition-all dark:border-white/15 dark:shadow-none sm:rounded-2xl sm:p-3.5 ${
+                      solved > 0 ? 'border-l-[3px] border-l-[var(--neon)]' : ''
+                    } ${
+                      topic.questionCount > 0 ? 'hover:-translate-y-0.5 hover:border-[var(--neon)]/60 hover:shadow-md' : 'opacity-65'
                     }`;
 
                     return (
@@ -235,21 +245,11 @@ export default function SoruBankasiLessonUnits({
                           <Link
                             href={`${unitHref}/${topic.slug}`}
                             className={cardCls}
-                            style={{
-                              borderColor: 'var(--edge)',
-                              background: 'color-mix(in srgb, var(--panel-solid) 65%, transparent)',
-                            }}
                           >
                             {inner}
                           </Link>
                         ) : (
-                          <div
-                            className={cardCls}
-                            style={{
-                              borderColor: 'var(--edge)',
-                              background: 'color-mix(in srgb, var(--panel-solid) 50%, transparent)',
-                            }}
-                          >
+                          <div className={cardCls}>
                             {inner}
                           </div>
                         )}

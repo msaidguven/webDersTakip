@@ -2,15 +2,19 @@
 
 'use client';
 
-import React, { Suspense, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from "@/app/src/components/AppLink";
 import { roboticFontVars } from '@/app/src/components/robotic/fonts';
 import r from '@/app/src/components/robotic/robotic.module.css';
-import { BottomSheet } from '@/app/src/components/ui/BottomSheet';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import { useTopicMastery } from '@/app/src/hooks/useTopicMastery';
 import { useTopicContentProgress } from '@/app/src/hooks/useTopicContentProgress';
+import { useTeacherLessonsManager } from '@/app/src/components/teacher/useTeacherLessonsManager';
+import {
+  TeacherGradesNavPanel,
+  TeacherLessonsNavPanel,
+} from '@/app/src/components/teacher/TeacherCurriculumSidebars';
 import type { TopicMastery } from '@/app/src/lib/topicMastery';
 import { mergeWeekSpans, weekLabel, type WeekRange } from '@/app/src/lib/kazanimPlan';
 import { usesNewCurriculum } from '@/app/src/lib/curriculumModel';
@@ -134,6 +138,15 @@ export default function MufredatOverviewClient({
   const { user } = useAuth();
   const role = useProfileRole();
   const isStudent = Boolean(user && role !== null && role !== 'teacher');
+  const isTeacher = Boolean(user && role === 'teacher');
+  const teacherCurriculum = useTeacherLessonsManager({
+    enabled: isTeacher,
+    currentGradeId: gradeId,
+    currentGradeSlug: gradeSlug,
+    currentLessonId: lessonId,
+    currentLessonSlug: lessonSlug,
+    allGrades,
+  });
   const { data: mastery } = useTopicMastery();
   const { data: contentProgressMap } = useTopicContentProgress();
 
@@ -156,6 +169,25 @@ export default function MufredatOverviewClient({
   // ?hafta= varsa onu tercih ediyoruz.
   const [searchParams, setSearchParams] = useState<URLSearchParams>(() => new URLSearchParams());
   const [mobilePicker, setMobilePicker] = useState<'grade' | 'lesson' | null>(null);
+  const mobilePickerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!mobilePicker) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (mobilePickerRef.current && !mobilePickerRef.current.contains(e.target as Node)) {
+        setMobilePicker(null);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobilePicker(null);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobilePicker]);
   // Konu satırı artık akordeon DEĞİL, doğrudan konu anlatımına giden bir link (kullanıcının
   // 2026-09-25 kararı: "ünite ve konular iç içe girmiş"). Eski akordeon konuya ulaşmayı iki
   // tığa çıkarıyor, üstelik üniteyle aynı kartta iki farklı tıklama davranışı oluşturuyordu.
@@ -190,53 +222,151 @@ export default function MufredatOverviewClient({
       </Suspense>
       <div className="max-w-7xl mx-auto px-4 sm:px-5 lg:px-6 py-4 sm:py-6">
 
-        {/* Mobil/Tablet Üst Navigasyon — native BottomSheet sınıf/ders değiştiricileri */}
-        <div className="flex items-center justify-between gap-2 mb-4 lg:hidden">
+        {/* Mobil/Tablet Üst Navigasyon — açılır menü ders/sınıf değiştiricileri */}
+        <div
+          ref={mobilePickerRef}
+          className={`relative flex items-center justify-between gap-2 mb-4 ${isTeacher ? 'xl:hidden' : 'lg:hidden'}`}
+        >
           <Link
             href={changeLessonsHref}
-            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-bold transition-colors active:scale-[0.98] ${r.iconBtn}`}
+            className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-bold transition-colors active:scale-[0.98] ${r.iconBtn}`}
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Dersler</span>
           </Link>
           <div className="flex items-center gap-2 min-w-0">
-            {!isStudent && showGradeDropdown && (
-              <button
-                type="button"
-                onClick={() => setMobilePicker('grade')}
-                aria-haspopup="dialog"
-                className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-bold active:scale-[0.98] ${r.iconBtn} ${r.ink}`}
-              >
-                <span className="truncate">{gradeName}</span>
-                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-              </button>
-            )}
             {showLessonDropdown ? (
               <button
                 type="button"
-                onClick={() => setMobilePicker('lesson')}
-                aria-haspopup="dialog"
-                className={`inline-flex min-h-10 max-w-[165px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold active:scale-[0.98] ${r.iconBtn} ${r.ink}`}
+                onClick={() => setMobilePicker((prev) => (prev === 'lesson' ? null : 'lesson'))}
+                aria-expanded={mobilePicker === 'lesson'}
+                aria-haspopup="menu"
+                className={`inline-flex min-h-10 max-w-[165px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold active:scale-[0.98] ${r.iconBtn} ${r.ink} ${mobilePicker === 'lesson' ? r.neonBorder : ''}`}
               >
                 <span className="truncate">{lessonIcon || '📘'} {lessonName}</span>
-                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ${mobilePicker === 'lesson' ? 'rotate-180' : ''}`} />
               </button>
             ) : (
               <Link
                 href={changeLessonsHref}
-                className={`flex min-h-10 items-center gap-1.5 px-3 rounded-xl text-xs font-bold ${r.iconBtn}`}
+                className={`flex min-h-10 shrink-0 items-center gap-1.5 px-3 rounded-xl text-xs font-bold ${r.iconBtn}`}
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>Değiştir</span>
               </Link>
             )}
+            {!isStudent && showGradeDropdown && (
+              <button
+                type="button"
+                onClick={() => setMobilePicker((prev) => (prev === 'grade' ? null : 'grade'))}
+                aria-expanded={mobilePicker === 'grade'}
+                aria-haspopup="menu"
+                className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold active:scale-[0.98] ${r.iconBtn} ${r.ink} ${mobilePicker === 'grade' ? r.neonBorder : ''}`}
+              >
+                <span className="truncate">{gradeName}</span>
+                <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ${mobilePicker === 'grade' ? 'rotate-180' : ''}`} />
+              </button>
+            )}
           </div>
+
+          {mobilePicker === 'lesson' && showLessonDropdown && (
+            <div
+              role="menu"
+              aria-label={isTeacher ? 'Derslerim' : `${gradeName} Dersleri`}
+              className={`absolute left-0 right-0 top-full z-40 mt-2 overflow-y-auto max-h-[70vh] rounded-2xl border border-[var(--edge)] p-2.5 ${r.menu}`}
+            >
+              {isTeacher ? (
+                <TeacherLessonsNavPanel
+                  bare
+                  lessons={teacherCurriculum.teacherLessons}
+                  addableLessons={teacherCurriculum.addableLessons}
+                  loading={teacherCurriculum.loading}
+                  saving={teacherCurriculum.saving}
+                  error={teacherCurriculum.error}
+                  atLimit={teacherCurriculum.atLessonLimit}
+                  isCurrentLessonSelected={teacherCurriculum.isCurrentLessonSelected}
+                  currentLessonId={teacherCurriculum.currentLessonNum}
+                  onAddLesson={teacherCurriculum.addLesson}
+                  onRemoveLesson={teacherCurriculum.removeLesson}
+                  onClearError={teacherCurriculum.clearError}
+                  onNavigate={() => setMobilePicker(null)}
+                />
+              ) : (
+                <div className="flex flex-col gap-0.5">
+                  {gradeLessons.filter((l) => l.slug).map((l) => {
+                    const active = l.slug === lessonSlug;
+                    return (
+                      <Link
+                        key={l.id}
+                        href={`/${gradeSlug}/${l.slug}`}
+                        onClick={() => setMobilePicker(null)}
+                        className={`flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-sm font-bold transition-colors ${
+                          active ? r.navActive : 'text-default hover:bg-[color-mix(in_srgb,var(--neon)_8%,transparent)]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <span className="text-base leading-none shrink-0">{l.icon || '📘'}</span>
+                          <span className="truncate">{l.name}</span>
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {mobilePicker === 'grade' && !isStudent && showGradeDropdown && (
+            <div
+              role="menu"
+              aria-label={isTeacher ? 'Sınıflarım' : 'Sınıf Değiştir'}
+              className={`absolute left-0 right-0 top-full z-40 mt-2 overflow-y-auto max-h-[70vh] rounded-2xl border border-[var(--edge)] p-2.5 ${r.menu}`}
+            >
+              {isTeacher ? (
+                <TeacherGradesNavPanel
+                  bare
+                  grades={teacherCurriculum.teacherGrades}
+                  addableGrades={teacherCurriculum.addableGrades}
+                  loading={teacherCurriculum.loading}
+                  saving={teacherCurriculum.saving}
+                  error={teacherCurriculum.error}
+                  isCurrentLessonSelected={teacherCurriculum.isCurrentLessonSelected}
+                  onAddGrade={teacherCurriculum.addGrade}
+                  onRemoveGrade={teacherCurriculum.removeGrade}
+                  onClearError={teacherCurriculum.clearError}
+                  onNavigate={() => setMobilePicker(null)}
+                />
+              ) : (
+                <div className="flex flex-col gap-0.5">
+                  {allGrades.filter((g) => g.slug).map((g) => {
+                    const active = g.slug === gradeSlug;
+                    const targetLessonSlug = g.lessonSlug ?? lessonSlug;
+                    return (
+                      <Link
+                        key={g.id}
+                        href={targetLessonSlug ? `/${g.slug}/${targetLessonSlug}` : `/${g.slug}`}
+                        onClick={() => setMobilePicker(null)}
+                        className={`flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-sm font-bold transition-colors ${
+                          active ? r.navActive : 'text-default hover:bg-[color-mix(in_srgb,var(--neon)_8%,transparent)]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <span className="text-base leading-none shrink-0">{g.icon || '📘'}</span>
+                          <span className="truncate">{g.name}</span>
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div
           className={
-            isStudent
-              ? 'lg:grid lg:grid-cols-1 xl:grid-cols-[minmax(0,1fr)_220px] xl:gap-6 lg:items-start'
+            isStudent || isTeacher
+              ? 'lg:grid lg:grid-cols-1 xl:grid-cols-[minmax(0,1fr)_240px] xl:gap-6 lg:items-start'
               : 'lg:grid lg:grid-cols-[210px_minmax(0,1fr)_210px] xl:grid-cols-[240px_minmax(0,1fr)_240px] lg:gap-6 lg:items-start'
           }
         >
@@ -244,15 +374,15 @@ export default function MufredatOverviewClient({
           {/* Ana İçerik */}
           <div className="min-w-0">
 
-            {/* Ders başlığı — anasayfadaki kokpit kartı: mobilde kompakt, masaüstünde ferah. */}
-            <div className={`${FRAME} ${r.hero} mb-4 p-4 sm:mb-5 sm:p-5`}>
+            {/* Ders başlığı — mobilde tek kompakt şerit (ilk ünite hemen görünsün), masaüstünde kokpit kartı. */}
+            <div className={`${FRAME} ${r.hero} mb-3 p-3 sm:mb-5 sm:p-5`}>
               <span className={r.scan} aria-hidden="true" />
-              <div className="relative flex items-center gap-5">
-                <div className={`h-16 w-16 shrink-0 text-3xl sm:h-[4.5rem] sm:w-[4.5rem] sm:text-4xl ${r.chipBox}`}>
+              <div className="relative flex items-center gap-3 sm:gap-5">
+                <div className={`h-11 w-11 shrink-0 text-xl sm:h-[4.5rem] sm:w-[4.5rem] sm:text-4xl ${r.chipBox}`}>
                   {lessonIcon || '📘'}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <div className="mb-2 hidden flex-wrap items-center gap-2 sm:flex">
                     <span className={`inline-flex items-center gap-2 ${r.label}`}>
                       <span className={r.led} aria-hidden="true" /> {gradeName}
                     </span>
@@ -265,13 +395,13 @@ export default function MufredatOverviewClient({
                     const isNewCurriculum = usesNewCurriculum(gradeSlug || gradeName);
                     return (
                       <>
-                        <h1 className="text-2xl leading-tight sm:text-3xl">
+                        <h1 className="text-base leading-tight sm:text-3xl">
                           <span className={r.chrome}>{gradeName} {lessonName}</span>{' '}
-                          <span className={`${r.display} font-bold uppercase ${r.accent}`}>
+                          <span className={`hidden sm:inline ${r.display} font-bold uppercase ${r.accent}`}>
                             {isNewCurriculum ? 'Yeni Müfredat' : 'MEB Müfredatı'}
                           </span>
                         </h1>
-                        <p className={`mt-1 text-xs sm:text-sm ${r.muted}`}>
+                        <p className={`mt-1 hidden text-sm sm:block ${r.muted}`}>
                           {isNewCurriculum
                             ? `${lessonName} dersi Türkiye Yüzyılı Maarif Modeli'ne (TYMM) uygun konu anlatımları, testler ve sorularla burada.`
                             : `${lessonName} dersi güncel MEB öğretim programına uygun konu anlatımları, testler ve sorularla burada.`}
@@ -279,10 +409,28 @@ export default function MufredatOverviewClient({
                       </>
                     );
                   })()}
+                  {/* Mobil tek satır özet şeridi */}
+                  <div className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold sm:hidden ${r.muted}`}>
+                    <span>{units.length} ünite</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{totalTopics} konu</span>
+                    <span aria-hidden="true">·</span>
+                    {totalQuestions > 0 && gradeSlug && lessonSlug ? (
+                      <Link
+                        href={`/soru-bankasi/${gradeSlug}/${lessonSlug}`}
+                        className={`inline-flex items-center gap-0.5 font-bold ${r.accent}`}
+                      >
+                        <span>{totalQuestions} soru</span>
+                        <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <span>{totalQuestions} soru</span>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              <div className="relative mt-6 grid grid-cols-3 gap-2.5 sm:gap-3">
+              <div className="relative mt-6 hidden grid-cols-3 gap-3 sm:grid">
                 {[
                   { icon: Layers, value: units.length, label: 'Ünite' },
                   { icon: BookOpen, value: totalTopics, label: 'Konu' },
@@ -290,7 +438,7 @@ export default function MufredatOverviewClient({
                   <div key={label} className={`flex flex-col items-center justify-center gap-1 px-2 py-3 text-center ${r.stat}`}>
                     <Icon className={`h-4 w-4 ${r.accent}`} aria-hidden="true" />
                     <span className={`text-xl ${r.statValue}`}>{value}</span>
-                    <span className={`${r.mono} whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.14em] ${r.muted}`}>{label}</span>
+                    <span className={`${r.mono} whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-[0.14em] ${r.muted}`}>{label}</span>
                   </div>
                 ))}
                 {totalQuestions > 0 && gradeSlug && lessonSlug ? (
@@ -300,9 +448,8 @@ export default function MufredatOverviewClient({
                   >
                     <ListChecks className={`h-4 w-4 ${r.accent}`} aria-hidden="true" />
                     <span className={`text-xl ${r.statValue}`}>{totalQuestions}</span>
-                    <span className={`inline-flex items-center justify-center gap-1 whitespace-nowrap ${r.mono} text-[10.5px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.14em] ${r.accent}`}>
-                      <span className="sm:hidden">Soru</span>
-                      <span className="hidden sm:inline">Soru Bankası</span>
+                    <span className={`inline-flex items-center justify-center gap-1 whitespace-nowrap ${r.mono} text-[10.5px] font-semibold uppercase tracking-[0.14em] ${r.accent}`}>
+                      <span>Soru Bankası</span>
                       <ArrowRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                     </span>
                   </Link>
@@ -310,7 +457,7 @@ export default function MufredatOverviewClient({
                   <div className={`flex flex-col items-center justify-center gap-1 px-2 py-3 text-center ${r.stat}`}>
                     <ListChecks className={`h-4 w-4 ${r.accent}`} aria-hidden="true" />
                     <span className={`text-xl ${r.statValue}`}>{totalQuestions}</span>
-                    <span className={`${r.mono} whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.14em] ${r.muted}`}>Soru</span>
+                    <span className={`${r.mono} whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-[0.14em] ${r.muted}`}>Soru</span>
                   </div>
                 )}
               </div>
@@ -370,7 +517,7 @@ export default function MufredatOverviewClient({
                       }`}
                     >
                       {/* Ünite Başlık Bandı */}
-                      <div className={`flex flex-col gap-2.5 border-b px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5 sm:py-4 ${r.divider}`}>
+                      <div className={`flex flex-col gap-2.5 border-b px-4 py-3.5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3 sm:px-5 sm:py-4 ${r.divider}`}>
                         <div className="flex min-w-0 items-center gap-3">
                           <span className={`h-10 w-10 shrink-0 text-sm ${r.chipBox}`}>
                             {String(displayNo).padStart(2, '0')}
@@ -461,7 +608,7 @@ export default function MufredatOverviewClient({
                               <div
                                 className={
                                   isStudent
-                                    ? 'grid grid-cols-1 gap-2.5 p-3 sm:grid-cols-2 sm:p-3.5'
+                                    ? 'grid grid-cols-1 gap-2 bg-zinc-100/80 p-2.5 dark:bg-black/20 sm:grid-cols-2 sm:gap-2.5 sm:p-3.5'
                                     : `divide-y ${r.divider}`
                                 }
                               >
@@ -488,21 +635,17 @@ export default function MufredatOverviewClient({
                                 solved > 0 && mt?.correct != null
                                   ? Math.round((mt.correct / solved) * 100)
                                   : mt?.accuracy ?? null;
-                              const completionPct = cp?.isCompleted
-                                ? 100
-                                : totalQ > 0
-                                  ? Math.min(100, Math.round((solved / totalQ) * 100))
-                                  : cp?.lastViewedAt
-                                    ? 25
-                                    : 0;
-                              const accuracyBarClass =
-                                accuracyPct == null
-                                  ? 'bg-transparent'
-                                  : accuracyPct >= 80
-                                    ? 'bg-emerald-500'
-                                    : accuracyPct >= 60
-                                      ? 'bg-amber-500'
-                                      : 'bg-rose-500';
+                              const correctCount =
+                                solved > 0
+                                  ? mt?.correct != null
+                                    ? Math.min(solved, Math.max(0, mt.correct))
+                                    : mt?.accuracy != null
+                                      ? Math.round((mt.accuracy / 100) * solved)
+                                      : 0
+                                  : 0;
+                              const wrongCount = Math.max(0, solved - correctCount);
+                              const correctPct = totalQ > 0 ? Math.min(100, (correctCount / totalQ) * 100) : 0;
+                              const wrongPct = totalQ > 0 ? Math.min(100 - correctPct, (wrongCount / totalQ) * 100) : 0;
                               const accuracyTextClass =
                                 accuracyPct == null
                                   ? r.muted
@@ -534,47 +677,69 @@ export default function MufredatOverviewClient({
                                     </div>
                                   </div>
 
-                                  <p className={`mt-2 min-h-[2.6rem] line-clamp-2 text-[14.5px] font-bold leading-snug ${r.ink} ${hasContent ? 'transition-colors group-hover:text-[var(--neon)]' : 'opacity-80'}`}>
+                                  <p className={`mt-0.5 line-clamp-2 text-[13.5px] font-bold leading-snug sm:mt-1.5 sm:min-h-[2.5rem] sm:text-[14px] ${r.ink} ${hasContent ? 'transition-colors group-hover:text-[var(--neon)]' : 'opacity-80'}`}>
                                     {topic.title}
                                   </p>
 
-                                  <div className="mt-3 space-y-2 border-t border-[var(--edge)] pt-3">
-                                    <div className="flex items-center gap-2.5">
-                                      <span className="w-[78px] shrink-0 text-[11px] font-semibold text-muted-foreground">
-                                        Başarı Oranı
+                                  <div className="mt-2 sm:mt-2.5">
+                                    <div className="mb-1 flex items-center justify-between gap-2 text-[10px] sm:mb-1.5 sm:text-[10.5px]">
+                                      <span className="font-semibold text-muted-foreground tabular-nums">
+                                        {solved > 0
+                                          ? `${solved}/${totalQ} çözüldü`
+                                          : totalQ === 0 && cp?.isCompleted
+                                            ? 'Konu tamamlandı'
+                                            : totalQ > 0
+                                              ? 'Henüz çözülmedi'
+                                              : 'Henüz başlanmadı'}
                                       </span>
-                                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
-                                        <div
-                                          className={`h-full rounded-full transition-all duration-300 ${accuracyBarClass}`}
-                                          style={{ width: `${accuracyPct ?? 0}%` }}
-                                        />
-                                      </div>
-                                      <span className={`w-9 shrink-0 text-right text-[11px] font-bold tabular-nums ${r.mono} ${accuracyTextClass}`}>
-                                        {accuracyPct == null ? '%0' : `%${accuracyPct}`}
-                                      </span>
+                                      {solved > 0 && (
+                                        <span className={`flex items-center gap-1.5 font-bold tabular-nums ${r.mono}`}>
+                                          <span className="text-emerald-600 dark:text-emerald-400" title="Doğru">{correctCount}D</span>
+                                          <span className="text-rose-600 dark:text-rose-400" title="Yanlış">{wrongCount}Y</span>
+                                          {accuracyPct != null && (
+                                            <span className={accuracyTextClass}>%{accuracyPct}</span>
+                                          )}
+                                        </span>
+                                      )}
                                     </div>
-                                    <div className="flex items-center gap-2.5">
-                                      <span className="w-[78px] shrink-0 text-[11px] font-semibold text-muted-foreground">
-                                        Tamamlama
-                                      </span>
-                                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
-                                        <div
-                                          className={`h-full rounded-full transition-all duration-300 ${r.fill}`}
-                                          style={{ width: `${completionPct}%` }}
-                                        />
-                                      </div>
-                                      <span className={`w-9 shrink-0 text-right text-[11px] font-bold tabular-nums ${r.mono} ${completionPct > 0 ? r.accent : r.muted}`}>
-                                        %{completionPct}
-                                      </span>
+                                    <div
+                                      className="flex h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10 sm:h-2"
+                                      role="img"
+                                      aria-label={
+                                        solved > 0
+                                          ? `${correctCount} doğru, ${wrongCount} yanlış, ${Math.max(0, totalQ - solved)} çözülmemiş`
+                                          : totalQ === 0 && cp?.isCompleted
+                                            ? 'Konu tamamlandı'
+                                            : 'Henüz çözülmedi'
+                                      }
+                                    >
+                                      {solved > 0 ? (
+                                        <>
+                                          {correctPct > 0 && (
+                                            <div
+                                              className="h-full bg-emerald-500 transition-all duration-300"
+                                              style={{ width: `${correctPct}%` }}
+                                            />
+                                          )}
+                                          {wrongPct > 0 && (
+                                            <div
+                                              className="h-full bg-rose-500 transition-all duration-300"
+                                              style={{ width: `${wrongPct}%` }}
+                                            />
+                                          )}
+                                        </>
+                                      ) : totalQ === 0 && cp?.isCompleted ? (
+                                        <div className={`h-full w-full transition-all duration-300 ${r.fill}`} />
+                                      ) : null}
                                     </div>
                                   </div>
                                 </>
                               );
 
-                              const cardClasses = `group relative flex flex-col justify-between rounded-2xl border p-3.5 sm:p-4 transition-all ${
+                              const cardClasses = `group relative flex flex-col justify-between rounded-xl border p-2.5 shadow-sm shadow-zinc-900/[0.04] transition-all dark:shadow-none sm:rounded-2xl sm:p-3.5 ${
                                 isCurrentTopic
-                                  ? 'border-[var(--neon)]/60 bg-[color-mix(in_srgb,var(--neon)_7%,transparent)] shadow-[inset_3px_0_0_var(--neon)]'
-                                  : `border-[var(--edge)] bg-[color-mix(in_srgb,var(--panel-solid)_65%,transparent)] ${hasContent ? 'hover:-translate-y-0.5 hover:border-[var(--neon)]/50' : ''}`
+                                  ? 'border-[var(--neon)]/60 bg-[color-mix(in_srgb,var(--neon)_7%,var(--panel-solid))] shadow-[inset_3px_0_0_var(--neon)]'
+                                  : `border-zinc-200 bg-[var(--panel-solid)] dark:border-white/15 ${solved > 0 ? 'border-l-[3px] border-l-[var(--neon)]' : ''} ${hasContent ? 'hover:-translate-y-0.5 hover:border-[var(--neon)]/60 hover:shadow-md' : 'opacity-65'}`
                               }`;
 
                               if (!hasContent) {
@@ -729,8 +894,8 @@ export default function MufredatOverviewClient({
             </p>
 
           </div>
-          {/* Sol Sidebar (Masaüstü): Dersler — öğrenci sol paneli varken gizlenir (DOM'da ana içerikten sonra gelir) */}
-          {!isStudent && (
+          {/* Sol Sidebar (Masaüstü): Yalnız misafir/adminde Dersler (öğrenci/öğretmende zaten sol ana panel var) */}
+          {!isStudent && !isTeacher && (
           <aside className="hidden lg:block lg:order-first sticky top-24 self-start" aria-label="Dersler">
             <div className={`${FRAME} p-3`}>
               <h2 className={`mb-2 flex items-center gap-2 px-2 ${r.label}`}>
@@ -754,8 +919,15 @@ export default function MufredatOverviewClient({
             </div>
           </aside>
           )}
-          {/* Sağ Sidebar (Masaüstü): Öğrencide yalnız Dersler, misafirde Sınıflar */}
-          <aside className={isStudent ? 'hidden xl:block sticky top-24 self-start space-y-4' : 'hidden lg:block sticky top-24 self-start'} aria-label={isStudent ? 'Dersler' : 'Sınıflar'}>
+          {/* Sağ Sidebar (Masaüstü): Öğrencide Dersler, öğretmende Derslerim + Sınıflarım alt alta, misafir/adminde Sınıflar */}
+          <aside
+            className={
+              isStudent || isTeacher
+                ? 'hidden xl:block sticky top-24 self-start space-y-4'
+                : 'hidden lg:block sticky top-24 self-start'
+            }
+            aria-label={isStudent ? 'Dersler' : isTeacher ? 'Derslerim ve Sınıflarım' : 'Sınıflar'}
+          >
             {isStudent && showLessonDropdown && (
               <div className={`${FRAME} p-3`}>
                 <h2 className={`mb-2 flex items-center gap-2 px-2 ${r.label}`}>
@@ -778,7 +950,35 @@ export default function MufredatOverviewClient({
                 </nav>
               </div>
             )}
-            {!isStudent && (
+            {isTeacher && (
+              <>
+                <TeacherLessonsNavPanel
+                  lessons={teacherCurriculum.teacherLessons}
+                  addableLessons={teacherCurriculum.addableLessons}
+                  loading={teacherCurriculum.loading}
+                  saving={teacherCurriculum.saving}
+                  error={teacherCurriculum.error}
+                  atLimit={teacherCurriculum.atLessonLimit}
+                  isCurrentLessonSelected={teacherCurriculum.isCurrentLessonSelected}
+                  currentLessonId={teacherCurriculum.currentLessonNum}
+                  onAddLesson={teacherCurriculum.addLesson}
+                  onRemoveLesson={teacherCurriculum.removeLesson}
+                  onClearError={teacherCurriculum.clearError}
+                />
+                <TeacherGradesNavPanel
+                  grades={teacherCurriculum.teacherGrades}
+                  addableGrades={teacherCurriculum.addableGrades}
+                  loading={teacherCurriculum.loading}
+                  saving={teacherCurriculum.saving}
+                  error={teacherCurriculum.error}
+                  isCurrentLessonSelected={teacherCurriculum.isCurrentLessonSelected}
+                  onAddGrade={teacherCurriculum.addGrade}
+                  onRemoveGrade={teacherCurriculum.removeGrade}
+                  onClearError={teacherCurriculum.clearError}
+                />
+              </>
+            )}
+            {!isStudent && !isTeacher && (
             <div className={`${FRAME} p-3`}>
               <h2 className={`mb-2 flex items-center gap-2 px-2 ${r.label}`}>
                 <GraduationCap className="h-4 w-4" /> Sınıflar
@@ -805,62 +1005,6 @@ export default function MufredatOverviewClient({
         </div>
         {children}
       </div>
-
-      {/* Mobil Sınıf / Ders Seçici BottomSheet */}
-      <BottomSheet
-        open={mobilePicker === 'grade'}
-        onClose={() => setMobilePicker(null)}
-        title="Sınıf Değiştir"
-        subtitle="Başka bir sınıfa geç"
-      >
-        <div className="flex flex-col gap-2">
-          {allGrades.filter((g) => g.slug).map((g) => {
-            const active = g.slug === gradeSlug;
-            const targetLessonSlug = g.lessonSlug ?? lessonSlug;
-            return (
-              <Link
-                key={g.id}
-                href={targetLessonSlug ? `/${g.slug}/${targetLessonSlug}` : `/${g.slug}`}
-                onClick={() => setMobilePicker(null)}
-                className={`flex min-h-12 items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-bold active:scale-[0.99] ${active ? r.navActive : r.item}`}
-              >
-                <span className="flex items-center gap-2.5">
-                  <span className="text-lg leading-none">{g.icon || '📘'}</span>
-                  <span>{g.name}</span>
-                </span>
-                {active ? <span className={`text-xs font-bold ${r.accent}`}>Seçili</span> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
-              </Link>
-            );
-          })}
-        </div>
-      </BottomSheet>
-
-      <BottomSheet
-        open={mobilePicker === 'lesson'}
-        onClose={() => setMobilePicker(null)}
-        title={`${gradeName} Dersleri`}
-        subtitle="Ders değiştir"
-      >
-        <div className="flex flex-col gap-2">
-          {gradeLessons.filter((l) => l.slug).map((l) => {
-            const active = l.slug === lessonSlug;
-            return (
-              <Link
-                key={l.id}
-                href={`/${gradeSlug}/${l.slug}`}
-                onClick={() => setMobilePicker(null)}
-                className={`flex min-h-12 items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-bold active:scale-[0.99] ${active ? r.navActive : r.item}`}
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <span className="text-lg leading-none shrink-0">{l.icon || '📘'}</span>
-                  <span className="truncate">{l.name}</span>
-                </span>
-                {active ? <span className={`text-xs font-bold shrink-0 ${r.accent}`}>Seçili</span> : <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
-              </Link>
-            );
-          })}
-        </div>
-      </BottomSheet>
     </div>
   );
 }

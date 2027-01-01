@@ -112,7 +112,7 @@ function OptionLetterBadge({
             }
           : undefined
       }
-      className={`flex shrink-0 items-center justify-center rounded-xl font-black transition-colors ${fluid ? '' : 'h-7 w-7 text-xs'} ${cls}`}
+      className={`flex shrink-0 items-center justify-center rounded-lg sm:rounded-xl font-black transition-colors ${fluid ? '' : 'h-7 w-7 text-xs'} ${cls}`}
     >
       {OPTION_LETTERS[index] ?? index + 1}
     </span>
@@ -580,6 +580,7 @@ function QuestionAnswerKeyItemImpl({
   const svgPosition = q.type !== 'matching' ? q.svg_position : 'above';
   const svg = <QuestionSvg svgContent={q.type !== 'matching' ? q.svg_content : null} />;
   const passage = q.type === 'multiple_choice' || q.type === 'blank' ? q.passage : null;
+  const optionList = q.type === 'multiple_choice' ? q.choices : q.type === 'blank' ? q.options : null;
 
   if (!interactive) {
     return (
@@ -597,20 +598,23 @@ function QuestionAnswerKeyItemImpl({
           </p>
         </div>
         {svgPosition === 'below' && svg}
-        {q.type === 'multiple_choice' && (
-          <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-            {q.choices.map((c) => (
-              <li key={c.id} className={c.is_correct ? 'font-bold text-emerald-500' : undefined}>
-                {c.is_correct ? '✓ ' : ''}
-                <MathText text={c.text} />
+        {optionList && (
+          <ul className="mt-3 space-y-1.5 text-sm">
+            {optionList.map((opt, i) => (
+              <li
+                key={opt.id}
+                className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 ${
+                  opt.is_correct
+                    ? 'border-emerald-400 bg-emerald-500/10 font-bold text-emerald-700 dark:text-emerald-400'
+                    : 'border-default bg-surface text-muted-foreground'
+                }`}
+              >
+                <OptionLetterBadge index={i} state={opt.is_correct ? 'correct' : 'muted'} />
+                <MathText as="span" className="min-w-0 flex-1" text={opt.text} />
+                {opt.is_correct && <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-emerald-500" aria-label="Doğru cevap" />}
               </li>
             ))}
           </ul>
-        )}
-        {q.type === 'blank' && (
-          <p className="mt-2 text-sm text-muted-foreground">
-            Doğru cevap: <MathText as="span" className="font-bold text-emerald-500" text={q.options.find((o) => o.is_correct)?.text || ''} />
-          </p>
         )}
         {q.type === 'matching' && (
           <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
@@ -627,7 +631,10 @@ function QuestionAnswerKeyItemImpl({
           </p>
         )}
         {(q.type === 'multiple_choice' || q.type === 'blank') && q.solution_text && (
-          <p className="mt-1 text-xs text-muted-foreground"><MathText text={q.solution_text} /></p>
+          <div className="mt-2.5 rounded-xl border border-default bg-surface-elevated/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+            <span className="font-bold text-default">Çözüm: </span>
+            <MathText as="span" text={q.solution_text} />
+          </div>
         )}
       </>
     );
@@ -639,7 +646,6 @@ function QuestionAnswerKeyItemImpl({
   // verildiyse (QuizClient'ın süre-doldu/resume durumları) her şeyin önüne geçer.
   const answered = forcedAnswered !== undefined ? forcedAnswered : selectedId != null || revealed;
   const explanationId = `cevap-aciklama-${q.id}`;
-  const optionList = q.type === 'multiple_choice' ? q.choices : q.type === 'blank' ? q.options : null;
 
   const selectOption = (optId: number, isCorrect: boolean) => {
     if (answered) return;
@@ -699,10 +705,10 @@ function QuestionAnswerKeyItemImpl({
     <>
       {svgPosition !== 'below' && svg}
       {(index != null && numberBadge === 'label') || headerActions ? (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:mb-3">
           {index != null && numberBadge === 'label' ? (
             <div
-              className="inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-black uppercase tracking-wide text-white shadow-sm"
+              className="inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs font-black uppercase tracking-wide text-white shadow-sm"
               style={{
                 background: accentColor,
                 ...(fluid
@@ -734,10 +740,10 @@ function QuestionAnswerKeyItemImpl({
       {svgPosition === 'below' && svg}
 
       {optionList && (
-        <ul className={`text-sm ${fluid ? 'mt-3 space-y-2 sm:mt-4 sm:space-y-2.5' : 'mt-3 space-y-2'}`} style={choiceStyle}>
+        <ul className={`text-sm ${fluid ? 'mt-2.5 space-y-2 sm:mt-4 sm:space-y-2.5' : 'mt-3 space-y-2'}`} style={choiceStyle}>
           {optionList.map((opt, i) => {
             const isChosen = selectedId === opt.id;
-            let cls = 'border-default bg-surface text-default hover:border-indigo-400 hover:shadow-md hover:-translate-y-0.5';
+            let cls = 'border-default bg-surface text-default hover:border-indigo-400 hover:bg-indigo-50/40 hover:shadow-sm';
             let badgeState: 'idle' | 'correct' | 'wrong' | 'muted' = 'idle';
             if (answered) {
               if (opt.is_correct) {
@@ -759,8 +765,8 @@ function QuestionAnswerKeyItemImpl({
                   disabled={answered}
                   aria-expanded={answered}
                   aria-controls={explanationId}
-                  className={`group flex w-full items-center gap-2.5 sm:gap-3 rounded-2xl border-2 text-left font-bold shadow-sm transition-all disabled:cursor-default active:scale-[0.985] ${
-                    fluid ? 'px-3 py-2.5 sm:px-4 sm:py-3' : 'px-3.5 py-3'
+                  className={`group flex w-full items-center gap-2.5 sm:gap-3 rounded-xl sm:rounded-2xl border-[1.5px] text-left font-semibold sm:font-bold transition-all disabled:cursor-default active:scale-[0.99] ${
+                    fluid ? 'px-3 py-2 sm:px-4 sm:py-3' : 'px-3.5 py-3'
                   } ${cls}`}
                 >
                   <OptionLetterBadge index={i} state={badgeState} fluid={fluid} />
@@ -1017,6 +1023,8 @@ export interface QuizClientProps {
   onRetry?: () => void;
   onFinish?: () => void;
   resultNote?: ReactNode;
+  // Varsayılan 'start_web_quiz_session'; anasayfadaki karışık hızlı tur 'start_random_mix_session' kullanır.
+  startSessionRpc?: 'start_web_quiz_session' | 'start_random_mix_session';
 }
 
 // exitHref'e Link ile git (varsayılan, mevcut tüm çağıranlar) ya da onExit callback'ini
@@ -1063,6 +1071,7 @@ export default function QuizClient({
   onRetry,
   onFinish,
   resultNote,
+  startSessionRpc = 'start_web_quiz_session',
 }: QuizClientProps) {
   const resumedAnsweredIds = useMemo(() => new Set(resume?.answers.map((a) => a.questionId) ?? []), [resume]);
   const resumeAllAnswered = !!resume && initialQuestions.length > 0 && resumedAnsweredIds.size >= initialQuestions.length;
@@ -1288,21 +1297,28 @@ export default function QuizClient({
     }
 
     void startSessionWithRetry<number>(() =>
-      supabase.rpc('start_web_quiz_session', {
-        p_client_id: clientIdRef.current,
-        p_grade_id: gradeId ?? null,
-        p_lesson_id: lessonId ?? null,
-        p_unit_id: unitId ?? null,
-        p_topic_id: topicId ?? null,
-        p_question_ids: gradedIds,
-      })
+      startSessionRpc === 'start_random_mix_session'
+        ? supabase.rpc('start_random_mix_session', {
+            p_client_id: clientIdRef.current,
+            p_grade_id: gradeId ?? null,
+            p_question_ids: gradedIds,
+            p_lesson_id: lessonId ?? null,
+          })
+        : supabase.rpc('start_web_quiz_session', {
+            p_client_id: clientIdRef.current,
+            p_grade_id: gradeId ?? null,
+            p_lesson_id: lessonId ?? null,
+            p_unit_id: unitId ?? null,
+            p_topic_id: topicId ?? null,
+            p_question_ids: gradedIds,
+          })
     ).then((data) => {
       if (typeof data === 'number') setSessionId(data);
     });
     // user (nesne) yerine user?.id: Supabase TOKEN_REFRESHED gibi olaylarda user nesnesi aynı
     // kullanıcı için bile yeni bir referansla gelir, id ise gerçekten değişmediği sürece sabittir.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, user?.id, questions, questionsFullyLoaded, hasAnsweredOnce, supabase, gradeId, lessonId, unitId, topicId]);
+  }, [isAuthenticated, user?.id, questions, questionsFullyLoaded, hasAnsweredOnce, supabase, gradeId, lessonId, unitId, topicId, startSessionRpc]);
 
   // sessionId hazır olduğunda: önce (varsa) oturum açılmadan önce kuyruklanmış
   // cevapları gönderir, ancak ONDAN SONRA — test zaten bitmişse (showResult) —
@@ -1709,24 +1725,21 @@ export default function QuizClient({
       progress={playerProgress}
       header={
         <div className={PLAYER_TOP_BAR_CLASS}>
-          {/* Mobilde 1. satır: Başlık + Kapat/Tam Ekran; sm+: tek satırda hepsi yan yana */}
+          {/* Mobilde TEK satır: Başlık + D/Y + Kapat; sm+: Başlık, Sayaç, D/Y, Font, Tam Ekran, Kapat */}
           <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto sm:flex-1">
             <div className="min-w-0 flex-1">
               <PlayerEyebrow text={scopeLabel} accent={playerAccent} fontScale={fontScale} />
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:hidden">
+              {opts.stats && <div className="flex items-center gap-1.5">{opts.stats}</div>}
               <OverlayWindowButtons isFullscreen={isFullscreen} onToggleFullscreen={toggleFullscreen} onClose={closeQuiz} />
             </div>
           </div>
           {(opts.stats || opts.controls) && (
-            <div className="flex w-full shrink-0 items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
+            <div className="hidden sm:flex shrink-0 items-center justify-end gap-1.5">
               {opts.stats && <div className="flex items-center gap-1.5">{opts.stats}</div>}
-              <div className="flex items-center gap-1.5">
-                {opts.controls}
-                <div className="hidden sm:flex items-center gap-1.5">
-                  <OverlayWindowButtons isFullscreen={isFullscreen} onToggleFullscreen={toggleFullscreen} onClose={closeQuiz} />
-                </div>
-              </div>
+              {opts.controls}
+              <OverlayWindowButtons isFullscreen={isFullscreen} onToggleFullscreen={toggleFullscreen} onClose={closeQuiz} />
             </div>
           )}
           {!opts.stats && !opts.controls && (
@@ -2228,8 +2241,8 @@ export default function QuizClient({
     return playerShell(
       <>
         {/* key: her soruda kaydırma kutusu yenilenir → yeni soru en baştan görünür. */}
-        <div key={current.id} className="relative flex flex-1 min-h-0 flex-col overflow-y-auto bg-slate-50 px-2 py-2 sm:px-[clamp(16px,2.5vw,64px)] sm:py-3">
-          <div className="relative z-[1] mt-0.5 mb-auto sm:my-auto w-full rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
+        <div key={current.id} className="relative flex flex-1 min-h-0 flex-col overflow-y-auto bg-white px-4 py-3 sm:bg-slate-50 sm:px-[clamp(16px,2.5vw,64px)] sm:py-3">
+          <div className="relative z-[1] mt-0 mb-auto w-full bg-white sm:my-auto sm:rounded-2xl sm:border sm:border-slate-200 sm:p-5 sm:shadow-sm">
             {shareState === 'copied' && <p className="mb-2 text-xs font-bold text-emerald-600">Bağlantı kopyalandı!</p>}
             {editSaved && <p className="mb-2 text-xs font-bold text-emerald-600">Kaydedildi — güncel hâli sayfa yenilenince görünür.</p>}
 
@@ -2272,7 +2285,7 @@ export default function QuizClient({
         {/* "Anlamadım, sor" paneli: yorumlar + AI'ya sor (bkz. QuizWithAsk). Kartın içinde,
             sağdan açılan bir çekmece — testten çıkmadan aynı soru hakkında soru sorulabiliyor. */}
         {asideOpen && renderAside && (
-          <div className="absolute inset-0 z-20 flex justify-end bg-slate-900/30" onClick={() => setAsideOpen(false)}>
+          <div className="absolute inset-0 z-40 flex justify-end bg-slate-900/30" onClick={() => setAsideOpen(false)}>
             <div
               role="dialog"
               aria-label={`${index + 1}. soru hakkında`}
@@ -2298,7 +2311,7 @@ export default function QuizClient({
       {
         stats: (
           <>
-            <div className={`text-slate-600 ${PLAYER_BADGE_CLASS}`}>
+            <div className={`hidden sm:inline-flex text-slate-600 ${PLAYER_BADGE_CLASS}`}>
               {index + 1}/{questions.length}
             </div>
             <div className={PLAYER_BADGE_CLASS}>
@@ -2341,7 +2354,7 @@ export default function QuizClient({
                 disabled={!isAnsweredP}
                 aria-label="Sonraki soru"
                 className={NAV_BTN_CLASS}
-                style={isAnsweredP ? { background: `linear-gradient(135deg, ${playerAccent.from}, ${playerAccent.to})` } : undefined}
+                style={isAnsweredP ? { background: `linear-gradient(135deg, ${playerAccent.from}, ${playerAccent.to})`, color: '#fff' } : undefined}
               >
                 <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
               </button>

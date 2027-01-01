@@ -96,6 +96,9 @@ function TeacherSidebarContent({
   );
 
   const name = displayName || profile?.fullName || user?.email?.split('@')[0] || 'Öğretmen';
+  const avatarUrl = profile?.avatarUrl?.trim() || null;
+  const [failedAvatarUrl, setFailedAvatarUrl] = React.useState<string | null>(null);
+  const showAvatarImg = !!avatarUrl && failedAvatarUrl !== avatarUrl;
   const schoolName = summary?.schoolName ?? null;
   const parts = pathname.split('/').filter(Boolean);
   const first = parts[0] ?? '';
@@ -175,13 +178,25 @@ function TeacherSidebarContent({
             }}
           >
             <div
-              className="w-full h-full rounded-full flex items-center justify-center text-lg font-extrabold tracking-wide"
+              className="w-full h-full rounded-full overflow-hidden flex items-center justify-center text-lg font-extrabold tracking-wide"
               style={{
                 background: 'var(--panel-solid)',
                 color: 'var(--neon)',
               }}
             >
-              {getInitials(name)}
+              {showAvatarImg ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={avatarUrl}
+                  alt={name}
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={() => setFailedAvatarUrl(avatarUrl)}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                getInitials(name)
+              )}
             </div>
           </div>
           <div className="min-w-0 max-w-[216px]">

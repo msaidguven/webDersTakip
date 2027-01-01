@@ -151,7 +151,7 @@ export function MainLayout({ children }: MainLayoutProps) {
                 aria-expanded={mobileDrawerOpen}
                 aria-controls="mobile-sidebar-drawer"
                 aria-label="Yan menüyü aç"
-                className={`lg:hidden w-9 h-9 shrink-0 active:scale-95 ${r.iconBtn}`}
+                className={`flex lg:!hidden w-9 h-9 shrink-0 active:scale-95 ${r.iconBtn}`}
               >
                 <Menu className="h-[18px] w-[18px]" aria-hidden="true" />
               </button>

@@ -83,7 +83,7 @@ export function useSidebarLessons() {
         const gradeId = data?.profile?.grade_id ?? null;
 
         if (!gradeId) {
-          const { data: grades } = await supabase.from('grades').select('id, name').order('order_no');
+          const { data: grades } = await supabase.from('grades').select('id, name').eq('is_active', true).order('order_no');
           if (cancelled) return;
           setGradeOptions((grades as GradeOption[] | null) || []);
           setStatus('need-grade');

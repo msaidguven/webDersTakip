@@ -1695,6 +1695,12 @@ export const TOPIC_VIDEO_PREVIEW_REGISTRY: TopicVideoPreviewMeta[] = [
   },
 ];
 
+export function findTopicVideoPreviewBySlug(slug: string | null | undefined): TopicVideoPreviewMeta | null {
+  if (!slug) return null;
+  const clean = slug.trim();
+  return TOPIC_VIDEO_PREVIEW_REGISTRY.find((item) => item.slug === clean) ?? null;
+}
+
 export function findTopicVideoPreview(topicPath: string | null | undefined): TopicVideoPreviewMeta | null {
   if (!topicPath) return null;
   const normalized = normalizeTopicPath(topicPath);

@@ -9,12 +9,15 @@ import {
 import { useSharedVideoAudio } from './useSharedVideoAudio';
 import { useMobileLandscapeFullscreen } from './useMobileLandscapeFullscreen';
 import { compileVideoTimeline, getVideoFrameContext } from './timeline';
+import { getTransitionStyle } from './motion/cueSync';
+import { useAuth } from '@/app/src/context/AuthContext';
 import {
   AZURE_VIDEO_VOICES,
   DEFAULT_VIDEO_TTS_RATE,
   DEFAULT_VIDEO_VOICE,
   type VideoLessonDefinition,
   type VideoLessonStatus,
+  type VideoWordTiming,
 } from './types';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
@@ -44,6 +47,8 @@ export function VideoLessonPlayer({
   initialVoice,
   playSignal = 0,
 }: VideoLessonPlayerProps) {
+  const { viewAs } = useAuth();
+  const effectiveIsAdmin = isAdmin && !viewAs;
   const [selectedVoice, setSelectedVoice] = useState(
     initialVoice || definition.defaultVoice || DEFAULT_VIDEO_VOICE,
   );
@@ -69,10 +74,18 @@ export function VideoLessonPlayer({
   } = useMobileLandscapeFullscreen(containerRef);
   const lastTickRef = useRef<number | null>(null);
   const [audioDurations, setAudioDurations] = useState<Record<string, number>>({});
+  const [audioWordTimings, setAudioWordTimings] = useState<Record<string, VideoWordTiming[]>>({});
 
   const handleAudioDuration = useCallback((sentenceId: string, durationSec: number) => {
     setAudioDurations((prev) =>
       prev[sentenceId] === durationSec ? prev : { ...prev, [sentenceId]: durationSec },
+    );
+  }, []);
+
+  const handleAudioWordTimings = useCallback((sentenceId: string, timings: VideoWordTiming[]) => {
+    if (!timings.length) return;
+    setAudioWordTimings((prev) =>
+      prev[sentenceId] === timings ? prev : { ...prev, [sentenceId]: timings },
     );
   }, []);
 
@@ -82,8 +95,8 @@ export function VideoLessonPlayer({
   );
 
   const frame = useMemo(
-    () => getVideoFrameContext(timeline, currentTimeSec, isPlaying),
-    [timeline, currentTimeSec, isPlaying],
+    () => getVideoFrameContext(timeline, currentTimeSec, isPlaying, audioWordTimings),
+    [timeline, currentTimeSec, isPlaying, audioWordTimings],
   );
 
   const activeTimedSentence = useMemo(
@@ -116,7 +129,9 @@ export function VideoLessonPlayer({
     sentenceTimeSec: activeSentenceTimeSec,
     isPausedAfterSentence,
     allowOnDemandTts: true,
+    probeR2OnMount: Boolean(isAdmin),
     onAudioDuration: handleAudioDuration,
+    onAudioWordTimings: handleAudioWordTimings,
   });
 
   // Oynatma zamanlayıcısı — ses yüklenirken (isBuffering) zaman çizelgesi bekler.
@@ -279,12 +294,26 @@ export function VideoLessonPlayer({
     [timeline.chapters],
   );
 
+  const stageTransitionStyle = useMemo(
+    () => getTransitionStyle(frame.sentence?.transition, frame.cueElapsedSec),
+    [frame.sentence?.transition, frame.cueElapsedSec],
+  );
+  const hasStageTransition = Object.keys(stageTransitionStyle).length > 0;
+
   return (
     <SharedVideoPlayerShell
       rootRef={containerRef}
       rootStyle={rotatedStyle}
       audioSlot={<audio {...audioElementProps} />}
-      stageContent={<Scene {...frame} />}
+      stageContent={
+        hasStageTransition ? (
+          <div style={{ width: '100%', height: '100%', ...stageTransitionStyle }}>
+            <Scene {...frame} />
+          </div>
+        ) : (
+          <Scene {...frame} />
+        )
+      }
       subtitleSlot={
         showSubtitles ? (
           <div aria-live="polite" className={styles.subtitleBar}>
@@ -293,7 +322,7 @@ export function VideoLessonPlayer({
         ) : null
       }
       adminSlot={
-        (previewMode || isAdmin) && isAdmin ? (
+        effectiveIsAdmin ? (
           <div className={`${styles.adminStrip} ${previewMode ? styles.adminStripBetween : ''}`}>
             {previewMode ? (
               <div className={styles.adminGroup}>
@@ -335,7 +364,9 @@ export function VideoLessonPlayer({
                     ? `R2 ${ttsProgress.done}/${ttsProgress.total}`
                     : cachedCount === definition.sentences.length
                       ? 'Tümü R2’de'
-                      : 'Tümünü Seslendir (R2)'}
+                      : cachedCount > 0
+                        ? `R2 ${cachedCount}/${definition.sentences.length} · Eksikleri Seslendir`
+                        : 'Tümünü Seslendir (R2)'}
                 </button>
               </div>
             ) : (
@@ -370,7 +401,9 @@ export function VideoLessonPlayer({
                     ? `R2 ${ttsProgress.done}/${ttsProgress.total}`
                     : cachedCount === definition.sentences.length
                       ? 'Tümü R2’de'
-                      : 'Tümünü Seslendir (R2)'}
+                      : cachedCount > 0
+                        ? `R2 ${cachedCount}/${definition.sentences.length} · Eksikleri Seslendir`
+                        : 'Tümünü Seslendir (R2)'}
                 </button>
               </>
             )}
@@ -402,7 +435,7 @@ export function VideoLessonPlayer({
         ) : null
       }
       errorSlot={
-        (previewMode || isAdmin) && isAdmin ? (
+        effectiveIsAdmin ? (
           <>
             {ttsError && <div className={styles.errorBox}>{ttsError}</div>}
             {statusMessage && <div className={styles.statusMsg}>{statusMessage}</div>}

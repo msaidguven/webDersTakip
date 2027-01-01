@@ -26,7 +26,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     supabase.rpc('admin_member_detail', { p_user_id: id, p_days: days }),
     supabase
       .from('profiles')
-      .select('signup_method, acquisition, last_device_type')
+      .select('signup_method, acquisition, last_device_type, public_slug, public_profile')
       .eq('id', id)
       .maybeSingle(),
     supabase.rpc('admin_member_interactive_lessons', { p_user_id: id }),
@@ -47,6 +47,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         signup_method: originRes.data?.signup_method ?? null,
         acquisition: originRes.data?.acquisition ?? null,
         last_device_type: originRes.data?.last_device_type ?? null,
+        public_slug: originRes.data?.public_slug ?? null,
+        public_profile: originRes.data?.public_profile ?? null,
       },
       interactiveLessons,
     },

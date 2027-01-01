@@ -110,7 +110,7 @@ export default async function SoruBankasiLessonPage({ params }: { params: Promis
             <SoruBankasiLessonUnits units={data.units} lessonName={data.lessonName} gradeSlug={data.gradeSlug} lessonSlug={data.lessonSlug} />
           </section>
 
-          <aside className="flex flex-col gap-4" aria-label="Soru bankası gezinmesi">
+          <aside className="hidden flex-col gap-4 lg:flex" aria-label="Soru bankası gezinmesi">
             <SoruBankasiNavList
               id="sinifin-dersleri"
               title={`${data.gradeName} dersleri`}

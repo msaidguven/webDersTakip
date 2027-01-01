@@ -13,6 +13,7 @@ export interface MyProfileBasics {
   role: string | null;
   fullName: string | null;
   username: string | null;
+  avatarUrl: string | null;
   gradeId: number | null;
   gradeName: string | null;
   gradeSlug: string | null;
@@ -43,6 +44,7 @@ export function useRealProfileBasics(): MyProfileBasics | null {
         role?: string | null;
         full_name?: string | null;
         username?: string | null;
+        avatar_url?: string | null;
         grade_id?: number | null;
         daily_goal?: number;
       } | null | undefined;
@@ -53,6 +55,7 @@ export function useRealProfileBasics(): MyProfileBasics | null {
         role,
         fullName: row?.full_name ?? null,
         username: row?.username ?? null,
+        avatarUrl: row?.avatar_url ?? null,
         gradeId: row?.grade_id ?? null,
         gradeName: (res?.gradeName as string | null | undefined) ?? null,
         gradeSlug: (res?.gradeSlug as string | null | undefined) ?? null,

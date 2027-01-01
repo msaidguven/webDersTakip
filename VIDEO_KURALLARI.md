@@ -2,9 +2,65 @@
 
 Bu dosya, **DersTakip.net** projesi için **yeni video üretim sisteminin tek bağlayıcı kural kaynağıdır**. Eski üretim sisteminin kuralları, promptları ve şablonları arşivlenmiştir (`docs/arsiv-eski-video/`); yeni videolar eski sistemden kod, tasarım, tema veya kural almaz.
 
+> **Temel İlke:** Bu kurallar yaratıcılığı kısıtlayıp videoları tek tip şablona sokmak için **değil**; **ekrandan taşmayı, yazı-görsel çakışmasını, ses kaymasını ve sistem dağınıklığını önlemek** içindir. Görsel yönetmenlikte özgür, teknik/pedagojik sigortalarda sıkı olunur.
+
 ---
 
-## 1. Girdi Bilgileri
+## BÖLÜM A — YARATICI YÖNETMENLİK (FİLM KALİTESİ)
+
+### 1. Yönetmenlik Kimliği ve Hedef Çıta
+
+- Bu çalışma hareketli bir ders sunumu değil; öğrencinin izleyerek, karşılaştırarak ve **görsel olaylar** üzerinden keşfederek öğrendiği **profesyonel bir animasyonlu eğitim filmidir**.
+- Hedef yaş grubuna (5–12. sınıf) uygun, modern, katmanlı ve derinlikli motion graphics estetiği kurulur; bebeksi veya kaba/ucuz görünmez.
+
+### 2. Koda Geçmeden Önce: Görsel Dünya ve Sahne Senaryosu
+
+- Koda geçmeden **önce** konuya özgü yaratıcı bir görsel konsept (metafor, dünya, renk dili, hikâye yayı) ve sahne sahne **görsel olay + dönüşüm senaryosu** hazırlanır.
+- Her sahnenin kendine özgü görsel karakteri olur; eski videoların teması, renk paleti, sahne iskeleti ve yerleşimi **kopyalanmaz**.
+- Her videonun kendi klasörü (`app/src/videos/<slug>/`), kendi tasarımı, kendi sahne bileşenleri ve kendi animasyonları olur.
+
+### 3. Anti-Slayt ve Boş Kutu Diyagram Yasağı (Somut İllüstrasyon Zorunluluğu)
+
+Aşağıdaki "slayt / boş kutu kaçış yolları" **kesinlikle kabul edilmez**:
+
+- Sadece başlık, ikon, kart ve açıklama kutularını sırayla ekrana getirmek.
+- **Boş kutu diyagramı:** İçinde yalnızca yazı olan iki dikdörtgen kutu + arasına bir kesikli çizgi koyup ekranın çoğunu boş bırakmak (ör. gerçek laptop/modem/Wi-Fi dalgası çizmek yerine sadece "Laptop" ve "Modem" yazılı iki kutu koymak).
+- Her sahneyi sabit **"sol 3 maddeli beyaz kutu + sağda SVG"** kalıbına hapsetmek.
+- Kişi/kavram/örnek listelerini yan yana dizilmiş **biyografi kartlarına** veya **ikon ızgarasına** çevirmek.
+- Nesneleri yalnızca hafifçe döndürmek/nabız attırmak gibi dekoratif CSS/SVG süsleriyle yetinmek.
+
+Bunun yerine:
+
+- **Tek Seferde Kalite Sigortası (Sıkıştırma Yasağı ve Referans Çıta):**
+  - Birden fazla bölümü tek dosyaya sıkıştırmak (`Chapter1And2Scenes.tsx`, `Chapter3To5Scenes.tsx` gibi) **yasaktır**; her içerik bölümü kendi ayrı dosyasında (`Chapter1Scenes.tsx`, `Chapter2Scenes.tsx`, ...) geliştirilir.
+  - Koda geçmeden önce **görsel yoğunluk, katman derinliği ve yerleşim çıtası** olarak `app/src/videos/fotosentez/components/Chapter1Scenes.tsx` referans alınır *(teması/renkleri kopyalanmaz, yalnızca çizim kalitesi çıtası olarak kullanılır)*.
+  - Sağ/sol bilgi veya formül kartı kullanılan sahnelerde diyagram alanı kartın sol kenarından en az `36px` içeride bitirilir; hiçbir ok, etiket veya yük küresi yan kartın arkasına/altına taşmaz.
+- **Her sahnede somut, çok katmanlı görsel nesne/illüstrasyon zorunludur:** Kavramın gerçek fiziksel veya bilimsel nesnesi (ör. antenli modem/router, dizüstü bilgisayar, Wi-Fi dalgaları, fiber kablo, veri paketi, deney düzeneği, organel kesiti, harita, çalışan mekanizma) zengin vektör katmanlarıyla çizilir; sahne dengeli doldurulur ve `t = 0` ilk karesinde ana bağlantılar/şekiller zaten görünür olur.
+- Nesneler anlamlı şekilde **dönüşür** (morph), birleşir, ayrılır, kıyaslanır, iz bırakır veya durum değiştirir.
+- **Kamera** anlatımın odağına göre anlamlı hareket eder (yaklaşma, kayma, takip, genişleme).
+- Bilgi gerektiğinde metin maddeleri yerine **canlı görsel karşılaştırma, süreç akışı veya dönüşümle** anlatılır.
+- Konunun tonuna göre sahneler arasında **atmosfer ve görsel dil değişebilir** (ör. merak açılışı, keşif/deney sahnesi, uyarı/etik/problem sahnesinde daha ciddi ton, kapanışta büyük resme dönüş).
+
+### 4. Serbest Hibrit Sahne ve Opsiyonel Sinematik Kit
+
+- Sahneler saf SVG olmak zorunda değildir; konuya göre **tam ekran SVG, HTML/Tailwind + SVG hibriti, 2.5D derinlik katmanları ve izinli gerçek fotoğraf/harita** bir arada kullanılabilir.
+- İsteğe bağlı olarak `app/src/video-core/motion/` içindeki şu yardımcılar kullanılabilir:
+  - **Kamera & Derinlik:** `CinematicCameraLayer`, `ParallaxDepthLayer`, `SceneRevealMask`, `CueReveal`.
+  - **Sahne Geçişleri:** `VideoSentence.transition` (`crossfade`, `camera-pan`, `masked-reveal`, `iris-reveal`, `scale-morph`, `layered-slide`, `slide-left`, `wipe-up`, `zoom-through`).
+  - **Kelime Bazlı Mikro Senkron:** `VideoFrameContext.wordTimings` ile çalışan `hasReachedPhrase` ve `phraseProgress` (anlatıcı cümle içinde tam ilgili kavramı söylerken görsel olayı tetiklemek için).
+
+### 5. Seslendirme ve Eğitim Dili
+
+- Dil hedef sınıf düzeyine uygun, doğal, anlaşılır ve akıcıdır.
+- Akademik tanımları kitaptan okur gibi vermek yerine somutlaştırarak açıklar.
+- **Görselde gerçekleşmeyen bir olay seslendirmede olmuş gibi anlatılmaz**; ses ile ekrandaki hareket birebir örtüşür.
+- Gereksiz tekrar ve abartılı/yapay sunucu dili kullanılmaz; görsel olayların sindirilmesi için uygun duraklamalar (`pauseAfterSec`) bırakılır.
+
+---
+
+## BÖLÜM B — TEKNİK VE PEDAGOJİK SİGORTALAR
+
+### 6. Girdi Bilgileri
 
 Her yeni video için aşağıdaki girdiler eksiksiz verilir:
 
@@ -15,109 +71,88 @@ Her yeni video için aşağıdaki girdiler eksiksiz verilir:
 - **İçerik** (ders metni, alt başlıklar, örnekler, varsa etkinlik/soru bilgisi)
 - **Slug** (benzersiz video kimliği; önizleme adresi `/video-onizleme/<slug>`)
 
----
-
-## 2. Önce Görsel Fikir ve Sahne Planı
-
-- Koda geçmeden **önce** konuya özgü görsel bir fikir (metafor, dünya, renk dili, görsel akış) ve sahne planı hazırlanır.
-- Eski videoların teması, renk paleti, sahne iskeleti ve yerleşimi **kopyalanmaz**.
-- Her videonun kendi klasörü (`app/src/videos/<slug>/`), kendi tasarımı, kendi sahne bileşenleri ve kendi animasyonları olur.
-- Ortak kısımdan yalnızca şunlar kullanılır: oynatıcı kabuğu, altyazı alanı, bölüm gezintisi, ilerleme çubuğu, Azure seslendirme/gerçek süre uyumu ve yayınlama altyapısı (`app/src/video-core/`).
-
----
-
-## 3. Slayt Değil Animasyon
-
-- Sahne bir sunum slaytı gibi sabit kutulardan oluşmaz; kavramlar **hareketle** anlatılır.
-- Nesneler anlamlı şekilde **dönüşür**, birleşir, ayrılır, iz bırakır veya durum değiştirir.
-- **Kamera** anlatımın odağına göre anlamlı hareket eder (yaklaşma, kayma, takip, genişleme).
-- Dekoratif/anlamsız titreşim ve süs animasyonu eklenmez; her hareket öğrenmeye hizmet eder.
-
----
-
-## 4. Bölüm Yapısı, Giriş/Kapanış ve Geçiş Kartları
+### 7. Bölüm Yapısı, Giriş/Kapanış ve Geçiş Kartları
 
 - Her video şu tam akışla kurgulanır:
-  1. **Giriş (`intro`):** Sınıf/ders rozeti, konu başlığı, bölüm yol haritası ve karşılama anlatımı içeren tam ekran animasyonlu açılış.
+  1. **Giriş (`intro`):** Merak uyandıran kısa açılış, sınıf/ders rozeti, konu başlığı ve bölüm yol haritası içeren tam ekran animasyonlu açılış.
   2. **3–6 numaralı bölüm** — her bölüm başlamadan önce bölüm numarası, başlığı, kısa alt başlığı ve tanıtım cümlesi + kısa nefes aralığı (`pauseAfterSec: 0.8`) içeren **tam ekran bölüm geçiş kartı (`bumper`)** zorunludur; alt konular arasında bilgilendirmesiz ani geçiş yapılmaz.
   3. **Her bölümün sonunda:**
-     - Kısa bir **bölüm özeti**,
-     - Konuyu yoklayan **bir soru**,
-     - Cevap açılmadan önce **4 saniye düşünme süresi** bulunur.
+     - Kısa bir **bölüm özeti (`summary`)**,
+     - Konuyu yoklayan **bir soru (`quiz-question`)**,
+     - Cevap açılmadan önce **en az 4 saniye düşünme süresi (`quiz-think`, `pauseAfterSec: 4`)**,
+     - Düşünme süresi bittikten sonra açılan **cevap ve kısa açıklama (`quiz-answer`)** bulunur.
      - Cevap, seçenekler/soru okunup 4 saniyelik düşünme süresi tamamlanmadan asla açılmaz.
-  4. **Kapanış / Sonuç (`outro`):** Tüm konuyu birbirine bağlayan özet zinciri ve kapanış cümlesi içeren tam ekran sonuç sahnesi.
-- Giriş, geçiş kartı ve kapanış sahneleri tam ekran çizilir; sol metin sütunu veya üst bölüm bandı bunların üzerine çizilmez.
-- Ekranda net bir **bölümlü ilerleme çubuğu** ve bölüm gezintisi (`VideoLessonPlayer`) bulunur.
+  4. **Kapanış / Sonuç (`outro`):** Uzun bir özet slaytı yerine tüm konuyu birbirine bağlayan görsel final ve kapanış cümlesi.
+- Giriş, geçiş kartı ve kapanış sahneleri tam ekran çizilir; üst bölüm bandı veya yan sütun bunların üzerine çizilmez.
 
----
-
-## 5. İçerik Doğruluğu ve Kapsam Şeffaflığı
+### 8. İçerik Doğruluğu ve Kapsam Şeffaflığı
 
 - Verilen konu ve kazanım içeriği **eksiksiz** işlenir.
 - Kaynakta olmayan **uydurma bilgi, tarih, veri veya örnek** eklenmez.
 - Girdideki **Kazanım** listesinde yer alıp **İçerik** metninde karşılığı bulunmayan başlıklar varsa sessizce atlanmaz; teslim mesajında kullanıcıya açıkça bildirilir.
 - Gerçek görünümü bilinmeyen kişi/eser/olay çizimleri açıkça **temsilî** olarak belirtilir.
 
----
+### 9. Ekran Düzeni, Sınıf Dostu Kontrast, Taşma ve Çakışma Yasağı (Zorunlu Sigorta)
 
-## 6. Süre Hesabı ve Ses Senkronu
-
-- Sabit bir video süresi hedefi yoktur.
-- Tahmini süre, anlatım metninden hesaplanır: **dakikada yaklaşık 120 kelime + düşünme/geçiş araları**.
-- Sahne süreleri ve animasyon geçişleri **anlatım cümlelerine** bağlanır; Azure sesi oluşturulduğunda ise **gerçek ses süresine** otomatik uyum sağlar.
-
----
-
-## 7. Ekran Düzeni, Metin Sığma ve Okunabilirlik
-
-- **Yazı görselin üstüne gelmez**; metin ve görsel alanları net biçimde ayrılır, etiket/kutular eksen çizgileri ve kart kenarlarıyla çakışmaz.
-- Bir sahnede en fazla **1 başlık + 3 kısa madde** yer alır (metin duvarı yapılmaz).
-- **Taşma ve kesilme yasağı (SVG / `<foreignObject>`):** Uzun madde, özet, soru ve açıklama metinleri tek satır `<text>` içine yazılmaz; satır kırabilen `<foreignObject>` (veya CSS wrap) kullanılır, yeterli yükseklik ve sağ iç boşluk (`paddingRight`) bırakılır.
+- **Sınıf Dostu Mat Orta-Açık Zemin Standardı (Gündüz/Güneş Koruması):**
+  - Akıllı tahta ve gün ışığı alan sınıflarda **simsiyah zemin ayna gibi parlar**, **çiğ saf beyaz (`#FFFFFF`) ise göz yorar ve ucuz slayt gibi görünür**.
+  - Varsayılan video zemini **mat, beyaz olmayan orta-açık editoryal tonlarda** seçilir:
+    - *Biyoloji / Coğrafya / Doğa:* Mat Botanik–Adaçayı Taş (`#DFE7E1` → `#CFDCD3`) + koyu orman mürekkebi (`#0F2620`)
+    - *Fizik / Kimya / Matematik / Bilişim:* Mat Çelik–Laboratuvar Grisi (`#DCE3EC` → `#CBD5E1`) + lacivert-kömür mürekkep (`#0F172A`)
+    - *Tarih / Türkçe / Sosyal / Din Kültürü:* Mat Sıcak Parşömen–Keten (`#ECE6DA` → `#DFD7C8`) + koyu kahve-kömür mürekkep (`#1C1917`)
+  - **Koyu sahne istisnası:** Yalnızca gerçekten karanlık gerektiren sahnelerde (uzay, optik deney, deepfake uyarısı vb.) kullanılır; onda da simsiyah yerine **mat orta-koyu arduvaz (`#1E293B`–`#263547`)** + kalın parlak çizgiler + `#F8FAFC` yüksek kontrastlı metin zorunludur.
+- **Konuya Özgü Hafif Atmosferik Arka Plan (Düz Boş Zemin Yerine):**
+  - Zemin düz tek renk/boş gradyan bırakılmaz; dersin dünyasını hissettiren **çok düşük opaklıklı (`opacity: 0.06–0.12`), okunabilirliği ve dikkati asla bozmayan** tematik bir vektör arka plan katmanı eklenir:
+    - *Bilişim / Teknoloji:* Çok hafif PCB devre izleri, ince düğüm noktaları ve köşe teknik koordinat çizgileri.
+    - *Biyoloji / Kimya:* Çok hafif yaprak damarı, hücresel doku veya altıgen moleküler kafes.
+    - *Matematik / Fizik:* Çok hafif milimetrik/izometrik koordinat çizgileri, ince pergel/dalga yayları.
+    - *Tarih / Coğrafya / Sosyal:* Çok hafif topoğrafik izohips çizgileri, meridyen yayları veya ince parşömen dokusu.
+  - Bu arka plan katmanı tamamen dekoratif derinlik içindir; **yazıların ve ana diyagramların kontrastını asla düşürmez** (`pointer-events-none`, düşük opaklık).
+- **Taşma ve Mobil 16:9 Orantılı Ölçekleme Yasağı:** Sahne `1280×720` masaüstü ve `390×844` mobil ekranlarda altyazı ve kontrol çubuğuyla birlikte tek ekrana ferah sığar (`max-height: 70vh`), hiçbir öğe çerçeve dışına taşmaz veya kesilmez. **16:9 video sahnesi mobilde bile yatay dikdörtgendir (`~360×202px`)**; bu yüzden HTML/Tailwind tabanlı özet, soru veya anlatım sahnelerinde asla `grid-cols-1 sm:grid-cols-2` veya sabit `rem/px` büyük yazı/padding kullanılmaz — ya tam SVG (`viewBox="0 0 1280 720"`) ya da `containerType: 'inline-size'` + `cqw` orantılı birimler ve sabit `grid-cols-2` / `grid-cols-3` kullanılır.
+- **Yazı ve görsel üst üste binmez (Opak Etiket ve Grafik Eksen Kuralı):**
+  - Metin ve görsel alanları net biçimde ayrılır; herhangi bir çizgi, ok, yay veya döngü halkasının yakınına konulan etiketler **asla çizginin üstüne çıplak yazılmaz** — mutlaka **opak arka planlı rozet (`pill`)** içine alınır veya çizgiden en az `16–20px` ayrı konumlandırılır.
+  - **Grafik eksen başlığı ile ölçek (`tick`) satırları kesinlikle ayrılır:** X-ekseni adı (`Uzaklık (d)`, `Zaman (t)` vb.) asla ölçek değerleriyle (`d, 2d, 3d`) aynı `y` satırına sağa dayalı yazılmaz; ölçek değerlerinin en az `22–26px` altında ayrı satıra ortalanır. Y-ekseni başlığı da eksen tepesinin üstüne konur, ilk veri noktasının etiketiyle (`F`, `E` vb.) aynı hizaya/yakınlığa yapıştırılmaz.
+  - **Rozet/kutu genişliği ve hareketli nesne koridoru:** SVG `<text>` içindeki formül/etiket için kapsayıcı `<rect>` genişliği tahmini metin genişliğinden en az `%25` geniş tutulur (`fontSize × karakterSayısı × 0.65 + 40px`). Animasyonla hareket eden parçacık, ok veya Bezier yaylarının yörüngesi statik etiketlerin alanına girmez.
+- **Arka Sıra Okunabilirliği (Minimum Kontrast):** Soru şıklarında (yanlış/pasif şıklar dahil) ve ikincil açıklamalarda metin opaklığı `0.65` altına düşürülmez; tüm ana ve ikincil yazılar sınıfın en arka sırasından net okunacak kontrastta (WCAG AA/AAA) olur.
+- **Metin duvarı yok:** Bir sahnede ekranda en fazla **1 kısa başlık + 3 kısa madde** (veya kısa görsel etiketler) bulunur; uzun paragraflar ekrana basılmaz.
+- **Satır kırma (SVG / `<foreignObject>`):** Uzun madde, özet, soru ve açıklama metinleri tek satır SVG `<text>` içine yazılmaz; satır kırabilen `<foreignObject>` veya HTML/CSS wrap kullanılır, yeterli yükseklik ve sağ iç boşluk (`paddingRight`) bırakılır.
 - **Altyazı alanı sahneden ayrı** tutulur; görselleri, butonları veya özet/soru alanlarını örtmez.
-- **İlk kare (`t = 0`):** Boş, bozuk veya aşırı düşük opaklıkta silik görünmez; ana başlık ve görsel düğümler ilk anda net okunur.
-- **Tek ekrana sığma:** Oynatıcı sahnesi `1280×720` masaüstü ekranında altyazı ve kontrol çubuğuyla birlikte tek ekrana sığar (`max-height: 70vh`). Duraklatılmışken görünen **Play** butonu başlıkları veya soru açıklamalarını örtmez (sağ alt köşede tutulur).
+- **İlk kare (`t = 0`):** Boş, bozuk veya silik görünmez; ana başlık ve görsel düğümler ilk anda net okunur.
+- **Duraklatma Play butonu** başlıkları, şıkları veya diyagramları örtmez (sağ alt köşede tutulur).
 
----
+### 10. Süre Hesabı, Görsel Türleri ve Telif
 
-## 8. Görsel Türleri ve Telif
-
+- Sabit bir video süresi hedefi yoktur; tahmini süre anlatım metninden hesaplanır (**dakikada ~120 kelime + düşünme/geçiş araları**).
+- Sahne süreleri anlatım cümlelerine bağlanır; Azure sesi oluşturulduğunda **gerçek ses süresine** otomatik uyum sağlar.
 - Simgeler ve teknik/kavramsal şemalar temiz **SVG** ile çizilir.
-- **Tarih, kültür ve coğrafya** konularında izinli/telifsiz **gerçek fotoğraf** ve **doğru harita** kullanılır.
-- Fotoğrafların kaynağı kaydedilir; izinsiz veya kaynağı belirsiz görsel kullanılmaz.
+- **Merkezi Görsel & Harita Arşivi (`data/media-archive.json` — Zorunlu İlk Kontrol):**
+  - Harita, gerçek fotoğraf veya karmaşık hazır illüstrasyon gerektiren sahnelerde **elle kaba poligon (ör. 7 köşeli "temsilî Türkiye") uydurulmaz**; önce **`npm run media:search -- "<anahtar kelimeler>"`** komutu çalıştırılır.
+  - Türkiye / Dünya / Avrasya haritası gereken her sahnede arşivdeki gerçek koordinatlı veri setleri (`@/app/studio/data/geo/turkeyGeoDataset`, `worldGeoDataset`, `eurasiaPhysicalDataset`) kullanılır.
+  - Fotoğraf veya R2 görseli arşivden bulunduğunda `resolveMediaAssetUrl(publicPath)` (`@/app/src/lib/mediaArchive`) ile yüklenir; yeni telifsiz görsel eklendiğinde `npm run media:index` çalıştırılarak arşive işlenir.
+- **Tarih, kültür ve coğrafya** konularında izinli/telifsiz **gerçek fotoğraf** ve **doğru harita** kullanılır; kaynak kaydedilir, izinsiz görsel kullanılmaz.
 
----
+### 11. Ortak Oynatıcı, Ses/Telaffuz ve Üretim Sınırı
 
-## 9. Ses, Telaffuz ve Üretim Sınırı
+- Tüm videolar ortak çekirdeği (`app/src/video-core/` — `VideoLessonPlayer`, `SharedVideoPlayerShell`, `useSharedVideoAudio`, `timeline.ts`) kullanır; her video için ayrı oynatıcı yazılmaz.
+- Video hazırlanırken ajan tarafından:
+  - **Ses üretilmez** (Azure TTS tetiklenmez),
+  - **MP4 / WebM render edilmez**,
+  - **Video otomatik yayınlanmaz.**
+- Ses seçimi/oluşturma ve yayına alma işlemi kullanıcı tarafından **`/video-onizleme/<slug>`** sayfasından yapılır.
+- `/api/video-preview/tts` hattı varsayılan doğal Azure HD ses (`-12%` hız) ve zorunlu `sceneId` (`${slug}-${sentence.id}`) kullanır.
+- Anlatım metnindeki büyük harfli kısaltmalar (`ATP`, `ADP`, `DNA`, `ETS`, `PCR`, `CPU` vb.) teslimden önce **`app/studio/tts/pronunciationLexicon.ts`** içinde kontrol edilir; eksik olanlar ekran yazımını bozmadan SSML kurallarına eklenir.
 
-Video hazırlanırken ajan tarafından:
+### 12. Teslim Öncesi Otomatik Doğrulama ve Görsel Kontrol
 
-- **Ses üretilmez** (Azure TTS tetiklenmez),
-- **MP4 / WebM render edilmez**,
-- **Video otomatik yayınlanmaz.**
+Teslimden önce:
 
-Ses seçimi/oluşturma ve yayına alma işlemi kullanıcı tarafından **`/video-onizleme/<slug>`** sayfasından yapılır.
+1. `npm run validate:video:v2 -- --slug <slug>` çalıştırılır (bölüm geçiş kartı, özet, 4 sn düşünmeli soru sırası, geçiş çeşitliliği ve `pronunciationLexicon.ts` kısaltma kontrolü — **0 hata**).
+2. `npx tsc --noEmit` ile tip hatası olmadığı doğrulanır.
+3. **`npm run qa:video:v2 -- --slug <slug> --screenshots`** çalıştırılır (sunucu veya admin oturumu gerektirmeden videodaki **her benzersiz sahneyi** gerçek Chrome'da `1280×720` masaüstü ve `360×202` mobil 16:9 çerçevesinde render eder; tüm SVG `<text>` üst üste binmelerini, `<rect>` kutusundan taşan metinleri, SVG kenar taşmalarını ve başlık–bölüm rozeti çakışmalarını otomatik ölçer — **0 çakışma/taşma zorunludur**). Üretilen PNG'ler `.cache/video-qa/<slug>/` altında gözle kontrol edilir.
+4. İsteğe bağlı canlı oynatıcı testi için `npm run verify:video:v2 -- <slug>` (admin oturumu ile) çalıştırılabilir.
 
-### Teknik TTS ve Telaffuz Zorunlulukları
+### 13. Konu Bazında Geçiş ve Yayın Kuralı
 
-- Tüm yeni videolar `app/src/video-core/ttsClient.ts` ve `/api/video-preview/tts` hattını (varsayılan doğal Azure HD ses, `-12%` hız ve `buildPreviewTtsHashPayload`) kullanır.
-- `/api/video-preview/tts` çağrılarında **`sceneId` alanı zorunludur** (`${slug}-${sentence.id}`).
-- Yeni bir videonun anlatım metnindeki büyük harfli kısaltmalar (ör. `ATP`, `ADP`, `DNA`, `ETS`, `PCR`) üretimden önce **`app/studio/tts/pronunciationLexicon.ts`** içinde kontrol edilir; Türkçe okunuşu eksik olanlar ekran/altyazı yazımını bozmadan SSML kurallarına (`a te pe`, `a de pe`, `de ne a` vb.) eklenir.
-
----
-
-## 10. Teslim Öncesi Görsel Kontrol
-
-Teslimden önce `/video-onizleme/<slug>` sayfası:
-
-- **Masaüstü** (ör. `1280×720`) ve
-- **Mobil** (ör. `390×844`)
-
-ekran boyutlarında açılarak ekran görüntüleriyle kontrol edilir (taşma, çakışma, kesilme, altyazı/görsel ayrımı, konsol hatası yok).
-
----
-
-## 11. Ortak Oynatıcı, Konu Bazında Geçiş ve Yayın Kuralı
-
-- Eski videolar, yeni sürümleri yayınlanana kadar aynen izlenebilir; eski dosyalar ve veritabanı kayıtları silinmez.
-- Yeni videolar **`app/src/videos/registry.ts`** içine eklendiğinde ve **`status = 'published'`** yapıldığında hiçbir konu sayfasında ayrıca ayar yapmadan `DersClientV1.tsx` → `PublishedNewVideoInline` → `VideoLessonPlayer` üzerinden otomatik devreye girer (koyu alt kontrol güvertesi, bölümlü sürüklenebilir zaman çizelgesi, sol menü **"Video ders"** butonu + `playSignal` otomatik başlatma, **İçindekiler** bağlantısı).
-- Yeni video **taslak** (`status = 'draft'`) durumundaysa öğrencilere gösterilmez; konunun eski videosu oynamaya devam eder.
+- Eski videolar, yeni sürümleri yayınlanana kadar konu sayfalarında aynen izlenebilir; eski veri/sahne dosyaları silinmez.
+- Yeni videolar **`app/src/videos/registry.ts`** içine eklendiğinde `/video-onizleme/<slug>` rotası otomatik olarak yeni sistemi (ve Yayınla panelini) açar.
+- **`status = 'published'`** yapıldığında hiçbir konu sayfasında ayrıca ayar yapmadan `DersClientV1.tsx` → `PublishedNewVideoInline` → `VideoLessonPlayer` üzerinden otomatik devreye girer; **`status = 'draft'`** durumundayken öğrencilere gösterilmez.

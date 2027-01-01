@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { buildPreviewTtsHashPayload } from '@/app/src/video-preview/ttsHashPayload';
-import { DEFAULT_VIDEO_TTS_RATE } from './types';
+import { DEFAULT_VIDEO_TTS_RATE, type VideoWordTiming } from './types';
 
 const R2_TTS_PREFIX = 'video-preview-tts';
 const R2_PUBLIC_BASE_URL = (process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL || '')
@@ -17,6 +17,7 @@ export interface SharedAudioSentence {
 export interface SharedResolvedAudio {
   url: string;
   durationSec?: number;
+  wordTimings?: VideoWordTiming[];
 }
 
 export interface UseSharedVideoAudioParams {
@@ -33,8 +34,12 @@ export interface UseSharedVideoAudioParams {
   isPausedAfterSentence: boolean;
   /** Yalnızca R2'de varsa çekmek veya eksikse /api/video-preview/tts ile üretmek için (varsayılan: true) */
   allowOnDemandTts?: boolean;
+  /** Admin görünümünde sayfa açılışında R2'deki mevcut sesleri salt-okunur kontrol eder (TTS tetiklemez). */
+  probeR2OnMount?: boolean;
   /** Gerçek ses süresi ölçüldüğünde üst bileşenin tek timeline'ını doğrudan günceller. */
   onAudioDuration?: (sentenceId: string, durationSec: number) => void;
+  /** R2/TTS yanıtında kelime zamanlaması geldiğinde üst bileşene iletir. */
+  onAudioWordTimings?: (sentenceId: string, wordTimings: VideoWordTiming[]) => void;
 }
 
 async function computeTtsHash(voice: string, rate: string, text: string): Promise<string> {
@@ -59,10 +64,14 @@ async function tryFetchFromR2(
     const hash = await computeTtsHash(voice, rate, trimmed);
     const metaRes = await fetch(`${R2_PUBLIC_BASE_URL}/${R2_TTS_PREFIX}/${hash}.json`, {
       method: 'GET',
-      cache: 'force-cache',
+      cache: 'no-cache',
     });
     if (!metaRes.ok) return null;
-    const meta = (await metaRes.json()) as { audioKey?: string; durationSec?: number };
+    const meta = (await metaRes.json()) as {
+      audioKey?: string;
+      durationSec?: number;
+      wordTimings?: unknown;
+    };
     if (typeof meta.audioKey === 'string' && meta.audioKey.trim()) {
       return {
         url: `${R2_PUBLIC_BASE_URL}/${meta.audioKey.replace(/^\/+/, '')}`,
@@ -70,6 +79,9 @@ async function tryFetchFromR2(
           typeof meta.durationSec === 'number' && meta.durationSec > 0
             ? meta.durationSec
             : undefined,
+        wordTimings: Array.isArray(meta.wordTimings)
+          ? (meta.wordTimings as VideoWordTiming[])
+          : undefined,
       };
     }
     return null;
@@ -91,7 +103,9 @@ export function useSharedVideoAudio({
   sentenceTimeSec,
   isPausedAfterSentence,
   allowOnDemandTts = true,
+  probeR2OnMount = false,
   onAudioDuration,
+  onAudioWordTimings,
 }: UseSharedVideoAudioParams) {
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlsRef = useRef<Record<string, string>>({});
@@ -108,10 +122,10 @@ export function useSharedVideoAudio({
   const [isBuffering, setIsBuffering] = useState(false);
 
   const recordResolvedAudio = useCallback(
-    (cacheKey: string, sentenceId: string, resolved: SharedResolvedAudio) => {
+    (cacheKey: string, sentenceId: string, resolved: SharedResolvedAudio, preloadAudio = true) => {
       const voiceKey = cacheKey.slice(0, cacheKey.indexOf('|'));
       audioUrlsRef.current[cacheKey] = resolved.url;
-      if (!preloadedAudioElsRef.current[cacheKey]) {
+      if (preloadAudio && !preloadedAudioElsRef.current[cacheKey]) {
         const pre = new Audio();
         pre.preload = 'auto';
         pre.src = resolved.url;
@@ -125,6 +139,9 @@ export function useSharedVideoAudio({
         );
         onAudioDuration?.(sentenceId, resolved.durationSec);
       }
+      if (resolved.wordTimings && resolved.wordTimings.length > 0) {
+        onAudioWordTimings?.(sentenceId, resolved.wordTimings);
+      }
       setCachedKeysByVoice((prev) => {
         if (prev[voiceKey]?.[sentenceId]) return prev;
         return {
@@ -137,7 +154,7 @@ export function useSharedVideoAudio({
       });
       setAudioTick((n) => n + 1);
     },
-    [onAudioDuration],
+    [onAudioDuration, onAudioWordTimings],
   );
 
   const ensureSentenceAudio = useCallback(
@@ -181,6 +198,7 @@ export function useSharedVideoAudio({
             audioUrl?: string;
             audioBase64?: string;
             durationSec?: number;
+            wordTimings?: unknown;
           };
 
           let url: string | null = null;
@@ -200,6 +218,9 @@ export function useSharedVideoAudio({
               typeof data.durationSec === 'number' && data.durationSec > 0
                 ? data.durationSec
                 : undefined,
+            wordTimings: Array.isArray(data.wordTimings)
+              ? (data.wordTimings as VideoWordTiming[])
+              : undefined,
           };
           recordResolvedAudio(cacheKey, sentence.id, resolved);
           return resolved;
@@ -231,6 +252,32 @@ export function useSharedVideoAudio({
   }, []);
 
   const activeSentenceId = activeSentence?.id ?? null;
+
+  // Admin görünümünde sayfa açıldığında R2'de hangi cümlelerin zaten hazır olduğunu salt-okunur kontrol et (TTS tetiklemez).
+  useEffect(() => {
+    if (!probeR2OnMount || sentences.length === 0 || !R2_PUBLIC_BASE_URL) return;
+    let cancelled = false;
+    const runProbe = async () => {
+      for (let i = 0; i < sentences.length; i += 6) {
+        if (cancelled) break;
+        const batch = sentences.slice(i, i + 6);
+        await Promise.all(
+          batch.map(async (s) => {
+            const key = `${activeVoice}|${s.id}`;
+            if (audioUrlsRef.current[key]) return;
+            const r2Hit = await tryFetchFromR2(activeVoice, rate, s.text);
+            if (!cancelled && r2Hit) {
+              recordResolvedAudio(key, s.id, r2Hit, false);
+            }
+          }),
+        );
+      }
+    };
+    void runProbe();
+    return () => {
+      cancelled = true;
+    };
+  }, [probeR2OnMount, activeVoice, rate, sentences, recordResolvedAudio]);
 
   // Arka planda kalan cümleleri sırayla önceden yükle (nazik eşzamanlılık: 2 istek)
   useEffect(() => {

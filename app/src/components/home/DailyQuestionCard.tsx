@@ -72,11 +72,17 @@ export function resolveDailyQuestionItem(set: DailyQuestionSet, todayKey: string
   return set.items[(((Number.isFinite(dayOffset) ? dayOffset : 0) % count) + count) % count];
 }
 
+function dailyStorageKey(todayKey: string, questionId: number, userId: string | undefined): string {
+  // Kullanıcıya özel anahtar: misafirken veya başka hesapla çözülen soru bu hesapta "Çözüldü" görünmesin.
+  return `dt-daily-${todayKey}-${questionId}-${userId ?? 'anon'}`;
+}
+
 // Mobil anasayfa kartında ders adı + "Çözülmedi / Çözüldü" durumunu canlı göstermek için.
 export function useDailyQuestionStatus(set: DailyQuestionSet | null): { lessonName: string; answered: boolean } | null {
+  const { user } = useAuth();
   const todayKey = useSyncExternalStore(noopSubscribe, istanbulDateKey, () => set?.startKey ?? '');
   const item = set ? resolveDailyQuestionItem(set, todayKey) : null;
-  const storageKey = item ? `dt-daily-${todayKey}-${item.question.id}` : '';
+  const storageKey = item ? dailyStorageKey(todayKey, item.question.id, user?.id) : '';
   const stored = useSyncExternalStore(
     subscribeDailyAnswer,
     () => (storageKey ? readStorage(storageKey) : null),
@@ -92,12 +98,14 @@ export function DailyQuestionCard({ data, tabs, embedded = false }: { data: Dail
   const { question } = data;
   const { user, supabase } = useAuth();
   const { mutate } = useSWRConfig();
-  const storageKey = `dt-daily-${istanbulDateKey()}-${question.id}`;
+  const storageKey = dailyStorageKey(istanbulDateKey(), question.id, user?.id);
 
   // Bugün bu soruya daha önce cevap verildiyse (sayfaya geri dönüş) seçim hatırlanır.
   // useSyncExternalStore: sunucu HTML'i "cevaplanmamış" (null), hydration uyuşmazlığı yok.
   const storedChoice = useSyncExternalStore(noopSubscribe, () => readStorage(storageKey), () => null);
   const [localPick, setLocalPick] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<Stats | null>(null);
   const pickedId = localPick ?? (storedChoice ? Number(storedChoice) : null);
   const answered = pickedId != null && question.choices.some((c) => c.id === pickedId);
@@ -105,7 +113,7 @@ export function DailyQuestionCard({ data, tabs, embedded = false }: { data: Dail
 
   // Geri dönen kullanıcı için güncel istatistik (yeni cevapta submit zaten döndürüyor).
   const { data: fetchedStats } = useSWR<Stats | null>(
-    answered && !submitted ? ['daily-question-stats', question.id] : null,
+    answered && !submitted && !saving ? ['daily-question-stats', question.id] : null,
     async () => {
       const { data: rows, error } = await supabase.rpc('get_daily_question_stats', { p_question_id: question.id });
       if (error) return null;
@@ -117,21 +125,34 @@ export function DailyQuestionCard({ data, tabs, embedded = false }: { data: Dail
   const stats = submitted ?? fetchedStats ?? null;
 
   const pick = async (choiceId: number) => {
-    if (answered) return;
+    if (answered || saving) return;
+    setSaveError(null);
     setLocalPick(choiceId);
-    writeStorage(storageKey, String(choiceId));
-    if (typeof window !== 'undefined') window.dispatchEvent(new Event(DAILY_ANSWERED_EVENT));
     const anonKey = user ? null : getAnonKey();
     if (!user && !anonKey) return;
-    const { data: rows, error } = await supabase.rpc('submit_daily_question_answer', {
-      p_question_id: question.id,
-      p_choice_id: choiceId,
-      p_anon_key: anonKey,
-    });
-    if (error) return;
-    const row = (rows as (Stats & { is_correct: boolean })[] | null)?.[0];
-    if (row) setSubmitted({ total: row.total, correct: row.correct });
-    if (user) void mutate(['student-today', user.id]);
+    setSaving(true);
+    try {
+      const { data: rows, error } = await supabase.rpc('submit_daily_question_answer', {
+        p_question_id: question.id,
+        p_choice_id: choiceId,
+        p_anon_key: anonKey,
+      });
+      if (error) {
+        setLocalPick(null);
+        setSaveError('Cevabın kaydedilemedi. Bağlantını kontrol edip tekrar dene.');
+        return;
+      }
+      writeStorage(storageKey, String(choiceId));
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event(DAILY_ANSWERED_EVENT));
+      const row = (rows as (Stats & { is_correct: boolean })[] | null)?.[0];
+      if (row) setSubmitted({ total: row.total, correct: row.correct });
+      if (user) void mutate(['student-today', user.id]);
+    } catch {
+      setLocalPick(null);
+      setSaveError('Cevabın kaydedilemedi. Bağlantını kontrol edip tekrar dene.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -215,7 +236,14 @@ export function DailyQuestionCard({ data, tabs, embedded = false }: { data: Dail
           )}
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">Her gün yeni bir soru. Cevapla, kaç kişinin doğru bildiğini gör.</p>
+        <div className="flex flex-col gap-1.5">
+          {saveError && (
+            <p role="alert" className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+              {saveError}
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">Her gün yeni bir soru. Cevapla, kaç kişinin doğru bildiğini gör.</p>
+        </div>
       )}
     </section>
   );
@@ -237,17 +265,19 @@ function DailyQuestionFullScreenBody({ data, onClose }: { data: DailyQuestion; o
   const { question } = data;
   const { user, supabase } = useAuth();
   const { mutate } = useSWRConfig();
-  const storageKey = `dt-daily-${istanbulDateKey()}-${question.id}`;
+  const storageKey = dailyStorageKey(istanbulDateKey(), question.id, user?.id);
 
   const storedChoice = useSyncExternalStore(noopSubscribe, () => readStorage(storageKey), () => null);
   const [localPick, setLocalPick] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<Stats | null>(null);
   const pickedId = localPick ?? (storedChoice ? Number(storedChoice) : null);
   const answered = pickedId != null && question.choices.some((c) => c.id === pickedId);
   const pickedCorrect = answered && question.choices.find((c) => c.id === pickedId)?.is_correct;
 
   const { data: fetchedStats } = useSWR<Stats | null>(
-    answered && !submitted ? ['daily-question-stats', question.id] : null,
+    answered && !submitted && !saving ? ['daily-question-stats', question.id] : null,
     async () => {
       const { data: rows, error } = await supabase.rpc('get_daily_question_stats', { p_question_id: question.id });
       if (error) return null;
@@ -260,21 +290,34 @@ function DailyQuestionFullScreenBody({ data, onClose }: { data: DailyQuestion; o
   const pctCorrect = stats && stats.total >= MIN_ANSWERS_FOR_PERCENT ? Math.round((stats.correct / stats.total) * 100) : null;
 
   const pick = async (choiceId: number) => {
-    if (answered) return;
+    if (answered || saving) return;
+    setSaveError(null);
     setLocalPick(choiceId);
-    writeStorage(storageKey, String(choiceId));
-    if (typeof window !== 'undefined') window.dispatchEvent(new Event(DAILY_ANSWERED_EVENT));
     const anonKey = user ? null : getAnonKey();
     if (!user && !anonKey) return;
-    const { data: rows, error } = await supabase.rpc('submit_daily_question_answer', {
-      p_question_id: question.id,
-      p_choice_id: choiceId,
-      p_anon_key: anonKey,
-    });
-    if (error) return;
-    const row = (rows as (Stats & { is_correct: boolean })[] | null)?.[0];
-    if (row) setSubmitted({ total: row.total, correct: row.correct });
-    if (user) void mutate(['student-today', user.id]);
+    setSaving(true);
+    try {
+      const { data: rows, error } = await supabase.rpc('submit_daily_question_answer', {
+        p_question_id: question.id,
+        p_choice_id: choiceId,
+        p_anon_key: anonKey,
+      });
+      if (error) {
+        setLocalPick(null);
+        setSaveError('Cevabın kaydedilemedi. Bağlantını kontrol edip tekrar dene.');
+        return;
+      }
+      writeStorage(storageKey, String(choiceId));
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event(DAILY_ANSWERED_EVENT));
+      const row = (rows as (Stats & { is_correct: boolean })[] | null)?.[0];
+      if (row) setSubmitted({ total: row.total, correct: row.correct });
+      if (user) void mutate(['student-today', user.id]);
+    } catch {
+      setLocalPick(null);
+      setSaveError('Cevabın kaydedilemedi. Bağlantını kontrol edip tekrar dene.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -432,9 +475,16 @@ function DailyQuestionFullScreenBody({ data, onClose }: { data: DailyQuestion; o
               )}
             </div>
           ) : (
-            <p className="text-center text-xs text-muted-foreground">
-              Bir şıkka dokun — cevabı ve diğer öğrencilerin başarısını anında gör.
-            </p>
+            <div className="flex flex-col gap-1.5 text-center">
+              {saveError && (
+                <p role="alert" className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  {saveError}
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Bir şıkka dokun — cevabı ve diğer öğrencilerin başarısını anında gör.
+              </p>
+            </div>
           )}
         </div>
       </div>

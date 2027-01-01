@@ -32,6 +32,7 @@ type QaQuestion = {
   authorId: string;
   authorName: string;
   authorAvatarUrl: string | null;
+  authorPublicSlug: string | null;
   gradeId: number;
   gradeName: string;
   lessonId: number | null;
@@ -50,6 +51,7 @@ type QaAnswer = {
   authorId: string;
   authorName: string;
   authorAvatarUrl: string | null;
+  authorPublicSlug: string | null;
   body: string;
   imageUrl: string | null;
   isAccepted: boolean;
@@ -98,31 +100,73 @@ function ChatAvatar({
   avatarUrl,
   seed,
   size = 'md',
+  publicSlug,
 }: {
   name: string;
   avatarUrl?: string | null;
   seed: string;
   size?: 'sm' | 'md';
+  publicSlug?: string | null;
 }) {
   const sizeClass = size === 'sm' ? 'h-7 w-7 text-[10.5px]' : 'h-9 w-9 text-xs';
-  if (avatarUrl) {
-    return (
-      /* eslint-disable-next-line @next/next/no-img-element */
-      <img
-        src={avatarUrl}
-        alt={name}
-        className={`${sizeClass} shrink-0 rounded-full border object-cover`}
-        style={{ borderColor: 'var(--edge)' }}
-      />
-    );
-  }
-  return (
+  const avatar = avatarUrl ? (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src={avatarUrl}
+      alt={name}
+      className={`${sizeClass} shrink-0 rounded-full border object-cover`}
+      style={{ borderColor: 'var(--edge)' }}
+    />
+  ) : (
     <span
       className={`inline-flex ${sizeClass} shrink-0 items-center justify-center rounded-full border font-bold select-none ${avatarToneOf(seed)}`}
       aria-hidden="true"
     >
       {initialsOf(name)}
     </span>
+  );
+
+  if (!publicSlug) return avatar;
+  return (
+    <Link
+      href={`/uye/${publicSlug}`}
+      title={`${name} profilini gör`}
+      aria-label={`${name} profilini gör`}
+      className="shrink-0 rounded-full transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50"
+    >
+      {avatar}
+    </Link>
+  );
+}
+
+function AuthorNameLink({
+  name,
+  publicSlug,
+  className,
+  suffix,
+}: {
+  name: string;
+  publicSlug?: string | null;
+  className: string;
+  suffix?: React.ReactNode;
+}) {
+  if (!publicSlug) {
+    return (
+      <span className={className}>
+        {name}
+        {suffix}
+      </span>
+    );
+  }
+  return (
+    <Link
+      href={`/uye/${publicSlug}`}
+      title={`${name} profilini gör`}
+      className={`${className} transition-colors hover:text-[var(--neon)] hover:underline decoration-dotted underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50 rounded`}
+    >
+      {name}
+      {suffix}
+    </Link>
   );
 }
 
@@ -350,11 +394,19 @@ function QuestionDetail({
                       avatarUrl={a.authorAvatarUrl}
                       seed={a.authorId || a.authorName}
                       size="sm"
+                      publicSlug={a.authorPublicSlug}
                     />
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className={`truncate text-[13px] font-bold ${r.ink}`}>
-                        {isMine ? 'Sen' : a.authorName}
-                      </span>
+                      <AuthorNameLink
+                        name={a.authorName}
+                        publicSlug={a.authorPublicSlug}
+                        className={`truncate text-[13px] font-bold ${r.ink}`}
+                        suffix={
+                          isMine ? (
+                            <span className="ml-1 font-semibold text-muted-foreground">(Sen)</span>
+                          ) : undefined
+                        }
+                      />
                       {isQuestionAuthor && (
                         <span
                           className="rounded-full px-2 py-0.5 text-[10px] font-bold"
@@ -894,10 +946,15 @@ export default function SoruCevapClient({
                           name={q.authorName}
                           avatarUrl={q.authorAvatarUrl}
                           seed={q.authorId || q.authorName}
+                          publicSlug={q.authorPublicSlug}
                         />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span className={`truncate text-sm font-bold ${r.ink}`}>{q.authorName}</span>
+                            <AuthorNameLink
+                              name={q.authorName}
+                              publicSlug={q.authorPublicSlug}
+                              className={`truncate text-sm font-bold ${r.ink}`}
+                            />
                             <span className="text-[11px] text-muted-foreground">{timeAgo(q.createdAt)}</span>
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5">

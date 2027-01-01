@@ -25,14 +25,15 @@
   cursor: pointer;
 }
 
-/* Ortadaki Play butonu (duraklatılmışken) */
+/* Sağ alt köşedeki Play butonu (duraklatılmışken başlık/soru/diyagramı örtmez) */
 .centerPlayOverlay {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(15, 23, 42, 0.14);
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 20px;
+  background: transparent;
   z-index: 30;
   pointer-events: none;
   transition: opacity 0.2s ease;
@@ -64,15 +65,15 @@
 }
 
 .centerPlayBtn {
-  width: 72px;
-  height: 72px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   background: rgba(15, 23, 42, 0.88);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.18);
   transition: transform 0.18s ease, background 0.18s ease;
 }
 

@@ -1,16 +1,21 @@
 'use client';
 
 // /soru-bankasi/[sinif] sayfasının 2 sütunlu merkez kabuğu:
-// - Giriş yapmış öğrenciye özel ince günlük durum + tekrar şeridi (ISR'ı bozmaz)
-// - Sol ana sütun: Dersler + Günün Sorusu (yalnız bu sınıf)
+// - Giriş yapmış öğrenciye özel kişisel üst panel (günlük hedef çubuğu, seri, yarım test / tekrar)
+// - Sol ana sütun: Dersler (öğrenciye özel ilerleme çubuğu + yarım test / sıradaki 10 soru kısayolu) + Günün Sorusu
 // - Sağ yan sütun: Bu haftanın kazanım testleri + Yeni sorular eklenen konular (yalnız bu sınıf)
+// Tüm kişiselleştirme istemci tarafında (useStudentToday) çalışır; ISR/SEO önbelleği bozulmaz.
+import { useMemo } from 'react';
 import Link from "@/app/src/components/AppLink";
-import { ArrowRight, ChevronRight, RotateCcw } from 'lucide-react';
+import { ArrowRight, ChevronRight, Flame, Play, RotateCcw, Sparkles } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
+import { useMyProfileBasics } from '@/app/src/hooks/useMyGradeSlug';
 import { useStudentToday } from '@/app/src/hooks/useStudentToday';
 import { buildSoruBankasiLessonPath } from '@/app/src/lib/soruBankasiPaths';
+import { sequentialTestHref } from '@/app/src/lib/sequentialTest';
 import type { SoruBankasiGradeHighlights } from '@/app/src/lib/soruBankasiHubData';
+import type { LessonProgress } from '@/app/src/models/types';
 import { DailyQuestionOfTheDay } from '@/app/src/components/home/DailyQuestionCard';
 import { TopicRow } from '@/app/src/components/home/HomeHighlightPrimitives';
 import { NeonCount } from '@/app/src/components/robotic/NeonCount';
@@ -36,41 +41,118 @@ export function SoruBankasiGradeHubClient({
 }) {
   const { isAuthenticated } = useAuth();
   const role = useProfileRole();
+  const basics = useMyProfileBasics();
   const isStudent = isAuthenticated && role === 'student';
   const { data: studentData } = useStudentToday();
+
+  const isOwnGrade = Boolean(
+    isStudent &&
+      studentData &&
+      (!basics?.gradeSlug || basics.gradeSlug === gradeSlug),
+  );
+
+  const lessonProgressBySlug = useMemo(() => {
+    const map = new Map<string, LessonProgress>();
+    if (!isOwnGrade || !studentData) return map;
+    for (const item of lessons) {
+      const targetHref = buildSoruBankasiLessonPath(gradeSlug, item.slug);
+      const normName = item.name.toLocaleLowerCase('tr-TR');
+      const found = studentData.lessons.find(
+        (lp) =>
+          lp.soruBankasiHref === targetHref ||
+          lp.name.toLocaleLowerCase('tr-TR') === normName,
+      );
+      if (found) map.set(item.slug, found);
+    }
+    return map;
+  }, [gradeSlug, isOwnGrade, lessons, studentData]);
 
   const { dailyQuestionSet, week, weekTopics, recentTopics } = highlights;
   const hasSidebar = weekTopics.length > 0 || recentTopics.length > 0;
 
-  const remainingToday = studentData ? Math.max(0, studentData.dailyGoal - studentData.dailyProgress) : 0;
+  const dailyProgress = studentData?.dailyProgress ?? 0;
+  const dailyGoal = Math.max(1, studentData?.dailyGoal ?? 20);
+  const remainingToday = Math.max(0, dailyGoal - dailyProgress);
+  const dailyPct = Math.min(100, Math.round((dailyProgress / dailyGoal) * 100));
+  const resumeTask = studentData?.tasks.find((t) => t.kind === 'resume') ?? null;
 
   return (
     <div className="mt-6 flex flex-col gap-5 sm:mt-8 sm:gap-6">
-      {/* Giriş yapmış öğrenciye özel kişisel özet şeridi */}
+      {/* 1. Giriş yapmış öğrenciye özel kişisel üst panel */}
       {isStudent && studentData && (
-        <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 ${r.panel}`}>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">
-            <span className="font-bold text-default">
-              Bugün: <span className={r.accent}>{studentData.dailyProgress} / {studentData.dailyGoal} soru</span>
-            </span>
-            <span className="text-muted-foreground">
-              {remainingToday === 0
-                ? 'Günlük hedefin tamam ✓'
-                : `Hedefe ${remainingToday} soru kaldı`}
-            </span>
+        <section
+          aria-label="Kişisel günlük özet"
+          className={`flex flex-col gap-3.5 rounded-2xl p-4 sm:p-5 ${r.panel}`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+              <span className="text-sm font-extrabold text-default sm:text-base">
+                {studentData.firstName ? `Merhaba ${studentData.firstName}` : 'Bugünkü durumun'}
+              </span>
+              {studentData.streak > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-300">
+                  <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                  {studentData.streak} gün seri
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {resumeTask && resumeTask.kind === 'resume' && (
+                <Link
+                  href={resumeTask.href}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${r.btnGhost} ${r.btnText}`}
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                  <span>
+                    Devam et ({resumeTask.answered}/{resumeTask.total})
+                  </span>
+                </Link>
+              )}
+
+              {studentData.dueSrs > 0 && (
+                <Link
+                  href="/tekrar"
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-white ${r.btnNeon} ${r.btnText}`}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{studentData.dueSrs} tekrar sorusu</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              )}
+            </div>
           </div>
 
-          {studentData.dueSrs > 0 && (
-            <Link
-              href="/tekrar"
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-white ${r.btnNeon} ${r.btnText}`}
+          {/* Günlük hedef ilerleme çubuğu */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-default">
+                Günlük hedef:{' '}
+                <span className={r.accent}>
+                  {dailyProgress} / {dailyGoal} soru
+                </span>
+              </span>
+              <span className="text-muted-foreground">
+                {remainingToday === 0
+                  ? 'Bugünkü hedefin tamam ✓'
+                  : `Hedefe ${remainingToday} soru kaldı`}
+              </span>
+            </div>
+            <div
+              className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800"
+              role="progressbar"
+              aria-valuenow={dailyProgress}
+              aria-valuemin={0}
+              aria-valuemax={dailyGoal}
+              aria-label="Günlük soru hedefi ilerlemesi"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{studentData.dueSrs} tekrar sorusu</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          )}
-        </div>
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-500 transition-[width] duration-300"
+                style={{ width: `${dailyPct}%` }}
+              />
+            </div>
+          </div>
+        </section>
       )}
 
       <div className={`grid grid-cols-1 items-start gap-5 lg:gap-6 ${hasSidebar ? 'lg:grid-cols-[minmax(0,1fr)_350px]' : ''}`}>
@@ -82,31 +164,104 @@ export function SoruBankasiGradeHubClient({
                 {gradeName} Dersleri
               </h2>
               <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                Bir ders seç; üniteleri ve konu testlerini gör.
+                {isOwnGrade
+                  ? 'Bir ders seç ya da sıradaki testten doğrudan devam et.'
+                  : 'Bir ders seç; üniteleri ve konu testlerini gör.'}
               </p>
             </div>
 
             {lessons.length ? (
               <ul className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${!hasSidebar ? 'lg:grid-cols-3' : ''}`}>
-                {lessons.map((lesson) => (
-                  <li key={lesson.slug}>
-                    <Link
-                      href={buildSoruBankasiLessonPath(gradeSlug, lesson.slug)}
-                      className={`group flex h-full items-center gap-3.5 rounded-2xl p-3.5 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 ${r.item} ${r.itemHover}`}
+                {lessons.map((lesson) => {
+                  const prog = lessonProgressBySlug.get(lesson.slug) ?? null;
+                  const lessonIdNum = prog ? Number(prog.id) : null;
+                  const openTest =
+                    lessonIdNum !== null && studentData
+                      ? studentData.openTestByLesson.get(lessonIdNum) ?? null
+                      : null;
+                  const nextStep =
+                    lessonIdNum !== null && studentData
+                      ? studentData.nextSteps.get(lessonIdNum) ?? null
+                      : null;
+
+                  const totalQ = Math.max(lesson.questionCount, prog?.totalQuestions ?? 0);
+                  const solvedQ = prog ? Math.min(totalQ, prog.solvedQuestions) : 0;
+                  const pct = totalQ > 0 ? Math.min(100, Math.round((solvedQ / totalQ) * 100)) : 0;
+                  const quickHref = openTest
+                    ? openTest.href
+                    : nextStep && nextStep.remaining > 0
+                      ? sequentialTestHref(nextStep.lessonId)
+                      : null;
+
+                  return (
+                    <li
+                      key={lesson.slug}
+                      className={`flex h-full flex-col justify-between rounded-2xl transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 ${r.item} ${r.itemHover}`}
                     >
-                      <NeonSubjectIcon lessonName={lesson.name} className="h-11 w-11 shrink-0" iconClassName="h-5 w-5" />
-                      <span className="min-w-0 flex-1">
-                        <span className={`block truncate font-bold leading-snug ${r.display} ${r.ink} ${r.groupHoverAccent}`}>
-                          {lesson.name}
+                      <Link
+                        href={buildSoruBankasiLessonPath(gradeSlug, lesson.slug)}
+                        className="group flex items-center gap-3.5 p-3.5"
+                      >
+                        <NeonSubjectIcon lessonName={lesson.name} className="h-11 w-11 shrink-0" iconClassName="h-5 w-5" />
+                        <span className="min-w-0 flex-1">
+                          <span className={`block truncate font-bold leading-snug ${r.display} ${r.ink} ${r.groupHoverAccent}`}>
+                            {lesson.name}
+                          </span>
+                          {prog ? (
+                            <span className="mt-1.5 block">
+                              <span className="flex items-center justify-between gap-2 text-[11px] font-semibold text-muted-foreground">
+                                <span>
+                                  {solvedQ} / {totalQ} soru
+                                </span>
+                                <span className={`font-bold ${r.accent}`}>%{pct}</span>
+                              </span>
+                              <span className="mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+                                <span
+                                  className="block h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-500 transition-[width] duration-300"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="mt-1 block">
+                              <NeonCount value={lesson.questionCount} unit="soru" />
+                            </span>
+                          )}
                         </span>
-                        <span className="mt-1 block">
-                          <NeonCount value={lesson.questionCount} unit="soru" />
-                        </span>
-                      </span>
-                      <ChevronRight className={`h-5 w-5 shrink-0 ${r.muted} ${r.groupHoverAccent}`} aria-hidden="true" />
-                    </Link>
-                  </li>
-                ))}
+                        <ChevronRight className={`h-5 w-5 shrink-0 ${r.muted} ${r.groupHoverAccent}`} aria-hidden="true" />
+                      </Link>
+
+                      {/* 2. Öğrenciye özel hızlı test aksiyonu (yarım kalan test veya sıradaki 10 soru) */}
+                      {quickHref && (
+                        <div className={`border-t px-3.5 py-2 ${r.divider}`}>
+                          <Link
+                            href={quickHref}
+                            className={`inline-flex w-full items-center justify-between gap-2 text-xs font-bold ${r.accent} hover:underline`}
+                          >
+                            <span className="inline-flex items-center gap-1.5 truncate">
+                              {openTest ? (
+                                <>
+                                  <Play className="h-3 w-3 shrink-0 fill-current" aria-hidden="true" />
+                                  <span className="truncate">
+                                    Devam et ({openTest.answered}/{openTest.total})
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                  <span className="truncate">
+                                    Sıradaki {Math.min(10, nextStep!.remaining)} soru
+                                  </span>
+                                </>
+                              )}
+                            </span>
+                            <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          </Link>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p className="py-8 text-center text-sm text-muted-foreground">Bu sınıfta henüz ders eklenmemiş.</p>

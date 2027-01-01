@@ -7,14 +7,15 @@
 // hafta ve Günün sorusu (sol), sağda görev kartı ve yaklaşan yazılılar. Mobilde Derslerim yatay
 // şerit olarak görev kartının hemen altında yer alır. Yarım soru bankası testi ("Kaldığın yerden devam et") sayfa değiştirmeden oynatıcıda açılır
 // (useQuizTestLauncher); sıralı testler kendi sayfasına gider.
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import Link from "@/app/src/components/AppLink";
 import { useRouter } from 'next/navigation';
-import useSWR from 'swr';
-import { Award, CalendarDays, CheckCircle2, ChevronRight, Loader2, PieChart, RotateCcw, Sun, Trophy } from 'lucide-react';
+import useSWR, { useSWRConfig } from 'swr';
+import { Award, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, Loader2, PieChart, RotateCcw, Shuffle, Sun, Trophy } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { useStudentToday, type StudentToday as StudentTodayData, type TodayTask } from '@/app/src/hooks/useStudentToday';
 import { useQuizTestLauncher } from '@/app/src/hooks/useQuizTestLauncher';
+import { RANDOM_MIX_LIMIT, useRandomMixLauncher, type RandomMixLesson } from '@/app/src/hooks/useRandomMixLauncher';
 import { useMyGradeSlug } from '@/app/src/hooks/useMyGradeSlug';
 import { useTopicMastery } from '@/app/src/hooks/useTopicMastery';
 import { getMonthlyLeaderboard, getWeeklyLeaderboard, type LeaderboardEntry } from '@/app/src/lib/leaderboard';
@@ -344,13 +345,47 @@ export function StudentToday({
   selectedGradeSlug?: string | null;
 }) {
   const router = useRouter();
+  const { user } = useAuth();
+  const { mutate: swrMutate } = useSWRConfig();
   const { data, mutate } = useStudentToday();
   const gradeSlug = useMyGradeSlug();
   const effectiveGradeSlug = gradeSlug ?? selectedGradeSlug;
-  const { open: openTest, loading, error, conflict, player } = useQuizTestLauncher(() => void mutate());
+  const refreshStats = () => {
+    void mutate();
+    if (user) void swrMutate(['topic-mastery', user.id]);
+  };
+  const { open: openTest, loading, error, conflict, player } = useQuizTestLauncher(refreshStats);
+  const {
+    open: openRandomMix,
+    loading: randomLoading,
+    error: randomError,
+    caughtUpLesson: randomCaughtUpLesson,
+    player: randomPlayer,
+  } = useRandomMixLauncher(refreshStats);
+  const [selectedRandomLesson, setSelectedRandomLesson] = useState<RandomMixLesson | null>(null);
+  const [randomMenuOpen, setRandomMenuOpen] = useState(false);
+  const randomMenuRef = useRef<HTMLDivElement | null>(null);
   const [active, setActive] = useState<{ key: string; href: string } | null>(null);
-  const [openSheet, setOpenSheet] = useState<'daily' | 'week' | null>(null);
+  const [openSheet, setOpenSheet] = useState<'daily' | 'week' | 'random-lesson' | null>(null);
   const dailyStatus = useDailyQuestionStatus(dailyQuestionSet ?? null);
+
+  useEffect(() => {
+    if (!randomMenuOpen) return;
+    const onPointerDown = (e: Event) => {
+      if (randomMenuRef.current && !randomMenuRef.current.contains(e.target as Node)) {
+        setRandomMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setRandomMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [randomMenuOpen]);
 
   // Oturum bu arada başka yerde bitmişse API devam yerine çakışma döner; seçimi soru bankası sayfası sunar.
   useEffect(() => {
@@ -377,71 +412,124 @@ export function StudentToday({
   const hasThisWeekData = !!(thisWeekData && thisWeekData.topics.length > 0);
   const remainingToday = Math.max(0, data.dailyGoal - data.dailyProgress);
   const goalDoneToday = remainingToday === 0;
+  const randomLabel = selectedRandomLesson
+    ? `${selectedRandomLesson.name} (${RANDOM_MIX_LIMIT})`
+    : `Karışık ${RANDOM_MIX_LIMIT} Soru`;
+  const caughtUpMessage =
+    randomCaughtUpLesson === false
+      ? null
+      : randomCaughtUpLesson
+        ? `${randomCaughtUpLesson} dersindeki tüm soruları bitirdin!`
+        : 'Önceki haftalardaki ve bu haftaki tüm soruları bitirdin!';
+  const pickRandomLesson = (lesson: RandomMixLesson | null) => {
+    setSelectedRandomLesson(lesson);
+    setRandomMenuOpen(false);
+    setOpenSheet(null);
+  };
+
   const taskCard = (isMobile: boolean) => (
-    <section aria-label="Bugünkü görev" className={`${card} ${isMobile ? r.hero : ''} flex flex-col gap-3 p-4 sm:p-6`}>
+    <section aria-label="Bugünkü görev" className={`${card} ${isMobile ? r.hero : ''} flex flex-col gap-2.5 p-3.5 sm:p-5`}>
       <span className={`inline-flex w-fit items-center gap-2 ${r.label}`}><i className={r.led} aria-hidden="true" />Bugünkü görevin</span>
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-extrabold leading-tight text-default sm:text-xl">{copy.title}</h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">{copy.detail}</p>
+      <div className="flex flex-col gap-0.5">
+        <h2 className="text-base font-extrabold leading-tight text-default sm:text-lg">{copy.title}</h2>
+        <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">{copy.detail}</p>
       </div>
       {copy.progress && pct != null && <ProgressBar done={copy.progress.done} total={copy.progress.total} />}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         {isMobile && copy.done && dailyQuestionSet ? (
           <button
             type="button"
             onClick={() => setOpenSheet('daily')}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white transition duration-200 hover:bg-emerald-800 active:scale-[0.98]"
+            className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-[10px] bg-emerald-700 px-3.5 text-xs font-bold text-white transition duration-200 hover:bg-emerald-800 active:scale-[0.98]"
           >
             {copy.cta}
-            <ChevronRight className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+            <ChevronRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
           </button>
         ) : (
           <Link
             href={copy.href}
             onClick={resume.onClick(RESUME_TASK_KEY, copy.endpoint, copy.href)}
             aria-busy={resume.busyKey === RESUME_TASK_KEY}
-            className={`inline-flex ${isMobile ? 'min-h-12 w-full justify-center' : 'min-h-10'} items-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white transition duration-200 active:scale-[0.98] ${copy.done ? 'bg-emerald-700 hover:bg-emerald-800' : `${r.btnNeon} ${r.btnText}`}`}
+            className={`inline-flex ${isMobile ? 'h-9 w-full justify-center' : 'h-8'} items-center gap-1 rounded-[10px] px-3.5 text-xs font-bold text-white transition duration-200 active:scale-[0.98] ${copy.done ? 'bg-emerald-700 hover:bg-emerald-800' : `${r.btnNeon} ${r.btnText}`}`}
           >
             {copy.cta}
             {resume.busyKey === RESUME_TASK_KEY ? (
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <ChevronRight className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+              <ChevronRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
             )}
           </Link>
         )}
         {resume.errorKey === RESUME_TASK_KEY && <span role="alert" className="text-sm text-red-500">{resume.error}</span>}
+        {isMobile && (
+          <div className="mt-1 flex w-full items-center justify-between gap-2 border-t pt-2.5" style={{ borderColor: 'var(--edge)' }}>
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+              <Shuffle className={`h-3.5 w-3.5 ${r.accent}`} aria-hidden="true" />
+              Hızlı tur
+            </span>
+            <div className="inline-flex h-8 min-w-0 items-stretch overflow-hidden rounded-[8px] border bg-surface/60" style={{ borderColor: 'var(--edge)' }}>
+              {lessons.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setOpenSheet('random-lesson')}
+                  disabled={randomLoading}
+                  aria-label="Rastgele soru için ders seç"
+                  className="inline-flex min-w-0 items-center gap-1 border-r px-2.5 text-[11.5px] font-medium text-muted-foreground transition hover:text-default active:scale-95 disabled:opacity-60"
+                  style={{ borderColor: 'var(--edge)' }}
+                >
+                  <span className="max-w-[120px] truncate">{selectedRandomLesson ? selectedRandomLesson.name : 'Tüm dersler'}</span>
+                  <ChevronDown className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void openRandomMix(selectedRandomLesson)}
+                disabled={randomLoading}
+                className="inline-flex shrink-0 items-center gap-1 px-2.5 text-[11.5px] font-bold text-default transition hover:bg-surface-elevated active:scale-[0.98] disabled:opacity-60"
+              >
+                {randomLoading && <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />}
+                <span>Başla ({RANDOM_MIX_LIMIT})</span>
+              </button>
+            </div>
+          </div>
+        )}
+        {isMobile && randomError && <span role="alert" className="text-xs font-semibold text-rose-600 dark:text-rose-400">{randomError}</span>}
+        {isMobile && caughtUpMessage && (
+          <span role="status" className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            {caughtUpMessage}
+          </span>
+        )}
       </div>
     </section>
   );
 
-  const mobileTileCls = `group flex flex-col justify-between gap-3 rounded-[20px] p-4 text-left select-none active:scale-[0.98] ${r.item}`;
+  const mobileTileCls = `group flex flex-col justify-between gap-2 rounded-2xl p-3 text-left select-none active:scale-[0.98] ${r.item}`;
 
   return (
-    <section aria-labelledby="bugun-baslik" className="flex flex-col gap-4 lg:gap-6">
-      {/* MOBİL GÖRÜNÜM (< lg): tek ekrana sığan native uygulama düzeni */}
-      <div className="flex flex-col gap-4 lg:hidden">
+    <section aria-labelledby="bugun-baslik" className="flex flex-col gap-3.5 lg:gap-5">
+      {/* MOBİL GÖRÜNÜM (< lg): tek ekrana sığan zarif ve kompakt uygulama düzeni */}
+      <div className="flex flex-col gap-3 lg:hidden">
         {/* Kompakt tek satırlık karşılama */}
-        <div className="flex items-center gap-3 px-0.5 pt-0.5">
-          <span className={`h-11 w-11 shrink-0 rounded-2xl text-base ${r.chipBox}`} aria-hidden="true">
+        <div className="flex items-center gap-2.5 px-0.5 pt-0.5">
+          <span className={`h-9 w-9 shrink-0 rounded-xl text-sm ${r.chipBox}`} aria-hidden="true">
             {data.firstName.charAt(0).toLocaleUpperCase('tr-TR')}
           </span>
           <div className="min-w-0 flex-1">
-            <h1 id="bugun-baslik" className={`truncate text-xl font-extrabold leading-tight ${r.chrome}`}>
+            <h1 id="bugun-baslik" className={`truncate text-lg font-extrabold leading-tight ${r.chrome}`}>
               Merhaba, {data.firstName}
             </h1>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
               {data.gradeName && <span className="font-semibold text-default">{data.gradeName} · </span>}
               {streakLine(data)}
             </p>
           </div>
           <div
-            className={`shrink-0 rounded-xl px-2.5 py-1.5 text-right ${goalDoneToday ? 'border border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : r.metalChip}`}
+            className={`shrink-0 rounded-lg px-2 py-1 text-right ${goalDoneToday ? 'border border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : r.metalChip}`}
             aria-label={`Bugün ${data.dailyProgress} / ${data.dailyGoal} soru çözüldü`}
           >
-            <div className="text-[10px] font-bold uppercase tracking-wider opacity-75">Bugün</div>
-            <div className="text-xs font-extrabold tabular-nums">
-              {data.dailyProgress} / {data.dailyGoal} soru
+            <div className="text-[9.5px] font-bold uppercase tracking-wider opacity-75">Bugün</div>
+            <div className="text-[11.5px] font-extrabold tabular-nums">
+              {data.dailyProgress} / {data.dailyGoal}
             </div>
           </div>
         </div>
@@ -452,25 +540,25 @@ export function StudentToday({
         {/* 2. Yatay kaydırılabilir hızlı Derslerim şeridi */}
         {lessons.length > 0 && effectiveGradeSlug && (
           <div>
-            <div className="mb-2 flex items-center justify-between px-0.5">
-              <h2 className="text-sm font-extrabold text-default">Derslerim</h2>
-              <Link href={`/${effectiveGradeSlug}`} className={`text-xs font-bold ${r.accent}`}>
+            <div className="mb-1.5 flex items-center justify-between px-0.5">
+              <h2 className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Derslerim</h2>
+              <Link href={`/${effectiveGradeSlug}`} className={`text-[11.5px] font-bold ${r.accent}`}>
                 Tümü →
               </Link>
             </div>
-            <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 scrollbar-hide">
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-hide">
               {lessons.map((lesson) => {
                 const href = lesson.slug ? `/${effectiveGradeSlug}/${lesson.slug}` : `/${effectiveGradeSlug}`;
                 return (
                   <Link
                     key={lesson.id}
                     href={href}
-                    className={`flex w-[118px] shrink-0 flex-col gap-2.5 rounded-2xl p-3 active:scale-[0.97] transition-transform ${r.item}`}
+                    className={`flex w-[108px] shrink-0 flex-col gap-2 rounded-xl p-2.5 active:scale-[0.97] transition-transform ${r.item}`}
                   >
                     <SubjectIcon lessonName={lesson.name} variant="solid" size="sm" />
                     <div className="min-w-0">
-                      <div className="truncate text-[13px] font-bold leading-tight text-default">{lesson.name}</div>
-                      <div className="mt-0.5 text-[11px] text-muted-foreground">{lesson.unitCount} ünite</div>
+                      <div className="truncate text-xs font-bold leading-tight text-default">{lesson.name}</div>
+                      <div className="mt-0.5 text-[10.5px] text-muted-foreground">{lesson.unitCount} ünite</div>
                     </div>
                   </Link>
                 );
@@ -480,7 +568,7 @@ export function StudentToday({
         )}
 
         {/* 2. 2x2 canlı aksiyon ızgarası (Soru Bankası zaten alt menüde) */}
-        <nav aria-label="Hızlı erişim" className="grid grid-cols-2 gap-3">
+        <nav aria-label="Hızlı erişim" className="grid grid-cols-2 gap-2.5">
           {dailyQuestionSet && (
             <button
               type="button"
@@ -488,22 +576,22 @@ export function StudentToday({
               className={mobileTileCls}
             >
               <div className="flex w-full items-center justify-between gap-2">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/12 text-amber-600 dark:text-amber-400">
-                  <Sun className="h-5 w-5" aria-hidden="true" />
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/12 text-amber-600 dark:text-amber-400">
+                  <Sun className="h-4 w-4" aria-hidden="true" />
                 </span>
                 {dailyStatus?.answered ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Çözüldü
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle2 className="h-2.5 w-2.5" aria-hidden="true" /> Çözüldü
                   </span>
                 ) : (
-                  <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                  <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
                     Çözülmedi
                   </span>
                 )}
               </div>
               <div className="min-w-0">
-                <div className="text-[15px] font-extrabold leading-tight text-default">Günün Sorusu</div>
-                <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                <div className="text-[13px] font-extrabold leading-tight text-default">Günün Sorusu</div>
+                <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
                   {dailyStatus?.lessonName ?? 'Her gün 1 soru'}
                 </div>
               </div>
@@ -517,14 +605,14 @@ export function StudentToday({
               className={mobileTileCls}
             >
               <div className="flex w-full items-center justify-between gap-2">
-                <span className={`h-10 w-10 shrink-0 ${r.chipBox}`}>
-                  <CalendarDays className="h-5 w-5" aria-hidden="true" />
+                <span className={`h-8 w-8 shrink-0 ${r.chipBox}`}>
+                  <CalendarDays className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <span className={r.badge}>{thisWeekData.week}. hafta</span>
               </div>
               <div className="min-w-0">
-                <div className="text-[15px] font-extrabold leading-tight text-default">Okulda Bu Hafta</div>
-                <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                <div className="text-[13px] font-extrabold leading-tight text-default">Okulda Bu Hafta</div>
+                <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
                   {thisWeekData.topics.length} konu
                 </div>
               </div>
@@ -533,18 +621,18 @@ export function StudentToday({
 
           <Link href="/tekrar" className={mobileTileCls}>
             <div className="flex w-full items-center justify-between gap-2">
-              <span className={`h-10 w-10 shrink-0 ${r.chipBox}`}>
-                <RotateCcw className="h-5 w-5" aria-hidden="true" />
+              <span className={`h-8 w-8 shrink-0 ${r.chipBox}`}>
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
               </span>
               {data.dueSrs > 0 && (
-                <span className="rounded-full bg-rose-500/12 px-2 py-0.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">
+                <span className="rounded-full bg-rose-500/12 px-1.5 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
                   {data.dueSrs} soru
                 </span>
               )}
             </div>
             <div className="min-w-0">
-              <div className="text-[15px] font-extrabold leading-tight text-default">Tekrar</div>
-              <div className="mt-0.5 truncate text-xs text-muted-foreground">
+              <div className="text-[13px] font-extrabold leading-tight text-default">Tekrar</div>
+              <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
                 {data.dueSrs > 0 ? 'Tekrar zamanı' : 'Hatalı soruların'}
               </div>
             </div>
@@ -552,16 +640,16 @@ export function StudentToday({
 
           <Link href="/ilerlemem/siralama" className={mobileTileCls}>
             <div className="flex w-full items-center justify-between gap-2">
-              <span className={`h-10 w-10 shrink-0 ${r.chipBox}`}>
-                <Trophy className="h-5 w-5" aria-hidden="true" />
+              <span className={`h-8 w-8 shrink-0 ${r.chipBox}`}>
+                <Trophy className="h-4 w-4" aria-hidden="true" />
               </span>
               {data.rank && (
                 <span className={r.badge}>#{data.rank.position}</span>
               )}
             </div>
             <div className="min-w-0">
-              <div className="text-[15px] font-extrabold leading-tight text-default">Sıralama</div>
-              <div className="mt-0.5 truncate text-xs text-muted-foreground">
+              <div className="text-[13px] font-extrabold leading-tight text-default">Sıralama</div>
+              <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
                 {data.rank ? 'Bu haftaki sıran' : 'Haftalık tablo'}
               </div>
             </div>
@@ -569,8 +657,8 @@ export function StudentToday({
         </nav>
 
         {/* Günün motivasyon notu */}
-        <div className={`${card} px-4 py-3`}>
-          <p className={`text-[13px] font-semibold italic leading-relaxed ${r.ink}`}>
+        <div className={`${card} px-3.5 py-2.5`}>
+          <p className={`text-xs font-semibold italic leading-relaxed ${r.ink}`}>
             “{getDailyQuote()}”
           </p>
         </div>
@@ -580,28 +668,28 @@ export function StudentToday({
         <MiniLeaderboards />
       </div>
 
-      {/* MASAÜSTÜ GÖRÜNÜM (lg ve üstü): sade karşılama + motivasyon & ders kartları | dağılım & sıralamalar */}
-      <div className="hidden flex-col gap-4 lg:flex">
-        {/* Karşılama kartı — Pro butonu yerine doğrudan bugünkü ana aksiyon */}
-        <div className={`flex items-center justify-between gap-4 rounded-[20px] p-4 ${r.panel} ${r.hero}`}>
+      {/* MASAÜSTÜ GÖRÜNÜM (lg ve üstü): zarif ve kompakt karşılama + ders kartları | dağılım & sıralamalar */}
+      <div className="hidden flex-col gap-3.5 lg:flex">
+        {/* Karşılama kartı */}
+        <div className={`flex items-center justify-between gap-4 rounded-2xl p-3.5 ${r.panel} ${r.hero}`}>
           <span className={r.scan} aria-hidden="true" />
-          <div className="flex min-w-0 items-center gap-3.5">
+          <div className="flex min-w-0 items-center gap-3">
             <span
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-extrabold"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base font-extrabold"
               style={{
                 background: 'linear-gradient(135deg, var(--neon-2), var(--neon))',
                 color: '#fff',
-                boxShadow: '0 0 18px -4px var(--glow)',
+                boxShadow: '0 0 14px -4px var(--glow)',
               }}
               aria-hidden="true"
             >
               {data.firstName.charAt(0).toLocaleUpperCase('tr-TR')}
             </span>
             <div className="min-w-0">
-              <h1 className={`text-xl leading-tight sm:text-2xl ${r.chrome}`}>
+              <h1 className={`text-lg leading-tight sm:text-xl ${r.chrome}`}>
                 Hoş geldin, {data.firstName}
               </h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {data.gradeName && <span className="font-semibold text-default">{data.gradeName} · </span>}
                 {streakLine(data)}
               </p>
@@ -609,77 +697,152 @@ export function StudentToday({
                 {copy.href.startsWith('#') ? (
                   <a
                     href={copy.href}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white transition duration-200 active:scale-[0.98] ${copy.done ? 'bg-emerald-700 hover:bg-emerald-800' : `${r.btnNeon} ${r.btnText}`}`}
+                    className={`inline-flex h-8 items-center gap-1 rounded-[8px] px-3 text-xs font-bold text-white transition duration-200 active:scale-[0.98] ${copy.done ? 'bg-emerald-700 hover:bg-emerald-800' : `${r.btnNeon} ${r.btnText}`}`}
                   >
                     {copy.cta}
-                    <ChevronRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                    <ChevronRight className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
                   </a>
                 ) : (
                   <Link
                     href={copy.href}
                     onClick={resume.onClick(RESUME_TASK_KEY, copy.endpoint, copy.href)}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white transition duration-200 active:scale-[0.98] ${copy.done ? 'bg-emerald-700 hover:bg-emerald-800' : `${r.btnNeon} ${r.btnText}`}`}
+                    className={`inline-flex h-8 items-center gap-1 rounded-[8px] px-3 text-xs font-bold text-white transition duration-200 active:scale-[0.98] ${copy.done ? 'bg-emerald-700 hover:bg-emerald-800' : `${r.btnNeon} ${r.btnText}`}`}
                   >
                     {copy.cta}
                     {resume.busyKey === RESUME_TASK_KEY ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                     ) : (
-                      <ChevronRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                      <ChevronRight className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
                     )}
                   </Link>
                 )}
+                <div ref={randomMenuRef} className="relative inline-flex">
+                  <div className="inline-flex h-8 items-stretch overflow-hidden rounded-[8px] border bg-surface/60" style={{ borderColor: 'var(--edge)' }}>
+                    {lessons.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setRandomMenuOpen((v) => !v)}
+                        disabled={randomLoading}
+                        aria-haspopup="menu"
+                        aria-expanded={randomMenuOpen}
+                        aria-label="Rastgele soru için ders seç"
+                        className="inline-flex items-center gap-1 border-r px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-surface-elevated hover:text-default disabled:opacity-60"
+                        style={{ borderColor: 'var(--edge)' }}
+                      >
+                        <span className="max-w-[130px] truncate">{selectedRandomLesson ? selectedRandomLesson.name : 'Tüm dersler'}</span>
+                        <ChevronDown className={`h-3 w-3 shrink-0 opacity-75 transition-transform ${randomMenuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void openRandomMix(selectedRandomLesson)}
+                      disabled={randomLoading}
+                      className="inline-flex items-center gap-1.5 px-2.5 text-xs font-bold text-default transition hover:bg-surface-elevated active:scale-[0.98] disabled:opacity-60"
+                    >
+                      {randomLoading ? (
+                        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Shuffle className={`h-3 w-3 shrink-0 ${r.accent}`} aria-hidden="true" />
+                      )}
+                      <span>{selectedRandomLesson ? `Başla (${RANDOM_MIX_LIMIT})` : randomLabel}</span>
+                    </button>
+                  </div>
+                  {randomMenuOpen && lessons.length > 0 && (
+                    <div
+                      role="menu"
+                      aria-label="Rastgele soru dersi seç"
+                      className={`absolute left-0 top-full z-30 mt-1.5 w-52 rounded-xl border py-1 shadow-lg ${r.panel}`}
+                      style={{ background: 'var(--panel-solid)', borderColor: 'var(--edge)' }}
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => pickRandomLesson(null)}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs font-bold text-default hover:bg-surface-elevated"
+                      >
+                        <span>Tüm dersler</span>
+                        {!selectedRandomLesson && <Check className={`h-3.5 w-3.5 shrink-0 ${r.accent}`} aria-hidden="true" />}
+                      </button>
+                      <div className="my-1 border-t" style={{ borderColor: 'var(--edge)' }} />
+                      <div className="max-h-60 overflow-y-auto">
+                        {lessons.map((lesson) => {
+                          const lessonIdNum = Number(lesson.id);
+                          const isSelected = selectedRandomLesson?.id === lessonIdNum;
+                          return (
+                            <button
+                              key={lesson.id}
+                              type="button"
+                              role="menuitem"
+                              onClick={() => pickRandomLesson({ id: lessonIdNum, name: lesson.name })}
+                              className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs font-medium text-default hover:bg-surface-elevated"
+                            >
+                              <span className="truncate">{lesson.name}</span>
+                              {isSelected && <Check className={`h-3.5 w-3.5 shrink-0 ${r.accent}`} aria-hidden="true" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
+              {randomError && <p role="alert" className="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">{randomError}</p>}
+              {caughtUpMessage && (
+                <p role="status" className="mt-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                  {caughtUpMessage}
+                </p>
+              )}
             </div>
           </div>
 
           <div
-            className={`flex shrink-0 flex-col items-end rounded-2xl px-3.5 py-2 ${goalDoneToday ? 'border border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : r.metalChip}`}
+            className={`flex shrink-0 flex-col items-end rounded-xl px-3 py-1.5 ${goalDoneToday ? 'border border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : r.metalChip}`}
             aria-label={`Bugün ${data.dailyProgress} / ${data.dailyGoal} soru çözüldü`}
           >
-            <span className="text-[10.5px] font-bold uppercase tracking-wider opacity-75">
+            <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
               Bugün çözdüğün
             </span>
-            <span className="mt-0.5 text-lg font-extrabold leading-tight tabular-nums text-default">
-              {data.dailyProgress} <span className="text-sm font-semibold text-muted-foreground">/ {data.dailyGoal} soru</span>
+            <span className="mt-0.5 text-base font-extrabold leading-tight tabular-nums text-default">
+              {data.dailyProgress} <span className="text-xs font-semibold text-muted-foreground">/ {data.dailyGoal} soru</span>
             </span>
-            <span className="mt-0.5 text-[11px] font-semibold">
+            <span className="mt-0.5 text-[10.5px] font-semibold">
               {goalDoneToday ? 'Günlük hedef tamam ✓' : `Hedefe ${remainingToday} soru kaldı`}
             </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)_316px] items-start gap-4">
-          <div className="flex min-w-0 flex-col gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_304px] items-start gap-3.5">
+          <div className="flex min-w-0 flex-col gap-3.5">
             {/* Günün motivasyon notu (özgün) */}
-            <div className={`${card} px-4 py-3`}>
-              <p className={`text-sm font-semibold italic leading-relaxed ${r.ink}`}>
+            <div className={`${card} px-3.5 py-2.5`}>
+              <p className={`text-[13px] font-semibold italic leading-relaxed ${r.ink}`}>
                 “{getDailyQuote()}”
               </p>
             </div>
 
-            {/* 2 sütunlu ferah ders kartları */}
+            {/* 2 sütunlu zarif ders kartları */}
             {lessons.length > 0 && effectiveGradeSlug && (
-              <section aria-labelledby="derslerim-web-baslik" className="grid grid-cols-2 gap-3">
+              <section aria-labelledby="derslerim-web-baslik" className="grid grid-cols-2 gap-2.5">
                 {lessons.map((lesson) => {
                   const href = lesson.slug ? `/${effectiveGradeSlug}/${lesson.slug}` : `/${effectiveGradeSlug}`;
                   return (
                     <Link
                       key={lesson.id}
                       href={href}
-                      className={`group flex min-h-[78px] items-center gap-3.5 rounded-[18px] p-3.5 transition duration-200 hover:-translate-y-0.5 ${r.item} ${r.itemHover}`}
+                      className={`group flex min-h-[64px] items-center gap-3 rounded-xl p-3 transition duration-200 hover:-translate-y-0.5 ${r.item} ${r.itemHover}`}
                     >
-                      <SubjectIcon lessonName={lesson.name} variant="solid" size="md" />
+                      <SubjectIcon lessonName={lesson.name} variant="solid" size="sm" />
                       <div className="min-w-0 flex-1">
-                        <div className={`truncate text-[15px] font-extrabold leading-tight ${r.ink} ${r.groupHoverAccent}`}>
+                        <div className={`truncate text-[14px] font-extrabold leading-tight ${r.ink} ${r.groupHoverAccent}`}>
                           {lesson.name}
                         </div>
-                        <div className="mt-0.5 truncate text-xs font-medium text-muted-foreground">
+                        <div className="mt-0.5 truncate text-[11.5px] font-medium text-muted-foreground">
                           {lesson.unitCount} ünite
                           {lesson.questionCount > 0 ? ` · ${lesson.questionCount.toLocaleString('tr-TR')} soru` : ''}
                         </div>
                       </div>
                       <ChevronRight
-                        className={`h-4 w-4 shrink-0 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100 ${r.accent}`}
+                        className={`h-3.5 w-3.5 shrink-0 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100 ${r.accent}`}
                         aria-hidden="true"
                       />
                     </Link>
@@ -725,9 +888,53 @@ export function StudentToday({
         </BottomSheet>
       )}
 
+      {lessons.length > 0 && (
+        <BottomSheet
+          open={openSheet === 'random-lesson'}
+          onClose={() => setOpenSheet(null)}
+          title="Rastgele Soru Dersi Seç"
+          subtitle={`Seçtiğin dersten çözmediğin ${RANDOM_MIX_LIMIT} soru getirilir.`}
+        >
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => pickRandomLesson(null)}
+              className={`flex min-h-12 items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm font-bold active:scale-[0.98] ${r.item}`}
+            >
+              <span className="flex items-center gap-3">
+                <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${r.chipBox}`}>
+                  <Shuffle className="h-4 w-4" aria-hidden="true" />
+                </span>
+                Tüm Dersler (Karışık)
+              </span>
+              {!selectedRandomLesson && <Check className={`h-4 w-4 shrink-0 ${r.accent}`} aria-hidden="true" />}
+            </button>
+            {lessons.map((lesson) => {
+              const lessonIdNum = Number(lesson.id);
+              const isSelected = selectedRandomLesson?.id === lessonIdNum;
+              return (
+                <button
+                  key={lesson.id}
+                  type="button"
+                  onClick={() => pickRandomLesson({ id: lessonIdNum, name: lesson.name })}
+                  className={`flex min-h-12 items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm font-bold active:scale-[0.98] ${r.item}`}
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <SubjectIcon lessonName={lesson.name} variant="solid" size="sm" />
+                    <span className="truncate">{lesson.name}</span>
+                  </span>
+                  {isSelected && <Check className={`h-4 w-4 shrink-0 ${r.accent}`} aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+        </BottomSheet>
+      )}
+
       {data.streak >= PUSH_OPT_IN_MIN_STREAK && <PushReminderOptIn />}
       {(data.dailyProgress > 0 || data.streak >= 1) && <StudentFeedbackCard streak={data.streak} />}
       {player}
+      {randomPlayer}
     </section>
   );
 }

@@ -19,7 +19,11 @@ export const DEPLOY_CACHE_KEY =
   process.env.K_REVISION ?? process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? 'yerel';
 
 export function isNextLookupCacheEnabled(): boolean {
-  return process.env.NODE_ENV === 'production' && typeof process.env.NEXT_RUNTIME === 'string';
+  return (
+    typeof window === 'undefined' &&
+    process.env.NODE_ENV === 'production' &&
+    typeof process.env.NEXT_RUNTIME === 'string'
+  );
 }
 
 export function runCachedLookup<T>(

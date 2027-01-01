@@ -914,6 +914,7 @@ function QuickGradePickerCard({ onPicked }: { onPicked: (gradeId: number, gradeN
     supabase
       .from('grades')
       .select('id, name')
+      .eq('is_active', true)
       .order('order_no')
       .then(({ data }) => {
         if (!cancelled) {
@@ -1017,7 +1018,7 @@ function OnboardingCard({
     const supabase = createClient();
     (async () => {
       const [{ data: gradesData }, { data: lessonsData }] = await Promise.all([
-        supabase.from('grades').select('id, name').order('order_no'),
+        supabase.from('grades').select('id, name').eq('is_active', true).order('order_no'),
         supabase.from('lessons').select('id, name').eq('is_active', true).order('name', { ascending: true }),
       ]);
       setGrades((gradesData as { id: number; name: string }[] | null) || []);

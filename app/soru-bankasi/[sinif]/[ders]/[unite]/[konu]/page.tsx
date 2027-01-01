@@ -138,8 +138,8 @@ export default async function QuestionBankPage({ params }: PageProps) {
   return (
     <div className={pageShellCls}>
       <SoruBankasiMobileBar
-        backHref={unitPath ?? buildSoruBankasiUnitPath(sinif, ders, unite)}
-        backLabel={`${data.unitTitle} konularına dön`}
+        backHref={buildSoruBankasiLessonPath(sinif, ders)}
+        backLabel={`${data.lessonName} ünitelerine dön`}
         title={data.topicTitle}
         badge={`${questions.length} soru`}
       />
@@ -199,7 +199,7 @@ export default async function QuestionBankPage({ params }: PageProps) {
 
         {/* Mobilde sıra: test kartı → sorular → ilgili linkler; masaüstünde test kartı ve linkler sağ sütunda. */}
         <div className="mt-6 sm:mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_350px] lg:grid-rows-[auto_1fr] lg:gap-x-8">
-          <div className="lg:col-start-2 lg:row-start-1">
+          <div className="lg:col-start-2 lg:row-start-1 empty:hidden">
             <TestStatusCard
               scope="topic"
               gradeSlug={sinif}
@@ -245,7 +245,7 @@ export default async function QuestionBankPage({ params }: PageProps) {
               üniteleri, sınıfın TÜM dersleri — bulunulan yer vurgulu (bkz. SoruBankasiNavList).
               İç linkleme (2026-09-06/09-10 SEO kararları) bununla karşılanıyor. */}
           {unitData && unitPath && (
-            <aside className="flex flex-col gap-4 lg:col-start-2 lg:row-start-2" aria-label="Soru bankası gezinmesi">
+            <aside className="hidden flex-col gap-4 lg:col-start-2 lg:row-start-2 lg:flex" aria-label="Soru bankası gezinmesi">
               <SoruBankasiNavList
                 id="unitenin-konulari"
                 title={`${unitData.unitTitle} konuları`}

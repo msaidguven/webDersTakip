@@ -243,9 +243,25 @@ export function YaziliStudy({
   const [teacherTab, setTeacherTab] = useState<'pick' | 'edit' | 'download'>('pick');
   const [previewOpen, setPreviewOpen] = useState(false);
   const [showList, setShowList] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [mobileLoOpen, setMobileLoOpen] = useState(false);
   const [page, setPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
   const scrollBoxRef = useRef<HTMLOListElement>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  const closeMobileSheet = useCallback(() => {
+    setShowList(false);
+    setMobileLoOpen(false);
+  }, []);
 
   const itemIdsKey = useMemo(() => items.map((it) => it.id).join(','), [items]);
 
@@ -429,7 +445,6 @@ export function YaziliStudy({
     setPage(1);
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       setShowList(true);
-      requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     }
   };
   const toggleBand = (b: DifficultyBand) => {
@@ -438,20 +453,16 @@ export function YaziliStudy({
   };
   const openList = () => {
     setShowList(true);
-    requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
   const goToPage = (next: number) => {
     const clamped = Math.max(1, Math.min(totalPages, next));
     setPage(clamped);
     requestAnimationFrame(() => {
       if (scrollBoxRef.current) scrollBoxRef.current.scrollTop = 0;
-      if (window.innerWidth < 1024) {
-        listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
     });
   };
 
-  const studentListOpen = !waitingForRole && !isTeacher && showList;
+  const mobileSheetOpen = !waitingForRole && isMobile && showList;
 
   const topicSelectorCard = (
     <div aria-labelledby="calis-baslik" className="flex flex-col p-4 sm:p-5 lg:h-full">
@@ -582,12 +593,87 @@ export function YaziliStudy({
     </div>
   );
 
+  const filterControlsNode = (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <div role="group" aria-label="Zorluk filtresi" className="flex flex-wrap items-center gap-1">
+        {BANDS.map((b) => {
+          const active = bands.has(b);
+          return (
+            <button
+              key={b}
+              type="button"
+              aria-pressed={active}
+              onClick={() => toggleBand(b)}
+              className={`inline-flex min-h-8 items-center rounded-xl border px-2.5 text-xs font-bold transition-colors ${
+                active
+                  ? `${r.neonBorder} ${r.tint} ${r.accent}`
+                  : 'border-[var(--edge)] bg-transparent text-muted-foreground hover:text-default'
+              }`}
+            >
+              {DIFFICULTY_BAND_LABEL[b]}
+            </button>
+          );
+        })}
+      </div>
+      {!isTeacher && isAuthenticated && (
+        <button
+          type="button"
+          aria-pressed={onlyReview}
+          onClick={() => {
+            setOnlyReview((v) => !v);
+            setPage(1);
+          }}
+          className={`inline-flex min-h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-bold transition-colors ${
+            onlyReview
+              ? 'border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-400'
+              : 'border-[var(--edge)] bg-transparent text-muted-foreground hover:border-amber-500/40 hover:text-amber-600 dark:hover:text-amber-400'
+          }`}
+        >
+          <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+          Tekrar çöz{reviewCount > 0 ? ` (${reviewCount})` : ''}
+        </button>
+      )}
+      {isTeacher && loOptions.length > 0 && (
+        isMobile ? (
+          <button
+            type="button"
+            aria-expanded={mobileLoOpen}
+            onClick={() => setMobileLoOpen((v) => !v)}
+            className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors ${
+              mobileLoOpen || effectiveSelectedLoCodes
+                ? `${r.neonBorder} ${r.tint} ${r.accent}`
+                : `${r.btnGhost} border-[var(--edge)]`
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            {effectiveSelectedLoCodes ? `Kazanım (${effectiveSelectedLoCodes.size})` : 'Kazanım'}
+          </button>
+        ) : (
+          <LoFilterMenu
+            loOptions={loOptions}
+            selectedLoCodes={effectiveSelectedLoCodes}
+            onToggleLoCode={toggleLoCode}
+            onClearLoCodes={clearLoCodes}
+          />
+        )
+      )}
+    </div>
+  );
+
+  const emptyListText = onlyReview
+    ? 'Bu seçimde "Tekrar çöz" olarak işaretlediğin soru yok.'
+    : selected.size === 0
+      ? hasMultipleUnits
+        ? 'Yazılı sorularını görmek için bir ünite açıp konu seç.'
+        : 'Yazılı sorularını görmek için bir konu seç.'
+      : bands.size === 0
+        ? 'Soruları görmek için en az bir zorluk seç.'
+        : 'Bu seçimde soru yok. Farklı bir konu ya da zorluk seç.';
+
   const questionsListNode = (
     <div
       ref={listRef}
-      className={`${YAZILI_LIST_CLASS} min-w-0 scroll-mt-[120px] border-t border-[var(--edge)] p-4 sm:p-5 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:scroll-mt-[80px] lg:border-t-0 ${
-        isTeacher || studentListOpen ? 'block' : 'hidden lg:flex'
-      }`}
+      className={`${YAZILI_LIST_CLASS} hidden min-w-0 scroll-mt-[120px] border-t border-[var(--edge)] p-4 sm:p-5 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:scroll-mt-[80px] lg:border-t-0`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--edge)] pb-3">
         <p className="min-w-0 text-sm">
@@ -601,52 +687,7 @@ export function YaziliStudy({
           <span className="text-muted-foreground"> · {summary}</span>
         </p>
         <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
-          <div role="group" aria-label="Zorluk filtresi" className="flex items-center gap-1">
-            {BANDS.map((b) => {
-              const active = bands.has(b);
-              return (
-                <button
-                  key={b}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => toggleBand(b)}
-                  className={`inline-flex min-h-8 items-center rounded-xl border px-2.5 text-xs font-bold transition-colors ${
-                    active
-                      ? `${r.neonBorder} ${r.tint} ${r.accent}`
-                      : 'border-[var(--edge)] bg-transparent text-muted-foreground hover:text-default'
-                  }`}
-                >
-                  {DIFFICULTY_BAND_LABEL[b]}
-                </button>
-              );
-            })}
-          </div>
-          {!isTeacher && isAuthenticated && (
-            <button
-              type="button"
-              aria-pressed={onlyReview}
-              onClick={() => {
-                setOnlyReview((v) => !v);
-                setPage(1);
-              }}
-              className={`inline-flex min-h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-bold transition-colors ${
-                onlyReview
-                  ? 'border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                  : 'border-[var(--edge)] bg-transparent text-muted-foreground hover:border-amber-500/40 hover:text-amber-600 dark:hover:text-amber-400'
-              }`}
-            >
-              <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-              Tekrar çöz{reviewCount > 0 ? ` (${reviewCount})` : ''}
-            </button>
-          )}
-          {isTeacher && loOptions.length > 0 && (
-            <LoFilterMenu
-              loOptions={loOptions}
-              selectedLoCodes={effectiveSelectedLoCodes}
-              onToggleLoCode={toggleLoCode}
-              onClearLoCodes={clearLoCodes}
-            />
-          )}
+          {filterControlsNode}
         </div>
         <div className="lg:hidden">
           <FilterMenu
@@ -678,7 +719,7 @@ export function YaziliStudy({
               style={isActive ? undefined : { display: 'none' }}
             >
               {it.node}
-              {!isTeacher && isActive && (
+              {!isTeacher && !mobileSheetOpen && isActive && (
                 <StudentAnswerBox
                   key={it.id}
                   questionId={it.id}
@@ -695,15 +736,7 @@ export function YaziliStudy({
 
       {visibleTotal === 0 && (
         <p className={`mt-3 rounded-xl p-4 text-sm text-muted-foreground ${r.item}`}>
-          {onlyReview
-            ? 'Bu seçimde "Tekrar çöz" olarak işaretlediğin soru yok.'
-            : selected.size === 0
-              ? hasMultipleUnits
-                ? 'Yazılı sorularını görmek için soldan bir ünite açıp konu seç.'
-                : 'Yazılı sorularını görmek için soldan bir konu seç.'
-              : bands.size === 0
-                ? 'Soruları görmek için en az bir zorluk seç.'
-                : 'Bu seçimde soru yok. Farklı bir konu ya da zorluk seç.'}
+          {emptyListText}
         </p>
       )}
 
@@ -768,8 +801,27 @@ export function YaziliStudy({
         className={`grid grid-cols-3 gap-1 border-b border-[var(--edge)] bg-[var(--bg)]/40 p-1.5 ${extraCls}`}
       >
         {[
-          { id: 'pick' as const, no: 1, title: 'Soru seç', sub: `${picker.items.length} soru`, done: picker.items.length > 0 && teacherTab !== 'pick' },
-          { id: 'edit' as const, no: 2, title: 'Düzenle', sub: `${picker.totalPoints} puan`, done: false },
+          {
+            id: 'pick' as const,
+            no: 1,
+            title: 'Soru seç',
+            sub: `${picker.items.length} soru`,
+            done: picker.items.length > 0 && teacherTab !== 'pick',
+          },
+          {
+            id: 'edit' as const,
+            no: 2,
+            title: 'Düzenle',
+            sub: (
+              <>
+                <span className="sm:hidden">{picker.totalPoints} puan</span>
+                <span className="hidden sm:inline">
+                  {picker.items.length} soru · {picker.totalPoints} puan
+                </span>
+              </>
+            ),
+            done: false,
+          },
           { id: 'download' as const, no: 3, title: 'İndir', sub: 'PDF · Word', done: false },
         ].map((step) => {
           const active = teacherTab === step.id;
@@ -1182,6 +1234,90 @@ export function YaziliStudy({
           </div>
         </div>
       </div>
+
+      {/* Mobilde konuya dokununca soruları aşağı kaydırmak yerine tam ekran pencerede göster */}
+      <BottomSheet
+        open={mobileSheetOpen}
+        onClose={closeMobileSheet}
+        fullScreen
+        title={selectedTopicTitle ?? (selected.size > 0 ? `${selected.size} konu` : 'Yazılı Soruları')}
+        subtitle={
+          visibleTotal === 0
+            ? '0 soru'
+            : isTeacher
+              ? `${startIdx + 1}–${endIdx} / ${visibleTotal} soru`
+              : `Soru ${safePage} / ${visibleTotal}`
+        }
+        badge={isTeacher && picker ? `${picker.items.length} seçili` : undefined}
+        icon={<ListChecks className={`h-5 w-5 ${r.accent}`} />}
+        scrollResetKey={`${safePage}-${[...selected].join(',')}`}
+        footer={
+          totalPages > 1 ? (
+            <nav aria-label="Soru sayfaları" className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => goToPage(safePage - 1)}
+                disabled={safePage <= 1}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-xl px-3.5 text-sm font-bold disabled:pointer-events-none disabled:opacity-40 ${r.btnGhost}`}
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Önceki
+              </button>
+              <span className="text-sm font-bold tabular-nums text-muted-foreground">
+                {safePage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => goToPage(safePage + 1)}
+                disabled={safePage >= totalPages}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-xl px-3.5 text-sm font-bold disabled:pointer-events-none disabled:opacity-40 ${r.btnGhost}`}
+              >
+                Sonraki <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </nav>
+          ) : undefined
+        }
+      >
+        <div className="mb-3 border-b border-[var(--edge)] pb-3">
+          {filterControlsNode}
+          {isTeacher && loOptions.length > 0 && mobileLoOpen && (
+            <div className="mt-2.5 rounded-2xl border border-[var(--edge)] bg-[var(--panel-solid)] p-3">
+              <LoChecklist
+                labelId="mobil-filtre-kazanim"
+                loOptions={loOptions}
+                selectedLoCodes={effectiveSelectedLoCodes}
+                onToggleLoCode={toggleLoCode}
+                onClearLoCodes={clearLoCodes}
+              />
+            </div>
+          )}
+        </div>
+        {visibleTotal === 0 ? (
+          <p className={`rounded-xl p-4 text-sm text-muted-foreground ${r.item}`}>
+            {emptyListText}
+          </p>
+        ) : (
+          <ol
+            className={`flex flex-col gap-2.5 ${y.poolList}`}
+            style={{ counterReset: `soru ${startIdx}` }}
+          >
+            {filteredItems.slice(startIdx, endIdx).map((it) => (
+              <li key={it.id} data-zorluk={it.band}>
+                {it.node}
+                {!isTeacher && (
+                  <StudentAnswerBox
+                    key={it.id}
+                    questionId={it.id}
+                    status={questionStatuses[it.id] ?? null}
+                    saving={savingStatusIds.has(it.id)}
+                    statusHint={statusHintById[it.id] ?? null}
+                    onSetStatus={(next) => void handleSetQuestionStatus(it.id, next)}
+                  />
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </BottomSheet>
     </section>
   );
 }
@@ -1394,7 +1530,7 @@ function LoFilterMenu({
         {selectedLoCodes ? `Kazanım (${selectedLoCodes.size})` : 'Kazanım'}
       </button>
       {open && (
-        <div role="dialog" aria-label="Kazanımları süz" className={`absolute right-0 z-30 mt-2 w-[22rem] p-3 ${r.menu}`}>
+        <div role="dialog" aria-label="Kazanımları süz" className={`absolute right-0 z-30 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] p-3 ${r.menu}`}>
           <LoChecklist
             labelId="web-filtre-kazanim"
             loOptions={loOptions}

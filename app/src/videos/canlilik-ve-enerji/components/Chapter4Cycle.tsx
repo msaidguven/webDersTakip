@@ -13,8 +13,8 @@ export function Chapter4Cycle({ cue, p, t }: Props) {
 
   if (cue === 'ch4-phos') {
     const merge = easeInOutCubic(segProgress(p, 0.1, 0.7));
-    const adpX = lerp(540, 690, merge);
-    const piX = lerp(740, 690, merge);
+    const adpX = lerp(540, 628, merge);
+    const piX = lerp(765, 748, merge);
 
     return (
       <g>
