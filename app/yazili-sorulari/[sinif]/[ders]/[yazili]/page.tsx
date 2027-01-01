@@ -113,7 +113,7 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
     },
   }));
   const questionSummaries = shownTopics.flatMap((t) =>
-    t.questions.map((q) => ({ id: q.id, text: q.text, topicTitle: t.title, loCode: q.loCode }))
+    t.questions.map((q) => ({ id: q.id, text: q.text, topicTitle: t.title, loCode: q.loCode, modelAnswer: q.modelAnswer }))
   );
   const defaultPaperTitle = `${data.gradeName} ${data.lessonName} Dersi ${exam.label} Sınavı`;
   const questionItems: StudyQuestionItem[] = shownTopics.flatMap((t) =>

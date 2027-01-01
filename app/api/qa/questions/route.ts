@@ -58,16 +58,6 @@ export async function GET(request: NextRequest) {
   const service = createServiceClient();
 
   const userId = user.id;
-  const { data: viewerProfile } = await service
-    .from('profiles')
-    .select('role, is_banned')
-    .eq('id', user.id)
-    .maybeSingle();
-  const isAdmin = viewerProfile?.role === 'admin' && !viewerProfile?.is_banned;
-
-  if (tab === 'pending_review' && !isAdmin) {
-    return NextResponse.json({ error: 'Bu liste için admin yetkisi gerekli.' }, { status: 403 });
-  }
 
   let query = service
     .from('qa_questions')
@@ -96,32 +86,46 @@ export async function GET(request: NextRequest) {
     if (lessonId && Number.isFinite(lessonId)) query = query.eq('lesson_id', lessonId);
   }
 
-  const { data, error } = await query.order('created_at', { ascending: false }).limit(limit);
+  // Admin yetkisi yalnızca pending_review sekmesinde erişimi engellediği için diğer sekmelerde
+  // profil, soru listesi, cevap sayımı ve beğeni sorgularını paralel çalıştırarak sıralı ağ turlarını azaltıyoruz.
+  let isAdmin = false;
+  if (tab === 'pending_review') {
+    const { data: viewerProfile } = await service
+      .from('profiles')
+      .select('role, is_banned')
+      .eq('id', user.id)
+      .maybeSingle();
+    isAdmin = viewerProfile?.role === 'admin' && !viewerProfile?.is_banned;
+    if (!isAdmin) {
+      return NextResponse.json({ error: 'Bu liste için admin yetkisi gerekli.' }, { status: 403 });
+    }
+  }
+
+  const [viewerProfileRes, questionsRes, ansRowsRes, myLikesRes] = await Promise.all([
+    tab === 'pending_review'
+      ? Promise.resolve(null)
+      : service.from('profiles').select('role, is_banned').eq('id', user.id).maybeSingle(),
+    query.order('created_at', { ascending: false }).limit(limit),
+    service.from('qa_answers').select('question_id').eq('status', 'published'),
+    service.from('qa_question_likes').select('question_id').eq('user_id', userId),
+  ]);
+
+  if (tab !== 'pending_review') {
+    const viewerProfile = viewerProfileRes?.data;
+    isAdmin = viewerProfile?.role === 'admin' && !viewerProfile?.is_banned;
+  }
+
+  const { data, error } = questionsRes;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  const questionIds = (data || []).map((row) => row.id as number);
   const actualAnswerCounts = new Map<number, number>();
+  for (const a of ansRowsRes.data || []) {
+    const qid = a.question_id as number;
+    actualAnswerCounts.set(qid, (actualAnswerCounts.get(qid) ?? 0) + 1);
+  }
   const likedQuestionIds = new Set<number>();
-  if (questionIds.length > 0) {
-    const [{ data: ansRows }, { data: myLikes }] = await Promise.all([
-      service
-        .from('qa_answers')
-        .select('question_id')
-        .in('question_id', questionIds)
-        .eq('status', 'published'),
-      service
-        .from('qa_question_likes')
-        .select('question_id')
-        .eq('user_id', userId)
-        .in('question_id', questionIds),
-    ]);
-    for (const a of ansRows || []) {
-      const qid = a.question_id as number;
-      actualAnswerCounts.set(qid, (actualAnswerCounts.get(qid) ?? 0) + 1);
-    }
-    for (const l of myLikes || []) {
-      likedQuestionIds.add(l.question_id as number);
-    }
+  for (const l of myLikesRes.data || []) {
+    likedQuestionIds.add(l.question_id as number);
   }
 
   const items = (data || []).map((row) => {

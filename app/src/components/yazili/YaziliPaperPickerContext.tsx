@@ -4,7 +4,7 @@
 // (telefonda seç → PC'de aç), seçilenleri tek listede görme ve doğrudan Word (.docx) indirme.
 // Öğrenci ve misafirlerde hiçbir ek UI çizmez; sunucu HTML'i (SEO/ISR) etkilenmez.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, CloudCheck, Eye, FileDown, FileText, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { ArrowRight, Check, CloudCheck, Eye, FileDown, FileText, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { useIsTeacherOrAdmin } from '@/app/src/components/yazili/YaziliTeacherSection';
 import MathText from '@/app/src/components/MathText';
 import { useDismissOnBack } from '@/app/src/hooks/useDismissOnBack';
@@ -22,8 +22,9 @@ function YaziliPickerDrawerBackGuard({ open, onClose }: { open: boolean; onClose
   return null;
 }
 
-export type QuestionSummary = { id: number; text: string; topicTitle: string; loCode?: string | null };
+export type QuestionSummary = { id: number; text: string; topicTitle: string; loCode?: string | null; modelAnswer?: string | null };
 export type DraftPaperItem = { id: number; points: number };
+export type TeacherTab = 'pick' | 'edit' | 'download';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -40,7 +41,7 @@ interface PickerContextValue {
   school: string;
   teacherName: string;
   updatePaperInfo: (patch: { school?: string; teacherName?: string }) => void;
-  columns: 1 | 2;
+  columns: 1 | 2 | null;
   setColumns: (n: 1 | 2) => void;
   buildPaperBody: (answerKey: boolean) => string;
   saveState: SaveState;
@@ -49,6 +50,8 @@ interface PickerContextValue {
   error: string | null;
   drawerOpen: boolean;
   setDrawerOpen: (open: boolean) => void;
+  teacherTab: TeacherTab;
+  setTeacherTab: (tab: TeacherTab) => void;
   toggleQuestion: (id: number) => void;
   removeQuestion: (id: number) => void;
   moveQuestion: (index: number, delta: -1 | 1) => void;
@@ -95,13 +98,15 @@ export function YaziliPaperPickerProvider({
   const downloading = busy !== null;
   const [error, setError] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [teacherTab, setTeacherTab] = useState<TeacherTab>('pick');
   const [paperInfo, setPaperInfo] = useState<{ school: string; teacherName: string }>(() => {
     const saved = readPaperStorage<{ school?: string; teacherName?: string }>(PAPER_INFO_STORAGE_KEY);
     return { school: saved?.school ?? '', teacherName: saved?.teacherName ?? '' };
   });
-  const [columns, setColumnsState] = useState<1 | 2>(() =>
-    readPaperStorage<number>(PAPER_COLUMNS_STORAGE_KEY) === 2 ? 2 : 1
-  );
+  const [columns, setColumnsState] = useState<1 | 2 | null>(() => {
+    const saved = readPaperStorage<number>(PAPER_COLUMNS_STORAGE_KEY);
+    return saved === 1 || saved === 2 ? saved : null;
+  });
 
   const updatePaperInfo = useCallback((patch: { school?: string; teacherName?: string }) => {
     setPaperInfo((prev) => {
@@ -113,6 +118,7 @@ export function YaziliPaperPickerProvider({
 
   const setColumns = useCallback((n: 1 | 2) => {
     setColumnsState(n);
+    setError((prev) => (prev === 'Lütfen önce sütun sayısını seçin (Tek sütun veya İki sütun).' ? null : prev));
     writePaperStorage(PAPER_COLUMNS_STORAGE_KEY, n);
   }, []);
 
@@ -263,7 +269,7 @@ export function YaziliPaperPickerProvider({
         teacherName: paperInfo.teacherName,
         title: draftTitle,
         answerKey,
-        columns,
+        columns: columns ?? 1,
       }),
     [examId, items, paperInfo.school, paperInfo.teacherName, draftTitle, columns]
   );
@@ -271,6 +277,10 @@ export function YaziliPaperPickerProvider({
   const downloadPaper = useCallback(
     async (kind: Exclude<PaperBusy, null>, endpoint: string, answerKey: boolean, fallbackName: string, errLabel: string) => {
       if (!items.length || busy !== null) return;
+      if (!answerKey && columns === null) {
+        setError('Lütfen önce sütun sayısını seçin (Tek sütun veya İki sütun).');
+        return;
+      }
       setBusy(kind);
       setError(null);
       try {
@@ -301,7 +311,7 @@ export function YaziliPaperPickerProvider({
         setBusy(null);
       }
     },
-    [items.length, busy, buildPaperBody]
+    [items.length, busy, columns, buildPaperBody]
   );
 
   const downloadWord = useCallback(
@@ -349,6 +359,8 @@ export function YaziliPaperPickerProvider({
       error,
       drawerOpen,
       setDrawerOpen,
+      teacherTab,
+      setTeacherTab,
       toggleQuestion,
       removeQuestion,
       moveQuestion,
@@ -360,7 +372,7 @@ export function YaziliPaperPickerProvider({
       examId,
       questionById,
     }),
-    [enabled, loadingDraft, items, selectedIds, selectedSet, orderAndPointsById, totalPoints, draftTitle, updateDraftTitle, paperInfo.school, paperInfo.teacherName, updatePaperInfo, columns, setColumns, buildPaperBody, saveState, busy, downloading, error, drawerOpen, toggleQuestion, removeQuestion, moveQuestion, setItemPoints, distributePoints, clearAll, downloadWord, downloadPdf, examId, questionById]
+    [enabled, loadingDraft, items, selectedIds, selectedSet, orderAndPointsById, totalPoints, draftTitle, updateDraftTitle, paperInfo.school, paperInfo.teacherName, updatePaperInfo, columns, setColumns, buildPaperBody, saveState, busy, downloading, error, drawerOpen, teacherTab, toggleQuestion, removeQuestion, moveQuestion, setItemPoints, distributePoints, clearAll, downloadWord, downloadPdf, examId, questionById]
   );
 
   return (
@@ -368,20 +380,20 @@ export function YaziliPaperPickerProvider({
       {children}
 
       {/* Mobilde sabit alt seçim çubuğu açıkken son ünitenin/kartın üstüne binmemesi için kaydırma boşluğu */}
-      {enabled && selectedIds.length > 0 && (
-        <div className="h-36 shrink-0 sm:h-24 lg:hidden" aria-hidden="true" />
+      {enabled && selectedIds.length > 0 && teacherTab === 'pick' && (
+        <div className="h-24 shrink-0 lg:hidden" aria-hidden="true" />
       )}
 
-      {/* Öğretmen sabit alt araç çubuğu: mobilde (< lg) el altında; masaüstünde sağ sidebar kartı gösterilir */}
-      {enabled && selectedIds.length > 0 && (
+      {/* Öğretmen sabit alt araç çubuğu: yalnız mobilde (< lg) ve 1. adımda (Soru seç) */}
+      {enabled && selectedIds.length > 0 && teacherTab === 'pick' && (
         <div
           role="region"
           aria-label="Seçilen yazılı soruları"
           className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-2xl lg:hidden"
         >
-          <div className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl p-3 shadow-2xl ${r.panel} ${r.neonBorder}`}>
+          <div className={`flex items-center justify-between gap-2 rounded-2xl p-3 shadow-2xl ${r.panel} ${r.neonBorder}`}>
             <div className="flex min-w-0 items-center gap-2.5 pl-1">
-              <span className={`inline-flex h-8 min-w-8 items-center justify-center rounded-xl px-2 text-sm font-extrabold ${r.chipBox}`}>
+              <span className={`inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-xl px-2 text-sm font-extrabold ${r.chipBox}`}>
                 {selectedIds.length}
               </span>
               <div className="min-w-0">
@@ -402,24 +414,16 @@ export function YaziliPaperPickerProvider({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(true)}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold sm:text-sm ${r.btnGhost}`}
-              >
-                <Eye className="h-4 w-4" aria-hidden="true" /> Seçilenler
-              </button>
-              <button
-                type="button"
-                onClick={() => void downloadWord()}
-                disabled={downloading}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-white sm:text-sm ${r.btnNeon} ${r.btnText}`}
-              >
-                {downloading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FileText className="h-4 w-4" aria-hidden="true" />}
-                Word indir
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setTeacherTab('edit');
+                if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white ${r.btnNeon} ${r.btnText}`}
+            >
+              Sonraki <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
           {error && (
             <p role="alert" className="mt-1.5 rounded-xl bg-rose-500/95 px-3 py-1.5 text-center text-xs font-semibold text-white shadow">

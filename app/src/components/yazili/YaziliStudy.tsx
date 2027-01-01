@@ -11,10 +11,11 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bookmark, Check, ChevronDown
 import { useAuth } from '@/app/src/context/AuthContext';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import { YaziliLiveExam, type LiveExamProps } from '@/app/src/components/yazili/YaziliLiveExam';
-import { useYaziliPaperPicker } from '@/app/src/components/yazili/YaziliPaperPickerContext';
+import { useYaziliPaperPicker, type TeacherTab } from '@/app/src/components/yazili/YaziliPaperPickerContext';
 import { ColumnsIcon, PaperPreview } from '@/app/src/components/yazili/YaziliPaperPreview';
 import MathText from '@/app/src/components/MathText';
 import { DIFFICULTY_BAND_LABEL, type DifficultyBand, type LoOption } from '@/app/src/lib/yazili/papers';
+import { splitAnswerLines } from '@/app/src/lib/yazili/formatAnswer';
 import { useDismiss } from '@/app/src/lib/useDismiss';
 import { BottomSheet } from '@/app/src/components/ui/BottomSheet';
 import r from '@/app/src/components/robotic/robotic.module.css';
@@ -240,8 +241,10 @@ export function YaziliStudy({
   const [questionStatuses, setQuestionStatuses] = useState<Record<number, StudyQuestionStatus>>({});
   const [savingStatusIds, setSavingStatusIds] = useState<Set<number>>(() => new Set());
   const [statusHintById, setStatusHintById] = useState<Record<number, string>>({});
-  const [teacherTab, setTeacherTab] = useState<'pick' | 'edit' | 'download'>('pick');
+  const [localTeacherTab, setLocalTeacherTab] = useState<TeacherTab>('pick');
+  const teacherTab = picker ? picker.teacherTab : localTeacherTab;
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [columnWarning, setColumnWarning] = useState(false);
   const [showList, setShowList] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [mobileLoOpen, setMobileLoOpen] = useState(false);
@@ -262,6 +265,15 @@ export function YaziliStudy({
     setShowList(false);
     setMobileLoOpen(false);
   }, []);
+
+  const setTeacherTab = useCallback(
+    (tab: TeacherTab) => {
+      if (picker) picker.setTeacherTab(tab);
+      else setLocalTeacherTab(tab);
+      if (tab !== 'pick') closeMobileSheet();
+    },
+    [picker, closeMobileSheet]
+  );
 
   const itemIdsKey = useMemo(() => items.map((it) => it.id).join(','), [items]);
 
@@ -462,7 +474,7 @@ export function YaziliStudy({
     });
   };
 
-  const mobileSheetOpen = !waitingForRole && isMobile && showList;
+  const mobileSheetOpen = !waitingForRole && isMobile && showList && (!isTeacher || teacherTab === 'pick');
 
   const topicSelectorCard = (
     <div aria-labelledby="calis-baslik" className="flex flex-col p-4 sm:p-5 lg:h-full">
@@ -872,7 +884,7 @@ export function YaziliStudy({
             Oklarla sırayı değiştir, puanı kutudan güncelle.
           </p>
         </div>
-        <span className="text-xs font-bold tabular-nums text-amber-600 dark:text-amber-400">
+        <span className={`text-xs font-bold tabular-nums ${ptsOk ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
           {picker.items.length} soru · {picker.totalPoints} puan
         </span>
       </div>
@@ -909,59 +921,97 @@ export function YaziliStudy({
               const q = picker.questionById.get(item.id);
               if (!q) return null;
               return (
-                <li key={item.id} className={`flex items-center gap-2 rounded-2xl px-3 py-2.5 ${r.item}`}>
-                  <GripVertical className="hidden h-4 w-4 shrink-0 text-muted-foreground/60 sm:block" aria-hidden="true" />
-                  <span className="w-5 shrink-0 text-center text-sm font-extrabold tabular-nums text-default">
-                    {idx + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm font-medium leading-snug text-default">
-                      <MathText text={q.text} />
-                    </p>
-                    <span className="mt-0.5 block text-[11px] font-medium text-muted-foreground">
-                      {q.loCode ? `${q.loCode} · ` : ''}{q.topicTitle}
+                <li key={item.id} className={`flex flex-col gap-2.5 rounded-2xl px-3.5 py-3 sm:flex-row sm:items-center sm:gap-2 sm:px-3 sm:py-2.5 ${r.item}`}>
+                  <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center sm:gap-2">
+                    <GripVertical className="hidden h-4 w-4 shrink-0 text-muted-foreground/60 sm:block" aria-hidden="true" />
+                    <span className="w-5 shrink-0 pt-0.5 text-center text-sm font-extrabold tabular-nums text-default sm:pt-0">
+                      {idx + 1}
                     </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium leading-relaxed text-default sm:line-clamp-2 sm:leading-snug">
+                        <MathText text={q.text} />
+                      </p>
+                      {q.modelAnswer && (
+                        <div className="mt-1.5 rounded-r-lg border-l-2 border-emerald-500/80 bg-emerald-500/[0.08] px-2.5 py-1.5 text-xs leading-snug text-emerald-950 dark:border-emerald-400/75 dark:bg-emerald-400/[0.1] dark:text-emerald-100 sm:text-[13px]">
+                          {(() => {
+                            const ansLines = splitAnswerLines(q.modelAnswer);
+                            if (ansLines.length <= 1) {
+                              return (
+                                <p>
+                                  <span className="font-bold text-emerald-700 dark:text-emerald-300">Cevap:</span>{' '}
+                                  <MathText text={q.modelAnswer} />
+                                </p>
+                              );
+                            }
+                            return (
+                              <div className="flex flex-col gap-0.5">
+                                <span className="font-bold text-emerald-700 dark:text-emerald-300">Cevap:</span>
+                                <ul className={ansLines.every((l) => l.explicitIndex) ? 'flex list-none flex-col gap-0.5 pl-0' : 'flex list-disc flex-col gap-0.5 pl-4 marker:text-emerald-500'}>
+                                  {ansLines.map((line, i) => (
+                                    <li key={i}>
+                                      {line.label ? (
+                                        <>
+                                          <strong className="font-semibold">{line.label}</strong>{' '}
+                                          <MathText text={line.rest} />
+                                        </>
+                                      ) : (
+                                        <MathText text={line.text} />
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            );
+                          })()}
+                        </div>
+                      )}
+                      <span className="mt-1 block text-[11px] font-medium text-muted-foreground sm:mt-0.5">
+                        {q.loCode ? `${q.loCode} · ` : ''}{q.topicTitle}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={item.points}
-                      onChange={(e) => picker.setItemPoints(item.id, Number(e.target.value))}
-                      aria-label={`${idx + 1}. soru puanı`}
-                      className="h-8 w-12 rounded-lg border border-[var(--edge)] bg-[var(--panel-solid)] px-1.5 text-center text-xs font-bold tabular-nums text-default outline-none focus:border-[var(--neon)]"
-                    />
-                    <span className="text-xs font-semibold text-muted-foreground">p</span>
-                  </div>
-                  <div className="flex shrink-0 flex-col gap-0.5">
+                  <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[var(--edge)] pt-2 sm:border-t-0 sm:pt-0">
+                    <div className="flex shrink-0 items-center gap-1">
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={item.points}
+                        onChange={(e) => picker.setItemPoints(item.id, Number(e.target.value))}
+                        aria-label={`${idx + 1}. soru puanı`}
+                        className="h-8 w-12 rounded-lg border border-[var(--edge)] bg-[var(--panel-solid)] px-1.5 text-center text-xs font-bold tabular-nums text-default outline-none focus:border-[var(--neon)]"
+                      />
+                      <span className="text-xs font-semibold text-muted-foreground">p</span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-0.5 sm:flex-col">
+                      <button
+                        type="button"
+                        onClick={() => picker.moveQuestion(idx, -1)}
+                        disabled={idx === 0}
+                        aria-label={`${idx + 1}. soruyu yukarı taşı`}
+                        className="grid h-7 w-7 place-items-center rounded text-muted-foreground transition-colors hover:bg-[var(--track)] hover:text-default disabled:opacity-30 sm:h-5 sm:w-5"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5 sm:h-3 sm:w-3" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => picker.moveQuestion(idx, 1)}
+                        disabled={idx === picker.items.length - 1}
+                        aria-label={`${idx + 1}. soruyu aşağı taşı`}
+                        className="grid h-7 w-7 place-items-center rounded text-muted-foreground transition-colors hover:bg-[var(--track)] hover:text-default disabled:opacity-30 sm:h-5 sm:w-5"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5 sm:h-3 sm:w-3" aria-hidden="true" />
+                      </button>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => picker.moveQuestion(idx, -1)}
-                      disabled={idx === 0}
-                      aria-label={`${idx + 1}. soruyu yukarı taşı`}
-                      className="grid h-5 w-5 place-items-center rounded text-muted-foreground transition-colors hover:bg-[var(--track)] hover:text-default disabled:opacity-30"
+                      onClick={() => picker.removeQuestion(item.id)}
+                      aria-label={`${idx + 1}. soruyu çıkar`}
+                      className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-500"
                     >
-                      <ArrowUp className="h-3 w-3" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => picker.moveQuestion(idx, 1)}
-                      disabled={idx === picker.items.length - 1}
-                      aria-label={`${idx + 1}. soruyu aşağı taşı`}
-                      className="grid h-5 w-5 place-items-center rounded text-muted-foreground transition-colors hover:bg-[var(--track)] hover:text-default disabled:opacity-30"
-                    >
-                      <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                      <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => picker.removeQuestion(item.id)}
-                    aria-label={`${idx + 1}. soruyu çıkar`}
-                    className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-500"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </button>
                 </li>
               );
             })}
@@ -1014,6 +1064,15 @@ export function YaziliStudy({
 
   const paperInputCls = 'mt-1 w-full rounded-xl border border-[var(--edge)] bg-[var(--panel-solid)] px-3 py-2 text-sm text-default outline-none focus:border-[var(--neon)]';
 
+  const requireColumns = () => {
+    if (picker && picker.columns === null) {
+      setColumnWarning(true);
+      return false;
+    }
+    setColumnWarning(false);
+    return true;
+  };
+
   const teacherDownloadNode = picker ? (
     <div className="flex min-w-0 flex-col p-4 sm:p-6 lg:h-full lg:min-h-0 lg:overflow-y-auto">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--edge)] pb-3">
@@ -1065,7 +1124,11 @@ export function YaziliStudy({
             className={paperInputCls}
           />
         </label>
-        <fieldset className="text-xs font-medium text-muted-foreground sm:col-span-2">
+        <fieldset
+          className={`text-xs font-medium text-muted-foreground sm:col-span-2 ${
+            columnWarning && picker.columns === null ? 'rounded-2xl border border-amber-500/60 bg-amber-500/[0.06] p-3 -mx-1' : ''
+          }`}
+        >
           <legend className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span>Sayfa düzeni</span>
             <span className="text-[11px] font-normal text-muted-foreground/80">
@@ -1088,7 +1151,10 @@ export function YaziliStudy({
                     type="radio"
                     name="yazili-sayfa-duzeni"
                     checked={active}
-                    onChange={() => picker.setColumns(n)}
+                    onChange={() => {
+                      picker.setColumns(n);
+                      setColumnWarning(false);
+                    }}
                     className="sr-only"
                   />
                   <ColumnsIcon count={n} />
@@ -1097,6 +1163,11 @@ export function YaziliStudy({
               );
             })}
           </div>
+          {columnWarning && picker.columns === null && (
+            <p role="alert" className="mt-2 text-xs font-semibold text-amber-700 dark:text-amber-400">
+              Lütfen önce sütun sayısını seçin (Tek sütun veya İki sütun).
+            </p>
+          )}
         </fieldset>
       </div>
 
@@ -1132,14 +1203,20 @@ export function YaziliStudy({
           <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <button
               type="button"
-              onClick={() => setPreviewOpen(true)}
+              onClick={() => {
+                if (!requireColumns()) return;
+                setPreviewOpen(true);
+              }}
               className={`flex min-h-12 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold ${r.btnGhost}`}
             >
               <ScanEye className="h-4 w-4" aria-hidden="true" /> Önizle
             </button>
             <button
               type="button"
-              onClick={() => void picker.downloadPdf(false)}
+              onClick={() => {
+                if (!requireColumns()) return;
+                void picker.downloadPdf(false);
+              }}
               disabled={picker.downloading}
               className={`flex min-h-12 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold text-white disabled:opacity-50 ${r.btnNeon} ${r.btnText}`}
             >
@@ -1148,7 +1225,10 @@ export function YaziliStudy({
             </button>
             <button
               type="button"
-              onClick={() => void picker.downloadWord()}
+              onClick={() => {
+                if (!requireColumns()) return;
+                void picker.downloadWord();
+              }}
               disabled={picker.downloading}
               className={`flex min-h-12 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold disabled:opacity-50 ${r.btnGhost}`}
             >
@@ -1224,7 +1304,7 @@ export function YaziliStudy({
       )}
       {renderTeacherSteps('lg:hidden')}
       <div className="grid grid-cols-1 items-stretch lg:min-h-0 lg:flex-1 lg:grid-cols-[26rem_minmax(0,1fr)] xl:grid-cols-[28rem_minmax(0,1fr)]">
-        <div className="lg:h-full lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-[var(--edge)]">
+        <div className={`${isTeacher && teacherTab !== 'pick' ? 'hidden lg:block ' : ''}lg:h-full lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-[var(--edge)]`}>
           {topicSelectorCard}
         </div>
         <div className="flex min-w-0 flex-col lg:h-full lg:min-h-0">
