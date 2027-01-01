@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { createAnonClient } from '@/utils/supabase/server-anon';
 import SoruCevapClient from './SoruCevapClient';
 
-export const revalidate = 3600;
+export const revalidate = 604800;
 
 export const metadata: Metadata = {
   title: 'Soru & Cevap',

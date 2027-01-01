@@ -3,6 +3,7 @@
 // Supabase anon/authenticated client ile çağrılır; anasayfa ISR çıktısı değişmez.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getPublishedLessonGradeKeys, lessonGradeKey } from '@/app/src/lib/publicGradeLesson';
+import { findNewVideoEntryByTopicRoute } from '@/app/src/videos/registry';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnySupabaseClient = SupabaseClient<any, any, any>;
@@ -39,12 +40,13 @@ export interface ThisWeekTopicItem {
   hasLocalVideo?: boolean;
 }
 
-export const ADMIN_WEEK_CACHE_STORAGE_KEY = 'dt:admin:week-topics:v3';
+export const ADMIN_WEEK_CACHE_STORAGE_KEY = 'dt:admin:week-topics:v4';
 
 export function clearAdminWeekCache(): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(ADMIN_WEEK_CACHE_STORAGE_KEY);
+    window.localStorage.removeItem('dt:admin:week-topics:v3');
     window.localStorage.removeItem('dt:admin:week-topics:v2');
     window.localStorage.removeItem('dt:admin:week-topics:v1');
   } catch {
@@ -58,22 +60,40 @@ function normalizeVideoRoute(route: string | null | undefined): string {
   return clean.replace(/\/+$/, '');
 }
 
-async function getPublishedNewVideoRoutes(supabase: AnySupabaseClient): Promise<Set<string>> {
+type NewVideoRouteStatuses = {
+  published: Set<string>;
+  draft: Set<string>;
+};
+
+// `serverLookup.ts` / VIDEO_KURALLARI.md §13 ile aynı kural:
+// `NEW_VIDEO_REGISTRY` içindeki videolar varsayılan olarak yayındadır;
+// yalnızca `video_lessons` tablosunda açıkça `status = 'draft'` ise gizlidir.
+async function getNewVideoRouteStatuses(supabase: AnySupabaseClient): Promise<NewVideoRouteStatuses> {
+  const published = new Set<string>();
+  const draft = new Set<string>();
   try {
     const { data, error } = await supabase
       .from('video_lessons')
-      .select('topic_route')
-      .eq('status', 'published');
-    if (error || !Array.isArray(data)) return new Set();
-    const set = new Set<string>();
-    for (const row of data as { topic_route?: string | null }[]) {
+      .select('topic_route, status');
+    if (error || !Array.isArray(data)) return { published, draft };
+    for (const row of data as { topic_route?: string | null; status?: string | null }[]) {
       const normalized = normalizeVideoRoute(row?.topic_route);
-      if (normalized) set.add(normalized);
+      if (!normalized) continue;
+      if (row.status === 'published') published.add(normalized);
+      else if (row.status === 'draft') draft.add(normalized);
     }
-    return set;
+    return { published, draft };
   } catch {
-    return new Set();
+    return { published, draft };
   }
+}
+
+function hasLiveNewVideo(href: string | null, statuses: NewVideoRouteStatuses): boolean {
+  const normalized = normalizeVideoRoute(href);
+  if (!normalized) return false;
+  if (statuses.published.has(normalized)) return true;
+  if (statuses.draft.has(normalized)) return false;
+  return Boolean(findNewVideoEntryByTopicRoute(normalized));
 }
 
 export async function getTopicsForWeekByGrade(
@@ -81,7 +101,7 @@ export async function getTopicsForWeekByGrade(
   week: number,
   cachedPublishedKeys?: Set<string> | null,
 ): Promise<{ byGradeId: Record<string, ThisWeekTopicItem[]>; publishedKeys: Set<string> }> {
-  const [{ data }, publishedKeys, publishedNewVideoRoutes] = await Promise.all([
+  const [{ data }, publishedKeys, newVideoStatuses] = await Promise.all([
     supabase
       .from('outcome_weeks')
       .select(
@@ -95,7 +115,7 @@ export async function getTopicsForWeekByGrade(
       .eq('outcomes.topics.units.is_active', true)
       .eq('outcomes.topics.units.lessons.is_active', true),
     cachedPublishedKeys ? Promise.resolve(cachedPublishedKeys) : getPublishedLessonGradeKeys(supabase),
-    getPublishedNewVideoRoutes(supabase),
+    getNewVideoRouteStatuses(supabase),
   ]);
 
   type Row = {
@@ -144,7 +164,7 @@ export async function getTopicsForWeekByGrade(
     const href = topicHref(grade?.slug, lesson?.slug, unit.slug, topic.slug);
     const hasVideo =
       contentSections.some((s) => Boolean(s?.video_url)) ||
-      publishedNewVideoRoutes.has(normalizeVideoRoute(href));
+      hasLiveNewVideo(href, newVideoStatuses);
     (byGradeId[String(unit.grade_id)] ||= []).push({
       id: topic.id,
       title: topic.title,
@@ -180,7 +200,7 @@ export async function getTopicsForWeekRangeByGrade(
   const from = Math.max(1, Math.min(startWeek, endWeek));
   const to = Math.max(from, Math.max(startWeek, endWeek));
 
-  const [{ data }, publishedKeys, publishedNewVideoRoutes] = await Promise.all([
+  const [{ data }, publishedKeys, newVideoStatuses] = await Promise.all([
     supabase
       .from('outcome_weeks')
       .select(
@@ -195,7 +215,7 @@ export async function getTopicsForWeekRangeByGrade(
       .eq('outcomes.topics.units.is_active', true)
       .eq('outcomes.topics.units.lessons.is_active', true),
     cachedPublishedKeys ? Promise.resolve(cachedPublishedKeys) : getPublishedLessonGradeKeys(supabase),
-    getPublishedNewVideoRoutes(supabase),
+    getNewVideoRouteStatuses(supabase),
   ]);
 
   type Row = {
@@ -253,7 +273,7 @@ export async function getTopicsForWeekRangeByGrade(
     const href = topicHref(grade?.slug, lesson?.slug, unit.slug, topic.slug);
     const hasVideo =
       contentSections.some((s) => Boolean(s?.video_url)) ||
-      publishedNewVideoRoutes.has(normalizeVideoRoute(href));
+      hasLiveNewVideo(href, newVideoStatuses);
     const item: ThisWeekTopicItem = {
       id: topic.id,
       title: topic.title,

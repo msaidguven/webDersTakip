@@ -166,25 +166,45 @@ export async function launchChromium(): Promise<Browser> {
   });
 }
 
-export async function withChromium<T>(fn: (browser: Browser) => Promise<T>): Promise<T> {
-  const browser = await launchChromium();
-  let stderrTail = '';
-  browser.process()?.stderr?.on('data', (chunk: Buffer | string) => {
-    stderrTail = (stderrTail + String(chunk)).slice(-1500);
-  });
+// Aynı Cloud Run instance'ında eşzamanlı birden fazla Chromium süreci 2048 MiB sınırını aşıp
+// OOM'a yol açmasın diye PDF üretimini sıraya al (instance başına en fazla 1 aktif Chromium).
+let chromiumQueue: Promise<void> = Promise.resolve();
 
+async function runWithChromiumLock<T>(fn: () => Promise<T>): Promise<T> {
+  const prev = chromiumQueue;
+  let release!: () => void;
+  chromiumQueue = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await prev;
   try {
-    return await fn(browser);
-  } catch (err) {
-    const tail = stderrTail.trim();
-    if (tail) {
-      const base = err instanceof Error ? err.message : String(err);
-      throw new Error(`${base}\n[chromium stderr]: ${tail}`);
-    }
-    throw err;
+    return await fn();
   } finally {
-    await browser.close().catch(() => {});
+    release();
   }
+}
+
+export async function withChromium<T>(fn: (browser: Browser) => Promise<T>): Promise<T> {
+  return runWithChromiumLock(async () => {
+    const browser = await launchChromium();
+    let stderrTail = '';
+    browser.process()?.stderr?.on('data', (chunk: Buffer | string) => {
+      stderrTail = (stderrTail + String(chunk)).slice(-1500);
+    });
+
+    try {
+      return await fn(browser);
+    } catch (err) {
+      const tail = stderrTail.trim();
+      if (tail) {
+        const base = err instanceof Error ? err.message : String(err);
+        throw new Error(`${base}\n[chromium stderr]: ${tail}`);
+      }
+      throw err;
+    } finally {
+      await browser.close().catch(() => {});
+    }
+  });
 }
 
 export async function htmlToA4Pdf(html: string): Promise<Uint8Array> {

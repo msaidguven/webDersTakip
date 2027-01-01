@@ -6,7 +6,7 @@
 - **Yedek:** Değişiklik öncesi JSON yedeği `cf-cache-rules-backup.json` ve `cf-cache-rules-backup-v4.json` olarak alındı.
 
 ## Canlı Cloudflare Cache Kuralları (Sıralı)
-- `ruleset_id: 0a507b2c51ed4ef793f06be1a27735eb`, **`version: 7`** (2026-12-28: Sıra 2 Edge TTL `3600 → 604800`; Sıra 1'e `/kavram-avi` ve `status_code_ttl >= 300: -1` eklendi)
+- `ruleset_id: 0a507b2c51ed4ef793f06be1a27735eb`, **`version: 9`** (2027-01-01: Sıra 4 olarak `/manifest.webmanifest`, `/robots.txt`, `/ads.txt` eklendi — `edge_ttl: override_origin 604800`; 2026-12-28: Sıra 2 Edge TTL `3600 → 604800`; Sıra 1'e `/kavram-avi` ve `status_code_ttl >= 300: -1` eklendi)
 1. **Sıra 1 — `Cache public soru-bankasi & yazili pages` (`ff9f0fb9abad4ad682cff0e2bda32617`):** Mevcut kuralda `/`, `/soru-bankasi`, `/yazili-sorulari`, `/yillik-plan`, `/ders-takip-cizelgesi`, `/takdir-tesekkur-hesaplama`, `/simulasyonlar`, `/farkli-konular`, `/kavram-avi` ve `/5-sinif`..`/12-sinif` (4 segmentli kanonik konu hariç) dahil (`cache: true`, `edge_ttl: { mode: "bypass_by_default", status_code_ttl: [{ status_code_range: { from: 300 }, value: -1 }] }`, `browser_ttl: respect_origin`).
 2. **Sıra 2 — `Cache anonymous topic pages (Faz 1)` (`5926f09f162f42648c02b45ee47b3362`):**
    - Kapsam: `www.derstakip.net` / `derstakip.net`, `GET`/`HEAD`, `/5-sinif/`..`/12-sinif/` altındaki tam 4 segmentli kanonik konu sayfaları (`wildcard "/*/*/*/*"` ve `not wildcard "/*/*/*/*/*"`); son `/`, `-sorular`, `-ogrenme-alani-`, query string, `sb-` çerezi, `RSC: 1`, `next-router-prefetch: 1` ve `next-router-state-tree` hariç.
@@ -14,6 +14,9 @@
 3. **Sıra 3 — `Bypass auth, protected routes, API & RSC` (`d7d4194633f247fe8b5c2869c976e88d`):**
    - Kapsam: `GET`/`HEAD` dışı metodlar, `/admin`, `/ogretmen`, `/profil`, `/ilerlemem`, `/dashboard`, `/studio`, `/api`, `/login`, `/register`, `sb-` çerezi, `rsc=`, `RSC: 1`, `next-router-prefetch: 1`, `next-router-state-tree`.
    - Ayar: `cache: false` (`Bypass cache`).
+4. **Sıra 4 — `Cache static root files (manifest, robots, ads)` (`223450e7522c4dd891e31cbd512f9222`):**
+   - Kapsam: `www.derstakip.net` / `derstakip.net`, `GET`/`HEAD`, `/manifest.webmanifest`, `/robots.txt`, `/ads.txt` (Sıra 3 `sb-` bypass'tan sonra olduğu için giriş yapmış kullanıcıda da `HIT`).
+   - Ayar: `edge_ttl: { mode: "override_origin", default: 604800, status_code_ttl: [{ status_code_range: { from: 300 }, value: -1 }] }`, `browser_ttl: { mode: "respect_origin" }`.
 
 ## Canlı Doğrulama Özeti (2026-12-27)
 - Anonim konu (`.../tam-golgenin-olusumu`): 1. istek `200 MISS`, 2. istek `200 HIT`, `Set-Cookie: yok`.

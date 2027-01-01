@@ -6,7 +6,7 @@
 - **`_rsc` İstekleri:** `1.050` istek (%8,7) / `1.391,9 sn` (%12,5).
 - **En Çok Süre Tüketen Gruplar:** `/[sinif]/*` (`2.261` istek / `4.733,2 sn`), `/soru-bankasi/*` (`1.322` / `2.925,7 sn`), `/api/*` (`2.978` / `1.737,6 sn`), `/yazili-sorulari/*` (`464` / `1.156,0 sn`).
 - **Cloudflare Cache Durumu:** Canlı `GET` kontrollerinde `/soru-bankasi/6-sinif`, `/yazili-sorulari/5-sinif/matematik` ve `/6-sinif/matematik` uçlarında `cf-cache-status: HIT` (`s-maxage=604800, stale-while-revalidate=30931200`) doğrulandı. Mevcut ayar korunup **27–28 Aralık** Billing günlük CPU tutarı takip edilecek.
-- **Ek Gözlem:** Loglarda gün içinde 2 kez `Memory limit of 2048 MiB exceeded` (OOM) kaydı görüldü.
+- **Ek Gözlem:** Loglarda gün içinde 2 kez `Memory limit of 2048 MiB exceeded` (OOM) kaydı görüldü. *(2027-01-01: `app/src/lib/htmlToPdf.ts` içinde `withChromium` için instance başına `maxConcurrent=1` kuyruk kilidi eklendi; push bekliyor. Kullanılmayan `/api/yazili-pdf` için R2 önbelleği gündemden çıkarıldı.)*
 
 ## 2. `/api/yazili/deneme/[id]` 23–86 sn / `502` Darboğazı Düzeltmesi (Push Bekliyor)
 - **Kök Neden:** `GRADING_PROFILE` (`app/src/lib/yazili/aiGrading.ts`) tek key (`GEMINI_API_KEY_YAZILI` — worker'larca da tüketildiği için `gemini-3.6-flash` üzerinde `429 günlük kota` almıştı) ve `gemini-3.8-flash` fallback'i ile çalışıyordu; `generateGeminiJson` içindeki 30 sn `RETRY_ALL_OVERLOADED_DELAY_MS` + 45 sn timeout yüzünden canlı istekler 45–86 sn bekleyip `502` dönüyordu.

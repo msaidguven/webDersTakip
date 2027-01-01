@@ -199,6 +199,6 @@ export async function GET(request: NextRequest) {
   };
 
   return NextResponse.json(payload, {
-    headers: { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=600' },
+    headers: { 'Cache-Control': 'public, s-maxage=604800, stale-while-revalidate=604800' },
   });
 }
