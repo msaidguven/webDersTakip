@@ -1055,9 +1055,12 @@ a.kickerUnitName:hover { color: var(--accent); }
   .hoViewLabel { line-height: 1; }
   .hoBody { display: none; }
   .heroOutcomesTeacher .hoBody { display: block; }
-  .hero:has(.heroOutcomesOpen),
   .heroSheetOpen {
     z-index: 68;
+  }
+  .zoom {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
   .heroOutcomesOpen .hoSheetBackdrop {
     display: block;
@@ -1067,8 +1070,6 @@ a.kickerUnitName:hover { color: var(--accent); }
     border: 0;
     padding: 0;
     background: rgba(15, 23, 42, .45);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
     cursor: pointer;
   }
   .heroOutcomesOpen .hoBody {

@@ -225,23 +225,27 @@ function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStar
   const groups = useMemo(() => groupOutcomes(outcomes), [outcomes]);
   const [expanded, setExpanded] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  useEffect(() => {
-    onMobileOpenChange?.(mobileOpen && !isTeacher);
-  }, [mobileOpen, isTeacher, onMobileOpenChange]);
+  const updateMobileOpen = (open: boolean) => {
+    setMobileOpen(open);
+    onMobileOpenChange?.(open && !isTeacher);
+  };
   useEffect(() => () => onMobileOpenChange?.(false), [onMobileOpenChange]);
   useEffect(() => {
     if (!mobileOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileOpen(false);
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+        onMobileOpenChange?.(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKey);
     };
-  }, [mobileOpen]);
+  }, [mobileOpen, onMobileOpenChange]);
   const inWeek = groups.flatMap((g) => g.items).filter((o) => week == null || o.weekRanges.some((r) => week >= r.start && week <= r.end));
   const total = inWeek.length;
   const collapsible = total > HERO_OUTCOME_LIMIT + 1;
@@ -270,7 +274,7 @@ function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStar
       <button
         type="button"
         className={s.hoMobileToggle}
-        onClick={() => setMobileOpen(true)}
+        onClick={() => updateMobileOpen(true)}
         aria-expanded={mobileOpen}
         aria-haspopup="dialog"
       >
@@ -293,7 +297,7 @@ function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStar
         <button
           type="button"
           className={s.hoSheetBackdrop}
-          onClick={() => setMobileOpen(false)}
+          onClick={() => updateMobileOpen(false)}
           aria-label="Kazanımlar penceresini kapat"
         />
       )}
@@ -323,7 +327,7 @@ function HeroOutcomes({ outcomes, initialWeek, currentWeek, totalWeeks, termStar
             <button
               type="button"
               className={s.hoSheetClose}
-              onClick={() => setMobileOpen(false)}
+              onClick={() => updateMobileOpen(false)}
               aria-label="Kapat"
             >
               <X size={18} aria-hidden="true" />
