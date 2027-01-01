@@ -2,13 +2,14 @@
 // ders ikonlu üst satır (konum yolu ya da eyebrow), H1, özet etiketleri, veriden türetilmiş özgün giriş metni,
 // isteğe bağlı ek içerik (kazanım, düğmeler) ve sağ alan: masaüstünde görsel ya da `aside` (ör. sınıf kutuları).
 import Link from "@/app/src/components/AppLink";
-import { ArrowLeft } from 'lucide-react';
 import { NeonSubjectIcon } from './robotic/NeonSubjectIcon';
 import { HideForAuthenticated } from '@/app/src/components/yazili/YaziliTeacherSection';
+import { MobileAppHeader } from './MobileAppHeader';
 import { roboticFontVars } from './robotic/fonts';
 import r from './robotic/robotic.module.css';
 
-// Mobil uygulama üst çubuğu (< 1024px): !sticky (.root > * { position: relative } kuralını geçer).
+// Mobil uygulama üst çubuğu (< 1024px): ortak MobileAppHeader bileşenini kullanır
+// (MainLayout'ta /soru-bankasi/[sinif]/[ders]/... rotalarında global mobil header gizlidir).
 export function SoruBankasiMobileBar({
   backHref,
   backLabel,
@@ -21,23 +22,13 @@ export function SoruBankasiMobileBar({
   badge?: string;
 }) {
   return (
-    <div className={`!sticky top-14 z-30 flex items-center gap-3 border-b bg-[color-mix(in_srgb,var(--panel-solid)_92%,transparent)] px-4 py-2 backdrop-blur-md sm:top-[4.5rem] sm:px-6 lg:hidden ${r.divider}`}>
-      <Link
-        href={backHref}
-        aria-label={backLabel}
-        className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-transform active:scale-95 ${r.iconBtn}`}
-      >
-        <ArrowLeft className="h-[18px] w-[18px]" aria-hidden="true" />
-      </Link>
-      <span className={`min-w-0 flex-1 truncate text-sm font-bold text-default ${r.display}`}>
-        {title}
-      </span>
-      {badge && (
-        <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-bold text-muted-foreground ${r.divider}`}>
-          {badge}
-        </span>
-      )}
-    </div>
+    <MobileAppHeader
+      title={title}
+      subtitle={badge}
+      backHref={backHref}
+      backLabel={backLabel}
+      className="!sticky"
+    />
   );
 }
 
@@ -57,6 +48,7 @@ export function SoruBankasiHeader({
   imageAlt,
   children,
   aside,
+  compactMobile = false,
 }: {
   crumbs: Crumb[];
   /** Verilirse üst satırda o dersin ikonu. */
@@ -70,16 +62,18 @@ export function SoruBankasiHeader({
   children?: React.ReactNode;
   /** Başlığın sağında (mobilde altında) gösterilir; görsel yoksa kullanılır. */
   aside?: React.ReactNode;
+  /** Mobilde (< lg) kart çerçevesi, rozetler, görsel ve ek bağlantılar gizlenir; tek görünür H1 korunur (SEO). */
+  compactMobile?: boolean;
 }) {
   // 2026-10-31 (kullanıcı isteği "kart üstünde tek başına duran '6. Sınıf' yazısı gereksiz, alan sıkışık olsun"):
   // konum yolu kartın içinde, üst satırda (tıklanabilir); yol yoksa eyebrow metni. Mobilde boşluklar daraltıldı.
   return (
     <>
-      <header className={`relative grid items-center gap-6 p-4 sm:gap-8 sm:p-7 ${r.panel} ${r.hero} ${imageUrl ? 'md:grid-cols-[minmax(0,1fr)_340px]' : aside ? 'md:grid-cols-[minmax(0,1fr)_auto] md:items-end' : ''}`}>
-        <span className={r.scan} aria-hidden="true" />
+      <header className={`relative grid items-center gap-6 p-4 sm:gap-8 sm:p-7 ${r.panel} ${r.hero} ${compactMobile ? r.heroCompactMobile : ''} ${imageUrl ? (compactMobile ? 'lg:grid-cols-[minmax(0,1fr)_340px]' : 'md:grid-cols-[minmax(0,1fr)_340px]') : aside ? 'md:grid-cols-[minmax(0,1fr)_auto] md:items-end' : ''}`}>
+        <span className={`${r.scan} ${compactMobile ? 'hidden lg:block' : ''}`} aria-hidden="true" />
         <div>
           {(crumbs.length > 0 || eyebrow) && (
-            <div className={`flex items-center gap-2 ${r.label}`}>
+            <div className={`${compactMobile ? 'hidden lg:flex' : 'flex'} items-center gap-2 ${r.label}`}>
               {lessonName && <NeonSubjectIcon lessonName={lessonName} className="h-8 w-8 shrink-0" iconClassName="h-4 w-4" />}
               {crumbs.length > 0 ? (
                 <nav aria-label="Konum" className="min-w-0">
@@ -97,19 +91,19 @@ export function SoruBankasiHeader({
               )}
             </div>
           )}
-          <h1 className={`${crumbs.length > 0 || eyebrow ? 'mt-2 sm:mt-3 ' : ''}text-[26px] leading-tight sm:text-4xl ${r.chrome}`}>{title}</h1>
-          <ul className="sb-seo-pills mt-2.5 flex flex-wrap gap-1.5 sm:mt-3 sm:gap-2" aria-label="Sayfa özeti">
+          <h1 className={`${crumbs.length > 0 || eyebrow ? (compactMobile ? 'lg:mt-3 ' : 'mt-2 sm:mt-3 ') : ''}${compactMobile ? 'text-base leading-snug lg:text-4xl lg:leading-tight' : 'text-[26px] leading-tight sm:text-4xl'} ${r.chrome}`}>{title}</h1>
+          <ul className={`sb-seo-pills mt-2.5 flex-wrap gap-1.5 sm:mt-3 sm:gap-2 ${compactMobile ? 'hidden lg:flex' : 'flex'}`} aria-label="Sayfa özeti">
             {pills.map((t) => (
               <li key={t} className={r.badge}>{t}</li>
             ))}
           </ul>
-          {intro && <p className="mt-4 max-w-[62ch] leading-relaxed text-muted-foreground">{intro}</p>}
-          {children}
+          {intro && <p className={`mt-4 max-w-[62ch] leading-relaxed text-muted-foreground ${compactMobile ? 'hidden lg:block' : ''}`}>{intro}</p>}
+          {children && (compactMobile ? <div className="hidden lg:block">{children}</div> : children)}
         </div>
         {imageUrl && (
           // Mobilde gizli (içerik yukarı gelsin); masaüstünde başlığın yanında.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={imageUrl} alt={imageAlt ?? ''} className={`hidden aspect-[16/10] w-full rounded-[16px] object-cover md:block ${r.item}`} />
+          <img src={imageUrl} alt={imageAlt ?? ''} className={`hidden aspect-[16/10] w-full rounded-[16px] object-cover ${compactMobile ? 'lg:block' : 'md:block'} ${r.item}`} />
         )}
         {!imageUrl && aside}
       </header>
@@ -140,4 +134,4 @@ export function joinTr(parts: string[]): string {
 
 // Robotik tema kökü (2026-10-19) — tüm soru bankası seviyeleri bu kabuğu kullanır.
 export const pageShellCls = `${roboticFontVars} ${r.root}`;
-export const pageInnerCls = 'mx-auto max-w-7xl px-4 pb-16 pt-4 sm:px-6 sm:pt-10';
+export const pageInnerCls = 'mx-auto max-w-7xl px-4 pb-6 pt-4 sm:px-6 sm:pb-12 sm:pt-10';

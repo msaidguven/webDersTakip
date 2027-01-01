@@ -55,7 +55,7 @@ export default function IlerlememPage() {
 
   return (
     <div className={`${roboticFontVars} ${r.root}`}>
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 pb-12 pt-4 sm:gap-8 sm:px-6 sm:pb-20 sm:pt-12 lg:px-8">
+      <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 pb-6 pt-4 sm:gap-8 sm:px-6 sm:pb-14 sm:pt-12 lg:px-8">
         <header className={`flex flex-col gap-4 p-4 sm:flex-row sm:items-end sm:justify-between sm:gap-5 sm:p-7 ${r.panel} ${r.hero}`}>
           <span className={r.scan} aria-hidden="true" />
           <div className="flex flex-col gap-1.5 sm:gap-2">

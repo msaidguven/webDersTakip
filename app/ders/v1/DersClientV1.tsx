@@ -43,6 +43,7 @@ import {
 import SectionContent from '../SectionContent';
 import RecapCardView from './RecapCardView';
 import { LessonSelectionSaver } from './LessonSelectionSaver';
+import { ContentFeedbackBar } from '@/app/src/components/ContentFeedbackBar';
 import { fetchMySavedRefs, saveStudyItem } from '@/app/src/lib/savedStudyItems';
 import { useTopicTest, TopicTestConflictModal, TopicTestErrorModal } from '../DersClientCards';
 import { buildSectionSlugs, buildSectionImageAlt, buildTopicHref, buildTopicImageAlt, type Content, type GradeLesson, type GradeOption, type Outcome, type TopicSection, type Unit } from '../dersHelpers';
@@ -1460,6 +1461,15 @@ export default function DersClientV1({ initialData, gradeId, lessonId, week, cur
                   Soruları aç →
                 </button>
               </section>
+            )}
+
+            {/* İçerik değerlendirmesi: 5 yıldız yerine 2'li sade tepki */}
+            {topic?.id && (
+              <ContentFeedbackBar
+                targetType="topic"
+                targetId={topic.id}
+                prompt="Bu konu anlatımı sana yardımcı oldu mu?"
+              />
             )}
 
             {/* Önceki · sonraki konu (ünite soruları araçlarda). */}

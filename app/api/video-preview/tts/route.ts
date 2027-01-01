@@ -16,7 +16,7 @@ const MAX_TTS_TEXT_CHARS = 2500;
 const MAX_TTS_SEGMENTS = 12;
 const MAX_SEGMENT_PAUSE_SEC = 15;
 const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_UNCACHED_PER_MIN = 45;
+const RATE_LIMIT_MAX_UNCACHED_PER_MIN = 70;
 
 interface SynthesizedAudioResult {
   audioBytes: Uint8Array;

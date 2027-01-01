@@ -1,6 +1,11 @@
 'use client';
 
 import React from 'react';
+import {
+  CinematicCameraLayer,
+  phraseProgress,
+  type CinematicCameraPreset,
+} from '@/app/src/video-core/motion';
 import type { VideoFrameContext } from '@/app/src/video-core/types';
 import { Chapter1Energy } from './components/Chapter1Energy';
 import { Chapter2Reactions } from './components/Chapter2Reactions';
@@ -118,7 +123,14 @@ export function CanlilikVeEnerjiScene(frame: VideoFrameContext) {
   const panel = CUE_PANELS[cue] ?? CUE_PANELS['ch1-needs'];
   const bumper = CHAPTER_BUMPERS[chapterId] ?? CHAPTER_BUMPERS[1];
 
-  return (
+  const isContentScene = !isFullStage && !isSummary && !isQuiz;
+  const cameraPresets: CinematicCameraPreset[] = ['zoom-in', 'pan-right', 'tracking', 'zoom-out'];
+  const cameraPreset = cameraPresets[Math.max(0, chapterId - 1) % cameraPresets.length] ?? 'zoom-in';
+  const syncedProgress = isContentScene
+    ? Math.max(sentenceProgress, phraseProgress(frame, 'enerji', 0.15, 0.85))
+    : sentenceProgress;
+
+  const svgStage = (
     <svg
       viewBox="0 0 1280 720"
       role="img"
@@ -189,7 +201,7 @@ export function CanlilikVeEnerjiScene(frame: VideoFrameContext) {
       )}
 
       {/* Normal anlatım sahnesi: Sol metin sütunu + Sağ animasyon sahnesi (ASLA çakışmaz) */}
-      {!isFullStage && !isSummary && !isQuiz && (
+      {isContentScene && (
         <>
           {/* Sol metin sütunu (x=44..408) */}
           <g transform="translate(44, 150)">
@@ -246,4 +258,13 @@ export function CanlilikVeEnerjiScene(frame: VideoFrameContext) {
       )}
     </svg>
   );
+
+  if (isContentScene) {
+    return (
+      <CinematicCameraLayer progress={syncedProgress} preset={cameraPreset} zoomFrom={1.0} zoomTo={1.035}>
+        {svgStage}
+      </CinematicCameraLayer>
+    );
+  }
+  return svgStage;
 }

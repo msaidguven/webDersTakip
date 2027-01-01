@@ -321,7 +321,7 @@ function MoreMenu({ items }: { items: { label: string; onSelect: () => void }[] 
         <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
       </button>
       {open && (
-        <div role="menu" className={`absolute right-0 z-30 mt-2 w-60 overflow-hidden py-1 ${r.menu}`}>
+        <div role="menu" className={`absolute bottom-full right-0 z-30 mb-2 w-60 overflow-hidden py-1 ${r.menu}`}>
           {items.map((it) => (
             <button key={it.label} type="button" role="menuitem" className={r.menuItem} onClick={() => { close(); it.onSelect(); }}>
               {it.label}

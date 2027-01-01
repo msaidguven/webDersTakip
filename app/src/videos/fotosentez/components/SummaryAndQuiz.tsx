@@ -37,17 +37,22 @@ export function SummaryScene({ frame }: { frame: VideoFrameContext }) {
 
         <div className="grid grid-cols-3" style={{ gap: '1.4cqw' }}>
           {summary.items.map((item, idx) => {
-            const appear = 0.25 + 0.75 * pop(p, idx * 0.14, idx * 0.14 + 0.35);
-            const ty = (1 - pop(p, idx * 0.14, idx * 0.14 + 0.35)) * 14;
+            const activeIdx = p < 0.36 ? 0 : p < 0.68 ? 1 : 2;
+            const isCurrent = idx === activeIdx;
+            const isReached = idx <= activeIdx;
             return (
               <div
                 key={item.label}
-                className="rounded-xl border border-[#0E241E]/14 bg-[#F5F8F6] shadow-sm flex flex-col"
+                className="rounded-xl border bg-[#F5F8F6] flex flex-col transition-all duration-300"
                 style={{
-                  opacity: appear,
-                  transform: `translate3d(0, ${ty.toFixed(1)}px, 0)`,
+                  opacity: isReached ? 1 : 0.68,
+                  transform: isCurrent ? 'translate3d(0, -4px, 0)' : 'translate3d(0, 0, 0)',
+                  borderColor: isCurrent ? item.color : 'rgba(14, 36, 30, 0.14)',
                   borderTopColor: item.color,
                   borderTopWidth: 4,
+                  boxShadow: isCurrent
+                    ? '0 12px 24px -10px rgba(14, 36, 30, 0.22)'
+                    : '0 2px 6px rgba(14, 36, 30, 0.06)',
                   padding: '1.6cqw',
                   gap: '0.6cqw',
                 }}
@@ -82,7 +87,7 @@ export function QuizScene({ frame }: { frame: VideoFrameContext }) {
   const showAnswer = cue === 'quiz-answer';
 
   const thinkDuration = Math.max(4, frame.sentenceDurationSec);
-  const remainingSec = isThinking ? Math.max(0, Math.ceil(thinkDuration - frame.sentenceTimeSec)) : 0;
+  const remainingSec = isThinking ? Math.max(1, Math.ceil(thinkDuration - frame.sentenceTimeSec)) : 0;
   const ringProgress = isThinking ? Math.min(1, frame.sentenceTimeSec / thinkDuration) : showAnswer ? 1 : 0;
 
   return (

@@ -125,7 +125,8 @@ export function getTransitionStyle(
   transition: VideoTransitionType | undefined,
   cueElapsedSec: number,
 ): React.CSSProperties {
-  if (!transition || transition === 'none') return {};
+  // t = 0 kapak karesinde (oynatma başlamadan önce) sahne asla maskelenmez veya silikleşmez
+  if (!transition || transition === 'none' || cueElapsedSec <= 0.001) return {};
   const durationSec =
     transition === 'masked-reveal' || transition === 'iris-reveal' || transition === 'scale-morph'
       ? 0.48

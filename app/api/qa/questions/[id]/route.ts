@@ -57,7 +57,7 @@ export async function GET(
     service
       .from('qa_questions')
       .select(
-        `id, author_id, grade_id, lesson_id, category, body, image_url, admin_approved, accepted_answer_id, answer_count, created_at,
+        `id, author_id, grade_id, lesson_id, category, body, image_url, admin_approved, accepted_answer_id, answer_count, like_count, created_at,
          profiles!qa_questions_author_id_fkey(username, full_name, avatar_url, public_profile, public_slug),
          grades!qa_questions_grade_id_fkey(id, name),
          lessons!qa_questions_lesson_id_fkey(id, name)`
@@ -68,12 +68,13 @@ export async function GET(
     service
       .from('qa_answers')
       .select(
-        `id, question_id, author_id, body, image_url, admin_approved, is_accepted, created_at,
+        `id, question_id, author_id, body, image_url, admin_approved, is_accepted, helpful_count, created_at,
          profiles!qa_answers_author_id_fkey(username, full_name, avatar_url, public_profile, public_slug)`
       )
       .eq('question_id', questionId)
       .eq('status', 'published')
       .order('is_accepted', { ascending: false })
+      .order('helpful_count', { ascending: false })
       .order('created_at', { ascending: true }),
   ]);
 
@@ -86,6 +87,24 @@ export async function GET(
   const grade = pickOne(q.grades as JoinedRef | JoinedRef[]);
   const lesson = pickOne(q.lessons as JoinedRef | JoinedRef[]);
   const qAuthorId = q.author_id as string;
+
+  const answerIds = (answers || []).map((a) => a.id as number);
+  const [{ data: qLikeRow }, { data: aLikeRows }] = await Promise.all([
+    service
+      .from('qa_question_likes')
+      .select('question_id')
+      .eq('question_id', questionId)
+      .eq('user_id', user.id)
+      .maybeSingle(),
+    answerIds.length > 0
+      ? service
+          .from('qa_answer_likes')
+          .select('answer_id')
+          .eq('user_id', user.id)
+          .in('answer_id', answerIds)
+      : Promise.resolve({ data: [] as { answer_id: number }[] }),
+  ]);
+  const helpfulAnswerIds = new Set((aLikeRows || []).map((l) => l.answer_id as number));
 
   return NextResponse.json({
     question: {
@@ -102,14 +121,17 @@ export async function GET(
       imageUrl: (q.image_url as string | null) ?? null,
       acceptedAnswerId: (q.accepted_answer_id as number | null) ?? null,
       answerCount: (q.answer_count as number) ?? 0,
+      likeCount: (q.like_count as number | null) ?? 0,
+      likedByMe: Boolean(qLikeRow),
       adminApproved: Boolean(q.admin_approved),
       createdAt: q.created_at as string,
     },
     answers: (answers || []).map((a) => {
       const ap = pickOne(a.profiles as JoinedProfile | JoinedProfile[]);
       const aAuthorId = a.author_id as string;
+      const aid = a.id as number;
       return {
-        id: a.id as number,
+        id: aid,
         authorId: aAuthorId,
         authorName: displayNameOf(ap),
         authorAvatarUrl: ap?.avatar_url ?? null,
@@ -117,6 +139,8 @@ export async function GET(
         body: a.body as string,
         imageUrl: (a.image_url as string | null) ?? null,
         isAccepted: Boolean(a.is_accepted),
+        helpfulCount: (a.helpful_count as number | null) ?? 0,
+        helpfulByMe: helpfulAnswerIds.has(aid),
         adminApproved: Boolean(a.admin_approved),
         createdAt: a.created_at as string,
       };

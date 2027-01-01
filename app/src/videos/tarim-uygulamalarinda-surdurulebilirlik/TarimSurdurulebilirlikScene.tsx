@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { CinematicCameraLayer, type CinematicCameraPreset } from '@/app/src/video-core/motion';
 import type { VideoFrameContext } from '@/app/src/video-core/types';
 import { getTransitionStyle } from './sceneUtils';
 import { ChapterBumper, IntroScene, OutroScene } from './components/BrandFrames';
@@ -65,7 +66,8 @@ export function TarimSurdurulebilirlikScene(frame: VideoFrameContext) {
         chapterId={chapterId}
         cue={cue}
         progress={progress}
-        thinkElapsedSec={cue === 'quiz-think' ? frame.cueElapsedSec : 0}
+        thinkElapsedSec={cue === 'quiz-think' ? frame.sentenceTimeSec : 0}
+        thinkDurationSec={cue === 'quiz-think' ? frame.sentenceDurationSec : 4}
       />
     );
   } else {
@@ -95,13 +97,33 @@ export function TarimSurdurulebilirlikScene(frame: VideoFrameContext) {
     chapterId !== 0 &&
     chapterId !== 5;
 
+  const isInteractiveContent =
+    cue !== 'intro' &&
+    cue !== 'outro' &&
+    cue !== 'bumper' &&
+    cue !== 'summary' &&
+    cue !== 'quiz-question' &&
+    cue !== 'quiz-think' &&
+    cue !== 'quiz-answer' &&
+    chapterId >= 1 &&
+    chapterId <= 4;
+
+  const cameraPresets: CinematicCameraPreset[] = ['zoom-in', 'pan-right', 'tracking', 'zoom-out'];
+  const cameraPreset = cameraPresets[(chapterId - 1) % cameraPresets.length] ?? 'zoom-in';
+
   return (
     <div
       className="relative w-full h-full overflow-hidden"
       style={{ containerType: 'inline-size' }}
     >
       <div className="w-full h-full" style={transitionStyle}>
-        {content}
+        {isInteractiveContent ? (
+          <CinematicCameraLayer progress={progress} preset={cameraPreset} zoomFrom={1.0} zoomTo={1.035}>
+            {content}
+          </CinematicCameraLayer>
+        ) : (
+          content
+        )}
       </div>
       {showAmbient && <TopographicAmbient />}
     </div>

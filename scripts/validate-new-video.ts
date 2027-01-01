@@ -183,6 +183,25 @@ function validateDefinition(def: VideoLessonDefinition): ValidationIssue[] {
           message: `Bölüm ${ch.id} quiz-think cümlesinde pauseAfterSec=${thinkSentence.pauseAfterSec ?? 0}s (en az 4 sn olmalı).`,
         });
       }
+
+      // quiz-question cümlesinde A, B, C, D şıklarının da seslendirilip seslendirilmediğini kontrol et
+      const quizQuestionText = chSentences
+        .filter((s) => s.cue === 'quiz-question')
+        .map((s) => s.text)
+        .join(' ');
+      const hasAllOptions = ['A', 'B', 'C', 'D'].every((letter) =>
+        new RegExp(`(?<![\\p{L}\\d])${letter}(?:[:)]|\\s+(?:seçene\\p{L}+|şıkk\\p{L}+))`, 'u').test(
+          quizQuestionText,
+        ),
+      );
+      if (!hasAllOptions) {
+        issues.push({
+          slug,
+          severity: 'ERROR',
+          code: 'QUIZ_OPTIONS_NOT_NARRATED',
+          message: `Bölüm ${ch.id} quiz-question metninde A, B, C, D şıklarının tamamı okunmuyor (VIDEO_KURALLARI.md Madde 7).`,
+        });
+      }
     }
   }
 
@@ -194,7 +213,7 @@ function validateDefinition(def: VideoLessonDefinition): ValidationIssue[] {
   if (usedTransitions.length < 4 || distinctTransitions.size < 3) {
     issues.push({
       slug,
-      severity: 'WARN',
+      severity: 'ERROR',
       code: 'LOW_TRANSITION_VARIETY',
       message: `Sahne geçişi çeşitliliği yetersiz (${distinctTransitions.size} farklı tür, ${usedTransitions.length} geçiş). Yeni videolarda en az 3 farklı VideoSentence.transition türü kullanılmalıdır.`,
     });
@@ -234,7 +253,7 @@ function validateDefinition(def: VideoLessonDefinition): ValidationIssue[] {
     if (!hasCameraOrParallax) {
       issues.push({
         slug,
-        severity: 'WARN',
+        severity: 'ERROR',
         code: 'MISSING_CINEMATIC_MOTION',
         message: `Sinematik kamera/derinlik kiti (CinematicCameraLayer / ParallaxDepthLayer) kullanılmamış (VIDEO_KURALLARI.md Madde 4).`,
       });
@@ -242,7 +261,7 @@ function validateDefinition(def: VideoLessonDefinition): ValidationIssue[] {
     if (!hasPhraseSync) {
       issues.push({
         slug,
-        severity: 'WARN',
+        severity: 'ERROR',
         code: 'MISSING_PHRASE_SYNC',
         message: `Kelime bazlı mikro senkron (phraseProgress / hasReachedPhrase) kullanılmamış (VIDEO_KURALLARI.md Madde 4).`,
       });

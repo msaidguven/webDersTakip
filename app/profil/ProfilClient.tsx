@@ -455,7 +455,7 @@ export default function ProfilClient() {
 
   const shell = (body: React.ReactNode) => (
     <div className={`${roboticFontVars} ${r.root}`}>
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-20 pt-8 sm:px-6 sm:pt-10">{body}</main>
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-6 pt-8 sm:px-6 sm:pb-12 sm:pt-10">{body}</main>
     </div>
   );
 

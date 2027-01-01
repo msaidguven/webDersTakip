@@ -154,9 +154,9 @@ export default function GradePageClient({ gradeSlug, initialGrade = null, initia
   if (!grade) return <div className="p-8 text-center text-red-500">{error || 'Sınıf bulunamadı'}</div>;
 
   return (
-    <div className={`${roboticFontVars} ${r.root} pt-4 pb-6 antialiased sm:py-5 lg:py-6`}>
+    <div className={`${roboticFontVars} ${r.root} pb-6 antialiased lg:py-6`}>
       {showMissingGradeNotice && (
-        <div className="mx-auto mb-4 max-w-6xl px-4 sm:px-6 2xl:max-w-[1440px]">
+        <div className="mx-auto mt-3 mb-3 max-w-6xl px-4 sm:px-6 lg:mt-0 lg:mb-4 2xl:max-w-[1440px]">
           <div
             role="status"
             className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-sm text-default"

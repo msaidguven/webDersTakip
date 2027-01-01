@@ -2,9 +2,10 @@
 
 // Admin anasayfası "Yazılı kullanımı" (2026-10-29): "Yeni yazılı aç"ı kaç kişi kullanıyor, hangi yazılılar çözülmüş,
 // kaçı yapay zekâya gönderilmiş. Veri /api/admin/yazili-kullanim (admin_yazili_usage RPC'si); admin ve test hesapları sayılmaz.
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { PenLine } from 'lucide-react';
 import r from '@/app/src/components/robotic/robotic.module.css';
+import { CollapsibleAdminSection } from './CollapsibleAdminSection';
 
 type Counts = { users: number; attempts: number; sent: number; graded: number; open: number };
 type ExamRow = { exam_id: number; grade: string; lesson: string; term: number; exam_no: number; users: number; attempts: number; sent: number; graded: number; avg_pct: number | null };
@@ -19,22 +20,23 @@ const WINDOWS = [
 
 export function AdminYaziliUsage() {
   const [usage, setUsage] = useState<Usage | null>(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [windowKey, setWindowKey] = useState<(typeof WINDOWS)[number]['key']>('d7');
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/admin/yazili-kullanim')
-      .then(async (res) => {
-        const data = await res.json().catch(() => null);
-        if (cancelled) return;
-        if (!res.ok) setError(data?.error || 'Yazılı kullanımı yüklenemedi');
-        else setUsage(data);
-      })
-      .catch(() => !cancelled && setError('Yazılı kullanımı yüklenemedi'));
-    return () => {
-      cancelled = true;
-    };
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/yazili-kullanim');
+      const data = await res.json().catch(() => null);
+      if (!res.ok) setError(data?.error || 'Yazılı kullanımı yüklenemedi');
+      else setUsage(data);
+    } catch {
+      setError('Yazılı kullanımı yüklenemedi');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   const counts = usage?.summary[windowKey];
@@ -46,29 +48,33 @@ export function AdminYaziliUsage() {
     { label: 'Yarım kalan', value: counts.open },
   ];
 
-  return (
-    <section aria-labelledby="yazili-kullanim" className={`flex flex-col gap-4 p-5 sm:p-7 ${r.panel} rounded-[22px]`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="yazili-kullanim" className="flex items-center gap-2 text-lg font-extrabold text-default">
-          <PenLine className="h-5 w-5" aria-hidden="true" /> Yazılı kullanımı
-        </h2>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dönem">
-          {WINDOWS.map((w) => (
-            <button
-              key={w.key}
-              type="button"
-              aria-pressed={windowKey === w.key}
-              onClick={() => setWindowKey(w.key)}
-              className={`min-h-8 rounded-lg px-3 text-xs font-bold ${windowKey === w.key ? `${r.btnNeon} ${r.btnText}` : r.btnGhost}`}
-            >
-              {w.label}
-            </button>
-          ))}
-        </div>
-      </div>
+  const windowControls = (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dönem">
+      {WINDOWS.map((w) => (
+        <button
+          key={w.key}
+          type="button"
+          aria-pressed={windowKey === w.key}
+          onClick={() => setWindowKey(w.key)}
+          className={`min-h-8 rounded-lg px-3 text-xs font-bold ${windowKey === w.key ? `${r.btnNeon} ${r.btnText}` : r.btnGhost}`}
+        >
+          {w.label}
+        </button>
+      ))}
+    </div>
+  );
 
+  return (
+    <CollapsibleAdminSection
+      id="yazili-kullanim"
+      icon={<PenLine className="h-5 w-5" aria-hidden="true" />}
+      title="Yazılı kullanımı"
+      summary="Açılan yazılılar, AI puanlama ve ortalama puanlar — tıklayınca yüklenir."
+      headerRight={windowControls}
+      onFirstOpen={load}
+    >
       {error && <p role="alert" className="text-sm font-semibold text-red-500">{error}</p>}
-      {!usage && !error && <div className={`h-24 animate-pulse rounded-xl ${r.item}`} aria-hidden="true" />}
+      {(loading || (!usage && !error)) && <div className={`h-24 animate-pulse rounded-xl ${r.item}`} aria-hidden="true" />}
 
       {stats && (
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -116,6 +122,6 @@ export function AdminYaziliUsage() {
         )
       )}
       <p className="text-xs text-muted-foreground">Admin ve test hesapları sayılmaz. &quot;AI&apos;ye gönderilen&quot; = cevapları yapay zekâya gönderilen yazılı (puanlama başarısız olduysa da sayılır).</p>
-    </section>
+    </CollapsibleAdminSection>
   );
 }

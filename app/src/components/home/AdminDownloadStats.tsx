@@ -3,9 +3,10 @@
 // Admin anasayfası "İndirmeler" (2026-10-29): ders notu PDF'i, öğretmenin yazılı kâğıdı (PDF/cevap anahtarı/Word) ve
 // "konudan soru seç" Word dışa aktarması kaç kez, kaç kişi tarafından indirilmiş. Veri /api/admin/indirmeler
 // (admin_download_stats RPC'si); admin ve test hesapları sayılmaz.
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Download } from 'lucide-react';
 import r from '@/app/src/components/robotic/robotic.module.css';
+import { CollapsibleAdminSection } from './CollapsibleAdminSection';
 
 type Kind = 'topic_pdf' | 'paper_download' | 'question_export';
 type Counts = { downloads: number; users: number; cached: number };
@@ -28,50 +29,55 @@ const KINDS: { key: Kind; label: string }[] = [
 
 export function AdminDownloadStats() {
   const [stats, setStats] = useState<Stats | null>(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [windowKey, setWindowKey] = useState<(typeof WINDOWS)[number]['key']>('d7');
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/admin/indirmeler')
-      .then(async (res) => {
-        const data = await res.json().catch(() => null);
-        if (cancelled) return;
-        if (!res.ok) setError(data?.error || 'İndirme istatistikleri yüklenemedi');
-        else setStats(data);
-      })
-      .catch(() => !cancelled && setError('İndirme istatistikleri yüklenemedi'));
-    return () => {
-      cancelled = true;
-    };
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/indirmeler');
+      const data = await res.json().catch(() => null);
+      if (!res.ok) setError(data?.error || 'İndirme istatistikleri yüklenemedi');
+      else setStats(data);
+    } catch {
+      setError('İndirme istatistikleri yüklenemedi');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   const counts = stats?.summary[windowKey];
   const pdf = counts?.topic_pdf;
 
-  return (
-    <section aria-labelledby="indirmeler" className={`flex flex-col gap-4 p-5 sm:p-7 ${r.panel} rounded-[22px]`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="indirmeler" className="flex items-center gap-2 text-lg font-extrabold text-default">
-          <Download className="h-5 w-5" aria-hidden="true" /> İndirmeler
-        </h2>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dönem">
-          {WINDOWS.map((w) => (
-            <button
-              key={w.key}
-              type="button"
-              aria-pressed={windowKey === w.key}
-              onClick={() => setWindowKey(w.key)}
-              className={`min-h-8 rounded-lg px-3 text-xs font-bold ${windowKey === w.key ? `${r.btnNeon} ${r.btnText}` : r.btnGhost}`}
-            >
-              {w.label}
-            </button>
-          ))}
-        </div>
-      </div>
+  const windowControls = (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dönem">
+      {WINDOWS.map((w) => (
+        <button
+          key={w.key}
+          type="button"
+          aria-pressed={windowKey === w.key}
+          onClick={() => setWindowKey(w.key)}
+          className={`min-h-8 rounded-lg px-3 text-xs font-bold ${windowKey === w.key ? `${r.btnNeon} ${r.btnText}` : r.btnGhost}`}
+        >
+          {w.label}
+        </button>
+      ))}
+    </div>
+  );
 
+  return (
+    <CollapsibleAdminSection
+      id="indirmeler"
+      icon={<Download className="h-5 w-5" aria-hidden="true" />}
+      title="İndirmeler"
+      summary="Ders notu PDF, yazılı kâğıdı ve soru Word indirme sayıları — tıklayınca yüklenir."
+      headerRight={windowControls}
+      onFirstOpen={load}
+    >
       {error && <p role="alert" className="text-sm font-semibold text-red-500">{error}</p>}
-      {!stats && !error && <div className={`h-24 animate-pulse rounded-xl ${r.item}`} aria-hidden="true" />}
+      {(loading || (!stats && !error)) && <div className={`h-24 animate-pulse rounded-xl ${r.item}`} aria-hidden="true" />}
 
       {counts && (
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -97,7 +103,7 @@ export function AdminDownloadStats() {
         </div>
       )}
       <p className="text-xs text-muted-foreground">Admin ve test hesapları sayılmaz. İndirmek için giriş gerekir, misafir indirmesi yoktur. Yazılı kâğıdı sayısı PDF, cevap anahtarı ve Word indirmelerinin toplamıdır.</p>
-    </section>
+    </CollapsibleAdminSection>
   );
 }
 

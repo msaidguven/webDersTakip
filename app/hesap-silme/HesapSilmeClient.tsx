@@ -120,7 +120,7 @@ export default function HesapSilmeClient() {
 
   return (
     <div className={`${roboticFontVars} ${r.root}`}>
-      <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pb-20 pt-8 sm:px-6 sm:pt-12">
+      <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pb-6 pt-8 sm:px-6 sm:pb-12 sm:pt-12">
         <h1 className={`text-3xl font-bold uppercase text-default sm:text-4xl ${r.display}`}>Hesabımı sil</h1>
         <section className={`flex flex-col gap-4 p-6 ${r.panel}`}>
           {body()}

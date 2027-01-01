@@ -1,33 +1,35 @@
 'use client';
 
-// Soru bankası konu sayfasında girişli öğrenci için üst başlığı sadeleştirir:
-// - Sunucu HTML'i (SEO / misafir / öğretmen) olduğu gibi kalır (rozetler + Kazanım kutusu açık).
-// - Girişli öğrencide (useProfileRole() === 'student') SEO rozetleri gizlenir ve Kazanım tek satırlık
-//   açılır ("Kazanımı gör") alana dönüşür; böylece Konu Gelişimin karnesi mobilde ilk ekrana girer.
+// Soru bankası konu sayfasında girişli öğrenci ve öğretmen için üst başlığı sadeleştirir:
+// - Sunucu HTML'i (SEO / misafir) olduğu gibi kalır (rozetler + Kazanım kutusu açık).
+// - Girişli kullanıcıda (öğrenci / öğretmen / admin) SEO rozetleri gizlenir ve Kazanım tek satırlık
+//   açılır ("Kazanımı gör") alana dönüşür; böylece içerik ve sorular ilk ekrana girer.
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
-export function StudentTopicHeaderWrapper({ children }: { children: ReactNode }) {
+function useCompactTopicHeader() {
   const { isAuthenticated } = useAuth();
   const role = useProfileRole();
-  const isStudent = isAuthenticated && role === 'student';
+  return isAuthenticated && (role === 'student' || role === 'teacher' || role === 'admin');
+}
+
+export function StudentTopicHeaderWrapper({ children }: { children: ReactNode }) {
+  const isCompact = useCompactTopicHeader();
 
   return (
-    <div className={isStudent ? '[&_.sb-seo-pills]:hidden' : undefined}>
+    <div className={isCompact ? '[&_.sb-seo-pills]:hidden' : undefined}>
       {children}
     </div>
   );
 }
 
 export function TopicLearningOutcome({ text }: { text: string }) {
-  const { isAuthenticated } = useAuth();
-  const role = useProfileRole();
-  const isStudent = isAuthenticated && role === 'student';
+  const isCompact = useCompactTopicHeader();
 
-  if (isStudent) {
+  if (isCompact) {
     return (
       <details className="group mt-3">
         <summary className={`inline-flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-default ${r.mono}`}>

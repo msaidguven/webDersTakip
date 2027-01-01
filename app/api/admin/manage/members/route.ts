@@ -5,14 +5,16 @@ import { createServerClient as createServiceClient } from '@/utils/supabase/serv
 const EDITABLE_FIELDS = ['full_name', 'username', 'role', 'grade_id', 'school_name', 'branch', 'is_verified'] as const;
 const BAN_DURATION = '87600h'; // ~10 yıl — kalıcıya yakın ama tersine çevrilebilir "pasifleştirme"
 
-type AuthUserLite = { id: string; email?: string; email_confirmed_at?: string | null; banned_until?: string | null; last_sign_in_at?: string | null; created_at?: string | null };
+type AuthUserMetaRow = { id: string; email: string | null; email_confirmed_at: string | null; banned_until: string | null; last_sign_in_at: string | null; created_at: string | null };
 
-async function loadAuthUserMap(supabase: ReturnType<typeof createServiceClient>) {
+async function loadAuthUserMap(supabase: ReturnType<typeof createServiceClient>, ids: string[]) {
   const map = new Map<string, { email: string | null; emailConfirmed: boolean; banned: boolean; lastSignInAt: string | null; createdAt: string | null }>();
+  if (ids.length === 0) return map;
   try {
-    const { data, error } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    if (error || !data) return map;
-    for (const u of data.users as AuthUserLite[]) {
+    // admin_get_auth_users_meta RPC: 0 Auth API isteği, 1000 kullanıcı sınırı yok, yalnız ilgili ID'ler döner.
+    const { data, error } = await supabase.rpc('admin_get_auth_users_meta', { p_ids: ids });
+    if (error || !Array.isArray(data)) return map;
+    for (const u of data as AuthUserMetaRow[]) {
       const banned = !!u.banned_until && new Date(u.banned_until).getTime() > Date.now();
       // auth.users.last_sign_in_at — Supabase Auth'un kendi tuttuğu alan, ayrı bir
       // tracking eklemeye gerek yok (kullanıcı isteği, 2026-09-15: "son giriş yapan
@@ -20,7 +22,7 @@ async function loadAuthUserMap(supabase: ReturnType<typeof createServiceClient>)
       map.set(u.id, { email: u.email || null, emailConfirmed: !!u.email_confirmed_at, banned, lastSignInAt: u.last_sign_in_at || null, createdAt: u.created_at || null });
     }
   } catch {
-    // auth.admin erişilemezse (yanlış servis anahtarı vb.) e-posta/ban bilgisi olmadan devam et
+    // RPC erişilemezse e-posta/ban bilgisi olmadan devam et
   }
   return map;
 }
@@ -42,10 +44,16 @@ export async function GET(request: NextRequest) {
   if (role) query = query.eq('role', role);
   if (search) query = query.or(`full_name.ilike.%${search}%,username.ilike.%${search}%`);
 
-  const [{ data: profiles, error }, authMap] = await Promise.all([query, loadAuthUserMap(supabase)]);
+  const { data: profiles, error } = await query;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  const items = ((profiles as Record<string, unknown>[] | null) || []).map((p) => {
+  const profileRows = (profiles as Record<string, unknown>[] | null) || [];
+  const authMap = await loadAuthUserMap(
+    supabase,
+    profileRows.map((p) => p.id as string).filter(Boolean),
+  );
+
+  const items = profileRows.map((p) => {
     const auth = authMap.get(p.id as string);
     return {
       ...p,

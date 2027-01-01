@@ -765,7 +765,7 @@ export default function BildirdigimSorularClient() {
   return (
     <div className={`${roboticFontVars} ${r.root} ${m.vars}`}>
       <div
-        className={`mx-auto flex w-full max-w-6xl flex-col gap-5 px-3 sm:px-6 lg:pb-16 lg:pt-10 pb-16 pt-6 sm:pt-8`}
+        className={`mx-auto flex w-full max-w-6xl flex-col gap-5 px-3 pb-6 pt-6 sm:px-6 sm:pb-12 sm:pt-8 lg:pt-10`}
       >
         <div
           className={`flex-col gap-4 ${chatMode ? "hidden lg:flex" : "flex"}`}

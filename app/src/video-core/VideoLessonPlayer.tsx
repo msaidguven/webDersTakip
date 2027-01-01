@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AudioLines, CheckCircle2, Loader2 } from 'lucide-react';
+import { AudioLines, CheckCircle2, Flag, Loader2, Play, RotateCcw, Send, X } from 'lucide-react';
 import {
   SharedVideoPlayerShell,
   sharedPlayerStyles as styles,
 } from './SharedVideoPlayerShell';
 import { useSharedVideoAudio } from './useSharedVideoAudio';
 import { useMobileLandscapeFullscreen } from './useMobileLandscapeFullscreen';
+import { useVideoWatchProgress } from './useVideoWatchProgress';
 import { compileVideoTimeline, getVideoFrameContext } from './timeline';
 import { getTransitionStyle } from './motion/cueSync';
 import { useAuth } from '@/app/src/context/AuthContext';
@@ -21,6 +22,16 @@ import {
 } from './types';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+
+const VIDEO_ISSUE_REASONS = [
+  { value: 'audio', label: 'Ses / telaffuz hatası' },
+  { value: 'visual', label: 'Görüntü / kayma' },
+  { value: 'content', label: 'Bilgi yanlış' },
+  { value: 'subtitle', label: 'Altyazı hatası' },
+  { value: 'other', label: 'Diğer' },
+] as const;
+
+type VideoIssueReason = (typeof VIDEO_ISSUE_REASONS)[number]['value'];
 
 function formatClock(seconds: number): string {
   const safe = Math.max(0, Math.floor(seconds));
@@ -66,6 +77,14 @@ export function VideoLessonPlayer({
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [showSubtitles, setShowSubtitles] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState<VideoIssueReason>('audio');
+  const [reportNote, setReportNote] = useState('');
+  const [reportTimeSec, setReportTimeSec] = useState(0);
+  const [reportChapterTitle, setReportChapterTitle] = useState('');
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportDone, setReportDone] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const {
     isFullscreen,
@@ -93,6 +112,14 @@ export function VideoLessonPlayer({
     () => compileVideoTimeline(definition.chapters, definition.sentences, audioDurations),
     [definition.chapters, definition.sentences, audioDurations],
   );
+
+  const watchProgress = useVideoWatchProgress({
+    videoId: definition.slug,
+    durationSec: timeline.totalDurationSec,
+    currentTimeSec,
+    isPlaying,
+    enabled: !previewMode,
+  });
 
   const frame = useMemo(
     () => getVideoFrameContext(timeline, currentTimeSec, isPlaying, audioWordTimings),
@@ -294,9 +321,72 @@ export function VideoLessonPlayer({
     [timeline.chapters],
   );
 
+  const handleOpenReport = useCallback(() => {
+    setIsPlaying(false);
+    setReportTimeSec(Math.max(0, Math.floor(currentTimeSec)));
+    const activeChapter = timeline.chapters.find((ch) => ch.meta.id === frame.chapterId);
+    setReportChapterTitle(activeChapter?.meta.title || '');
+    setReportError(null);
+    setReportDone(false);
+    setReportOpen(true);
+  }, [currentTimeSec, frame.chapterId, timeline.chapters]);
+
+  const handleSubmitReport = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (reportBusy) return;
+      setReportBusy(true);
+      setReportError(null);
+
+      const reasonLabel =
+        VIDEO_ISSUE_REASONS.find((item) => item.value === reportReason)?.label || 'Diğer';
+      const tsLabel = formatClock(reportTimeSec);
+      const chapterPart = reportChapterTitle ? ` · ${reportChapterTitle}` : '';
+      const detail = reportNote.trim();
+      const message = `[Video · ${tsLabel}${chapterPart}] ${reasonLabel}${detail ? ` — ${detail}` : ''}`;
+
+      try {
+        const res = await fetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            category: 'bug',
+            area: 'konu_anlatimi',
+            source: 'video_player',
+            pagePath: definition.topicRoute || (typeof window !== 'undefined' ? window.location.pathname : null),
+            message,
+            context: {
+              videoSlug: definition.slug,
+              videoTitle: definition.title,
+              timestampSec: reportTimeSec,
+              timestampLabel: tsLabel,
+              chapterTitle: reportChapterTitle || undefined,
+              viewport: typeof window !== 'undefined' && window.innerWidth < 1024 ? 'mobile' : 'desktop',
+            },
+          }),
+        });
+        if (!res.ok) {
+          const errJson = (await res.json().catch(() => null)) as { error?: string } | null;
+          setReportError(errJson?.error || 'Bildirim gönderilemedi, lütfen biraz sonra tekrar dene.');
+          return;
+        }
+        setReportDone(true);
+        setReportNote('');
+      } catch {
+        setReportError('Bağlantı hatası oluştu.');
+      } finally {
+        setReportBusy(false);
+      }
+    },
+    [definition.slug, definition.title, definition.topicRoute, reportBusy, reportChapterTitle, reportNote, reportReason, reportTimeSec],
+  );
+
   const stageTransitionStyle = useMemo(
-    () => getTransitionStyle(frame.sentence?.transition, frame.cueElapsedSec),
-    [frame.sentence?.transition, frame.cueElapsedSec],
+    () =>
+      frame.previousCue === null
+        ? {}
+        : getTransitionStyle(frame.sentence?.transition, frame.cueElapsedSec),
+    [frame.previousCue, frame.sentence?.transition, frame.cueElapsedSec],
   );
   const hasStageTransition = Object.keys(stageTransitionStyle).length > 0;
 
@@ -315,11 +405,157 @@ export function VideoLessonPlayer({
         )
       }
       subtitleSlot={
-        showSubtitles ? (
-          <div aria-live="polite" className={styles.subtitleBar}>
-            {frame.sentence?.text || ''}
+        <>
+          {!previewMode && watchProgress.resumePromptSec !== null && !isPlaying && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-slate-900/95 px-3.5 py-2 text-xs text-white">
+              <span className="font-semibold text-slate-200">
+                Kaldığın yer:{' '}
+                <span className="font-mono text-sky-300">{formatClock(watchProgress.resumePromptSec)}</span>
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = watchProgress.resumePromptSec ?? 0;
+                    watchProgress.dismissResumePrompt();
+                    setCurrentTimeSec(Math.min(timeline.totalDurationSec, target));
+                    setIsPlaying(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg bg-sky-500 px-3 py-1 text-[11px] font-bold text-slate-950 transition-colors hover:bg-sky-400"
+                >
+                  <Play size={11} fill="currentColor" aria-hidden="true" />
+                  Devam Et
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    watchProgress.dismissResumePrompt();
+                    setCurrentTimeSec(0);
+                    setIsPlaying(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/20 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition-colors hover:bg-white/10"
+                >
+                  <RotateCcw size={11} aria-hidden="true" />
+                  Baştan
+                </button>
+              </div>
+            </div>
+          )}
+          {showSubtitles && (
+            <div aria-live="polite" className={styles.subtitleBar}>
+              {frame.sentence?.text || ''}
+            </div>
+          )}
+          {reportOpen && (
+            <div
+              role="dialog"
+              aria-label="Video hatası bildir"
+              className="border-t border-white/10 bg-slate-900/95 px-3.5 py-3 text-slate-100"
+            >
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                  <Flag size={13} className="text-amber-400" aria-hidden="true" />
+                  <span>Videoda Hata Bildir</span>
+                  <span className="rounded-md bg-amber-500/20 px-2 py-0.5 font-mono text-[11px] text-amber-300">
+                    {formatClock(reportTimeSec)}
+                  </span>
+                  {reportChapterTitle && (
+                    <span className="max-w-[200px] truncate text-[11px] font-medium text-slate-400">
+                      {reportChapterTitle}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReportOpen(false)}
+                  aria-label="Kapat"
+                  className="rounded-lg p-1 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+
+              {reportDone ? (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300">
+                  <span>Teşekkürler! {formatClock(reportTimeSec)} için bildirimin bize ulaştı.</span>
+                  <button
+                    type="button"
+                    onClick={() => setReportOpen(false)}
+                    className="shrink-0 rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/30"
+                  >
+                    Tamam
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={(e) => void handleSubmitReport(e)} className="space-y-2.5">
+                  <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Hata türü">
+                    {VIDEO_ISSUE_REASONS.map((item) => (
+                      <button
+                        key={item.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={reportReason === item.value}
+                        onClick={() => setReportReason(item.value)}
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                          reportReason === item.value
+                            ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                            : 'border-white/15 bg-white/5 text-slate-300 hover:border-white/30'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="text"
+                      maxLength={400}
+                      value={reportNote}
+                      onChange={(e) => setReportNote(e.target.value)}
+                      placeholder="İstersen kısaca ne olduğunu yazabilirsin…"
+                      className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-950/70 px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={reportBusy}
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition-colors hover:bg-amber-400 disabled:opacity-60"
+                    >
+                      {reportBusy ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
+                      Gönder
+                    </button>
+                  </div>
+                  {reportError && (
+                    <p role="alert" className="text-[11px] font-semibold text-rose-400">
+                      {reportError}
+                    </p>
+                  )}
+                </form>
+              )}
+            </div>
+          )}
+        </>
+      }
+      viewportOverlaySlot={
+        !previewMode && watchProgress.completed ? (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="pointer-events-none absolute left-2.5 top-2.5 z-20 inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-950/80 px-2.5 py-1 text-[11px] font-bold text-emerald-300 shadow-sm backdrop-blur-sm"
+          >
+            <CheckCircle2 size={12} aria-hidden="true" />
+            <span>İzledin</span>
           </div>
         ) : null
+      }
+      extraActionsSlot={
+        <button
+          type="button"
+          className={`${styles.iconBtn} ${reportOpen ? styles.iconBtnActive : ''}`}
+          onClick={handleOpenReport}
+          title="Bu dakikada hata bildir"
+          aria-label="Videoda hata bildir"
+        >
+          <Flag size={15} />
+        </button>
       }
       adminSlot={
         effectiveIsAdmin ? (
@@ -408,29 +644,27 @@ export function VideoLessonPlayer({
               </>
             )}
 
-            {previewMode && (
-              <div className={styles.adminGroup}>
-                {status === 'published' ? (
-                  <button
-                    type="button"
-                    onClick={() => handleSavePublishState('draft')}
-                    disabled={savingStatus}
-                    className={styles.adminBtn}
-                  >
-                    Taslağa Al
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleSavePublishState('published')}
-                    disabled={savingStatus}
-                    className={styles.publishBtn}
-                  >
-                    {savingStatus ? 'Kaydediliyor...' : 'Yayınla'}
-                  </button>
-                )}
-              </div>
-            )}
+            <div className={styles.adminGroup}>
+              {status === 'published' ? (
+                <button
+                  type="button"
+                  onClick={() => handleSavePublishState('draft')}
+                  disabled={savingStatus}
+                  className={styles.adminBtn}
+                >
+                  {savingStatus ? 'Kaydediliyor...' : 'Taslağa Al'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleSavePublishState('published')}
+                  disabled={savingStatus}
+                  className={styles.publishBtn}
+                >
+                  {savingStatus ? 'Kaydediliyor...' : 'Yayınla'}
+                </button>
+              )}
+            </div>
           </div>
         ) : null
       }

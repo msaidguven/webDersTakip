@@ -46,7 +46,7 @@ export default async function DynamicVideoPreviewPage(props: {
         <VideoPreviewClient
           slug={slug}
           isAdmin={isAdmin}
-          initialStatus={dbState?.status ?? 'draft'}
+          initialStatus={dbState?.status ?? 'published'}
           initialVoice={dbState?.voice}
         />
       </main>

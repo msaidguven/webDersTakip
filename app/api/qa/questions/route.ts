@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
   let query = service
     .from('qa_questions')
     .select(
-      `id, author_id, grade_id, lesson_id, topic_id, category, body, image_url, status, admin_approved, accepted_answer_id, answer_count, created_at,
+      `id, author_id, grade_id, lesson_id, topic_id, category, body, image_url, status, admin_approved, accepted_answer_id, answer_count, like_count, created_at,
        profiles!qa_questions_author_id_fkey(username, full_name, avatar_url, public_profile, public_slug),
        grades!qa_questions_grade_id_fkey(id, name, slug),
        lessons!qa_questions_lesson_id_fkey(id, name, slug)`
@@ -101,15 +101,26 @@ export async function GET(request: NextRequest) {
 
   const questionIds = (data || []).map((row) => row.id as number);
   const actualAnswerCounts = new Map<number, number>();
+  const likedQuestionIds = new Set<number>();
   if (questionIds.length > 0) {
-    const { data: ansRows } = await service
-      .from('qa_answers')
-      .select('question_id')
-      .in('question_id', questionIds)
-      .eq('status', 'published');
+    const [{ data: ansRows }, { data: myLikes }] = await Promise.all([
+      service
+        .from('qa_answers')
+        .select('question_id')
+        .in('question_id', questionIds)
+        .eq('status', 'published'),
+      service
+        .from('qa_question_likes')
+        .select('question_id')
+        .eq('user_id', userId)
+        .in('question_id', questionIds),
+    ]);
     for (const a of ansRows || []) {
       const qid = a.question_id as number;
       actualAnswerCounts.set(qid, (actualAnswerCounts.get(qid) ?? 0) + 1);
+    }
+    for (const l of myLikes || []) {
+      likedQuestionIds.add(l.question_id as number);
     }
   }
 
@@ -135,6 +146,8 @@ export async function GET(request: NextRequest) {
       imageUrl: (row.image_url as string | null) ?? null,
       acceptedAnswerId: (row.accepted_answer_id as number | null) ?? null,
       answerCount: actualAnswerCounts.get(qid) ?? 0,
+      likeCount: (row.like_count as number | null) ?? 0,
+      likedByMe: likedQuestionIds.has(qid),
       adminApproved: Boolean(row.admin_approved),
       createdAt: row.created_at as string,
     };

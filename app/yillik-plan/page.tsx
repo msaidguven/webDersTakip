@@ -68,7 +68,7 @@ export default async function YillikPlanPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(YILLIK_PLAN_FAQ_JSON_LD).replace(/</g, '\\u003c') }}
       />
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-16 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-6 pt-6 sm:px-6 sm:pb-12 sm:pt-8 lg:px-8">
         <header className={`${r.panel} ${r.hero} p-5 sm:p-6`}>
           <div className={r.scan} aria-hidden="true" />
           <div className="flex flex-col gap-4">

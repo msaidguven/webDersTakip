@@ -21,6 +21,7 @@ import {
 import { BookOpen } from 'lucide-react';
 import TestStatusCard from '@/app/src/components/TestStatusCard';
 import { SoruBankasiAbout, SoruBankasiHeader, SoruBankasiMobileBar, joinTr, pageInnerCls, pageShellCls } from '@/app/src/components/SoruBankasiHeader';
+import { StudentTopicHeaderWrapper } from '@/app/src/components/StudentTopicHeaderExtras';
 import { SoruBankasiNavList } from '@/app/src/components/SoruBankasiNavList';
 import type { SoruBankasiUnitData } from '@/app/src/lib/soruBankasiPageData';
 import SoruBankasiUnitTopicAnalytics from '@/app/src/components/SoruBankasiUnitTopicAnalytics';
@@ -92,50 +93,53 @@ export default async function SoruBankasiUnitPage({ params }: { params: Promise<
           }}
         />
 
-        <SoruBankasiHeader
-          crumbs={[
-            { name: data.gradeName, href: gradePath },
-            { name: data.lessonName, href: lessonPath },
-          ]}
-          lessonName={data.lessonName}
-          eyebrow={`${data.gradeName} · ${data.lessonName} · Ünite`}
-          title={`${data.unitTitle} Soru Bankası`}
-          pills={[`${data.topics.length} konu`, `${totalQuestions} soru`, 'Cevap anahtarlı', 'Ücretsiz']}
-          imageUrl={data.bannerImageUrl}
-          imageAlt={`${data.unitTitle} ünitesi görseli`}
-        >
-          <Link
-            href={`/${data.gradeSlug}/${data.lessonSlug}/${data.unitSlug}`}
-            className={`mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl ${r.panel} px-4 text-sm font-semibold text-default transition-colors ${r.itemHover} ${r.hoverAccent}`}
+        <StudentTopicHeaderWrapper>
+          <SoruBankasiHeader
+            crumbs={[
+              { name: data.gradeName, href: gradePath },
+              { name: data.lessonName, href: lessonPath },
+            ]}
+            lessonName={data.lessonName}
+            eyebrow={`${data.gradeName} · ${data.lessonName} · Ünite`}
+            title={`${data.unitTitle} Ünite Genel Tekrar Testleri`}
+            pills={[`${data.topics.length} konu`, `${totalQuestions} soru`, 'Cevap anahtarlı', 'Ücretsiz']}
+            imageUrl={data.bannerImageUrl}
+            imageAlt={`${data.unitTitle} ünitesi görseli`}
+            compactMobile
           >
-            <BookOpen className="h-4 w-4" aria-hidden="true" /> Ünitenin konu anlatımları
-          </Link>
-        </SoruBankasiHeader>
+            <Link
+              href={`/${data.gradeSlug}/${data.lessonSlug}/${data.unitSlug}`}
+              className={`mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl ${r.panel} px-4 text-sm font-semibold text-default transition-colors ${r.itemHover} ${r.hoverAccent}`}
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" /> Ünitenin konu anlatımları
+            </Link>
+          </SoruBankasiHeader>
+        </StudentTopicHeaderWrapper>
 
         {/* lg:grid-rows-[auto_1fr]: uzun konu listesi iki satıra yayılırken boşluk ilk satıra
             (test kartı) değil ikinciye gitsin — yoksa sağ alttaki kart sayfanın dibine düşüyor. */}
-        <div className="mt-6 sm:mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_350px] lg:grid-rows-[auto_1fr] lg:gap-x-8">
+        <div className="mt-4 sm:mt-6 lg:mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_350px] lg:grid-rows-[auto_1fr] lg:gap-x-8">
           {/* Puanlı ünite testi aynı sayfada, URL değişmeden modal olarak açılır (bkz. TestStatusCard). */}
           {data.hasQuestions && (
-            <div className="lg:col-start-2 lg:row-start-1">
+            <div className="lg:col-start-2 lg:row-start-1 empty:hidden">
               <TestStatusCard
                 scope="unit"
                 gradeSlug={data.gradeSlug}
                 lessonSlug={data.lessonSlug}
                 unitSlug={data.unitSlug}
                 unitId={data.unitId}
-                title="Ünite testi"
+                title="Ünite Genel Tekrar Testi"
                 color="indigo"
+                compactForStudent
               />
             </div>
           )}
 
           <section aria-labelledby="konular" className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-            <h2 id="konular" className={`text-xl font-bold tracking-tight text-default uppercase sm:text-2xl ${r.display}`}>{data.unitTitle} ünitesinin konuları</h2>
-            <p className="mb-4 mt-1 text-sm text-muted-foreground">Bir konu seç; soruları cevap anahtarı ve açıklamalarıyla gör.</p>
             {data.topics.length > 0 ? (
               <SoruBankasiUnitTopicAnalytics
                 unitId={data.unitId}
+                unitTitle={data.unitTitle}
                 topics={data.topics}
                 lessonName={data.lessonName}
                 gradeSlug={data.gradeSlug}
@@ -143,7 +147,10 @@ export default async function SoruBankasiUnitPage({ params }: { params: Promise<
                 unitSlug={data.unitSlug}
               />
             ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground">Bu ünitede henüz konu eklenmemiş.</p>
+              <>
+                <h2 id="konular" className={`text-xl font-bold tracking-tight text-default uppercase sm:text-2xl ${r.display}`}>{data.unitTitle} ünitesinin konuları</h2>
+                <p className="py-8 text-center text-sm text-muted-foreground">Bu ünitede henüz konu eklenmemiş.</p>
+              </>
             )}
           </section>
 
@@ -232,7 +239,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const path = buildSoruBankasiUnitPath(data.gradeSlug, data.lessonSlug, data.unitSlug);
   const canonicalUrl = `${SITE_URL}${path}`;
   const topicNames = data.topics.filter((t) => t.questionCount > 0).map((t) => t.title).join(', ');
-  const title = `${data.unitTitle} Soru Bankası - ${data.gradeName} ${data.lessonName}`;
+  const title = `${data.unitTitle} Ünite Genel Tekrar Testleri - ${data.gradeName} ${data.lessonName}`;
   const description = topicNames
     ? `${data.gradeName} ${data.lessonName} ${data.unitTitle} ünitesinde ${topicNames} konularında cevap anahtarlı, ücretsiz soru bankaları.`
     : `${data.gradeName} ${data.lessonName} ${data.unitTitle} ünitesi için cevap anahtarlı, ücretsiz soru bankaları.`;

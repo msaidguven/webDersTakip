@@ -81,4 +81,4 @@ Eski video üretim sistemi, kuralları, promptları ve yol haritaları `docs/ars
 
 ## Hatırlatmalar
 
-- **TTS Şık Harfi Güncellemesi (Sonra Yapılacak):** `pronunciationLexicon.ts` dosyasına eklenen `B/C/D` şık harfi kuralı ve `ttsHashPayload.ts` (`v3-opt`) sonrası `bilgisayar-aglari-ve-ag-bilesenleri` yeniden seslendirildi (32/32 OK). Diğer aktif videolarda (`aynalar`, `yapay-zekada-verinin-rolu`, `namazin-insana-kazandirdiklari`, `ortak-miras-ogeleri` vb.) yeni önbellek anahtarıyla eksik kalan soru sahnelerini daha sonra toplu seslendirmeyi (`npm run tts:video -- --all` veya ilgili slug'lar) kullanıcıya hatırlat; bkz. `memory/2026-12-26-tts-sik-harfi-kurali.md`. İş tamamlanınca bu notu silmeyi öner.
+- *(Şu an açık hatırlatma yok; `v3-opt` TTS şık harfi güncellemesi 2027-01-01 tarihinde 24 aktif videoda 48/48 sahneyle tamamlandı, bkz. `memory/2026-12-26-tts-sik-harfi-kurali.md`.)*

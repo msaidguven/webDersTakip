@@ -22,7 +22,7 @@ export default function KavramAviPage() {
 
   return (
     <div className={`${roboticFontVars} ${r.root}`}>
-      <div className="px-4 pb-16 pt-3 sm:px-8 sm:pt-10">
+      <div className="px-4 pb-6 pt-3 sm:px-8 sm:pb-12 sm:pt-10">
         <div className="mx-auto flex max-w-2xl flex-col gap-4 sm:gap-6">
           <KavramAvi
             baslik={

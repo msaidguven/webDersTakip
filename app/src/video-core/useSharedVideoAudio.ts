@@ -182,17 +182,32 @@ export function useSharedVideoAudio({
         }
 
         try {
-          const res = await fetch('/api/video-preview/tts', {
+          const payloadBody = JSON.stringify({
+            sceneId: `${sceneIdPrefix}-${sentence.id}`,
+            voice: targetVoice,
+            rate,
+            text: sentence.text,
+          });
+          let res = await fetch('/api/video-preview/tts', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              sceneId: `${sceneIdPrefix}-${sentence.id}`,
-              voice: targetVoice,
-              rate,
-              text: sentence.text,
-            }),
+            body: payloadBody,
           });
-          if (!res.ok) return null;
+          if (res.status === 429) {
+            await new Promise((resolve) => setTimeout(resolve, 1800));
+            res = await fetch('/api/video-preview/tts', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: payloadBody,
+            });
+          }
+          if (!res.ok) {
+            if (res.status !== 429) {
+              failedAudioRef.current.add(cacheKey);
+              setAudioTick((n) => n + 1);
+            }
+            return null;
+          }
 
           const data = (await res.json()) as {
             audioUrl?: string;

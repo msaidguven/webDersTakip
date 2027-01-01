@@ -67,6 +67,29 @@ a.item:hover, .itemHover:hover { border-color: var(--neon); box-shadow: 0 0 0 1p
 .hero { overflow: hidden; }
 /* İçerik tarama ışığının ÜSTÜNDE kalsın (yoksa ışık bandı geçerken yazıları soldurur). */
 .hero > :not(.scan) { position: relative; z-index: 1; }
+/* Mobilde (< lg) büyük hero kartını çerçevesiz, tek satırlık SEO-dostu H1 başlığa indirger */
+@media (max-width: 1023px) {
+  .heroCompactMobile.panel {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  .heroCompactMobile.panel::before,
+  .heroCompactMobile.panel::after {
+    content: none;
+  }
+  .heroCompactMobile .chrome {
+    background: none;
+    -webkit-background-clip: initial;
+    background-clip: initial;
+    color: var(--ink);
+    text-transform: none;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+}
 .scan { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
 .scan::after { content: ""; position: absolute; left: 0; right: 0; height: 40%; background: linear-gradient(180deg, transparent, var(--glow), transparent); opacity: .18; animation: scan 5s linear infinite; }
 @keyframes scan { from { transform: translateY(-100%); } to { transform: translateY(260%); } }

@@ -6,6 +6,7 @@ import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from "@/app/src/components/AppLink";
 import { roboticFontVars } from '@/app/src/components/robotic/fonts';
 import r from '@/app/src/components/robotic/robotic.module.css';
+import { MobileAppHeader } from '@/app/src/components/MobileAppHeader';
 import { useAuth } from '@/app/src/context/AuthContext';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import { useTopicMastery } from '@/app/src/hooks/useTopicMastery';
@@ -20,7 +21,6 @@ import { mergeWeekSpans, weekLabel, type WeekRange } from '@/app/src/lib/kazanim
 import { usesNewCurriculum } from '@/app/src/lib/curriculumModel';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  ArrowLeft,
   ArrowRight,
   BookOpen,
   Calendar,
@@ -220,60 +220,59 @@ export default function MufredatOverviewClient({
       <Suspense fallback={null}>
         <SearchParamsSync onChange={setSearchParams} />
       </Suspense>
-      <div className="max-w-7xl mx-auto px-4 sm:px-5 lg:px-6 py-4 sm:py-6">
 
-        {/* Mobil/Tablet Üst Navigasyon — açılır menü ders/sınıf değiştiricileri */}
-        <div
-          ref={mobilePickerRef}
-          className={`relative flex items-center justify-between gap-2 mb-4 ${isTeacher ? 'xl:hidden' : 'lg:hidden'}`}
-        >
-          <Link
-            href={changeLessonsHref}
-            className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-bold transition-colors active:scale-[0.98] ${r.iconBtn}`}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Dersler</span>
-          </Link>
-          <div className="flex items-center gap-2 min-w-0">
-            {showLessonDropdown ? (
-              <button
-                type="button"
-                onClick={() => setMobilePicker((prev) => (prev === 'lesson' ? null : 'lesson'))}
-                aria-expanded={mobilePicker === 'lesson'}
-                aria-haspopup="menu"
-                className={`inline-flex min-h-10 max-w-[165px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold active:scale-[0.98] ${r.iconBtn} ${r.ink} ${mobilePicker === 'lesson' ? r.neonBorder : ''}`}
-              >
-                <span className="truncate">{lessonIcon || '📘'} {lessonName}</span>
-                <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ${mobilePicker === 'lesson' ? 'rotate-180' : ''}`} />
-              </button>
-            ) : (
-              <Link
-                href={changeLessonsHref}
-                className={`flex min-h-10 shrink-0 items-center gap-1.5 px-3 rounded-xl text-xs font-bold ${r.iconBtn}`}
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                <span>Değiştir</span>
-              </Link>
-            )}
-            {!isStudent && showGradeDropdown && (
-              <button
-                type="button"
-                onClick={() => setMobilePicker((prev) => (prev === 'grade' ? null : 'grade'))}
-                aria-expanded={mobilePicker === 'grade'}
-                aria-haspopup="menu"
-                className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold active:scale-[0.98] ${r.iconBtn} ${r.ink} ${mobilePicker === 'grade' ? r.neonBorder : ''}`}
-              >
-                <span className="truncate">{gradeName}</span>
-                <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ${mobilePicker === 'grade' ? 'rotate-180' : ''}`} />
-              </button>
-            )}
-          </div>
+      {/* Mobil/Tablet uygulama üst çubuğu: ← Geri + Ders adı + sağda ders/sınıf değiştirici */}
+      <div ref={mobilePickerRef} className="relative sticky top-0 z-40 lg:hidden">
+        <MobileAppHeader
+          title={lessonName}
+          subtitle={`${gradeName} · ${units.length} ünite · ${totalTopics} konu`}
+          backHref={changeLessonsHref}
+          backLabel={`${gradeName} derslerine dön`}
+          rightSlot={
+            isTeacher ? undefined : (
+              <>
+                {showLessonDropdown ? (
+                  <button
+                    type="button"
+                    onClick={() => setMobilePicker((prev) => (prev === 'lesson' ? null : 'lesson'))}
+                    aria-expanded={mobilePicker === 'lesson'}
+                    aria-haspopup="menu"
+                    className={`inline-flex min-h-9 max-w-[125px] items-center gap-1 rounded-xl px-2.5 text-xs font-bold active:scale-[0.98] ${r.iconBtn} ${r.ink} ${mobilePicker === 'lesson' ? r.neonBorder : ''}`}
+                  >
+                    <span className="truncate">Dersler</span>
+                    <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ${mobilePicker === 'lesson' ? 'rotate-180' : ''}`} />
+                  </button>
+                ) : (
+                  <Link
+                    href={changeLessonsHref}
+                    className={`flex min-h-9 shrink-0 items-center gap-1 px-2.5 rounded-xl text-xs font-bold ${r.iconBtn}`}
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span>Değiştir</span>
+                  </Link>
+                )}
+                {!isStudent && showGradeDropdown && (
+                  <button
+                    type="button"
+                    onClick={() => setMobilePicker((prev) => (prev === 'grade' ? null : 'grade'))}
+                    aria-expanded={mobilePicker === 'grade'}
+                    aria-haspopup="menu"
+                    className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-bold active:scale-[0.98] ${r.iconBtn} ${r.ink} ${mobilePicker === 'grade' ? r.neonBorder : ''}`}
+                  >
+                    <span className="truncate">{gradeName}</span>
+                    <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ${mobilePicker === 'grade' ? 'rotate-180' : ''}`} />
+                  </button>
+                )}
+              </>
+            )
+          }
+        />
 
-          {mobilePicker === 'lesson' && showLessonDropdown && (
+        {mobilePicker === 'lesson' && showLessonDropdown && (
             <div
               role="menu"
               aria-label={isTeacher ? 'Derslerim' : `${gradeName} Dersleri`}
-              className={`absolute left-0 right-0 top-full z-40 mt-2 overflow-y-auto max-h-[70vh] rounded-2xl border border-[var(--edge)] p-2.5 ${r.menu}`}
+              className={`absolute left-3 right-3 top-full z-40 mt-1.5 overflow-y-auto max-h-[70vh] rounded-2xl border border-[var(--edge)] p-2.5 ${r.menu}`}
             >
               {isTeacher ? (
                 <TeacherLessonsNavPanel
@@ -363,6 +362,8 @@ export default function MufredatOverviewClient({
           )}
         </div>
 
+      <div className="max-w-7xl mx-auto px-4 sm:px-5 lg:px-6 pt-3 pb-4 sm:py-6">
+
         <div
           className={
             isStudent || isTeacher
@@ -374,8 +375,8 @@ export default function MufredatOverviewClient({
           {/* Ana İçerik */}
           <div className="min-w-0">
 
-            {/* Ders başlığı — mobilde tek kompakt şerit (ilk ünite hemen görünsün), masaüstünde kokpit kartı. */}
-            <div className={`${FRAME} ${r.hero} mb-3 p-3 sm:mb-5 sm:p-5`}>
+            {/* Ders başlığı — mobilde başlık üst barda (MobileAppHeader) olduğu için gizlenir, masaüstünde kokpit kartı. */}
+            <div className={`${FRAME} ${r.hero} mb-3 hidden p-3 sm:mb-5 sm:p-5 lg:block`}>
               <span className={r.scan} aria-hidden="true" />
               <div className="relative flex items-center gap-3 sm:gap-5">
                 <div className={`h-11 w-11 shrink-0 text-xl sm:h-[4.5rem] sm:w-[4.5rem] sm:text-4xl ${r.chipBox}`}>
@@ -517,26 +518,57 @@ export default function MufredatOverviewClient({
                       }`}
                     >
                       {/* Ünite Başlık Bandı */}
-                      <div className={`flex flex-col gap-2.5 border-b px-4 py-3.5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3 sm:px-5 sm:py-4 ${r.divider}`}>
-                        <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className={
+                          isTeacher
+                            ? `border-b px-4 py-3.5 sm:px-5 sm:py-4 ${r.divider}`
+                            : `flex flex-col gap-2.5 border-b px-4 py-3.5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3 sm:px-5 sm:py-4 ${r.divider}`
+                        }
+                      >
+                        <div className={`flex min-w-0 items-center gap-3 ${isTeacher ? 'w-full' : ''}`}>
                           <span className={`h-10 w-10 shrink-0 text-sm ${r.chipBox}`}>
                             {String(displayNo).padStart(2, '0')}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className={r.label}>{displayNo}. Ünite</span>
-                              {isCurrentUnit && (
-                                <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${r.mono} ${r.tint}`}>
-                                  <span className={r.led} aria-hidden="true" />
-                                  Bu Hafta
-                                </span>
-                              )}
-                              {isDraftUnit && (
-                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-                                  Taslak
-                                </span>
-                              )}
-                            </div>
+                            {isTeacher ? (
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                  <span className={r.label}>{displayNo}. Ünite</span>
+                                  {isCurrentUnit && (
+                                    <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${r.mono} ${r.tint}`}>
+                                      <span className={r.led} aria-hidden="true" />
+                                      Bu Hafta
+                                    </span>
+                                  )}
+                                  {isDraftUnit && (
+                                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                                      Taslak
+                                    </span>
+                                  )}
+                                </div>
+                                {start != null && end != null && (
+                                  <span className={`shrink-0 gap-1 whitespace-nowrap ${r.badge}`}>
+                                    <Calendar className="h-3 w-3" aria-hidden="true" />
+                                    Hafta {start}–{end}
+                                  </span>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className={r.label}>{displayNo}. Ünite</span>
+                                {isCurrentUnit && (
+                                  <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${r.mono} ${r.tint}`}>
+                                    <span className={r.led} aria-hidden="true" />
+                                    Bu Hafta
+                                  </span>
+                                )}
+                                {isDraftUnit && (
+                                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                                    Taslak
+                                  </span>
+                                )}
+                              </div>
+                            )}
                             <h3 className={`mt-0.5 text-base sm:text-lg font-bold leading-snug text-balance ${r.display} ${r.ink}`}>
                               {!isDraftUnit && unit.slug && gradeSlug && lessonSlug ? (
                                 <Link
@@ -552,36 +584,38 @@ export default function MufredatOverviewClient({
                           </div>
                         </div>
 
-                        {/* Ünite Meta Rozetleri */}
-                        <div className="flex flex-wrap items-center gap-1.5 pl-[52px] sm:shrink-0 sm:pl-0">
-                          <span className={`gap-1.5 ${r.badge}`}>
-                            {start != null && end != null && (
-                              <>
-                                <Calendar className="h-3 w-3" aria-hidden="true" /> Hafta {start}–{end}
-                                <span>·</span>
-                              </>
-                            )}
-                            <span className="normal-case">
-                              {(!isDraftUnit && unit.slug && gradeSlug && lessonSlug) || !(unit.questionCount ?? 0)
-                                ? `${topics.length} konu`
-                                : `${topics.length} konu · ${unit.questionCount} soru`}
+                        {/* Ünite Meta Rozetleri — öğretmen görünümünde hafta sağ üste alındı, konu/soru satırı kaldırıldı */}
+                        {!isTeacher && (
+                          <div className="flex flex-wrap items-center gap-1.5 pl-[52px] sm:shrink-0 sm:pl-0">
+                            <span className={`gap-1.5 ${r.badge}`}>
+                              {start != null && end != null && (
+                                <>
+                                  <Calendar className="h-3 w-3" aria-hidden="true" /> Hafta {start}–{end}
+                                  <span>·</span>
+                                </>
+                              )}
+                              <span className="normal-case">
+                                {(!isDraftUnit && unit.slug && gradeSlug && lessonSlug) || !(unit.questionCount ?? 0)
+                                  ? `${topics.length} konu`
+                                  : `${topics.length} konu · ${unit.questionCount} soru`}
+                              </span>
                             </span>
-                          </span>
-                          {!isDraftUnit && unit.slug && gradeSlug && lessonSlug && (unit.questionCount ?? 0) > 0 && (
-                            <Link
-                              href={`/soru-bankasi/${gradeSlug}/${lessonSlug}/${unit.slug}`}
-                              aria-label={`${unit.title} ünitesi soru bankası (${unit.questionCount} soru)`}
-                              className={`group/sb gap-1 transition-colors ${r.badge} ${r.hoverAccent}`}
-                            >
-                              <ListChecks className="h-3 w-3" aria-hidden="true" />
-                              <span className="normal-case">{unit.questionCount} soru</span>
-                              <ChevronRight
-                                className="h-3 w-3 transition-transform group-hover/sb:translate-x-0.5"
-                                aria-hidden="true"
-                              />
-                            </Link>
-                          )}
-                        </div>
+                            {!isDraftUnit && unit.slug && gradeSlug && lessonSlug && (unit.questionCount ?? 0) > 0 && (
+                              <Link
+                                href={`/soru-bankasi/${gradeSlug}/${lessonSlug}/${unit.slug}`}
+                                aria-label={`${unit.title} ünitesi soru bankası (${unit.questionCount} soru)`}
+                                className={`group/sb gap-1 transition-colors ${r.badge} ${r.hoverAccent}`}
+                              >
+                                <ListChecks className="h-3 w-3" aria-hidden="true" />
+                                <span className="normal-case">{unit.questionCount} soru</span>
+                                <ChevronRight
+                                  className="h-3 w-3 transition-transform group-hover/sb:translate-x-0.5"
+                                  aria-hidden="true"
+                                />
+                              </Link>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       {/* Konular — tek sütun, ince ayırıcılı sade liste */}

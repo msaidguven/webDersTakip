@@ -61,6 +61,38 @@ export const NEW_VIDEO_REGISTRY: VideoLessonRegistryEntry[] = [
     load: async () =>
       (await import('./elektriksel-kuvvet-ve-elektriksel-alan')).elektrikselKuvvetDefinition,
   },
+  {
+    slug: 'yerlesmelerin-kurulusu-ve-gelisimi',
+    topicRoute:
+      '/10-sinif/cografya/beseri-sistemler-ve-surecler/yerlesmelerin-kurulusu-ve-gelisimi',
+    title: 'Yerleşmelerin Kuruluşu ve Gelişimi',
+    grade: '10. Sınıf',
+    lesson: 'Coğrafya',
+    chapterCount: 4,
+    load: async () =>
+      (await import('./yerlesmelerin-kurulusu-ve-gelisimi')).yerlesmelerinKurulusuDefinition,
+  },
+  {
+    slug: 'enerji-kaynaklari',
+    topicRoute: '/10-sinif/fizik/enerji/enerji-kaynaklari',
+    title: 'Enerji Kaynakları',
+    grade: '10. Sınıf',
+    lesson: 'Fizik',
+    chapterCount: 4,
+    load: async () => (await import('./enerji-kaynaklari')).enerjiKaynaklariDefinition,
+  },
+  {
+    slug: 'ulkemizin-turk-dunyasiyla-kulturel-is-birlikleri',
+    topicRoute:
+      '/6-sinif/sosyal-bilgiler/evimiz-dunya/ulkemizin-turk-dunyasiyla-kulturel-is-birlikleri',
+    title: 'Ülkemizin Türk Dünyasıyla Kültürel İş birlikleri',
+    grade: '6. Sınıf',
+    lesson: 'Sosyal Bilgiler',
+    chapterCount: 3,
+    load: async () =>
+      (await import('./ulkemizin-turk-dunyasiyla-kulturel-is-birlikleri'))
+        .ulkemizinTurkDunyasiDefinition,
+  },
 ];
 
 function normalizeRoute(route: string): string {

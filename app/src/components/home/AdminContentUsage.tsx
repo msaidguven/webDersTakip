@@ -3,9 +3,10 @@
 // Admin anasayfası "Slayt ve sesli anlatım kullanımı" (2026-11-01): etkileşimli ders bütün konulara yayılınca
 // slayt ve sesli anlatım kalsın mı kararı için — kim açıyor (öğretmen/öğrenci/misafir) ve sonuna kadar kullanıyor mu.
 // Veri /api/admin/icerik-kullanimi (admin_content_usage_stats RPC'si); admin ve test hesapları sayılmaz.
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Presentation } from 'lucide-react';
 import r from '@/app/src/components/robotic/robotic.module.css';
+import { CollapsibleAdminSection } from './CollapsibleAdminSection';
 
 type Kind = 'slides_open' | 'slides_finish' | 'narration_play' | 'narration_finish';
 type Counts = { events: number; teachers: number; students: number; guests: number };
@@ -26,49 +27,54 @@ const ITEMS = [
 
 export function AdminContentUsage() {
   const [stats, setStats] = useState<Stats | null>(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [windowKey, setWindowKey] = useState<(typeof WINDOWS)[number]['key']>('d7');
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/admin/icerik-kullanimi')
-      .then(async (res) => {
-        const data = await res.json().catch(() => null);
-        if (cancelled) return;
-        if (!res.ok) setError(data?.error || 'Kullanım istatistikleri yüklenemedi');
-        else setStats(data);
-      })
-      .catch(() => !cancelled && setError('Kullanım istatistikleri yüklenemedi'));
-    return () => {
-      cancelled = true;
-    };
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/icerik-kullanimi');
+      const data = await res.json().catch(() => null);
+      if (!res.ok) setError(data?.error || 'Kullanım istatistikleri yüklenemedi');
+      else setStats(data);
+    } catch {
+      setError('Kullanım istatistikleri yüklenemedi');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   const counts = stats?.summary[windowKey];
 
-  return (
-    <section aria-labelledby="icerik-kullanimi" className={`flex flex-col gap-4 p-5 sm:p-7 ${r.panel} rounded-[22px]`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="icerik-kullanimi" className="flex items-center gap-2 text-lg font-extrabold text-default">
-          <Presentation className="h-5 w-5" aria-hidden="true" /> Slayt ve sesli anlatım kullanımı
-        </h2>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dönem">
-          {WINDOWS.map((w) => (
-            <button
-              key={w.key}
-              type="button"
-              aria-pressed={windowKey === w.key}
-              onClick={() => setWindowKey(w.key)}
-              className={`min-h-8 rounded-lg px-3 text-xs font-bold ${windowKey === w.key ? `${r.btnNeon} ${r.btnText}` : r.btnGhost}`}
-            >
-              {w.label}
-            </button>
-          ))}
-        </div>
-      </div>
+  const windowControls = (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dönem">
+      {WINDOWS.map((w) => (
+        <button
+          key={w.key}
+          type="button"
+          aria-pressed={windowKey === w.key}
+          onClick={() => setWindowKey(w.key)}
+          className={`min-h-8 rounded-lg px-3 text-xs font-bold ${windowKey === w.key ? `${r.btnNeon} ${r.btnText}` : r.btnGhost}`}
+        >
+          {w.label}
+        </button>
+      ))}
+    </div>
+  );
 
+  return (
+    <CollapsibleAdminSection
+      id="icerik-kullanimi"
+      icon={<Presentation className="h-5 w-5" aria-hidden="true" />}
+      title="Slayt ve sesli anlatım kullanımı"
+      summary="Slayt ve sesli anlatım açılış / tamamlama oranları — tıklayınca yüklenir."
+      headerRight={windowControls}
+      onFirstOpen={load}
+    >
       {error && <p role="alert" className="text-sm font-semibold text-red-500">{error}</p>}
-      {!stats && !error && <div className={`h-24 animate-pulse rounded-xl ${r.item}`} aria-hidden="true" />}
+      {(loading || (!stats && !error)) && <div className={`h-24 animate-pulse rounded-xl ${r.item}`} aria-hidden="true" />}
 
       {counts && (
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -114,6 +120,6 @@ export function AdminContentUsage() {
       <p className="text-xs text-muted-foreground">
         Admin ve test hesapları sayılmaz. Öğretmen/öğrenci sayısı farklı kişidir; misafir sayısı açılış sayısıdır. Aynı kişi aynı konuyu bir oturumda bir kez sayılır.
       </p>
-    </section>
+    </CollapsibleAdminSection>
   );
 }

@@ -8,9 +8,10 @@ function normalizeRoute(route: string): string {
 }
 
 /**
- * Sunucu tarafında bir konunun YAYINLANMIŞ (status = 'published') yeni videosu
- * olup olmadığını kontrol eder. Taslak (draft) videolar null döndürür; böylece
- * eski video hiçbir koşulda devre dışı kalmaz.
+ * Sunucu tarafında bir konunun yayındaki yeni videosunu döndürür.
+ * `NEW_VIDEO_REGISTRY` içinde kayıtlı videolar varsayılan olarak konu sayfasında
+ * yayındadır; yalnızca `video_lessons` tablosunda açıkça `status = 'draft'`
+ * olarak gizlendiyse `null` döndürür.
  */
 export async function getPublishedNewVideoForTopic(
   topicRoute: string,
@@ -19,25 +20,32 @@ export async function getPublishedNewVideoForTopic(
   const entry = findNewVideoEntryByTopicRoute(normalized);
   if (!entry) return null;
 
+  const fallback = {
+    slug: entry.slug,
+    title: entry.title,
+    voice: 'tr-TR-Grant:MAI-Voice-2.1',
+    chapterCount: entry.chapterCount,
+  };
+
   try {
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from('video_lessons')
       .select('slug, status, voice')
       .eq('slug', entry.slug)
-      .eq('status', 'published')
       .maybeSingle();
 
-    if (error || !data || data.status !== 'published') return null;
+    if (error || !data) return fallback;
+    if (data.status === 'draft') return null;
 
     return {
       slug: entry.slug,
       title: entry.title,
-      voice: typeof data.voice === 'string' && data.voice.trim() ? data.voice : 'tr-TR-Grant:MAI-Voice-2.1',
+      voice: typeof data.voice === 'string' && data.voice.trim() ? data.voice : fallback.voice,
       chapterCount: entry.chapterCount,
     };
   } catch {
-    return null;
+    return fallback;
   }
 }
 

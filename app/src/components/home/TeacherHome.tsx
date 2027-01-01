@@ -492,10 +492,6 @@ export function TeacherHome({
   }, [activeWeekGrade, matchedLessons, selectedWeek, weekTopicsCache]);
   const isCurrentWeekSelected = selectedWeek === currentWeek;
   const drafts = summary?.drafts ?? [];
-  const primaryDraft = drafts[0] ?? null;
-
-  const primaryCtaHref = primaryDraft ? primaryDraft.href : '/yazili-sorulari';
-  const primaryCtaLabel = primaryDraft ? 'Taslağa Devam Et' : 'Yazılı Hazırla';
 
   const lessonsAndWeekSection = (matchedLessons.length > 0 || activeGrade) ? (
     <section
@@ -716,13 +712,6 @@ export function TeacherHome({
             <MessageSquareHeart className="h-3.5 w-3.5" aria-hidden="true" />
             Görüş / Öneri
           </button>
-          <Link
-            href={primaryCtaHref}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white transition duration-200 active:scale-[0.98] ${r.btnNeon} ${r.btnText}`}
-          >
-            {primaryCtaLabel}
-            <ChevronRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-          </Link>
         </div>
       </header>
 

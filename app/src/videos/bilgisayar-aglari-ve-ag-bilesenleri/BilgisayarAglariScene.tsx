@@ -92,7 +92,8 @@ export function BilgisayarAglariScene(frame: VideoFrameContext) {
         chapterId={chapterId}
         cue={cue}
         progress={progress}
-        thinkElapsedSec={cue === 'quiz-think' ? frame.cueElapsedSec : 0}
+        thinkElapsedSec={cue === 'quiz-think' ? frame.sentenceTimeSec : 0}
+        thinkDurationSec={cue === 'quiz-think' ? frame.sentenceDurationSec : 4}
       />
     );
   } else {

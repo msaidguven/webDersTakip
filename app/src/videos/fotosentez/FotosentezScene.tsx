@@ -1,6 +1,11 @@
 'use client';
 
 import React from 'react';
+import {
+  CinematicCameraLayer,
+  phraseProgress,
+  type CinematicCameraPreset,
+} from '@/app/src/video-core/motion';
 import type { VideoFrameContext } from '@/app/src/video-core/types';
 import { CHAPTERS } from './data';
 import { BumperScene, IntroScene, OutroScene } from './components/BrandFrames';
@@ -86,6 +91,18 @@ export function FotosentezScene(frame: VideoFrameContext) {
     }
   };
 
+  const isContentScene =
+    !isFullscreenBrand &&
+    cue !== 'summary' &&
+    cue !== 'quiz-question' &&
+    cue !== 'quiz-think' &&
+    cue !== 'quiz-answer';
+  const cameraPresets: CinematicCameraPreset[] = ['zoom-in', 'pan-right', 'tracking', 'zoom-out'];
+  const cameraPreset = cameraPresets[Math.max(0, frame.chapterId - 1) % cameraPresets.length] ?? 'zoom-in';
+  const syncedProgress = isContentScene
+    ? Math.max(frame.sentenceProgress, phraseProgress(frame, 'fotosentez', 0.15, 0.85))
+    : frame.sentenceProgress;
+
   return (
     <div
       className="relative w-full h-full overflow-hidden bg-[#D7E3DB] select-none"
@@ -109,7 +126,13 @@ export function FotosentezScene(frame: VideoFrameContext) {
         </div>
       )}
 
-      {renderContent()}
+      {isContentScene ? (
+        <CinematicCameraLayer progress={syncedProgress} preset={cameraPreset} zoomFrom={1.0} zoomTo={1.035}>
+          {renderContent()}
+        </CinematicCameraLayer>
+      ) : (
+        renderContent()
+      )}
     </div>
   );
 }

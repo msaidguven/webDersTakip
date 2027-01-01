@@ -182,6 +182,7 @@ export default async function QuestionBankPage({ params }: PageProps) {
             pills={[`${questions.length} soru`, 'Cevap anahtarlı', 'Açıklamalı', 'Ücretsiz']}
             imageUrl={data.heroImageUrl}
             imageAlt={`${data.topicTitle} konu görseli`}
+            compactMobile
           >
             {/* Kazanım: her soru bankası sayfasını kendine özgü kılan metin (SEO). */}
             {data.learningOutcome && <TopicLearningOutcome text={data.learningOutcome} />}

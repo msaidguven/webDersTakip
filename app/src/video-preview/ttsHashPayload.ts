@@ -27,9 +27,9 @@ export function buildPreviewTtsHashPayload(params: {
     joinedText
   );
   const hasOptionLetterCue =
-    /(?<![\p{L}\d])[BCD][:)](?=\s|$)/u.test(joinedText) ||
-    /(?<![\p{L}\d])[BCD]\s+(?:seçene\p{L}+|şıkk\p{L}+)/u.test(joinedText) ||
-    /cevap\s+[BCD](?=$|[\s.,;:!?])/iu.test(joinedText);
+    /(?<![\p{L}\d])[ABCD][:)](?=\s|$)/u.test(joinedText) ||
+    /(?<![\p{L}\d])[ABCD]\s+(?:seçene\p{L}+|şıkk\p{L}+)/u.test(joinedText) ||
+    /cevap[:,;]?\s+[ABCD](?=$|[\s.,;:!?])/iu.test(joinedText);
   const hasRomanOrdinal =
     /(?<![\p{L}\d.])(?:XX|XIX|XVIII|XVII|XVI|XV|XIV|XIII|XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I)\.(?=\s|$|[,;:!?)"'”’])/u.test(
       joinedText
@@ -45,9 +45,9 @@ export function buildPreviewTtsHashPayload(params: {
 
   const baseLexicon =
     hasHistoricalAbbrev && hasOptionLetterCue
-      ? 'v3-mo-ms-opt'
+      ? 'v9-mo-ms-optp'
       : hasOptionLetterCue
-        ? 'v3-opt'
+        ? 'v9-optp'
         : hasHistoricalAbbrev
           ? 'v2-mo-ms'
           : undefined;

@@ -67,5 +67,15 @@
   - `bulk-delete`, `outcomes`, `outcomes/move`, `outcome-weeks`, `ai-content-drafts/[draftId]`, `ai-question-drafts/[draftId]` rotalarında tag temizleme yok (haftalık yenilemede düzelir; sonraki turda eklenebilir).
   - `soruBankasiHubData.ts` / `soruBankasiPageData.ts` / `unitOverviewPageData.ts` doğrudan `error` fırlatmıyor; geçici DB hatasında boş sonuç önbelleğe girebilir (düşük olasılık, izlenecek).
 - **Sonraki Kontrol Listesi:**
-  - [ ] **1–2 gün sonra (2027-01-01 / 02):** `Log Ingestion` (hedef: günde **`< 33 MB`**), `REST Egress`, `Disk IO Budget` ve `pg_stat_statements` `calls` farkı.
-  - [ ] **10–13 Ocak 2027 (yeni dönem 9 Ocak sıfırlaması sonrası):** `Log Ingestion` günlük hız (`< 33 MB/gün`), `REST Egress`, `Disk IO Budget` ve `pg_stat_statements` karşılaştırması.
+  - [x] **1–2 gün kontrolü (2027-01-01):** Canlı doğrulandı:
+    - **`Log Ingestion`:** `30 Ara: 202,9 MB` → **`31 Ara: 21,3 MB`** (**-%89,5**, hedef `< 33 MB/gün` tutuldu) → `1 Oca` (kısmi): `5,4 MB`. `Errors Only` aktif.
+    - **`Storage Size`:** `98,3 MB` (31 Ara) → **`92,2 MB`** (1 Oca). `Storage Egress`: `27,5 MB` (29 Ara) → `1,3 MB` (31 Ara). `Cached Egress`: `427,3 MB` (28 Ara) → `6,5 MB` (31 Ara). (`Storage Size Exceeded` uyarısı 9 Ara–9 Oca dönem ortalaması `0,96 GB` nedeniyle; 9 Ocak sıfırlamasıyla düzelecek.)
+    - **`REST Egress (uncached)`:** `197–221 MB/gün` (28–30 Ara) → **`126,1 MB`** (31 Ara).
+    - **Cloud Run (`derstakip-web`):** `billable_instance_time` `18.183–22.495 sn/gün` (21–24 Ara) → **`10.899 sn` (3,03 sa)** (31 Ara, **~%46–50 düşüş**). `5xx`: `584` (30 Ara) → `13` (31 Ara).
+    - **2027-01-01 ek düzeltmeler (push bekliyor):**
+      - `supabase/migrations/admin_auth_users_meta_rpc.sql` (canlıda uygulandı, doğrulandı): `public.admin_get_auth_users_meta(p_ids uuid[])` (`SECURITY DEFINER`, yalnız `service_role`).
+      - `app/api/admin/alerts/route.ts` & `app/api/admin/manage/members/route.ts`: `auth.admin.getUserById()` N+1 / `listUsers({ perPage: 1000 })` çağrıları `admin_get_auth_users_meta` RPC'sine taşındı (**0 Auth API isteği**, 1000 kullanıcı sınırı kalktı; canlıda `635` kullanıcı / `57` bekleyen öğretmen). `alerts/route.ts` `?includeTeachers=0` modunda da hafif `count` ile `pendingTeachersCount` döner; `AdminAlerts.tsx` `/admin` açılışında bekleyen öğretmen uyarısını gösterir.
+      - `app/src/components/home/CollapsibleAdminSection.tsx` + `AdminHome.tsx` + 4 admin istatistik kartı (`AdminYaziliUsage`, `AdminDownloadStats`, `AdminInteractiveLessons`, `AdminContentUsage`): Ortak açılır/kapanır lazy-load sarmalayıcıya alındı; admin anasayfası (`/`) açılışında **0 `/api/admin/*` isteği** (eskiden 5 paralel istek).
+      - `next.config.ts`: `/manifest.webmanifest`, `/robots.txt`, `/ads.txt`, `/icons/:path*`, `/favicon.ico` ve kök statik görseller (`og-image.png`, `hero-student.jpeg`, `ai-hocam.webp`, `ai-kanka.webp`) için 7 gün `Cache-Control` eklendi (`sw.js` hariç). (`/manifest.webmanifest`, `/robots.txt`, `/ads.txt` için Cloudflare edge `HIT` istenirse Cloudflare Cache Rule'a eklenmeli.)
+      - **Not:** `edge_logs` içinde silinen `topic-content-images` yollarına `654+` HTTP `400` isteği (eski önbellek/bot) görülüyor; DB'de 0 referans var.
+  - [ ] **10–13 Ocak 2027 (yeni dönem 9 Ocak sıfırlaması sonrası):** `Log Ingestion` günlük hız (`< 33 MB/gün`), `REST Egress`, `Auth` istekleri (hedef `~2.000/gün`) ve `Storage Size Exceeded` uyarısının kalktığının doğrulanması.

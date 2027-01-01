@@ -102,13 +102,14 @@ export default function SoruBankasiLessonUnits({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className={`truncate text-[11px] font-semibold sm:text-xs ${r.accent}`}>{unit.number}. ünite</span>
-                  {available && (
+                  {available && role !== 'teacher' && (
                     <Link
                       href={unitHref}
-                      aria-label={`${unit.title} ünite testi`}
+                      aria-label={`${unit.title} ünite genel tekrar testi`}
                       className={`inline-flex min-h-7 shrink-0 items-center gap-0.5 rounded-lg px-2 text-[10px] font-bold whitespace-nowrap transition-colors sm:min-h-8 sm:gap-1 sm:rounded-xl sm:px-3 sm:text-xs ${r.btnGhost} ${r.btnText}`}
                     >
-                      Ünite testi
+                      <span className="sm:hidden">Tekrar testi</span>
+                      <span className="hidden sm:inline">Ünite Genel Tekrar Testi</span>
                       <ChevronRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                     </Link>
                   )}

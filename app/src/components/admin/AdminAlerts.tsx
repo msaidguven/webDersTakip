@@ -17,6 +17,7 @@ type Alerts = {
   recapFailed: number;
   newFeedback?: number;
   newTeacherFeedback?: number;
+  pendingTeachersCount?: number;
 };
 // href yoksa iş Claude'a söylenerek yapılır, gidilecek sayfa yok.
 type AlertItem = { href?: string; text: string };
@@ -26,7 +27,7 @@ export function AdminAlerts() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/admin/alerts')
+    fetch('/api/admin/alerts?includeTeachers=0')
       .then((r) => (r.ok ? r.json() : null))
       .then((data: Alerts | null) => {
         if (!cancelled) setAlerts(data);
@@ -39,6 +40,10 @@ export function AdminAlerts() {
 
   if (!alerts) return null;
   const items = [
+    (alerts.pendingTeachersCount ?? 0) > 0 && {
+      href: '/#uyarilar',
+      text: `${alerts.pendingTeachersCount} öğretmen onay bekliyor — anasayfadaki "Acil uyarılar" bölümünden onaylayabilirsin`,
+    },
     (alerts.newFeedback ?? 0) > 0 && {
       href: '/admin/geri-bildirimler',
       text: alerts.newTeacherFeedback

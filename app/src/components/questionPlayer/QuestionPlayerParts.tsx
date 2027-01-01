@@ -176,10 +176,10 @@ export function PlayerFrame({
             // grid-rows 1fr→0fr: yüksekliği bilinmeyen içeriği yumuşakça daraltmanın CSS yolu.
             <div
               data-player-header="1"
-              className={`relative z-30 grid shrink-0 transition-[grid-template-rows,opacity] duration-300 ease-out ${headerHidden ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}
+              className={`relative z-30 grid grid-cols-[minmax(0,1fr)] shrink-0 transition-[grid-template-rows,opacity] duration-300 ease-out ${headerHidden ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}
               aria-hidden={headerHidden || undefined}
             >
-              <div className={`min-h-0 ${headerHidden ? 'overflow-hidden pointer-events-none' : 'overflow-visible'}`}>{header}</div>
+              <div className={`min-h-0 min-w-0 ${headerHidden ? 'overflow-hidden pointer-events-none' : 'overflow-visible'}`}>{header}</div>
             </div>
           )}
           {children}
@@ -309,7 +309,7 @@ export function QuestionPills({
           <ChevronLeft className="h-3.5 w-3.5" />
         </button>
       )}
-      <div className="flex min-w-0 items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-hide px-0.5 py-1">
+      <div className="flex min-w-0 max-w-full items-center gap-0.5 sm:gap-1.5 overflow-x-auto scrollbar-hide px-1 py-1">
         {questions.slice(pillStart, pillStart + PILL_WINDOW_SIZE).map((q, iInWindow) => {
           const i = pillStart + iInWindow;
           const status = answeredMap[q.id];
@@ -332,7 +332,7 @@ export function QuestionPills({
               disabled={isJumpable ? !isJumpable(i) : false}
               aria-label={`${i + 1}. soruya git`}
               aria-current={isCurrent ? 'step' : undefined}
-              className={`flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full text-[0.6875rem] sm:text-xs font-black transition-all disabled:cursor-not-allowed disabled:opacity-40 ${cls} ${isCurrent ? 'ring-2 ring-offset-1 scale-105' : ''}`}
+              className={`flex h-6 w-6 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full text-[0.6875rem] sm:text-xs font-black transition-all disabled:cursor-not-allowed disabled:opacity-40 ${cls} ${isCurrent ? 'ring-2 ring-offset-1 scale-105' : ''}`}
               style={isCurrent ? ({ ['--tw-ring-color' as string]: accentBar } as CSSProperties) : undefined}
             >
               {i + 1}

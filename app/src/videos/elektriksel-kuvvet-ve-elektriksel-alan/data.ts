@@ -247,15 +247,15 @@ export const SENTENCES: VideoSentence[] = [
     chapterId: 1,
     cue: 'summary',
     transition: 'wipe-up',
-    pauseAfterSec: 0.5,
-    text: 'Özetle elektriksel kuvvet, adını kehribardan alan ve aynı yükleri itip zıt yükleri çeken temel bir etkileşimdir.',
+    pauseAfterSec: 0.6,
+    text: 'Birinci bölümü özetleyelim: Birincisi, elektrik sözcüğü kehribar anlamına gelen elektron kelimesinden gelir. İkincisi, aynı cins yükler birbirini iter, zıt cins yükler çeker. Üçüncüsü, saç elektriklenmesi, fotokopi, boyama ve şimşek bu kuvvetin günlük hayat örnekleridir.',
   },
   {
     id: 'c1-quiz-q',
     chapterId: 1,
     cue: 'quiz-question',
     transition: 'slide-left',
-    text: 'Soru: Aşağıdakilerden hangisi günlük hayatta elektriksel kuvvetin doğrudan bir sonucu değildir?',
+    text: 'Soru: Aşağıdakilerden hangisi günlük hayatta elektriksel kuvvetin doğrudan bir sonucu değildir? A) Fotokopi makinelerinde tonerin kâğıda yapışması. B) Yün kazak çıkarılırken saçların elektriklenmesi. C) Serbest bırakılan taşın yere doğru düşmesi. D) Araçların elektrostatik yöntemle boyanması.',
   },
   {
     id: 'c1-quiz-think',
@@ -269,7 +269,7 @@ export const SENTENCES: VideoSentence[] = [
     chapterId: 1,
     cue: 'quiz-answer',
     pauseAfterSec: 0.5,
-    text: 'Doğru cevap C. Serbest bırakılan taşın yere düşmesi kütle çekim kuvvetiyle gerçekleşir.',
+    text: 'Doğru cevap; C seçeneği. Serbest bırakılan taşın yere düşmesi kütle çekim kuvvetiyle gerçekleşir.',
   },
 
   // BÖLÜM 2
@@ -332,15 +332,15 @@ export const SENTENCES: VideoSentence[] = [
     chapterId: 2,
     cue: 'summary',
     transition: 'wipe-up',
-    pauseAfterSec: 0.5,
-    text: 'Kısaca Coulomb kuvveti ters kare yasasına uyar, ortamdan etkilenir ve her zaman eşit büyüklükte zıt yönlü çiftler hâlinde oluşur.',
+    pauseAfterSec: 0.6,
+    text: 'İkinci bölümü özetleyelim: Birincisi, Coulomb kuvveti yüklerin çarpımıyla doğru, uzaklığın karesiyle ters orantılıdır. İkincisi, ortamın yalıtkanlığı arttıkça k sabiti ve kuvvet küçülür. Üçüncüsü, yükler farklı olsa da etki-tepki kuvvetleri eşit büyüklükte ve zıt yönlüdür.',
   },
   {
     id: 'c2-quiz-q',
     chapterId: 2,
     cue: 'quiz-question',
     transition: 'slide-left',
-    text: 'Soru: Artı dört q ve artı q yüklerinin birbirine uyguladığı elektriksel kuvvetler için ne söylenir?',
+    text: 'Soru: Artı dört q ve artı q yüklerinin birbirine uyguladığı elektriksel kuvvetler için ne söylenir? A) q bir yükü q ikiye dört kat büyük kuvvet uygular. B) Eşit büyüklükte ve zıt yönlü itme kuvveti uygularlar. C) Eşit büyüklükte ve aynı yönlü çekme kuvveti uygularlar. D) Yalnızca küçük yük büyük yüke kuvvet uygular.',
   },
   {
     id: 'c2-quiz-think',
@@ -354,7 +354,7 @@ export const SENTENCES: VideoSentence[] = [
     chapterId: 2,
     cue: 'quiz-answer',
     pauseAfterSec: 0.5,
-    text: 'Doğru cevap B. Yükler farklı büyüklükte olsa da birbirlerine eşit büyüklükte ve zıt yönlü itme kuvveti uygularlar.',
+    text: 'Doğru cevap; B seçeneği. Yükler farklı büyüklükte olsa da birbirlerine eşit büyüklükte ve zıt yönlü itme kuvveti uygularlar.',
   },
 
   // BÖLÜM 3
@@ -411,15 +411,15 @@ export const SENTENCES: VideoSentence[] = [
     chapterId: 3,
     cue: 'summary',
     transition: 'wipe-up',
-    pauseAfterSec: 0.5,
-    text: 'Elektriksel alan vektörel bir niceliktir; pozitiften dışarı, negatife içeri yönelir ve uzaklığın karesiyle azalır.',
+    pauseAfterSec: 0.6,
+    text: 'Üçüncü bölümü özetleyelim: Birincisi, elektriksel alan hayalî pozitif test yükü için E eşittir F bölü q sıfır şeklinde tanımlanır. İkincisi, noktasal yük alanı E eşittir k çarpı q bölü d kare ile uzaklığın karesiyle azalır. Üçüncüsü, alan vektörü pozitiften dışarı, negatife içeri doğrudur.',
   },
   {
     id: 'c3-quiz-q',
     chapterId: 3,
     cue: 'quiz-question',
     transition: 'slide-left',
-    text: 'Soru: Noktasal bir yükün elektriksel alan vektörünün yönü ve uzaklıkla değişimi hangi seçenekte doğrudur?',
+    text: 'Soru: Noktasal bir yükün elektriksel alan vektörünün yönü ve uzaklıkla değişimi hangi seçenekte doğrudur? A) Pozitiften dışarı doğru; uzaklık iki katına çıkarsa E yarıya iner. B) Negatiften dışarı doğru; uzaklık iki katına çıkarsa E dört kat artar. C) Pozitiften dışarı doğru; uzaklık iki katına çıkarsa E dörtte birine iner. D) Her yükte merkeze doğru; uzaklığa bağlı değildir.',
   },
   {
     id: 'c3-quiz-think',
@@ -433,7 +433,7 @@ export const SENTENCES: VideoSentence[] = [
     chapterId: 3,
     cue: 'quiz-answer',
     pauseAfterSec: 0.5,
-    text: 'Doğru cevap C. Alan pozitif yükten dışarı doğrudur ve uzaklık iki katına çıktığında dörtte birine iner.',
+    text: 'Doğru cevap; C seçeneği. Alan pozitif yükten dışarı doğrudur ve uzaklık iki katına çıktığında dörtte birine iner.',
   },
 
   // BÖLÜM 4
@@ -490,15 +490,15 @@ export const SENTENCES: VideoSentence[] = [
     chapterId: 4,
     cue: 'summary',
     transition: 'wipe-up',
-    pauseAfterSec: 0.5,
-    text: 'Paralel levhalarda alan E eşittir V bölü d ile sabit kalır; Faraday kafesi ise iletken kabuğuyla iç bölgesini dış alandan korur.',
+    pauseAfterSec: 0.6,
+    text: 'Dördüncü bölümü özetleyelim: Birincisi, paralel levhalar arasında düzgün alan E eşittir V bölü d ile sabit kalır. İkincisi, Faraday kafesi içinde elektriksel alan sıfırdır. Üçüncüsü, asansörde sinyal kesilmesi, yıldırım düşen uçak ve MRG odası bu ilkeye dayanır.',
   },
   {
     id: 'c4-quiz-q',
     chapterId: 4,
     cue: 'quiz-question',
     transition: 'slide-left',
-    text: 'Soru: Yıldırım düşen bir uçağın içindeki yolcuların zarar görmemesinin temel nedeni nedir?',
+    text: 'Soru: Yıldırım düşen bir uçağın içindeki yolcuların zarar görmemesinin temel nedeni nedir? A) Uçak gövdesinin kapalı iletken yapı olarak içte E eşittir sıfır sağlaması. B) Uçağın yüksek hızda uçması nedeniyle yükün geride kalması. C) Kabin içindeki havanın tamamen vakumlanması. D) Yıldırımın yalnızca pozitif yüklerden oluşması.',
   },
   {
     id: 'c4-quiz-think',
@@ -512,7 +512,7 @@ export const SENTENCES: VideoSentence[] = [
     chapterId: 4,
     cue: 'quiz-answer',
     pauseAfterSec: 0.5,
-    text: 'Doğru cevap A. Metal uçak gövdesi bir Faraday kafesi gibi davranarak içeride elektriksel alanı sıfır tutar.',
+    text: 'Doğru cevap; A seçeneği. Metal uçak gövdesi bir Faraday kafesi gibi davranarak içeride elektriksel alanı sıfır tutar.',
   },
 
   // KAPANIŞ

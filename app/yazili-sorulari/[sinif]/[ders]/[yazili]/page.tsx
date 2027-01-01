@@ -129,7 +129,7 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
   );
 
   return (
-    <div className={pageShellCls}>
+    <div className={`${pageShellCls} lg:!min-h-[calc(100dvh-4.5rem)]`}>
       {/* Mobil uygulama üst çubuğu (< 1024px): !sticky (.root > * { position: relative } kuralını geçer) */}
       <div className={`!sticky top-14 z-30 flex items-center gap-3 border-b bg-[color-mix(in_srgb,var(--panel-solid)_90%,transparent)] px-4 py-2.5 backdrop-blur-md sm:top-[4.5rem] sm:px-6 lg:hidden ${r.divider}`}>
         <Link
@@ -147,7 +147,7 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
         </span>
       </div>
 
-      <div className="mx-auto max-w-7xl px-4 pb-6 pt-2 sm:px-6 lg:pt-3">
+      <div className="mx-auto max-w-7xl px-4 pb-6 pt-2 sm:px-6 lg:pb-3 lg:pt-3">
         <noscript>
           <style>{`.${YAZILI_LIST_CLASS}{display:block!important}`}</style>
         </noscript>
@@ -204,8 +204,9 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
               />
             </YaziliAdminEditProvider>
 
-            {/* Tanıtım metni (SEO) en altta: kullanıcı akışını bölmez, arama motoru okur. */}
+            {/* Tanıtım metni ve kaynak bildirimi (SEO) en altta: girişli kullanıcıda gizli, sayfa tek ekrana sığar. */}
             <HideForAuthenticated>
+              <div className="flex flex-col gap-6">
               <section aria-labelledby="yazili-hakkinda" className={`p-5 sm:p-6 ${r.panel}`}>
                 <h2 id="yazili-hakkinda" className="text-base font-bold text-default">Bu yazılı hakkında</h2>
                 <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">{intro}</p>
@@ -233,12 +234,12 @@ export default async function YaziliExamPage({ params }: { params: Promise<Param
                   </Link>
                 </div>
               </section>
+              <OfficialSourceNotice
+                sources={['odsgm', usesNewCurriculum(sinif) ? 'tymm' : 'mufredat']}
+                description="Bu sayfadaki yazılı soruları, MEB tarafından yayımlanan ortak yazılı konu-soru dağılım tabloları referans alınarak hazırlanmıştır."
+              />
+              </div>
             </HideForAuthenticated>
-
-            <OfficialSourceNotice
-              sources={['odsgm', usesNewCurriculum(sinif) ? 'tymm' : 'mufredat']}
-              description="Bu sayfadaki yazılı soruları, MEB tarafından yayımlanan ortak yazılı konu-soru dağılım tabloları referans alınarak hazırlanmıştır."
-            />
           </div>
         </YaziliPaperPickerProvider>
       </div>

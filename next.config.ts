@@ -88,6 +88,34 @@ const nextConfig: NextConfig = {
         source: "/api/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
+      // Cloud Run gereksiz istek koruması (AGENTS.md Kural 11: en az 7 gün TTL):
+      // manifest.webmanifest, robots.txt, ads.txt ve kök statik görseller varsayılan max-age=0 ile
+      // her ziyarette Cloud Run'a vuruyordu; ikon ve favicon da 4 saatte bir yeniden doğrulanıyordu.
+      // (Not: public/sw.js bilinçli olarak hariç tutulur — Service Worker güncellemesi için max-age=0 kalmalı.)
+      {
+        source: "/manifest.webmanifest",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, s-maxage=604800, stale-while-revalidate=604800" }],
+      },
+      {
+        source: "/robots.txt",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, s-maxage=604800, stale-while-revalidate=604800" }],
+      },
+      {
+        source: "/ads.txt",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, s-maxage=604800, stale-while-revalidate=604800" }],
+      },
+      {
+        source: "/icons/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, s-maxage=604800, immutable" }],
+      },
+      {
+        source: "/favicon.ico",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, s-maxage=604800, immutable" }],
+      },
+      {
+        source: "/:asset(og-image\\.png|hero-student\\.jpeg|ai-hocam\\.webp|ai-kanka\\.webp)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, s-maxage=604800, stale-while-revalidate=604800" }],
+      },
     ];
   },
   async redirects() {

@@ -1201,9 +1201,9 @@ export function YaziliStudy({
         : questionsListNode;
 
   return (
-    <section className={`overflow-hidden ${r.panel}`}>
+    <section className={`overflow-hidden lg:flex lg:h-[calc(100dvh-6rem)] lg:min-h-[480px] lg:flex-col ${r.panel}`}>
       {header && (
-        <div className="hidden items-center justify-between gap-3 border-b border-[var(--edge)] px-4 py-2 lg:flex">
+        <div className="hidden shrink-0 items-center justify-between gap-3 border-b border-[var(--edge)] px-4 py-2 lg:flex">
           <div className="flex min-w-0 items-center gap-2">
             <Link
               href={header.backHref}
@@ -1223,7 +1223,7 @@ export function YaziliStudy({
         </div>
       )}
       {renderTeacherSteps('lg:hidden')}
-      <div className="grid grid-cols-1 items-stretch lg:h-[calc(100vh-9.25rem)] lg:min-h-[420px] lg:grid-cols-[26rem_minmax(0,1fr)] xl:grid-cols-[28rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-stretch lg:min-h-0 lg:flex-1 lg:grid-cols-[26rem_minmax(0,1fr)] xl:grid-cols-[28rem_minmax(0,1fr)]">
         <div className="lg:h-full lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-[var(--edge)]">
           {topicSelectorCard}
         </div>

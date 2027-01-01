@@ -44,15 +44,19 @@ export function ChapterSummaryScene({ chapterId, progress }: SummaryProps) {
 
         <div className="grid grid-cols-3" style={{ gap: '1.3cqw' }}>
           {summary.points.map((pt, idx) => {
-            const visible = progress >= idx * 0.14;
+            const activeIdx = progress < 0.36 ? 0 : progress < 0.68 ? 1 : 2;
+            const isCurrent = idx === activeIdx;
+            const isReached = idx <= activeIdx;
             return (
               <div
                 key={pt.label}
                 className="rounded-xl border-2 flex flex-col transition-all duration-300"
                 style={{
                   background: PALETTE.surface,
-                  borderColor: visible ? pt.accent : PALETTE.border,
-                  transform: visible ? 'translateY(0)' : 'translateY(8px)',
+                  borderColor: isCurrent ? pt.accent : PALETTE.border,
+                  opacity: isReached ? 1 : 0.68,
+                  transform: isCurrent ? 'translateY(-4px)' : 'translateY(0)',
+                  boxShadow: isCurrent ? '0 12px 24px -10px rgba(15, 38, 32, 0.2)' : 'none',
                   padding: '1.4cqw',
                   gap: '0.6cqw',
                 }}
@@ -109,11 +113,14 @@ export function ChapterQuizScene({
   chapterId,
   cue,
   thinkElapsedSec,
-}: QuizProps) {
+  thinkDurationSec = 4,
+}: QuizProps & { thinkDurationSec?: number }) {
   const quiz = CHAPTER_QUIZZES[chapterId] ?? CHAPTER_QUIZZES[1];
   const isThinking = cue === 'quiz-think';
   const isAnswered = cue === 'quiz-answer';
-  const countdownRatio = isThinking ? clamp01(1 - thinkElapsedSec / 4) : 0;
+  const totalSec = Math.max(4, thinkDurationSec);
+  const remainingExact = Math.max(0, totalSec - thinkElapsedSec);
+  const countdownRatio = isThinking ? clamp01(remainingExact / totalSec) : 0;
 
   const bg = `linear-gradient(150deg, ${PALETTE.bgTop} 0%, ${PALETTE.bgBottom} 100%)`;
 
@@ -167,7 +174,7 @@ export function ChapterQuizScene({
                   minWidth: '2.2cqw',
                 }}
               >
-                {Math.max(1, Math.ceil(4 - thinkElapsedSec))}s
+                {Math.max(1, Math.ceil(remainingExact))} sn
               </span>
             </div>
           )}

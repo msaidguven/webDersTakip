@@ -20,7 +20,7 @@
 // düz sol tık preventDefault ile yakalanıp yukarıdaki akışa yönlendiriliyor.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { QUESTION_BANK_STATS_REFRESH_EVENT } from '@/app/src/hooks/useQuestionBankViewer';
-import { START_TOPIC_TEST_EVENT } from '@/app/src/lib/soruBankasiEvents';
+import { START_TOPIC_TEST_EVENT, START_UNIT_TEST_EVENT } from '@/app/src/lib/soruBankasiEvents';
 import { useProfileRole } from '@/app/src/hooks/useIsAdmin';
 import Link from "@/app/src/components/AppLink";
 import { usePathname } from 'next/navigation';
@@ -180,17 +180,23 @@ export default function TestStatusCard({ scope, gradeSlug, lessonSlug, unitSlug,
     if (status.loggedIn && status.resumable) void requestTest(false);
   }, [status, requestTest]);
 
-  // Konu karnesindeki "Çözmediklerim" düğmesi bu olayı tetikler → aynı sayfa içi konu testini açar.
+  // Konu/ünite karnesindeki "Teste başla" düğmesi bu olayı tetikler → aynı sayfa içi testi açar.
   useEffect(() => {
-    if (scope !== 'topic') return;
+    const eventName = scope === 'topic' ? START_TOPIC_TEST_EVENT : START_UNIT_TEST_EVENT;
     const onStart = () => {
       void requestTest(false);
     };
-    window.addEventListener(START_TOPIC_TEST_EVENT, onStart);
-    return () => window.removeEventListener(START_TOPIC_TEST_EVENT, onStart);
+    window.addEventListener(eventName, onStart);
+    return () => window.removeEventListener(eventName, onStart);
   }, [scope, requestTest]);
 
   const resumable = status?.resumable ?? null;
+
+  // Öğretmen için ünite testi kartı gizlenir (2027-01-01 kullanıcı isteği): öğretmen
+  // gerekirse doğrudan konu sayfasına girip tüm soruları + cevap anahtarlarını görür.
+  if (scope === 'unit' && role === 'teacher') {
+    return null;
+  }
 
   // Konu sayfasında girişli öğrenci için "Konu Gelişimin" karnesindeki Çözmediklerim/Tamamlandı
   // kartı zaten aynı testi başlatıyor. Çift aksiyon ve mobilde halkanın aşağı itilmesini önlemek
@@ -201,60 +207,61 @@ export default function TestStatusCard({ scope, gradeSlug, lessonSlug, unitSlug,
   }
 
   return (
-    // Robotik tema (2026-10-19): metal panel + teknik başlık.
-    <div className={`flex flex-col gap-4 p-5 ${r.panel}`}>
-      <p className={`text-lg font-bold uppercase text-default ${r.display}`}>{title}</p>
+    // İnce, zarif test başlatma kartı (öğretmen/misafir/öğrenci).
+    <div className={`relative overflow-hidden rounded-[20px] p-3.5 sm:p-4 flex flex-col gap-3 ${r.panel}`}>
+      <span
+        className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-indigo-500/60 via-sky-500/60 to-cyan-400/60"
+        aria-hidden="true"
+      />
+      <div className="flex items-center justify-between gap-2">
+        <p className={`text-[13px] font-extrabold tracking-wide uppercase text-default ${r.display}`}>
+          {title}
+        </p>
+        {status?.loggedIn && !resumable && !conflictInfo && (
+          <span className="shrink-0 rounded-full border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 text-[11px] font-bold text-sky-700 dark:text-sky-300">
+            {status.testSize} soru
+          </span>
+        )}
+      </div>
 
       {!status ? (
-        // Metin yerine iskelet (skeleton) — "Durum yükleniyor…" gibi teknik bir cümle SSR
-        // HTML'ine (fetch client'ta tamamlanana kadar) sızmasın diye (kullanıcının 2026-09-06
-        // SEO denetimi isteği). Önceki sr-only <span> hâlâ sayfanın metin içeriğinde
-        // görünüyordu (denetim araçları öznitelik değil, gerçek metin düğümü arıyor) — bu
-        // yüzden etiket artık bir metin DÜĞÜMÜ değil, aria-label ÖZNİTELİĞİ: ekran
-        // okuyucular hâlâ duyuruyor ama sayfanın çıkarılan metninde hiç yer almıyor.
         <div className="w-full animate-pulse space-y-2" role="status" aria-label="Durum yükleniyor">
-          <div className="h-6 rounded-lg bg-background" />
-          <div className="h-5 w-2/3 rounded-lg bg-background" />
-          <div className="h-12 rounded-xl bg-background" />
+          <div className="h-3 w-2/3 rounded-full bg-background" />
+          <div className="h-10 rounded-xl bg-background" />
         </div>
       ) : !status.loggedIn ? (
-        // Misafir (2026-09-26 sadeleştirmesi): eskiden sıfırlarla dolu istatistikler + gri,
-        // tıklanamayan "Teste Başla" gösteriliyordu — yer kaplayıp hiçbir şey yaptırmıyordu.
-        // Artık tek bir net çağrı; soruların kendisi zaten aşağıda açık (SEO içeriği).
         guestContent ?? <GuestTestCta questionCount={status.poolSize} />
       ) : (
         <>
           {!hideRedundantStats && (
-            <>
+            <div className="flex flex-col gap-1.5">
               <SolvedProgressBar solved={status.solved} total={status.poolSize} barClass={classes.bar} />
               <ResultSummary correct={status.correct} wrong={status.wrong} solved={status.solved} />
-            </>
+            </div>
           )}
 
           {resumable ? (
             <a
               href={testHref}
               onClick={startOrResumeTest}
-              className={`flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-xl ${classes.button} px-4 py-2.5 text-white transition-colors ${testLoading ? 'pointer-events-none opacity-60' : ''}`}
+              className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl ${classes.button} px-4 py-2 text-white shadow-sm shadow-sky-500/20 transition-all hover:brightness-105 active:scale-[0.99] ${testLoading ? 'pointer-events-none opacity-60' : ''}`}
             >
               {testLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="mx-auto h-4 w-4 animate-spin" />
               ) : (
                 <>
-                  <span className="flex items-center gap-1.5 font-semibold">
-                    Teste devam et <ArrowRight className="h-4 w-4" />
+                  <span className="min-w-0 text-left">
+                    <span className="block text-sm font-bold leading-tight">Teste devam et</span>
+                    <span className="block truncate text-[11px] text-white/85">
+                      {resumable.answeredCount}/{resumable.total} soru
+                      {resumable.answeredCount > 0 ? ` · ${resumable.correctCount}D ${resumable.wrongCount}Y` : ''}
+                    </span>
                   </span>
-                  <span className="text-xs text-white/85">
-                    Yarım kalan test: {resumable.answeredCount}/{resumable.total} soru
-                    {resumable.answeredCount > 0 ? ` · ${resumable.correctCount} doğru, ${resumable.wrongCount} yanlış` : ''}
-                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0" />
                 </>
               )}
             </a>
           ) : conflictInfo ? (
-            // Aynı ünitede zaten açık, çakışan bir oturum var — sessizce üstüne yazmak
-            // yerine kullanıcıya seçim sunuluyor (kullanıcının 2026-09-06 isteği: "önceki
-            // testin linkini de verelim, isterse önce onu açabilsin").
             <div className="w-full rounded-xl border border-amber-300/70 bg-amber-50 p-3 text-left">
               <p className="text-xs font-bold text-amber-800">
                 Bu ünitede yarım kalmış bir testin var: {conflictInfo.scopeLabel} ({conflictInfo.answeredCount}/{conflictInfo.total})
@@ -280,16 +287,14 @@ export default function TestStatusCard({ scope, gradeSlug, lessonSlug, unitSlug,
             <a
               href={testHref}
               onClick={startOrResumeTest}
-              className={`flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-xl ${classes.button} px-4 py-2.5 text-white transition-colors ${testLoading ? 'pointer-events-none opacity-60' : ''}`}
+              className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-xl ${classes.button} px-4 py-2 text-sm font-bold text-white shadow-sm shadow-sky-500/20 transition-all hover:brightness-105 active:scale-[0.99] ${testLoading ? 'pointer-events-none opacity-60' : ''}`}
             >
               {testLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <>
-                  <span className="flex items-center gap-1.5 font-semibold">
-                    Teste başla <ArrowRight className="h-4 w-4" />
-                  </span>
-                  <span className="text-xs text-white/85">{status.testSize} soru</span>
+                  <span>Teste başla</span>
+                  <ArrowRight className="h-4 w-4" />
                 </>
               )}
             </a>

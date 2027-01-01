@@ -10,6 +10,7 @@ export const FEEDBACK_SOURCES = [
   'student_today',
   'header_menu',
   'contact_page',
+  'video_player',
 ] as const;
 export type FeedbackSource = (typeof FEEDBACK_SOURCES)[number];
 
@@ -54,6 +55,7 @@ export const SOURCE_LABEL: Record<FeedbackSource, string> = {
   student_today: 'Öğrenci Anasayfa',
   header_menu: 'Üst Menü',
   contact_page: 'İletişim Sayfası',
+  video_player: 'Video Oynatıcı',
 };
 
 export const CATEGORY_LABEL: Record<FeedbackCategory, string> = {
@@ -167,6 +169,11 @@ export interface FeedbackContextData {
   examId?: number;
   examTitle?: string;
   viewAs?: string | null;
+  videoSlug?: string;
+  videoTitle?: string;
+  timestampSec?: number;
+  timestampLabel?: string;
+  chapterTitle?: string;
 }
 
 export interface SiteFeedbackRow {

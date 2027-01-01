@@ -32,7 +32,9 @@ export interface SharedVideoPlayerShellProps {
   audioSlot?: React.ReactNode;
   stageContent: React.ReactNode;
   stageBackground?: string;
+  viewportOverlaySlot?: React.ReactNode;
   subtitleSlot?: React.ReactNode;
+  extraActionsSlot?: React.ReactNode;
   adminSlot?: React.ReactNode;
   errorSlot?: React.ReactNode;
   playing: boolean;
@@ -66,7 +68,9 @@ export function SharedVideoPlayerShell({
   audioSlot,
   stageContent,
   stageBackground,
+  viewportOverlaySlot,
   subtitleSlot,
+  extraActionsSlot,
   adminSlot,
   errorSlot,
   playing,
@@ -155,6 +159,8 @@ export function SharedVideoPlayerShell({
             </div>
           </div>
         )}
+
+        {viewportOverlaySlot}
       </div>
 
       {subtitleSlot}
@@ -309,6 +315,7 @@ export function SharedVideoPlayerShell({
               {speed}x
             </button>
 
+            {extraActionsSlot}
             <button
               type="button"
               className={`${styles.iconBtn} ${showSubtitles ? styles.iconBtnActive : ''}`}

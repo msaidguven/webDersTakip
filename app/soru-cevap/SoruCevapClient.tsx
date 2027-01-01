@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronUp,
   Flag,
+  Heart,
   ImagePlus,
   Loader2,
   Lock,
@@ -15,6 +16,7 @@ import {
   MoreHorizontal,
   Send,
   ShieldCheck,
+  ThumbsUp,
   Trash2,
   X,
 } from 'lucide-react';
@@ -42,6 +44,8 @@ type QaQuestion = {
   imageUrl: string | null;
   acceptedAnswerId: number | null;
   answerCount: number;
+  likeCount?: number;
+  likedByMe?: boolean;
   adminApproved?: boolean;
   createdAt: string;
 };
@@ -55,6 +59,8 @@ type QaAnswer = {
   body: string;
   imageUrl: string | null;
   isAccepted: boolean;
+  helpfulCount?: number;
+  helpfulByMe?: boolean;
   adminApproved?: boolean;
   createdAt: string;
 };
@@ -347,6 +353,46 @@ function QuestionDetail({
     }
   }
 
+  async function toggleAnswerHelpful(answer: QaAnswer) {
+    if (!currentUserId) return;
+    const nextHelpful = !answer.helpfulByMe;
+    const nextCount = Math.max(0, (answer.helpfulCount ?? 0) + (nextHelpful ? 1 : -1));
+    await mutateAnswers(
+      (curr) => {
+        if (!curr) return curr;
+        return {
+          ...curr,
+          answers: curr.answers.map((item) =>
+            item.id === answer.id
+              ? { ...item, helpfulByMe: nextHelpful, helpfulCount: nextCount }
+              : item
+          ),
+        };
+      },
+      { revalidate: false }
+    );
+    const res = await fetch(`/api/qa/answers/${answer.id}/like`, { method: 'POST' });
+    if (res.ok) {
+      const json = (await res.json()) as { helpful: boolean; helpfulCount: number };
+      await mutateAnswers(
+        (curr) => {
+          if (!curr) return curr;
+          return {
+            ...curr,
+            answers: curr.answers.map((item) =>
+              item.id === answer.id
+                ? { ...item, helpfulByMe: json.helpful, helpfulCount: json.helpfulCount }
+                : item
+            ),
+          };
+        },
+        { revalidate: false }
+      );
+    } else {
+      await mutateAnswers();
+    }
+  }
+
   const canAccept = Boolean(currentUserId && (currentUserId === question.authorId || isAdmin));
 
   return (
@@ -511,6 +557,25 @@ function QuestionDetail({
                     </button>
                   </div>
                 )}
+
+                <div className="mt-2.5 flex items-center gap-2 pl-[38px]">
+                  <button
+                    type="button"
+                    onClick={() => void toggleAnswerHelpful(a)}
+                    aria-pressed={Boolean(a.helpfulByMe)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
+                      a.helpfulByMe
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'text-muted-foreground hover:bg-cyan-500/10 hover:text-[var(--neon)]'
+                    }`}
+                  >
+                    <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Faydalı</span>
+                    {(a.helpfulCount ?? 0) > 0 && (
+                      <span className="tabular-nums font-bold">{a.helpfulCount}</span>
+                    )}
+                  </button>
+                </div>
               </li>
             );
           })}
@@ -688,6 +753,47 @@ export default function SoruCevapClient({
     if (res.ok) {
       showToast('Soru silindi.');
       void mutate();
+    }
+  }
+
+  async function handleToggleQuestionLike(q: QaQuestion) {
+    if (!user) {
+      showToast('Beğenmek için giriş yapmalısın.');
+      return;
+    }
+    const nextLiked = !q.likedByMe;
+    const nextCount = Math.max(0, (q.likeCount ?? 0) + (nextLiked ? 1 : -1));
+    await mutate(
+      (curr) => {
+        if (!curr) return curr;
+        return {
+          ...curr,
+          items: curr.items.map((item) =>
+            item.id === q.id ? { ...item, likedByMe: nextLiked, likeCount: nextCount } : item
+          ),
+        };
+      },
+      { revalidate: false }
+    );
+    const res = await fetch(`/api/qa/questions/${q.id}/like`, { method: 'POST' });
+    if (res.ok) {
+      const json = (await res.json()) as { liked: boolean; likeCount: number };
+      await mutate(
+        (curr) => {
+          if (!curr) return curr;
+          return {
+            ...curr,
+            items: curr.items.map((item) =>
+              item.id === q.id ? { ...item, likedByMe: json.liked, likeCount: json.likeCount } : item
+            ),
+          };
+        },
+        { revalidate: false }
+      );
+    } else {
+      const errJson = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (errJson?.error) showToast(errJson.error);
+      await mutate();
     }
   }
 
@@ -1026,16 +1132,34 @@ export default function SoruCevapClient({
                       </button>
                     )}
 
-                    {/* Alt şerit: cevap sayısı | Cevapları Gör / Gizle */}
+                    {/* Alt şerit: beğen + cevap sayısı | Cevapları Gör / Gizle */}
                     <div className="mt-3 flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setExpandedId(isExpanded ? null : q.id)}
-                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-cyan-500/10 hover:text-[var(--neon)]"
-                      >
-                        <MessageCircle className="h-3.5 w-3.5" />
-                        <span>{q.answerCount > 0 ? `${q.answerCount} cevap` : 'Henüz cevap yok'}</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleQuestionLike(q)}
+                          aria-pressed={Boolean(q.likedByMe)}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+                            q.likedByMe
+                              ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                              : 'text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400'
+                          }`}
+                        >
+                          <Heart
+                            className={`h-3.5 w-3.5 ${q.likedByMe ? 'fill-current' : ''}`}
+                            aria-hidden="true"
+                          />
+                          <span>{(q.likeCount ?? 0) > 0 ? q.likeCount : 'Beğen'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedId(isExpanded ? null : q.id)}
+                          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-cyan-500/10 hover:text-[var(--neon)]"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          <span>{q.answerCount > 0 ? `${q.answerCount} cevap` : 'Henüz cevap yok'}</span>
+                        </button>
+                      </div>
                       <button
                         type="button"
                         onClick={() => setExpandedId(isExpanded ? null : q.id)}

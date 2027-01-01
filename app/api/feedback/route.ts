@@ -147,6 +147,21 @@ export async function POST(request: NextRequest) {
   if (typeof rawCtx.viewAs === 'string' && rawCtx.viewAs.trim()) {
     context.viewAs = rawCtx.viewAs.trim().slice(0, 24);
   }
+  if (typeof rawCtx.videoSlug === 'string' && rawCtx.videoSlug.trim()) {
+    context.videoSlug = rawCtx.videoSlug.trim().slice(0, 140);
+  }
+  if (typeof rawCtx.videoTitle === 'string' && rawCtx.videoTitle.trim()) {
+    context.videoTitle = rawCtx.videoTitle.trim().slice(0, 180);
+  }
+  if (typeof rawCtx.timestampSec === 'number' && Number.isFinite(rawCtx.timestampSec) && rawCtx.timestampSec >= 0) {
+    context.timestampSec = Math.round(rawCtx.timestampSec);
+  }
+  if (typeof rawCtx.timestampLabel === 'string' && rawCtx.timestampLabel.trim()) {
+    context.timestampLabel = rawCtx.timestampLabel.trim().slice(0, 16);
+  }
+  if (typeof rawCtx.chapterTitle === 'string' && rawCtx.chapterTitle.trim()) {
+    context.chapterTitle = rawCtx.chapterTitle.trim().slice(0, 160);
+  }
 
   if (user) {
     const { data: profileRow } = await service

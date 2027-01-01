@@ -17,7 +17,7 @@ export function TestChargeFieldScene({ frame }: { frame: VideoFrameContext }) {
   return (
     <div className="relative w-full h-full flex flex-col justify-between overflow-hidden p-4 sm:p-6">
       <LabBackdrop variant="field" />
-      <div className="relative z-10" style={{ maxWidth: '68cqw' }}>
+      <div className="relative z-10" style={{ maxWidth: '56cqw' }}>
         <div
           className="font-extrabold uppercase tracking-[0.16em] text-[#0F766E]"
           style={{ fontSize: 'clamp(7px, 0.9cqw, 12px)' }}
@@ -163,7 +163,7 @@ export function PointChargeFieldScene({ frame }: { frame: VideoFrameContext }) {
   return (
     <div className="relative w-full h-full flex flex-col justify-between overflow-hidden p-4 sm:p-6">
       <LabBackdrop variant="default" />
-      <div className="relative z-10" style={{ maxWidth: '68cqw' }}>
+      <div className="relative z-10" style={{ maxWidth: '56cqw' }}>
         <div
           className="font-extrabold uppercase tracking-[0.16em] text-[#1D4ED8]"
           style={{ fontSize: 'clamp(7px, 0.9cqw, 12px)' }}
@@ -299,7 +299,7 @@ export function DipoleFieldLinesScene({ frame }: { frame: VideoFrameContext }) {
   return (
     <div className="relative w-full h-full flex flex-col justify-between overflow-hidden p-4 sm:p-6">
       <LabBackdrop variant="field" />
-      <div className="relative z-10" style={{ maxWidth: '68cqw' }}>
+      <div className="relative z-10" style={{ maxWidth: '56cqw' }}>
         <div
           className="font-extrabold uppercase tracking-[0.16em] text-[#0F766E]"
           style={{ fontSize: 'clamp(7px, 0.9cqw, 12px)' }}

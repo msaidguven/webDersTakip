@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from 'react';
 import Link from '@/app/src/components/AppLink';
-import { BookOpen, ChevronRight } from 'lucide-react';
+import { BookOpen, ChevronRight, GraduationCap } from 'lucide-react';
 import type { Grade } from '@/app/src/models/homeTypes';
 import type { HomeGradeSection } from '@/app/src/lib/homeStats';
 import { SubjectIcon } from '@/app/src/components/home/SubjectIcon';
+import { useAuth } from '@/app/src/context/AuthContext';
 import { roboticFontVars } from '@/app/src/components/robotic/fonts';
 import r from '@/app/src/components/robotic/robotic.module.css';
 
@@ -16,12 +17,22 @@ export function DerslerClient({
   grades: Grade[];
   gradeSections: Record<string, HomeGradeSection>;
 }) {
+  const { isAuthenticated } = useAuth();
   const [selectedGradeId, setSelectedGradeId] = useState<string>('all');
 
   const visibleGrades = useMemo(
     () => (selectedGradeId === 'all' ? grades : grades.filter((g) => g.id === selectedGradeId)),
     [grades, selectedGradeId]
   );
+
+  const allGroups = useMemo(() => {
+    const ortaokul = grades.filter((g) => g.level <= 8);
+    const lise = grades.filter((g) => g.level > 8);
+    return [
+      { key: 'ortaokul', label: 'Ortaokul', items: ortaokul },
+      { key: 'lise', label: 'Lise', items: lise },
+    ].filter((group) => group.items.length > 0);
+  }, [grades]);
 
   const groups = useMemo(() => {
     const ortaokul = visibleGrades.filter((g) => g.level <= 8);
@@ -34,7 +45,74 @@ export function DerslerClient({
 
   return (
     <div className={`${roboticFontVars} ${r.root}`}>
-      <main className="px-4 pb-12 pt-5 sm:px-8 sm:pb-16 sm:pt-8">
+      {/* Giriş yapmış kullanıcılar için mobilde sade uygulama ekranı: sadece sınıflar */}
+      {isAuthenticated && (
+        <section className="px-4 pb-10 pt-4 lg:hidden" aria-label="Sınıflar">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h1 className={`text-xl font-extrabold leading-tight ${r.chrome}`}>
+                Sınıflar
+              </h1>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Sınıfını seç, derslere ve konulara ulaş.
+              </p>
+            </div>
+            <span className={`shrink-0 ${r.badge}`}>{grades.length} sınıf</span>
+          </div>
+
+          {allGroups.length === 0 ? (
+            <div className={`${r.panel} p-6 text-center text-sm text-muted-foreground`}>
+              Şu anda listelenecek aktif sınıf bulunmuyor.
+            </div>
+          ) : (
+            <div className="flex flex-col gap-5">
+              {allGroups.map((group) => (
+                <div key={group.key} className="flex flex-col gap-2.5">
+                  <div className="flex items-center gap-2.5 px-0.5">
+                    <h2 className={`shrink-0 ${r.label}`}>{group.label}</h2>
+                    <span className={`h-px flex-1 border-t ${r.divider}`} aria-hidden="true" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {group.items.map((grade) => {
+                      const gradeSlug = grade.slug || `${grade.level}-sinif`;
+                      const lessons = gradeSections[grade.id]?.lessons ?? [];
+                      const totalUnits = lessons.reduce((sum, l) => sum + l.unitCount, 0);
+                      return (
+                        <Link
+                          key={grade.id}
+                          href={`/${gradeSlug}`}
+                          className={`group flex min-h-[88px] flex-col justify-between rounded-[18px] p-3.5 transition-transform active:scale-[0.98] ${r.panel} ${r.itemHover}`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${r.chipBox}`} aria-hidden="true">
+                              <GraduationCap className="h-[18px] w-[18px]" />
+                            </span>
+                            <ChevronRight
+                              className={`h-4 w-4 shrink-0 opacity-50 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100 ${r.accent}`}
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <div className="mt-2.5 min-w-0">
+                            <div className={`truncate text-[15px] font-extrabold leading-tight ${r.ink}`}>
+                              {grade.name}
+                            </div>
+                            <div className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground">
+                              {lessons.length} ders · {totalUnits} ünite
+                            </div>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Masaüstü ve misafir/SEO görünümü: SSR HTML'de tüm sınıf ve ders linkleri korunur */}
+      <main className={`${isAuthenticated ? 'hidden lg:block ' : ''}px-4 pb-6 pt-5 sm:px-8 sm:pb-12 sm:pt-8`}>
         <div className="mx-auto flex max-w-6xl flex-col gap-5">
           {/* Üst Başlık & Sınıf Filtresi */}
           <header className={`${r.panel} ${r.hero} flex flex-col gap-4 p-5 sm:p-6`}>

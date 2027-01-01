@@ -10,6 +10,7 @@ import { buildSoruBankasiGradePath, buildSoruBankasiLessonPath } from '@/app/src
 import { subjectStyle } from '@/app/src/lib/subjectStyle';
 import r from '@/app/src/components/robotic/robotic.module.css';
 import { GradeSwitcher } from '@/app/src/components/GradeSwitcher';
+import { MobileAppHeader } from '@/app/src/components/MobileAppHeader';
 import { BottomSheet } from '@/app/src/components/ui/BottomSheet';
 import { SubjectIcon } from '@/app/src/components/home/SubjectIcon';
 import { useAuth } from '@/app/src/context/AuthContext';
@@ -197,9 +198,10 @@ function UnitPanel({
 }
 
 export function LessonSelector({ grade, lessons, gradeLinks = [], isLoading, error, onBack }: LessonSelectorProps) {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const role = useProfileRole();
-  const isStudent = Boolean(user && role !== null && role !== 'teacher');
+  const isTeacher = role === 'teacher';
+  const isStudent = Boolean(user && role !== null && !isTeacher);
   const { byLessonId, loadingLessonIds, ensureLoaded } = useLessonUnits();
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
   const [selectedSchoolType, setSelectedSchoolType] = useState<HighSchoolType | null>(null);
@@ -281,10 +283,19 @@ export function LessonSelector({ grade, lessons, gradeLinks = [], isLoading, err
       : null;
   const ActiveSubjectIcon = activeLesson ? subjectStyle(activeLesson.name).Icon : null;
 
+  const backHref = isTeacher ? '/dersler' : isAuthenticated ? '/' : '/dersler';
+
   return (
-    <div className={CONTAINER}>
-      {/* Üst Başlık & Sınıf Seçici — sınıf kutuları (GradeSwitcher) girişli öğrencide kendi içinde gizlenir */}
-      <section className={`${FRAME} ${r.hero} mb-4 flex flex-col gap-2.5 p-3.5 sm:mb-5 sm:gap-3.5 sm:p-5`}>
+    <>
+      <MobileAppHeader
+        title={grade.name}
+        subtitle={lessons.length > 0 ? `${lessons.length} ders · ${totalUnits} ünite` : undefined}
+        backHref={backHref}
+        backLabel={backHref === '/dersler' ? 'Sınıflara dön' : 'Anasayfaya dön'}
+      />
+      <div className={`${CONTAINER} pt-3 lg:pt-0`}>
+        {/* Üst Başlık & Sınıf Seçici — mobilde üst bar başlığı devraldığı için gizlenir */}
+        <section className={`${FRAME} ${r.hero} mb-4 hidden flex-col gap-2.5 p-3.5 sm:mb-5 sm:gap-3.5 sm:p-5 lg:flex`}>
         <span className={r.scan} aria-hidden="true" />
         <Breadcrumb grade={grade} onBack={onBack} />
 
@@ -553,5 +564,6 @@ export function LessonSelector({ grade, lessons, gradeLinks = [], isLoading, err
         </>
       )}
     </div>
+    </>
   );
 }

@@ -28,18 +28,18 @@ export default function SoruBankasiBrowseSection({ questionCount, questionIds, c
 
   return (
     <section aria-labelledby="sorular" className="flex flex-col">
-      <h2 id="sorular" className={`scroll-mt-24 text-xl font-bold tracking-tight text-default uppercase sm:text-2xl ${r.display}`}>
-        {studentMode ? 'Konu gelişimin' : 'Sorular ve cevap anahtarı'}
-      </h2>
-      <p className="mb-4 mt-1 text-sm text-muted-foreground">
-        {studentMode
-          ? 'Konudaki performans özetin. Aşağıdaki kartlardan yanlışlarını, doğrularını inceleyebilir ya da kalan soruları testle çözebilirsin.'
-          : `${questionCount} soru. Önce kendin çöz, sonra cevabı ve açıklamayı gör.`}
-      </p>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <h2 id="sorular" className={`scroll-mt-24 text-base font-extrabold tracking-tight text-default uppercase sm:text-lg ${r.display}`}>
+          {studentMode ? 'Konu gelişimin' : 'Sorular ve cevap anahtarı'}
+        </h2>
+        <span className="text-xs font-medium text-muted-foreground">
+          {studentMode ? 'Duruma göre incele veya teste başla' : `${questionCount} soru`}
+        </span>
+      </div>
       {user && viewer.status === 'staff' && (
-        <p className={`mb-4 flex items-start gap-2 rounded-xl ${r.tint} px-3 py-2 text-sm ${r.accent}`}>
-          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          Öğretmen/admin görünümü: tüm sorular. Öğrenciler burada yalnız testte çözdükleri soruları görür.
+        <p className={`mb-3 inline-flex w-fit max-w-full items-center gap-1.5 rounded-xl border border-sky-500/20 bg-sky-500/[0.06] px-2.5 py-1.5 text-xs font-medium ${r.accent}`}>
+          <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Öğretmen/admin görünümü: tüm sorular açık.</span>
         </p>
       )}
       <div id="soru-bankasi-listesi">{children}</div>

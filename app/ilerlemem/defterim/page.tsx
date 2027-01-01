@@ -212,7 +212,7 @@ function SoruDefterimContent() {
 
   return (
     <div className={`${roboticFontVars} ${r.root}`}>
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pb-16 pt-4 sm:gap-7 sm:px-6 sm:pt-10 lg:px-8">
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pb-6 pt-4 sm:gap-7 sm:px-6 sm:pb-12 sm:pt-10 lg:px-8">
         <div>
           <Link
             href="/ilerlemem"

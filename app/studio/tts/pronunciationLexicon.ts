@@ -107,6 +107,7 @@ export const FOREIGN_TERM_LEXICON: Record<string, PronunciationEntry> = {
   wav: { trAlias: 'vav', lang: 'en-US' },
   txt: { trAlias: 'te iks te', lang: 'en-US' },
   swot: { trAlias: 'svot', lang: 'en-US' },
+  unesco: { trAlias: 'unesko', lang: 'en-US' },
   wwf: { trAlias: 'dabıl yu dabıl yu ef', lang: 'en-US' },
   wmo: { trAlias: 'dabıl yu em o', lang: 'en-US' },
   'ex-situ': { trAlias: 'eks situ', lang: 'la' },
@@ -239,23 +240,37 @@ export function applyPronunciationRules(params: {
       'milattan sonra'
     );
 
-  // 0b. Şık harfleri: "C:" veya "C seçeneği" gibi ifadelerde Azure Türkçe sesleri (özellikle
-  // MAI-Voice-2.1) tek başına "C" harfini "ç" diye okuyabiliyor. Ekran/altyazı metnini
-  // değiştirmeden yalnızca SSML içinde Türkçe harf adına ("be", "ce", "de") çeviriyoruz.
+  // 0b. Şık harfleri ve cevap nefesi:
+  // - Azure Türkçe sesleri (özellikle MAI-Voice-2.1) tek başına "C" harfini "ç" diye okuyabiliyor
+  //   ve "Doğru cevap B seçeneği" ifadesini arada nefes almadan bitişik ("doğrucevapbseçeneği") okuyabiliyor.
+  // - Ekran/altyazı metnini değiştirmeden yalnızca SSML içinde Türkçe harf adına ("a", "be", "ce", "de")
+  //   çevirip öncesine/sonrasına kısa doğal nefes (<break>) ekliyoruz.
   const optionLetterMap: Record<string, string> = {
+    A: 'a',
     B: 'be',
     C: 'ce',
     D: 'de',
   };
   working = working
-    .replace(/(?<![\p{L}\d])([BCD])[:)](?=\s|$)/gu, (_m, letter: string) => `${optionLetterMap[letter]}:`)
     .replace(
-      /(?<![\p{L}\d])([BCD])\s+(seçene\p{L}+|şıkk\p{L}+)/gu,
-      (_m, letter: string, noun: string) => `${optionLetterMap[letter]} ${noun}`
+      /(cevap[:,;]?)\s+([ABCD])\s+(seçene\p{L}+|şıkk\p{L}+)/giu,
+      (_m, prefix: string, letter: string, noun: string) =>
+        `${prefix.replace(/[:,;]+$/, '')}; ${params.pushToken('<break time="240ms"/>')} ${optionLetterMap[letter.toUpperCase()]} ${params.pushToken('<break time="140ms"/>')} ${noun}`
     )
     .replace(
-      /(cevap)\s+([BCD])(?=$|[\s.,;:!?])/giu,
-      (_m, prefix: string, letter: string) => `${prefix} ${optionLetterMap[letter.toUpperCase()]}`
+      /(cevap[:,;]?)\s+([ABCD])(?=$|[\s.,;:!?])/giu,
+      (_m, prefix: string, letter: string) =>
+        `${prefix.replace(/[:,;]+$/, '')}; ${params.pushToken('<break time="240ms"/>')} ${optionLetterMap[letter.toUpperCase()]}`
+    )
+    .replace(
+      /(?<![\p{L}\d])([ABCD])\s+(seçene\p{L}+|şıkk\p{L}+)/gu,
+      (_m, letter: string, noun: string) =>
+        `${params.pushToken('<break time="150ms"/>')} ${optionLetterMap[letter]} ${params.pushToken('<break time="130ms"/>')} ${noun}`
+    )
+    .replace(
+      /(?<![\p{L}\d])([ABCD])[:)](?=\s|$)/gu,
+      (_m, letter: string) =>
+        `${params.pushToken('<break time="150ms"/>')} ${optionLetterMap[letter]}: ${params.pushToken('<break time="120ms"/>')}`
     );
 
   // 0c. Tarihî Türkçe ve İslam medeniyeti özel isim / terim telaffuzları (ekran/altyazı metni değişmez)
@@ -307,6 +322,8 @@ export function applyPronunciationRules(params: {
     .replace(/(?<![\p{L}\d])TBMM(?![\p{L}\d])/gu, 'te be me me')
     .replace(/(?<![\p{L}\d])BMM(?![\p{L}\d])/gu, 'be me me')
     .replace(/(?<![\p{L}\d])KKTC(?![\p{L}\d])/gu, 'ke ke te ce')
+    .replace(/(?<![\p{L}\d])TDT(?![\p{L}\d])/gu, 'te de te')
+    .replace(/(?<![\p{L}\d])YTB(?![\p{L}\d])/gu, 'ye te be')
     .replace(/(?<![\p{L}\d])BTK(?![\p{L}\d])/gu, 'be te ke')
     .replace(/(?<![\p{L}\d])PDF(?![\p{L}\d])/gu, 'pe de fe')
     .replace(/(?<![\p{L}\d])ODP(?![\p{L}\d])/gu, 'o de pe')
@@ -317,6 +334,7 @@ export function applyPronunciationRules(params: {
     .replace(/(?<![\p{L}\d])PGAL(?![\p{L}\d])/gu, 'pe ge a le')
     .replace(/(?<![\p{L}\d])DNA(?![\p{L}\d])/gu, 'de ne a')
     .replace(/(?<![\p{L}\d])LCD(?![\p{L}\d])/gu, 'el si di')
+    .replace(/(?<![\p{L}\d])LED(?![\p{L}\d])/gu, 'led')
     .replace(/(?<![\p{L}\d])MRG(?![\p{L}\d])/gu, 'em er ge')
     .replace(/(?<![\p{L}\d])ETS(?![\p{L}\d])/gu, 'e te se')
     .replace(/(?<![\p{L}\d])PCR(?![\p{L}\d])/gu, 'pe ce re')

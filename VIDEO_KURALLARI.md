@@ -49,11 +49,15 @@ Bunun yerine:
   - **Sahne Geçişleri (`VideoSentence.transition`):** Bölüm ve sahne geçişlerinde anlatımın ritmine uygun **en az 3 farklı geçiş türü** (`camera-pan`, `masked-reveal`, `iris-reveal`, `scale-morph`, `layered-slide`, `slide-left`, `wipe-up`, `zoom-through`, `crossfade`) dengeli kullanılır; tüm video tek tip geçişle veya geçişsiz bırakılmaz.
   - **Kelime Bazlı Mikro Senkron (`hasReachedPhrase`, `phraseProgress`):** `VideoFrameContext.wordTimings` ile çalışan bu yardımcılar kritik kavram sahnelerinde kullanılır; anlatıcı cümle içinde ilgili terimi/olayı tam söylediği anda görsel vurgu veya dönüşüm tetiklenir.
 
-### 5. Seslendirme ve Eğitim Dili
+### 5. Seslendirme, Eğitim Dili ve Ses–Ekran Bilgi Dengesi (Parity Kuralı)
 
 - Dil hedef sınıf düzeyine uygun, doğal, anlaşılır ve akıcıdır.
 - Akademik tanımları kitaptan okur gibi vermek yerine somutlaştırarak açıklar.
 - **Görselde gerçekleşmeyen bir olay seslendirmede olmuş gibi anlatılmaz**; ses ile ekrandaki hareket birebir örtüşür.
+- **Söylenen ile gösterilen birbirine eşit/yakın yoğunlukta olmalıdır (Bilişsel Yük Koruması):**
+  - Ekrana uzun açıklamalarla dolu 3 kart/madde yığıp anlatıcıya 1 kısa cümle söyletip geçmek **kesinlikle yasaktır** (öğrenci ekrandaki yazıyı okumaya çalışırken ses başka bir şeye geçerse öğrenme kopar).
+  - Ekranda gösterilen her ana kart, madde veya kavram **seslendirmede gerçekten karşılığını bulur** ve ses o maddeye geldikçe ekranda aşamalı olarak açılır/vurgulanır (`phraseProgress` veya ardışık cümleler).
+  - **Özet (`summary`) sahneleri:** Her kartta en fazla **1 kısa başlık + 8–12 kelimelik tek vurucu cümle** bulunur; anlatıcı ekrandaki tüm maddeleri sırayla ve dengeli biçimde özetler (ekrandaki toplam kelime sayısı anlatım cümlelerinin toplam kelime sayısından fazla olamaz). Kart yüksekliği metin içeriğine orantılı tutulur; üstü/altı yarım ekran boş kalan dev dikdörtgenler yapılmaz.
 - Gereksiz tekrar ve abartılı/yapay sunucu dili kullanılmaz; görsel olayların sindirilmesi için uygun duraklamalar (`pauseAfterSec`) bırakılır.
 
 ---
@@ -78,9 +82,9 @@ Her yeni video için aşağıdaki girdiler eksiksiz verilir:
   2. **3–6 numaralı bölüm** — her bölüm başlamadan önce bölüm numarası, başlığı, kısa alt başlığı ve tanıtım cümlesi + kısa nefes aralığı (`pauseAfterSec: 0.8`) içeren **tam ekran bölüm geçiş kartı (`bumper`)** zorunludur; alt konular arasında bilgilendirmesiz ani geçiş yapılmaz.
   3. **Her bölümün sonunda:**
      - Kısa bir **bölüm özeti (`summary`)**,
-     - Konuyu yoklayan **bir soru (`quiz-question`)**,
-     - Cevap açılmadan önce **en az 4 saniye düşünme süresi (`quiz-think`, `pauseAfterSec: 4`)**,
-     - Düşünme süresi bittikten sonra açılan **cevap ve kısa açıklama (`quiz-answer`)** bulunur.
+     - Konuyu yoklayan **bir soru (`quiz-question`)** — anlatım metninde yalnızca soru kökü değil, **A, B, C, D şıklarının tamamı da seslendirilir** (ör. `... A) ..., B) ..., C) ..., D) ...`),
+     - Cevap açılmadan önce **en az 4 saniye düşünme süresi (`quiz-think`, `pauseAfterSec: 4`)** — anlatım metni kısa ve net olur (ör. `"Cevabı düşünün."`); geri sayım sayacı ve ilerleme çubuğu gerçek kalan süreyle (`Math.max(1, Math.ceil(frame.sentenceDurationSec - frame.sentenceTimeSec))` ve `remaining / total`) birebir senkron akar, asla sabit `4 - elapsed` varsayımıyla `0 sn`'de donmaz,
+     - Düşünme süresi bittikten sonra açılan **cevap ve kısa açıklama (`quiz-answer`)** bulunur — cevap cümlesinde şık harfi bitişik okunmayacak şekilde duraklamalı yazılır (ör. `Doğru cevap; B seçeneği. ...`; `pronunciationLexicon.ts` de SSML düzeyinde nefes arası ekler).
      - Cevap, seçenekler/soru okunup 4 saniyelik düşünme süresi tamamlanmadan asla açılmaz.
   4. **Kapanış / Sonuç (`outro`):** Uzun bir özet slaytı yerine tüm konuyu birbirine bağlayan görsel final ve kapanış cümlesi.
 - Giriş, geçiş kartı ve kapanış sahneleri tam ekran çizilir; üst bölüm bandı veya yan sütun bunların üzerine çizilmez.
@@ -109,8 +113,10 @@ Her yeni video için aşağıdaki girdiler eksiksiz verilir:
     - *Tarih / Coğrafya / Sosyal:* Çok hafif topoğrafik izohips çizgileri, meridyen yayları veya ince parşömen dokusu.
   - Bu arka plan katmanı tamamen dekoratif derinlik içindir; **yazıların ve ana diyagramların kontrastını asla düşürmez** (`pointer-events-none`, düşük opaklık).
 - **Taşma ve Mobil 16:9 Orantılı Ölçekleme Yasağı:** Sahne `1280×720` masaüstü ve `390×844` mobil ekranlarda altyazı ve kontrol çubuğuyla birlikte tek ekrana ferah sığar (`max-height: 70vh`), hiçbir öğe çerçeve dışına taşmaz veya kesilmez. **16:9 video sahnesi mobilde bile yatay dikdörtgendir (`~360×202px`)**; bu yüzden HTML/Tailwind tabanlı özet, soru veya anlatım sahnelerinde asla `grid-cols-1 sm:grid-cols-2` veya sabit `rem/px` büyük yazı/padding kullanılmaz — ya tam SVG (`viewBox="0 0 1280 720"`) ya da `containerType: 'inline-size'` + `cqw` orantılı birimler ve sabit `grid-cols-2` / `grid-cols-3` kullanılır.
-- **Yazı ve görsel üst üste binmez (Opak Etiket ve Grafik Eksen Kuralı):**
+- **Yazı ve görsel üst üste binmez (Opak Etiket, Tam Ekran Arka Plan ve Grafik Eksen Kuralı):**
   - Metin ve görsel alanları net biçimde ayrılır; herhangi bir çizgi, ok, yay veya döngü halkasının yakınına konulan etiketler **asla çizginin üstüne çıplak yazılmaz** — mutlaka **opak arka planlı rozet (`pill`)** içine alınır veya çizgiden en az `16–20px` ayrı konumlandırılır.
+  - **Tam ekran arka planlı sahneler (`intro`, `outro`, harita, ağ, rota çizimleri):** Arka plandaki harita rotası, Bezier yayı, kesikli bağlantı çizgisi veya şehir/düğüm noktaları üzerine **asla çıplak başlık, alt başlık veya bölüm kartı yerleştirilmez**. Öncelik **yazı ile ana çizimi ayrı bantlara ayırmaktır** (ör. başlık üst temiz bantta, harita/yay/düğümler altta tamamen açıkta kalır); **ana haritayı/çizimi kapatan dev opak kutu konulmaz**. Yalnızca küçük rozet, alt başlık hapı ve bölüm kartları yüksek opaklıklı (**en az `%90–95`**) zeminle çizilir.
+  - **Tailwind v3 opaklık soneki kuralı:** Tailwind v3'te `/92`, `/93`, `/96` gibi 5'in katı olmayan opaklık değerleri **geçersizdir ve sınıfı sessizce şeffaf bırakır** (arkadaki çizgi/sınırlar yazının altından görünür). Arka plan opaklığı verirken yalnızca standart değerler (`/85`, `/90`, `/95`), köşeli sözdizimi (`/[0.94]`) veya satır içi `rgba(...)` kullanılır.
   - **Grafik eksen başlığı ile ölçek (`tick`) satırları kesinlikle ayrılır:** X-ekseni adı (`Uzaklık (d)`, `Zaman (t)` vb.) asla ölçek değerleriyle (`d, 2d, 3d`) aynı `y` satırına sağa dayalı yazılmaz; ölçek değerlerinin en az `22–26px` altında ayrı satıra ortalanır. Y-ekseni başlığı da eksen tepesinin üstüne konur, ilk veri noktasının etiketiyle (`F`, `E` vb.) aynı hizaya/yakınlığa yapıştırılmaz.
   - **Rozet/kutu genişliği ve hareketli nesne koridoru:** SVG `<text>` içindeki formül/etiket için kapsayıcı `<rect>` genişliği tahmini metin genişliğinden en az `%25` geniş tutulur (`fontSize × karakterSayısı × 0.65 + 40px`). Animasyonla hareket eden parçacık, ok veya Bezier yaylarının yörüngesi statik etiketlerin alanına girmez.
 - **Arka Sıra Okunabilirliği (Minimum Kontrast):** Soru şıklarında (yanlış/pasif şıklar dahil) ve ikincil açıklamalarda metin opaklığı `0.65` altına düşürülmez; tüm ana ve ikincil yazılar sınıfın en arka sırasından net okunacak kontrastta (WCAG AA/AAA) olur.
@@ -135,10 +141,9 @@ Her yeni video için aşağıdaki girdiler eksiksiz verilir:
 
 - Tüm videolar ortak çekirdeği (`app/src/video-core/` — `VideoLessonPlayer`, `SharedVideoPlayerShell`, `useSharedVideoAudio`, `timeline.ts`) kullanır; her video için ayrı oynatıcı yazılmaz.
 - Video hazırlanırken ajan tarafından:
-  - **Ses üretilmez** (Azure TTS tetiklenmez),
-  - **MP4 / WebM render edilmez**,
-  - **Video otomatik yayınlanmaz.**
-- Ses seçimi/oluşturma ve yayına alma işlemi kullanıcı tarafından **`/video-onizleme/<slug>`** sayfasından yapılır.
+  - **Ses üretilmez** (Azure TTS tetiklenmez; kullanıcı oynat dediğinde aktif sahnenin sesi bekletilerek yüklenir ve kalan sahneler arka planda paralel olarak R2'ye kaydedilir),
+  - **MP4 / WebM render edilmez.**
+- İsteğe bağlı ses seçimi veya videoyu gizleme (`draft`) işlemi **`/video-onizleme/<slug>`** admin panelinden yapılabilir.
 - `/api/video-preview/tts` hattı varsayılan doğal Azure HD ses (`-12%` hız) ve zorunlu `sceneId` (`${slug}-${sentence.id}`) kullanır.
 - Anlatım metnindeki büyük harfli kısaltmalar (`ATP`, `ADP`, `DNA`, `ETS`, `PCR`, `CPU` vb.) teslimden önce **`app/studio/tts/pronunciationLexicon.ts`** içinde kontrol edilir; eksik olanlar ekran yazımını bozmadan SSML kurallarına eklenir.
 
@@ -151,8 +156,8 @@ Teslimden önce:
 3. **`npm run qa:video:v2 -- --slug <slug> --screenshots`** çalıştırılır (sunucu veya admin oturumu gerektirmeden videodaki **her benzersiz sahneyi** gerçek Chrome'da `1280×720` masaüstü ve `360×202` mobil 16:9 çerçevesinde render eder; tüm SVG `<text>` üst üste binmelerini, `<rect>` kutusundan taşan metinleri, SVG kenar taşmalarını ve başlık–bölüm rozeti çakışmalarını otomatik ölçer — **0 çakışma/taşma zorunludur**). Üretilen PNG'ler `.cache/video-qa/<slug>/` altında gözle kontrol edilir.
 4. İsteğe bağlı canlı oynatıcı testi için `npm run verify:video:v2 -- <slug>` (admin oturumu ile) çalıştırılabilir.
 
-### 13. Konu Bazında Geçiş ve Yayın Kuralı
+### 13. Konu Bazında Geçiş ve Doğrudan Yayın Kuralı
 
-- Eski videolar, yeni sürümleri yayınlanana kadar konu sayfalarında aynen izlenebilir; eski veri/sahne dosyaları silinmez.
-- Yeni videolar **`app/src/videos/registry.ts`** içine eklendiğinde `/video-onizleme/<slug>` rotası otomatik olarak yeni sistemi (ve Yayınla panelini) açar.
-- **`status = 'published'`** yapıldığında hiçbir konu sayfasında ayrıca ayar yapmadan `DersClientV1.tsx` → `PublishedNewVideoInline` → `VideoLessonPlayer` üzerinden otomatik devreye girer; **`status = 'draft'`** durumundayken öğrencilere gösterilmez.
+- Eski videolar, yeni sürümleri eklenene kadar konu sayfalarında aynen izlenebilir; eski veri/sahne dosyaları silinmez.
+- Yeni videolar **`app/src/videos/registry.ts`** içine eklendiğinde **varsayılan olarak doğrudan kendi konu sayfasında (`DersClientV1.tsx` → `PublishedNewVideoInline` → `VideoLessonPlayer`) yayında** olur; ilk oynatmada aktif sahnenin sesi bekletilerek yüklenir (`isBuffering`), kalan sahneler arka planda paralel olarak R2'ye kaydedilir.
+- Bir videoyu geçici olarak öğrencilere gizlemek için `/video-onizleme/<slug>` üzerinden **`status = 'draft'`** yapılması yeterlidir; yalnızca açıkça `draft` işaretlenen videolar konu sayfasında gizlenir.

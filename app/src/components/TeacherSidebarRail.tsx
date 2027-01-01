@@ -13,6 +13,7 @@ import {
   FilePenLine,
   FlaskConical,
   Home,
+  ListChecks,
   MessageSquare,
   School,
   Search,
@@ -111,6 +112,12 @@ function TeacherSidebarContent({
       active: pathname === '/',
     },
     {
+      href: '/dersler',
+      label: 'Dersler',
+      Icon: BookOpen,
+      active: first === 'dersler' || (GRADE_SEGMENT.test(first) && parts.length <= 2),
+    },
+    {
       href: '/yazili-sorulari',
       label: 'Yazılı Hazırla',
       Icon: FilePenLine,
@@ -147,7 +154,7 @@ function TeacherSidebarContent({
     {
       href: '/soru-bankasi',
       label: 'Soru Bankası',
-      Icon: BookOpen,
+      Icon: ListChecks,
       active: first === 'soru-bankasi',
     },
     {

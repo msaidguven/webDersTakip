@@ -18,7 +18,7 @@ export default function LeaderboardPage() {
 
   return (
     <div className={`${roboticFontVars} ${r.root}`}>
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 pb-14 pt-6 sm:gap-6 sm:px-6 sm:pt-10 lg:px-8">
+      <main className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 pb-6 pt-6 sm:gap-6 sm:px-6 sm:pb-12 sm:pt-10 lg:px-8">
         <Link href="/ilerlemem" className={`inline-flex w-fit items-center gap-1.5 text-sm font-bold hover:underline ${r.accent}`}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> İlerlemem
         </Link>

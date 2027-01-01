@@ -20,6 +20,7 @@ import { ProfilePromptBanner } from './ProfilePromptBanner';
 import { AndroidUpdateBanner } from './AndroidUpdateBanner';
 import { MemberPromptModal } from './MemberPromptModal';
 import { DesktopNav, MobileTabBar, buildNavItems } from './SiteNav';
+import { MobileDrawerProvider } from './MobileAppHeader';
 import { StudentSidebarDrawer, StudentSidebarRail, shouldShowStudentRail } from './StudentSidebarRail';
 import { TeacherSidebarDrawer, TeacherSidebarRail, shouldShowTeacherRail } from './TeacherSidebarRail';
 import { roboticFontVars } from './robotic/fonts';
@@ -84,6 +85,10 @@ export function MainLayout({ children }: MainLayoutProps) {
   // konu okuma sayfası olmadığı için ilk segmentin sınıf slug'ı (\d+-sinif) olması şart.
   const pathSegments = pathname?.split('/').filter(Boolean) ?? [];
   const isTopicContentRoute = pathSegments.length === 4 && GRADE_SEGMENT.test(pathSegments[0]);
+  const isGradeLessonsRoute = pathSegments.length === 1 && GRADE_SEGMENT.test(pathSegments[0]);
+  const isLessonOverviewRoute = pathSegments.length === 2 && GRADE_SEGMENT.test(pathSegments[0]);
+  const isSoruBankasiSubRoute = pathSegments[0] === 'soru-bankasi' && pathSegments.length >= 3;
+  const hideMobileGlobalHeader = isGradeLessonsRoute || isLessonOverviewRoute || isSoruBankasiSubRoute;
   const isDersRoute = isTopicContentRoute;
   const isAdminRoute = pathname === '/admin' || pathname?.startsWith('/admin/');
   const isProgressRoute = pathname === '/ilerlemem' || pathname?.startsWith('/ilerlemem/');
@@ -126,6 +131,14 @@ export function MainLayout({ children }: MainLayoutProps) {
   const canOpenMobileDrawer = !hideHeader && isAuthenticated && role !== null;
   const mobileDrawerOpen = canOpenMobileDrawer && mobileDrawerOpenOn === pathname;
   const closeMobileDrawer = React.useCallback(() => setMobileDrawerOpenOn(null), []);
+  const toggleMobileDrawer = React.useCallback(
+    () => setMobileDrawerOpenOn((prev) => (prev === pathname ? null : pathname)),
+    [pathname]
+  );
+  const mobileDrawerValue = React.useMemo(
+    () => ({ canOpen: canOpenMobileDrawer, isOpen: mobileDrawerOpen, toggle: toggleMobileDrawer }),
+    [canOpenMobileDrawer, mobileDrawerOpen, toggleMobileDrawer]
+  );
   const openSearch = React.useCallback(() => setSearchOpenOn(pathname), [pathname]);
   const handleSearchOpenChange = React.useCallback(
     (next: boolean) => setSearchOpenOn(next ? pathname : null),
@@ -138,7 +151,8 @@ export function MainLayout({ children }: MainLayoutProps) {
       {!hideHeader && (
       <nav
         // Robotik tema (2026-10-19): metal cam çubuk + alt neon çizgi (bkz. robotic.module.css .siteBar).
-        className={`fixed top-0 left-0 right-0 z-50 h-14 sm:h-[4.5rem] ${roboticFontVars} ${r.siteBar}`}
+        // Sınıf ve ders sayfalarında mobilde (< lg) kendi kompakt ← Geri + Başlık barı gösterilir.
+        className={`fixed top-0 left-0 right-0 z-50 h-14 sm:h-[4.5rem] ${hideMobileGlobalHeader ? 'hidden lg:block' : ''} ${roboticFontVars} ${r.siteBar}`}
       >
         <div className="max-w-7xl mx-auto h-full flex items-center justify-between gap-2 px-2.5 sm:px-6 lg:px-5 xl:px-8">
           
@@ -241,11 +255,13 @@ export function MainLayout({ children }: MainLayoutProps) {
       {showTeacherRail && <TeacherSidebarRail />}
 
       {/* Ana İçerik */}
-      <main className={`${hideHeader ? '' : 'pt-14 sm:pt-[4.5rem]'} ${showSideRail ? 'lg:pl-[256px]' : ''}`}>
+      <main className={`${hideHeader ? '' : hideMobileGlobalHeader ? 'pt-0 lg:pt-[4.5rem]' : 'pt-14 sm:pt-[4.5rem]'} ${showSideRail ? 'lg:pl-[256px]' : ''}`}>
         {!hideHeader && <AndroidUpdateBanner />}
         {!hideHeader && <ProfilePromptBanner />}
         {!hideHeader && <MemberPromptModal />}
-        {children}
+        <MobileDrawerProvider value={mobileDrawerValue}>
+          {children}
+        </MobileDrawerProvider>
       </main>
 
       {!hideFooter && (

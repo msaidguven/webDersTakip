@@ -3,11 +3,12 @@
 // Admin anasayfası "Etkileşimli dersler": üretim ilerlemesi, kullanım özeti (dönem filtreli),
 // açılır/kapanır elle yazılmış örnekler, son üretilenler ve worker durum ayrıntıları.
 // Veri: /api/admin/etkilesimli-ders (admin_interactive_lesson_stats RPC'si + konu linkleri).
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import Link from "@/app/src/components/AppLink";
 import { ChevronDown, ExternalLink, Gamepad2, RefreshCw } from 'lucide-react';
 import { HAND_WRITTEN_LESSON_TOPIC_IDS } from '@/app/src/lib/interactiveLesson/handWritten';
 import r from '@/app/src/components/robotic/robotic.module.css';
+import { CollapsibleAdminSection } from './CollapsibleAdminSection';
 
 type Usage = { opens: number; finishes: number; students: number; teachers: number; guests: number };
 type Row = { topic_id: number; title: string; grade: string; lesson: string; href?: string | null };
@@ -59,30 +60,29 @@ const TONE_CLASS: Record<StatusTone, string> = {
 
 export function AdminInteractiveLessons() {
   const [stats, setStats] = useState<Stats | null>(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [requeueingId, setRequeueingId] = useState<number | null>(null);
-  const [reloadTick, setReloadTick] = useState(0);
   const [windowKey, setWindowKey] = useState<(typeof WINDOWS)[number]['key']>('d7');
   const [showHandwritten, setShowHandwritten] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/admin/etkilesimli-ders', { cache: 'no-store' })
-      .then(async (res) => {
-        const data = await res.json().catch(() => null);
-        if (cancelled) return;
-        if (!res.ok) setError(data?.error || 'Etkileşimli ders raporu yüklenemedi');
-        else {
-          setError(null);
-          setStats(data);
-        }
-      })
-      .catch(() => !cancelled && setError('Etkileşimli ders raporu yüklenemedi'));
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadTick]);
+  const loadStats = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/admin/etkilesimli-ders', { cache: 'no-store' });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) setError(data?.error || 'Etkileşimli ders raporu yüklenemedi');
+      else {
+        setError(null);
+        setStats(data);
+      }
+    } catch {
+      setError('Etkileşimli ders raporu yüklenemedi');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const handleRegenerate = async (topicId: number, title: string) => {
     if (requeueingId !== null) return;
@@ -100,7 +100,7 @@ export function AdminInteractiveLessons() {
         setError(data?.error || 'v3.3 yenileme sırasına alınamadı');
       } else {
         setNotice(`"${title}" v3.3 ile yeniden üretim sırasına alındı.`);
-        setReloadTick((n) => n + 1);
+        void loadStats();
       }
     } catch {
       setError('v3.3 yenileme isteği başarısız oldu');
@@ -131,29 +131,29 @@ export function AdminInteractiveLessons() {
     : [];
 
   return (
-    <section aria-labelledby="etkilesimli-dersler" className={`flex flex-col gap-5 p-5 sm:p-7 ${r.panel} rounded-[22px]`}>
-      {/* Başlık + genel ilerleme */}
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="etkilesimli-dersler" className="flex items-center gap-2 text-lg font-extrabold text-default">
-            <Gamepad2 className="h-5 w-5" aria-hidden="true" /> Etkileşimli dersler
-          </h2>
-          {st && (
-            <span className="text-xs font-semibold text-muted-foreground">
-              <strong className="text-default">{visibleTotal}</strong> / {grandTotal} konu yayında (%{progressPct})
-            </span>
-          )}
+    <CollapsibleAdminSection
+      id="etkilesimli-dersler"
+      icon={<Gamepad2 className="h-5 w-5" aria-hidden="true" />}
+      title="Etkileşimli dersler"
+      summary="Üretim ilerlemesi, kullanım istatistikleri ve worker durumu — tıklayınca yüklenir."
+      headerRight={
+        st ? (
+          <span className="text-xs font-semibold text-muted-foreground">
+            <strong className="text-default">{visibleTotal}</strong> / {grandTotal} konu yayında (%{progressPct})
+          </span>
+        ) : undefined
+      }
+      onFirstOpen={loadStats}
+    >
+      {st && (
+        <div className={r.track} role="progressbar" aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100} aria-label="Yayındaki ders oranı">
+          <div className={r.fill} style={{ width: `${progressPct}%` }} />
         </div>
-        {st && (
-          <div className={r.track} role="progressbar" aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100} aria-label="Yayındaki ders oranı">
-            <div className={r.fill} style={{ width: `${progressPct}%` }} />
-          </div>
-        )}
-      </div>
+      )}
 
       {error && <p role="alert" className="text-sm font-semibold text-red-500">{error}</p>}
       {notice && <p role="status" className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">{notice}</p>}
-      {!stats && !error && <div className={`h-24 animate-pulse rounded-xl ${r.item}`} aria-hidden="true" />}
+      {(loading || (!stats && !error)) && <div className={`h-24 animate-pulse rounded-xl ${r.item}`} aria-hidden="true" />}
 
       {stats && (
         <>
@@ -325,7 +325,7 @@ export function AdminInteractiveLessons() {
         <span className="text-muted-foreground">Her ders tamamlanınca önce Azure sesleri üretilir. Ses tamamlanmadan ders öğrenciye açılmaz. Hatalı derslerde son hata nedeni kartın ayrıntısında görünür.</span>
       </div>
       <p className="text-xs text-muted-foreground">Admin ve test hesapları kullanımda sayılmaz.</p>
-    </section>
+    </CollapsibleAdminSection>
   );
 }
 
